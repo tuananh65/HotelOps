@@ -9,6 +9,7 @@ namespace HotelOps.Api.Compact.Services;
 public interface IPasswordResetEmail
 {
     bool IsConfigured { get; }
+    string SenderAddress => PasswordResetEmail.DefaultSender;
     Task Send(string recipient,string username,string password,DateTime expiresAt,CancellationToken ct,GmailSender? gmail=null);
 }
 
@@ -31,11 +32,14 @@ public sealed class GmailSender
     }
 }
 
-public sealed class PasswordResetEmail(IConfiguration configuration) : IPasswordResetEmail
+public class PasswordResetEmail(IConfiguration configuration) : IPasswordResetEmail
 {
+    public const string DefaultSender="founder@blackgrid.site";
     private IConfigurationSection Settings => configuration.GetSection("PasswordResetEmail");
+    public string SenderAddress => Settings["From"]??DefaultSender;
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Settings["Host"])
-        && MailAddress.TryCreate(Settings["From"],out _)
+        && Uri.CheckHostName(Settings["Host"]!)!=UriHostNameType.Unknown
+        && MailAddress.TryCreate(SenderAddress,out var from) && from.Address==SenderAddress
         && int.TryParse(Settings["Port"]??"587",out var port) && port is >0 and <=65535
         && port!=465 && !string.IsNullOrWhiteSpace(Settings["Username"])
         && !string.IsNullOrWhiteSpace(Settings["Password"]);
@@ -43,7 +47,7 @@ public sealed class PasswordResetEmail(IConfiguration configuration) : IPassword
     public async Task Send(string recipient,string username,string password,DateTime expiresAt,CancellationToken ct,GmailSender? gmail=null)
     {
         Output.Require(gmail!=null||IsConfigured,"EMAIL_NOT_CONFIGURED",503);
-        using var message=new MailMessage(new MailAddress(gmail?.Address??Settings["From"]!,"HotelOps"),new MailAddress(recipient)){
+        using var message=new MailMessage(new MailAddress(gmail?.Address??SenderAddress,"HotelOps"),new MailAddress(recipient)){
             Subject="HotelOps — Mật khẩu đăng nhập tạm thời",
             Body=$"Tài khoản {username} vừa được quản trị viên đặt lại mật khẩu.\n\nTên đăng nhập: {username}\nMật khẩu tạm: {password}\nHết hạn: {expiresAt:yyyy-MM-dd HH:mm} UTC (24 giờ).\n\nĐăng nhập HotelOps và đổi mật khẩu ngay. Không chia sẻ email này. Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.",
             BodyEncoding=Encoding.UTF8,SubjectEncoding=Encoding.UTF8,IsBodyHtml=false
@@ -54,10 +58,14 @@ public sealed class PasswordResetEmail(IConfiguration configuration) : IPassword
         };
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        try { await client.SendMailAsync(message,timeout.Token); }
+        try { await Deliver(client,message,timeout.Token); }
         catch(SmtpException){throw new ApiException(502,"PASSWORD_EMAIL_FAILED");}
         catch(OperationCanceledException) when(!ct.IsCancellationRequested){throw new ApiException(504,"PASSWORD_EMAIL_TIMEOUT");}
     }
+
+    // Tests substitute delivery without opening sockets or changing message/configuration handling.
+    protected virtual Task Deliver(SmtpClient client,MailMessage message,CancellationToken ct)
+        =>client.SendMailAsync(message,ct);
 }
 
 public static class TemporaryAccountPassword

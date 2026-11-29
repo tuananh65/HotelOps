@@ -114,6 +114,8 @@ try {
         .getByRole("button", { name: "Đặt lại mật khẩu", exact: true })
         .click();
       await expect(dialog.getByLabel("Email người nhận", { exact: true })).toHaveValue(target.email);
+      await expect(dialog.getByRole("button", { name: "Xác nhận và gửi email", exact: true })).toBeDisabled();
+      await dialog.getByLabel("Dùng Gmail hoặc Google Workspace cho lần gửi này", { exact: true }).check();
       await expect(dialog.getByLabel("Gmail của Admin", { exact: true })).toBeVisible();
       await expect(dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true })).toHaveAttribute("required", "");
       await expect(
@@ -233,8 +235,12 @@ try {
       await dialog
         .getByRole("button", { name: "Đặt lại mật khẩu", exact: true })
         .click();
+      await expect(dialog.getByLabel("Gmail của Admin", { exact: true })).toHaveCount(0);
+      await expect(dialog).toContainText("founder@blackgrid.site");
+      await dialog.getByLabel("Dùng Gmail hoặc Google Workspace cho lần gửi này", { exact: true }).check();
       await dialog.getByLabel("Gmail của Admin", { exact: true }).fill("sender@example.invalid");
       await dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true }).fill("abcdefghijklmnop");
+      await dialog.getByLabel("Lý do đặt lại mật khẩu", { exact: true }).fill("Verified employee reset request");
       await dialog
         .getByLabel("Mật khẩu HotelOps của bạn", { exact: true })
         .fill("local-test-only");
@@ -262,6 +268,29 @@ try {
       await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
     },
   );
+  await check("Configured sender needs no Gmail credentials and uses entered reason", async () => {
+    await open();
+    await dialog.getByRole("button", { name: "Đặt lại mật khẩu", exact: true }).click();
+    await expect(dialog.getByLabel("Gmail của Admin", { exact: true })).toHaveCount(0);
+    await expect(dialog.getByLabel("Email người nhận", { exact: true })).toHaveAttribute("readonly", "");
+    await page.unroute(`**/api/v2/users/${target.userId}/reset-password`);
+    let called = false;
+    await page.route(`**/api/v2/users/${target.userId}/reset-password`, async route => {
+      const body = route.request().postDataJSON();
+      assert.equal(body.gmailAddress, null);
+      assert.equal(body.gmailAppPassword, null);
+      assert.equal(body.reason, "Verified employee reset request");
+      assert.equal(body.rowVersion, detail.user.fields.rowVersion);
+      assert.equal("recipient" in body, false);
+      called = true;
+      await route.fulfill({ json: { sent: true, recipient: target.email } });
+    });
+    await dialog.getByLabel("Mật khẩu HotelOps của bạn", { exact: true }).fill("local-test-only");
+    await dialog.getByLabel("Lý do đặt lại mật khẩu", { exact: true }).fill("Verified employee reset request");
+    await dialog.getByRole("button", { name: "Xác nhận và gửi email", exact: true }).click();
+    await expect(dialog.getByRole("status")).toContainText(`Đã gửi mật khẩu tạm đến ${target.email}`);
+    assert.equal(called, true);
+  });
   await check("Management dialog fits desktop and mobile", async () => {
     for (const width of [1440, 375]) {
       await page.setViewportSize({ width, height: 900 });

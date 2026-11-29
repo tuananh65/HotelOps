@@ -34,7 +34,7 @@ public sealed class AccountManagementService(HotelOpsCompactDbContext db,Access 
             where ur.UserId==id&&r.IsActive&&ur.AssignedAt<=now&&ur.RevokedAt==null&&(ur.ExpiresAt==null||ur.ExpiresAt>now)
             orderby r.Name
             select new{ur.UserRoleId,ur.RoleId,r.Name,ur.BranchId,branchName=b==null?null:b.Name,ur.ExpiresAt,ur.RowVersion}).ToArrayAsync(ct);
-        return new{user=Output.Record(user),memberships,roles,emailConfigured=email.IsConfigured};
+        return new{user=Output.Record(user),memberships,roles,emailConfigured=email.IsConfigured,emailSender=email.SenderAddress};
     }
 
     public Task<object> Update(long id,UpdateAccountRequest request,CancellationToken ct)=>atomic.Run(async()=>{
@@ -85,6 +85,12 @@ public sealed class AccountManagementService(HotelOpsCompactDbContext db,Access 
 
     public Task<object> ResetPassword(long id,ResetAccountPasswordRequest request,CancellationToken ct)=>atomic.Run(async()=>{
         await access.Require("USER_MANAGE",ct:ct);
+        var now=clock.GetUtcNow().UtcDateTime;
+        Output.Require(await (from assignment in db.UserRoles.AsNoTracking() join role in db.Roles on assignment.RoleId equals role.RoleId
+            where assignment.UserId==actor.Id&&assignment.BranchId==null&&assignment.AssignedAt<=now
+                &&assignment.RevokedAt==null&&(assignment.ExpiresAt==null||assignment.ExpiresAt>now)
+                &&role.IsActive&&role.Code=="SYS_ADMIN"
+            select assignment.UserRoleId).AnyAsync(ct),"PERMISSION_DENIED",403);
         Output.Require(id!=actor.Id,"CANNOT_RESET_SELF",400);
         var admin=await db.Users.AsNoTracking().SingleAsync(u=>u.UserId==actor.Id,ct);
         Output.Require(admin.TemporaryPasswordExpiresAt==null,"PASSWORD_CHANGE_REQUIRED",403);
@@ -96,7 +102,6 @@ public sealed class AccountManagementService(HotelOpsCompactDbContext db,Access 
         Output.Require(ValidEmail(user.Email),"RESET_EMAIL_REQUIRED",400);
         var gmail=GmailSender.From(request.GmailAddress,request.GmailAppPassword);
         Output.Require(gmail!=null||email.IsConfigured,"EMAIL_NOT_CONFIGURED",503);
-        var now=clock.GetUtcNow().UtcDateTime;
         var cutoff=now.AddMinutes(-1);
         Output.Require(!await db.AuditLogs.AnyAsync(a=>a.EntityType=="User"&&a.EntityKey==id.ToString()&&a.Action=="PASSWORD_RESET_EMAIL"&&a.OccurredAt>cutoff,ct),
             "PASSWORD_RESET_COOLDOWN",429);

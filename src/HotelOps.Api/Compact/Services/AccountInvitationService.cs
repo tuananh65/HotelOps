@@ -52,7 +52,8 @@ public sealed class AccountInvitationService(HotelOpsCompactDbContext db,Access 
         Output.Require(request.Token.Length==64&&request.Token.All(Uri.IsHexDigit),"INVITATION_INVALID_OR_EXPIRED",400);
         Output.Require(AccountPasswordPolicy.IsValid(request.NewPassword),"PASSWORD_POLICY_NOT_MET",400);
         var hash=SHA256.HashData(Convert.FromHexString(request.Token));var now=clock.GetUtcNow().UtcDateTime;
-        var invitation=await db.AccountInvitations.SingleOrDefaultAsync(x=>x.TokenHash==hash&&x.UsedAt==null&&x.RevokedAt==null&&x.ExpiresAt>now,ct)
+        // Legacy anonymous recovery rows were self-created. They are not administrator invitations.
+        var invitation=await db.AccountInvitations.SingleOrDefaultAsync(x=>x.TokenHash==hash&&x.CreatedBy!=x.UserId&&x.UsedAt==null&&x.RevokedAt==null&&x.ExpiresAt>now,ct)
             ??throw new ApiException(400,"INVITATION_INVALID_OR_EXPIRED");
         var user=await db.Users.SingleAsync(x=>x.UserId==invitation.UserId,ct);
         Output.Require(user.AccountStatus=="ACTIVE"&&user.EmploymentStatus=="ACTIVE"&&user.DeletedAt==null
@@ -66,25 +67,10 @@ public sealed class AccountInvitationService(HotelOpsCompactDbContext db,Access 
         await db.SaveChangesAsync(ct);return (object)new{changed=true,signInRequired=true};
     },ct);
 
-    // Reuse the single-use setup-token outbox. Requesting a link never changes credentials,
-    // ends sessions, or revokes a still-valid link (an anonymous request must not lock out its owner).
-    public Task<object> Forgot(ForgotAccountPasswordRequest request,CancellationToken ct)=>atomic.Run(async()=>{
-        var now=clock.GetUtcNow().UtcDateTime;
-        var identifier=request.Username.Trim();
-        // Owner decision 25 Nov: recovery follows the same username-only contract as login.
-        var user=await db.Users.SingleOrDefaultAsync(x=>x.Username==identifier,ct);
-        if(user!=null&&user.AccountStatus=="ACTIVE"&&user.EmploymentStatus=="ACTIVE"&&user.DeletedAt==null
-            &&MailAddress.TryCreate(user.Email,out var email)&&email.Address==user.Email
-            &&!await db.AccountInvitations.AnyAsync(x=>x.UserId==user.UserId&&x.CreatedAt>now.AddMinutes(-5),ct)){
-            var raw=RandomNumberGenerator.GetBytes(32);
-            db.AccountInvitations.Add(new AccountInvitation{UserId=user.UserId,CreatedBy=user.UserId,Recipient=user.Email!,
-                TokenHash=SHA256.HashData(raw),PasswordFingerprint=Fingerprint(user),ProtectedToken=Protector.Protect(Convert.ToHexString(raw)),
-                CreatedAt=now,ExpiresAt=now.AddMinutes(30),NextAttemptAt=now});
-            // CreatedBy is the token owner required by the existing schema; no authenticated actor is asserted.
-            db.AuditLogs.Add(new AuditLog{EntityType="User",EntityKey=user.UserId.ToString(),Action="PASSWORD_RECOVERY_REQUESTED",
-                OperationKey=Guid.NewGuid(),OccurredAt=now,AfterJson="{\"anonymousRequest\":true}"});
-            await db.SaveChangesAsync(ct);
-        }
-        return (object)new{message="Nếu tài khoản có email hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi đến email đã đăng ký."};
-    },ct);
+    // UC-001 / MSG14: no account lookup, token, email, audit write or transaction.
+    public Task<object> Forgot(ForgotAccountPasswordRequest request,CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult<object>(new{message="Nếu bạn cần đặt lại mật khẩu, vui lòng liên hệ quản trị viên."});
+    }
 }

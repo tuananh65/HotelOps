@@ -1,5 +1,65 @@
 # Quản lý tài khoản và mật khẩu tạm qua email
 
+## Cập nhật UC-167 — 30/11/2026
+
+Theo yêu cầu trực tiếp của Owner, đối chiếu `D:/Downloads/Report-3_SRS.md` (UC-001, UC-005, UC-167, GBR-192, MSG14/36/37). Các mục bên dưới phần này là lịch sử ngày 22/11; cập nhật này thay thế yêu cầu bắt buộc Gmail trên form. Đối với Forgot Password, yêu cầu hiện tại thay thế quyết định recovery bằng token trong Change Notes ngày 25/11.
+
+- Người gửi SMTP mặc định là **HotelOps <founder@blackgrid.site>**. Địa chỉ này không đồng nghĩa đã có quyền gửi: provider phải xác thực/cho phép sender.
+- Reuse `IPasswordResetEmail` / `PasswordResetEmail`, DI và `POST /api/v2/users/{id}/reset-password` hiện có. Không thêm transport, writer hoặc schema mới.
+- Backend yêu cầu cả `USER_MANAGE` và vai trò `SYS_ADMIN` toàn hệ thống còn hiệu lực. Giữ guard không reset chính mình, tài khoản không hoạt động, thiếu email, row version, cooldown 60 giây và quản trị viên cuối cùng.
+- Form dùng SMTP đã cấu hình mặc định, hiển thị người nhận chỉ đọc và yêu cầu mật khẩu Administrator cùng lý do 10–2000 ký tự. Có thể chọn Gmail/Workspace cho riêng request; lúc đó sender là tài khoản Gmail được xác thực, không giả mạo địa chỉ mặc định. Khi thiếu SMTP và chưa chọn Gmail, nút gửi bị khóa.
+- Backend trả `emailConfigured` và `emailSender` trong account detail; không trả SMTP username/password. Các ô mật khẩu được xóa sau mỗi lần submit; credentials không vào browser storage, database hoặc audit.
+- Giữ transaction Serializable, kiểm tra row version trước gửi, audit cùng transaction, mật khẩu tạm 24 giờ và thu hồi session. SMTP lỗi thì transaction không commit. SMTP đã nhận nhưng SQL commit thất bại vẫn báo lỗi; không tự retry và không thể thu hồi email đã gửi.
+- Forgot Password chỉ hiển thị MSG14. Endpoint cũ cũng trả hướng dẫn giống nhau, không lookup tài khoản, tạo token hoặc gửi thư. Những recovery token cũ có `CreatedBy == UserId` (do chính luồng anonymous cũ tạo) không được gửi hoặc sử dụng nữa; giữ nguyên các hàng dữ liệu. Invitation tạo tài khoản bởi Administrator vẫn giữ luồng riêng hiện có.
+- File SRS được cung cấp kết thúc ở tiêu đề `V.3 Other Requirements`, chưa có nội dung bảng `SYS-PAR-05/22`. UC và mô tả field xác nhận 24 giờ; cooldown 60 giây được giữ từ canonical implementation, chưa tuyên bố đã đối chiếu giá trị SYS-PAR-22.
+
+### Cấu hình gửi thư
+
+Development dùng .NET User Secrets của project `src/HotelOps.Api`; Production dùng environment/Secret Manager. Không ghi credentials vào appsettings, Git, chat hoặc command history. Các khóa:
+
+| Khóa | Giá trị |
+|---|---|
+| `PasswordResetEmail:Host` | SMTP host thực tế của provider, không phải URL |
+| `PasswordResetEmail:Port` | Cổng STARTTLS của provider; mặc định 587, không hỗ trợ implicit TLS 465 |
+| `PasswordResetEmail:From` | Mặc định `founder@blackgrid.site`; chỉ override bằng sender được provider cho phép |
+| `PasswordResetEmail:Username` | Tài khoản SMTP được cấp |
+| `PasswordResetEmail:Password` | SMTP/app password lưu trong secret store |
+
+Tên biến môi trường tương ứng dùng `__`, ví dụ `PasswordResetEmail__Host`. Không mặc định coi blackgrid.site là Gmail. Không cần cấu hình `Email:*` của invitation để dùng UC-167; hai luồng hiện có dùng cấu hình riêng. Khởi động lại backend sau khi đổi secrets/environment.
+
+Lỗi `EMAIL_NOT_CONFIGURED`: kiểm tra đủ host/port/sender/username/password. `PASSWORD_EMAIL_FAILED`: kiểm tra provider authentication, sender authorization, STARTTLS và mạng. `PASSWORD_EMAIL_TIMEOUT`: thời gian gửi vượt 15 giây. Không tắt kiểm tra certificate. UI báo mật khẩu chưa đổi khi SMTP thất bại; HTTP 500 sau SMTP cần kiểm tra trạng thái trước khi thử lại.
+
+### Kiểm chứng
+
+`PasswordResetEmailTests` sử dụng transport giả, kiểm tra sender, recipient, TLS, cấu hình không hợp lệ, Gmail tùy chọn, lỗi SMTP/timeout/cancellation, không retry, không lộ lỗi transport và MSG14 không truy cập database. `AccountManagementTests` có bài integration rollback/session/hash chỉ chạy khi cấu hình database test riêng qua `HOTELOPS_ACCOUNT_TEST`; skipped không phải passed.
+
+`frontend/tests/compact-account-management.mjs` kiểm tra form Gmail tùy chọn và SMTP mặc định, intercept reset requests; cần runtime, browser dependencies và tài khoản test riêng. Không dùng kết quả unit test để tuyên bố gửi email thật thành công. Real SMTP vẫn cần provider/credentials, database và tài khoản test riêng, recipient được chỉ định; SMTP acceptance và inbox delivery phải được ghi nhận riêng.
+
+Kết quả local ngày 30/11/2026:
+
+- `dotnet build HotelOps.slnx`: PASS, 0 warnings, 0 errors.
+- `dotnet test HotelOps.slnx --no-build --no-restore`: 325 PASS, 0 FAIL, 30 SKIP; có 17 trường hợp test mới của transport/MSG14. Integration SQL bị skip; không suy ra rollback hay authorization SQL đã được kiểm chứng runtime.
+- `node --check frontend/tests/compact-account-management.mjs`: PASS (chỉ syntax của script).
+- `npm ci` dùng cache ghi được trong `artifacts/uc167/npm-cache` vẫn lỗi EACCES khi tải package từ registry. `npm run build`: FAIL vì chưa có `tsc`. Browser tests chưa chạy.
+- Không chạy API trên database thật, không gửi SMTP thật, không xác minh inbox. Không thay schema, migrate, seed, reset tài khoản thực, commit, push hoặc deploy.
+- Khác biệt hành vi được áp dụng theo SRS/yêu cầu hiện tại: reset giới hạn Administrator, lý do do người dùng nhập, Gmail là tùy chọn và Forgot Password trở về MSG14. Không tuyên bố source giữ nguyên hành vi recovery cũ.
+
+Files thay đổi trong đợt này:
+
+- `src/HotelOps.Api/Compact/Services/PasswordResetEmail.cs`
+- `src/HotelOps.Api/Compact/Services/AccountManagementService.cs`
+- `src/HotelOps.Api/Compact/Services/AccountInvitationService.cs`
+- `src/HotelOps.Api/Compact/Services/InvitationDeliveryWorker.cs`
+- `src/HotelOps.Api/Compact/Contracts/InvitationContracts.cs`
+- `frontend/src/compact/account-management.tsx`
+- `frontend/src/compact/reset-password-form.tsx`
+- `frontend/src/compact/forgot-password.tsx`
+- `frontend/tests/compact-account-management.mjs`
+- `tests/HotelOps.Compact.Tests/PasswordResetEmailTests.cs` (mới)
+- `docs/requirements/ACCOUNT-PASSWORD-EMAIL.md`
+
+## Lịch sử yêu cầu ngày 22/11/2026
+
 Yêu cầu ngày 22/11/2026 mở rộng UC-005: chỉnh họ tên/email/điện thoại; reset mật khẩu được gửi đến email đã lưu thay cho hiển thị mật khẩu trên giao diện. Không thay đổi role/permission/schema.
 
 Quản lý tài khoản hiển thị thông tin hiện tại và các vai trò/phạm vi còn hiệu lực. Thu hồi dùng các endpoint cũ, giữ nguyên kiểm tra ca làm việc/công việc đang giao và quản trị viên cuối cùng.
