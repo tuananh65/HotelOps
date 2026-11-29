@@ -106,6 +106,7 @@ const labels: Record<string, string> = {
   CLEANING_IN_PROGRESS: "Đang dọn phòng",
   CREATED: "Đã tạo",
   LINE_SAVED: "Đã lưu vật tư",
+  DRAFT_UPDATED: "Đã cập nhật thông tin phiếu",
   ASSIGN: "Phân ca",
   START: "Bắt đầu ca",
   AUTO_START: "Ca tự có hiệu lực",

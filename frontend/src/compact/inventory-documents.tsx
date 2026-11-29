@@ -1,6 +1,9 @@
 import { AlertPopup } from "./alert-popup";
 import { useRef, useState } from "react";
-import ReceiptDraftHeader from "./receipt-draft-header";
+import ReceiptDraftHeader, { type ReceiptDraftHandle } from "./receipt-draft-header";
+import ReceiptMaterialPicker from "./receipt-material-picker";
+import DocumentListActions from "./document-list-actions";
+import "./document-actions.css";
 import { StocktakeItems, StocktakeCount } from "./stocktake-items";
 import { SlidersHorizontal, Plus } from "lucide-react";
 import { useAuth } from "./auth";
@@ -19,6 +22,7 @@ import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 import {
   documentNames,
+  documentTitle,
   documentPermission,
   documentHref,
   inventoryGroups,
@@ -75,6 +79,9 @@ export default function InventoryDocuments({
     target?: string;
   } | null>(null);
   const [pending, setPending] = useState(false);
+  const header = useRef<ReceiptDraftHandle>(null);
+  const [actionDetail, setActionDetail] = useState<Row | null>(null);
+  const [receiptItems, setReceiptItems] = useState(false);
   const creatingReceipt = useRef(false);
   const receiptKey = useRef(crypto.randomUUID());
   const [selectItems, setSelectItems] = useState(false);
@@ -89,8 +96,9 @@ export default function InventoryDocuments({
   const detail = useQuery(!staffIssues && id ? `documents/${id}` : null, revision);
   const issueDetail = useQuery(staffIssues && issueId ? `documents/staff-issues/documents/${encodeURIComponent(issueId)}?branchId=${branch}` : null, revision);
   const options = useQuery(`workspace/options?branchId=${branch}`, revision);
-  const doc = detail.data?.document.fields;
-  const context = detail.data?.inventory;
+  const activeDetail = actionDetail || detail.data;
+  const doc = activeDetail?.document.fields;
+  const context = activeDetail?.inventory;
   const canCreate =
     kind &&
     ["RECEIPT", "TRANSFER", "STOCKTAKE", "REPLENISHMENT"].includes(kind) &&
@@ -103,6 +111,7 @@ export default function InventoryDocuments({
     try {
       const result = await api(path, body, method);
       setForm(null);
+      setActionDetail(null);
       bump((x) => x + 1);
       if (
         result.fields?.documentId &&
@@ -129,12 +138,12 @@ export default function InventoryDocuments({
     creatingReceipt.current = true; setPending(true); setError("");
     try {
       const result = await api("documents", { branchId: branch, kind: "RECEIPT", destinationWarehouseId: warehouses[0].warehouseId, operationKey: receiptKey.current });
-      receiptKey.current = crypto.randomUUID(); setId(result.fields.documentId); bump(n => n + 1);
+      receiptKey.current = crypto.randomUUID(); setActionDetail(null); setId(result.fields.documentId); bump(n => n + 1);
     } catch (e) { setError(message(e)); } finally { creatingReceipt.current = false; setPending(false); }
   }
   const commands: [string, string][] = [];
   if (doc && context) {
-    const hasLines = detail.data.lines.length > 0;
+    const hasLines = activeDetail.lines.length > 0;
     if (context.canApprove && hasLines)
       commands.push(["approve", "Duyệt chứng từ"]);
     if (context.canReject && hasLines) commands.push(["reject", "Từ chối đề nghị"]);
@@ -143,7 +152,7 @@ export default function InventoryDocuments({
       doc.kind === "STOCKTAKE" &&
       doc.status === "IN_PROGRESS" &&
       hasLines &&
-      fields(detail.data.lines).every((l) => l.countedQty != null) &&
+      fields(activeDetail.lines).every((l) => l.countedQty != null) &&
       can("STOCKTAKE_PERFORM")
     )
       commands.push(["count", "Hoàn tất kiểm đếm"]);
@@ -162,9 +171,34 @@ export default function InventoryDocuments({
     )
       commands.push(["close", "Đóng yêu cầu"]);
   }
-  function openForm(value: typeof form) {
+  async function openForm(value: typeof form) {
+    if (pending) return;
     setError("");
-    setForm(value);
+    try {
+      await header.current?.flush();
+      if (doc && value?.type !== "create") setActionDetail(await api(`documents/${doc.documentId}`));
+      else setActionDetail(null);
+      setForm(value);
+    } catch (e) { setError(message(e)); }
+  }
+  async function listAction(d: Row, type: string) {
+    if (pending) return;
+    setPending(true); setError("");
+    try {
+      const fresh = await api(`documents/${d.documentId}`);
+      if (type === "post" && (!fresh.inventory.canPost || !fresh.lines.length)) throw new Error("Phiếu cần có vật tư và đủ điều kiện ghi sổ.");
+      if (type === "cancel" && !fresh.inventory.canEdit) throw new Error("Phiếu không còn được phép hủy.");
+      setActionDetail(fresh); setForm({ type });
+    } catch (e) { setError(e instanceof Error && !("code" in e) ? e.message : message(e)); }
+    finally { setPending(false); }
+  }
+  async function addItems() {
+    if (pending) return;
+    try {
+      await header.current?.flush();
+      const fresh = await api(`documents/${doc.documentId}`);
+      setActionDetail(fresh); setReceiptItems(true);
+    } catch (e) { setError(message(e)); }
   }
   if (!allowed.length) return <Empty>Không có quyền truy cập chứng từ.</Empty>;
   return (
@@ -326,24 +360,26 @@ export default function InventoryDocuments({
               {fields(query.data?.items).map((d) => (
                 <tr key={d.documentId}>
                   <td>
-                    <strong>{d.documentNo}</strong>
+                    <strong>{documentTitle(d)}</strong>
                     <small>{d.reason || kindName(d.kind)}</small>
                   </td>
                   <td>
                     <Badge value={group === "fulfillment" && d.status === "APPROVED" ? "Chờ duyệt" : d.status} />
                   </td>
                   <td>{timestamp(d.createdAt)}</td>
-                  <td>
+                  <td className="document-list-actions">
                     <button
                       onClick={() => {
                         if (staffIssues) setIssueId(d.documentId);
                         else setId(d.documentId);
                         setForm(null);
+                        setActionDetail(null);
                         setError("");
                       }}
                     >
                       Chi tiết
                     </button>
+                    {!staffIssues && <DocumentListActions document={d} enabled={group !== "history" && can(documentPermission[d.kind])} pending={pending} revision={revision} run={(row, type) => void listAction(row, type)} />}
                   </td>
                 </tr>
               ))}
@@ -360,13 +396,16 @@ export default function InventoryDocuments({
       </State>
       {(staffIssues ? issueId : id) && (
         <Dialog
-          title={staffIssues ? issueDetail.data?.documentNo || "Cấp vật tư" : doc?.documentNo || `Chứng từ #${id}`}
+          title={staffIssues ? "Cấp vật tư" : doc ? documentTitle(doc) : `Chứng từ #${id}`}
           className="room-drawer inventory-document"
           close={() => {
             if (!pending) {
-              setId(null);
-              setIssueId(null);
-              setForm(null);
+              void (async () => {
+                try {
+                  await header.current?.flush();
+                  setId(null); setIssueId(null); setForm(null); setActionDetail(null); bump(n => n + 1);
+                } catch (e) { setError(message(e)); }
+              })();
             }
           }}
         >
@@ -394,7 +433,7 @@ export default function InventoryDocuments({
                 <p>
                   {documentNames[doc.kind]} · {timestamp(doc.createdAt)}
                 </p>
-                {doc.kind === "RECEIPT" && context?.canEdit ? <ReceiptDraftHeader key={doc.documentId} doc={doc} pending={pending} submit={mutate} /> : <p>{doc.reason}</p>}
+                {doc.kind === "RECEIPT" && context?.canEdit ? <ReceiptDraftHeader ref={header} key={doc.documentId} doc={doc} pending={pending || !!form || receiptItems} /> : <p>{doc.reason}</p>}
                 {context && (
                   <>
                     <dl className="inventory-context">
@@ -416,7 +455,7 @@ export default function InventoryDocuments({
                       )}
                     </dl>
                     <div className="toolbar">
-                      {commands.map(([command, name]) => (
+                      {commands.filter(([command]) => !["post", "cancel"].includes(command)).map(([command, name]) => (
                         <button
                           key={command}
                           disabled={pending}
@@ -544,7 +583,7 @@ export default function InventoryDocuments({
                   </table>
                 </div>
                 {context?.canEdit && !doc.sourceDocumentId && (
-                  <button onClick={() => doc.kind === "STOCKTAKE" ? setSelectItems(true) : openForm({ type: "line" })}>
+                  <button onClick={() => doc.kind === "STOCKTAKE" ? setSelectItems(true) : doc.kind === "RECEIPT" ? void addItems() : void openForm({ type: "line" })}>
                     + Thêm vật tư
                   </button>
                 )}
@@ -577,6 +616,7 @@ export default function InventoryDocuments({
         </Dialog>
       )}
       {selectItems && doc && <StocktakeItems doc={doc} items={options.data?.items || []} existing={fields(detail.data?.lines)} close={() => setSelectItems(false)} saved={() => { setSelectItems(false); bump(n => n + 1); }} />}
+      {receiptItems && doc && <ReceiptMaterialPicker doc={doc} items={options.data?.items || []} references={options.data?.references || []} existing={fields(activeDetail?.lines)} close={() => { setReceiptItems(false); setActionDetail(null); bump(n => n + 1); }} changed={() => bump(n => n + 1)} />}
       {form && (
         <Dialog className={["create","derive","line"].includes(form.type)?undefined:"confirmation-popup"}
           title={
@@ -586,10 +626,10 @@ export default function InventoryDocuments({
                 ? documentNames[form.target!]
                 : form.type === "line"
                   ? "Ghi nhận vật tư"
-                  : commands.find((c) => c[0] === form.type)?.[1] || "Xác nhận"
+                  : form.type === "cancel" ? "Hủy bản nháp" : commands.find((c) => c[0] === form.type)?.[1] || "Xác nhận"
           }
           close={() => {
-            if (!pending) setForm(null);
+            if (!pending) { setForm(null); setActionDetail(null); }
           }}
         >
           <State {...options}>
@@ -599,11 +639,11 @@ export default function InventoryDocuments({
               kind={kind}
               doc={doc}
               context={context}
-              lines={fields(detail.data?.lines)}
+              lines={fields(activeDetail?.lines)}
               options={options.data}
               pending={pending}
               submit={mutate}
-              cancel={()=>setForm(null)}
+              cancel={()=>{ setForm(null); setActionDetail(null); }}
             />
           </State>
           {error && (

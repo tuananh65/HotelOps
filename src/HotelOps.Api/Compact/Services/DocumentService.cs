@@ -122,7 +122,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         var d=await Load(id,action,ct);Output.Version(d.RowVersion,r.RowVersion);Output.Key(r.OperationKey);
         Output.Require(!await db.DocumentEvents.AnyAsync(e=>e.DocumentId==id&&e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey,ct),"OPERATION_ALREADY_APPLIED");
         var lines=await db.InventoryDocumentLines.Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct);var now=clock.GetUtcNow().UtcDateTime;
-        Output.Require(lines.Length>0,"DOCUMENT_LINES_REQUIRED");
+        if(action!="cancel")Output.Require(lines.Length>0,"DOCUMENT_LINES_REQUIRED");
         switch(action){
             case "submit":
                 Output.Require(d.Kind is "MATERIAL_REQUEST" or "TRANSFER_REQUEST"&&d.Status is "DRAFT" or "NEEDS_INFORMATION","INVALID_DOCUMENT_TRANSITION");

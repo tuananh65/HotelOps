@@ -275,9 +275,7 @@ export default function InventoryDocumentForm({
               itemId,
               unitId: form.line?.unitId || baseItem.baseUnitId,
               quantity: actualKind === "STOCKTAKE" ? form.line?.actualQty || 1 : Number(quantity),
-              unitCost: data.get("unitCost")
-                ? Number(data.get("unitCost"))
-                : null,
+              unitCost: form.line?.unitCost ?? null,
               countedQty:
                 actualKind === "STOCKTAKE"
                   ? Number(data.get("countedQty"))
@@ -307,21 +305,11 @@ export default function InventoryDocumentForm({
           Số lượng · {unit?.name}
           <input
             type="number"
-            min={0.000001}
-            step="0.000001"
+            min={1}
+            step="1"
             required
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-          />
-        </label>
-        <label>
-          Đơn giá
-          <input
-            type="number"
-            name="unitCost"
-            min={0}
-            step="0.0001"
-            defaultValue={form.line?.unitCost ?? ""}
           />
         </label>
         </>}

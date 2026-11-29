@@ -324,3 +324,10 @@ Màn phân công bảo trì hiển thị tên công việc, vị trí/phòng hi�
 - Nhập hàng đã duyệt hỗ trợ đồng thời hàng ASSET, REUSABLE và CONSUMABLE. ASSET ghi sổ số lượng, không tạo lô tiêu hao hoặc tự sinh hồ sơ tài sản/số sê-ri. Vật tư tiêu hao chưa có thông tin lô/hạn vẫn theo quy tắc cách ly hiện hữu. Nhập từng phần, giới hạn số còn được nhận và chống gửi trùng vẫn giữ.
 Màn Tài sản của OM dựng cây từ toàn bộ danh mục tầng/phòng trong chi nhánh, không chỉ các vị trí đã có tài sản. Tầng/phòng chưa có tài sản vẫn hiển thị với số lượng 0 và thông báo trống. Khi tìm kiếm/lọc tình trạng, chỉ hiển thị nhánh có tài sản phù hợp; số liệu tài sản không bao gồm các vị trí trống.
 
+## Chứng từ thủ kho — 29/11/2026
+
+- Phiếu nhập kho dùng tiêu đề loại phiếu kèm nhà cung cấp/ghi chú, hoặc số thứ tự phiếu khi chưa có thông tin; không lấy chuỗi mã kỹ thuật làm tiêu đề chính. Mã gốc và hợp đồng API giữ nguyên.
+- Nhà cung cấp và ghi chú bản nháp tự lưu sau khi ngừng nhập hoặc rời ô; không có nút Lưu thông tin phiếu. Chờ hoàn tất lưu trước khi đóng drawer hoặc mở thao tác khác. Lỗi giữ nội dung đang nhập, hiển thị trạng thái và cho thử lại; không báo lưu thành công khi API thất bại. Chuyển trang trong ứng dụng vẫn giữ hàng đợi lưu theo phiên đăng nhập; rời toàn bộ trang khi chưa lưu có cảnh báo trình duyệt.
+- Thêm vật tư vào phiếu nhập bằng danh sách checkbox, ô số lượng bên cạnh và bước tăng/giảm 1. Lưu qua API từng dòng theo thứ tự/version; lỗi giữa chừng giữ dòng đã thành công, yêu cầu mở lại kiểm tra trước khi thêm tiếp để tránh trùng. Đây không phải API bulk transaction.
+- Form dòng vật tư không nhập đơn giá; khi sửa dòng cũ giữ đơn giá đang có. Không thay schema hoặc cách tính tồn kho.
+- Ghi sổ (nền xanh lá) và Hủy bản nháp (nền đỏ) ở cột Thao tác của danh sách, bỏ khỏi drawer. Quyền thực thi dựa trên capabilities API và được kiểm tra lại khi mở xác nhận. Phiếu rỗng được hủy với lý do; ghi sổ vẫn bắt buộc có vật tư. Giữ điều kiện ca, chi nhánh, version, phê duyệt độc lập và audit backend.

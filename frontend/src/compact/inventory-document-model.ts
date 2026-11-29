@@ -13,6 +13,8 @@ export const documentNames: Record<string, string> = {
   REUSABLE_ISSUE: "Bàn giao vật tư tái sử dụng",
   REUSABLE_RETURN: "Thu hồi vật tư tái sử dụng",
 };
+export const documentTitle = (doc: Record<string, any>) =>
+  `${documentNames[doc.kind] || "Chứng từ"}${doc.supplierName ? ` · ${doc.supplierName}` : doc.reason ? ` · ${doc.reason}` : ` #${doc.documentId}`}`;
 export const documentPermission: Record<string, string> = {
   RECEIPT: "STOCK_RECEIPT_POST",
   ISSUE: "STOCK_ISSUE_POST",

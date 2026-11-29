@@ -140,6 +140,14 @@ public sealed class Note2511DatabaseTests
             var actor=new Actor(new HttpContextAccessor{HttpContext=context});var clock=new Clock(now);var access=new Access(db,actor,clock);var atomic=new Atomic(db);var audit=new Audit(db,actor,clock);
             var notify=new NotificationService(db,actor,access,atomic,clock);var service=new DocumentService(db,access,actor,atomic,audit,clock,notify);
             var warehouse=await db.Warehouses.Where(w=>w.BranchId==shift.BranchId&&w.IsActive).FirstAsync(ct);
+            var emptyDraft=(ResourceDto)await service.Create(new(shift.BranchId,"RECEIPT",null,null,warehouse.WarehouseId,null,null,null,null,null,Guid.NewGuid()),ct);
+            var emptyId=(long)emptyDraft.Fields["documentId"]!;
+            var emptyDocument=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==emptyId,ct);
+            Assert.False(await db.InventoryDocumentLines.AnyAsync(l=>l.DocumentId==emptyId,ct));
+            var movementsBeforeCancel=await db.StockMovements.CountAsync(ct);
+            await service.Act(emptyId,"cancel",new(Convert.ToBase64String(emptyDocument.RowVersion),Guid.NewGuid(),"Cancel empty receipt draft"),ct);
+            Assert.Equal("CANCELLED",emptyDocument.Status);
+            Assert.Equal(movementsBeforeCancel,await db.StockMovements.CountAsync(ct));
             var item=await db.InventoryItems.Where(i=>i.IsActive&&db.ItemLifecycleProfiles.Any(p=>p.ItemId==i.ItemId&&p.BranchId==shift.BranchId&&p.Classification=="CONSUMABLE")).FirstAsync(ct);
             var before=await db.StockMovements.Where(m=>m.WarehouseId==warehouse.WarehouseId&&m.ItemId==item.ItemId).SumAsync(m=>(decimal?)m.SignedBaseQty,ct)??0;
             var created=(ResourceDto)await service.Create(new(shift.BranchId,"RECEIPT",null,null,warehouse.WarehouseId,null,null,"Isolated SQL fixture","Note2511 receipt verification",null,Guid.NewGuid()),ct);
