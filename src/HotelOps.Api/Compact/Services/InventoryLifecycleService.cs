@@ -53,7 +53,9 @@ public sealed class InventoryLifecycleService(HotelOpsCompactDbContext db,Access
         // Preserve the array contract for allocation callers; the interactive list requests pages.
         if(page==null)return await query.ToArrayAsync(ct);
         var total=await query.CountAsync(ct);
-        return new{items=await query.Skip((page.Value-1)*pageSize).Take(pageSize).ToArrayAsync(ct),total,page=page.Value,pageSize};
+        return new{items=await query.OrderBy(b=>b.Status=="READY"&&!b.expired?1:0)
+            .ThenBy(b=>b.ExpiresOn).ThenBy(b=>b.ReceivedAt).ThenBy(b=>b.BatchId)
+            .Skip((page.Value-1)*pageSize).Take(pageSize).ToArrayAsync(ct),total,page=page.Value,pageSize};
     }
     public Task<object> VerifyBatch(long id,BatchMetadataRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         await StaffSupplyService.Lock(db,ct);var batch=await db.StockBatches.SingleOrDefaultAsync(b=>b.BatchId==id,ct)??throw new ApiException(404,"BATCH_NOT_FOUND");
