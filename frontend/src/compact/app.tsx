@@ -37,6 +37,7 @@ import { kinds } from "./workflow";
 import { useStickyHeaders } from "./use-sticky-headers";
 import BranchContext from "./branch-context";
 import "./compact.css";
+import "./back-navigation.css";
 import "./task-ux.css";
 import "./inventory.css";
 import { documentRoute } from "./inventory-document-model";

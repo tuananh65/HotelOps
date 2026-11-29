@@ -1,0 +1,44 @@
+button.inventory-action {
+  background: var(--inventory-button-bg);
+  border-color: var(--inventory-button-border);
+  color: var(--inventory-button-text);
+  font-weight: 600;
+}
+button.inventory-action:hover:not(:disabled) {
+  background: var(--inventory-button-hover);
+  border-color: var(--inventory-button-text);
+}
+button.inventory-action:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+button.inventory-verify {
+  --inventory-button-bg: #18743d;
+  --inventory-button-border: #18743d;
+  --inventory-button-text: #ffffff;
+  --inventory-button-hover: #11592e;
+}
+button.inventory-history {
+  --inventory-button-bg: #fff3c4;
+  --inventory-button-border: #dfc263;
+  --inventory-button-text: #6b4e00;
+  --inventory-button-hover: #ffe89a;
+}
+button.inventory-batches {
+  --inventory-button-bg: #e0edff;
+  --inventory-button-border: #9bbce8;
+  --inventory-button-text: #174c87;
+  --inventory-button-hover: #cbdfff;
+}
+button.inventory-reusable {
+  --inventory-button-bg: #eee5ff;
+  --inventory-button-border: #c5ace8;
+  --inventory-button-text: #653795;
+  --inventory-button-hover: #e1d1fa;
+}
+button.inventory-movements {
+  --inventory-button-bg: #d9f2eb;
+  --inventory-button-border: #90c9b8;
+  --inventory-button-text: #155d4c;
+  --inventory-button-hover: #bde7da;
+}

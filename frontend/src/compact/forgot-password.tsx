@@ -14,7 +14,7 @@ export default function ForgotPassword({ close }: { close: () => void }) {
     {done ? <>
       <p role="status">Nếu tài khoản có email hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi đến email đã đăng ký.</p>
       <p>Kiểm tra cả thư rác. Nếu không nhận được email, hãy liên hệ quản trị khách sạn.</p>
-      <button className="primary" onClick={close}>Quay lại đăng nhập</button>
+      <button className="back-navigation" onClick={close}>Quay lại đăng nhập</button>
     </> : <form onSubmit={async event => {
       event.preventDefault(); if (pending) return;
       setPending(true); setError("");

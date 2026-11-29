@@ -41,7 +41,7 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
         <p>Bộ phận, đối tượng và giờ ca trong chi nhánh hiện tại</p>
       </PageTitle>
       <div className="toolbar">
-        {close && <button onClick={close}>Quay lại lịch</button>}
+        {close && <button className="back-navigation" onClick={close}>Quay lại lịch</button>}
         <button
           className="primary"
           disabled={!query.data || query.loading}

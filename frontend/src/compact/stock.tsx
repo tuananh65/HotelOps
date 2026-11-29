@@ -13,6 +13,7 @@ import { api } from "./api";
 import { AlertPopup } from "./alert-popup";
 import { supplyMessage } from "./supply-api";
 import "./stock.css";
+import "./inventory-button-colors.css";
 export default function Stock({ readScope }: { readScope?: number }) {
   const { branch, profile, can } = useAuth();
   const [switching, setSwitching] = useState(false);
@@ -48,6 +49,15 @@ export default function Stock({ readScope }: { readScope?: number }) {
       : `insights/stock?branchId=${branch}`,
     revision,
   );
+  const lowConsumables = (query.data || []).filter(r =>
+    r.classification === "CONSUMABLE" && r.minimumQty != null &&
+    Number(r.availableQty ?? r.baseQty) < Number(r.minimumQty) && Number(r.baseQty) > 0);
+  const unverifiedBatches = useQuery<Row[]>(
+    readScope === undefined && storekeeper && lowConsumables.length
+      ? `inventory-lifecycle/batches?branchId=${branch}` : null, revision);
+  const verificationItems = lowConsumables.filter(r => (unverifiedBatches.data || []).some(b =>
+    b.itemId === r.itemId && b.warehouseId === r.warehouseId && Number(b.warehouseQuantity) > 0 &&
+    !b.expired && ["QUARANTINED", "LEGACY_REVIEW"].includes(b.status)));
   const rows =
     query.data
       ?.filter((r) =>
@@ -66,14 +76,20 @@ export default function Stock({ readScope }: { readScope?: number }) {
           ? (a.availableQty ?? a.baseQty) - (b.availableQty ?? b.baseQty)
           : String(a.item).localeCompare(String(b.item), "vi"),
       ) || [];
-  if (switching && canCrossBranch) return <><button onClick={() => setSwitching(false)}>Quay lại kho chi nhánh quản lý</button><CrossBranchStock branch={branch} /></>;
-  if (batchView) return <><button onClick={() => setBatchView(false)}>Quay lại tồn kho</button><InventoryLifecycle branch={branch}/></>;
-  if (reusableView) return <><button onClick={() => setReusableView(false)}>Quay lại tồn kho</button><ReusableInventory branch={branch}/></>;
+  if (switching && canCrossBranch) return <><button className="back-navigation" onClick={() => setSwitching(false)}>Quay lại kho chi nhánh quản lý</button><CrossBranchStock branch={branch} /></>;
+  if (batchView) return <><button className="back-navigation" onClick={() => { setBatchView(false); bump(n => n + 1); }}>Quay lại tồn kho</button><InventoryLifecycle branch={branch}/></>;
+  if (reusableView) return <><button className="back-navigation" onClick={() => setReusableView(false)}>Quay lại tồn kho</button><ReusableInventory branch={branch}/></>;
   return (
     <>
+      {readScope === undefined && storekeeper && !query.loading && !query.error && !unverifiedBatches.loading && !unverifiedBatches.error && verificationItems.length > 0 &&
+        <AlertPopup key={branch} tone="warning" aria-label="Vật tư cần xác minh lô">
+          <p>Một số vật tư đang báo đỏ có lô chưa xác minh. Hàng đã được nhập kho nhưng cần xác minh thông tin lô và hạn sử dụng trước khi cấp phát.</p>
+          <ul>{verificationItems.map(r => <li key={`${r.warehouseId}-${r.itemId}`}>{r.item} · {r.warehouse}</li>)}</ul>
+          <button type="button" className="inventory-action inventory-verify" onClick={() => setBatchView(true)}>Xác minh lô ngay</button>
+        </AlertPopup>}
       <div className="page-heading">
-        {readScope === undefined && <button onClick={() => setBatchView(true)}>Lô và hạn sử dụng</button>}
-        {readScope === undefined && <button onClick={() => setReusableView(true)}>Vật tư tái sử dụng</button>}
+        {readScope === undefined && <button className="inventory-action inventory-batches" onClick={() => setBatchView(true)}>Lô và hạn sử dụng</button>}
+        {readScope === undefined && <button className="inventory-action inventory-reusable" onClick={() => setReusableView(true)}>Vật tư tái sử dụng</button>}
         <PageTitle>
           <h1>Tồn kho vật tư</h1>
           <p>Tồn cơ sở tính từ chứng từ đã ghi sổ. Cảnh báo dưới tối thiểu dựa trên số có thể cấp.</p>
@@ -197,7 +213,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
                   </td>
                   <td data-label="Đơn vị">{r.unit || "—"}</td>
                   <td data-label="Tối thiểu">{mayEdit && r.isActive !== false ? <button aria-label={`Sửa tối thiểu ${r.item}`} onClick={() => setEditing(r)}>{r.minimumQty ?? 0} · Sửa</button> : r.minimumQty ?? "—"}</td>
-                  <td data-label="Thao tác"><button
+                  <td data-label="Thao tác"><button className="inventory-action inventory-movements"
                       onClick={() => {
                         setSelected(r);
                         setLedgerPage(1);

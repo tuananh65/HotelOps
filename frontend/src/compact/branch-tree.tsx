@@ -27,7 +27,7 @@ function BranchNode({ hotel }: { hotel: Row }) {
             {hotel.address || "Chưa cập nhật địa chỉ"} ·{" "}
             {hotel.phone || "Chưa cập nhật số điện thoại"}
           </p>
-          <a className="button-link" href={`#catalog?hotel=${hotel.branchId}`}>
+          <a className="button-link branch-information-link" href={`#catalog?hotel=${hotel.branchId}`}>
             Thông tin & chỉnh sửa chi nhánh
           </a>
           {open && hotel.isActive && (

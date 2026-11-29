@@ -4,7 +4,7 @@
 
 Quyết định này thay thế yêu cầu bấm bắt đầu ca trong các ghi chú lịch sử bên dưới. Sau khi quản lý phân ca, nhân viên đủ điều kiện tự có ca `WORKING` trong khung giờ được phân theo múi giờ chi nhánh. Không còn nút bắt đầu ca ở lịch hoặc chi tiết. Quyền thao tác vẫn phụ thuộc vai trò, chi nhánh, bộ phận, tài khoản và giờ ca; không mở quyền ngoài giờ.
 
-Hệ thống đồng bộ trước các API đã xác thực và mỗi 30 giây qua tác vụ nền. Ghi audit `AUTO_START` với tác nhân hệ thống; thời điểm bắt đầu là lúc hệ thống xác nhận đủ điều kiện, không ghi lùi giờ qua thời gian ngừng dịch vụ hoặc tài khoản không hợp lệ. Hết giờ tự kết thúc; ca đã kết thúc/hủy không tự mở lại. Đã loại bỏ API bắt đầu ca thủ công; lịch chỉ còn kết thúc/hủy theo quyền hiện có.
+Hệ thống đồng bộ trước các API đã xác thực và mỗi 30 giây qua tác vụ nền. Ghi audit `AUTO_START` với tác nhân hệ thống; thời điểm bắt đầu là lúc hệ thống xác nhận đủ điều kiện, không ghi lùi giờ qua thời gian ngừng dịch vụ hoặc tài khoản không hợp lệ. Ngoại trừ HK Staff theo quyết định 27/11 bên dưới, hết giờ tự kết thúc; ca đã kết thúc/hủy không tự mở lại. Đã loại bỏ API bắt đầu ca thủ công; lịch chỉ còn kết thúc/hủy theo quyền hiện có.
 
 Quyết định BF-03 ngày 27/11/2026: khi ca buồng phòng tự có hiệu lực, cấp đủ bộ vật tư đầu ca theo cấu hình. Nếu thiếu bất kỳ thành phần nào, không cấp bộ dở dang; ghi nhận thiếu và thông báo để yêu cầu bổ sung qua UC-153. Không tự xuất thêm vật tư tiêu hao từ kho khi nhận từng phòng.
 
@@ -14,9 +14,9 @@ CLEANING/REWORK không còn checklist thực hiện hoặc điều kiện hoàn 
 
 Quyết định mới nhất: khi nhận CLEANING (hoặc START đồng thời nhận việc), hệ thống trừ đủ vật tư đang giữ theo định mức mỗi khách nhân sức chứa tối đa của loại phòng trong cùng transaction. Không tự xuất thêm từ kho. Thiếu vật tư thì không nhận việc, không ghi dở dang; hiển thị định mức, khả dụng, thiếu và lối yêu cầu bổ sung UC-153 trong ca. Hoàn thành, gửi lại và REWORK không trừ thêm bộ vật tư. Giữ lịch sử tiêu hao hợp lệ, không cộng trừ hồi tố.
 
-Bổ sung giữa ca: nhân viên chủ động gửi yêu cầu đến thủ kho. Thủ kho xác nhận số thực cấp (có thể cấp một phần, để 0 cho mặt hàng chưa giao); thao tác xác nhận đồng thời xuất kho và tăng số dư nhân viên trong một transaction. Không còn bước quản lý vận hành duyệt cho loại yêu cầu này. Yêu cầu, tiếp nhận xử lý và ghi chú không làm tăng vật tư. Hiển thị lượng đề nghị, đã cấp và chưa cấp; phần chưa cấp có thể được yêu cầu tiếp trong ca. Yêu cầu cũ còn mở được chuyển sang kho, giữ nguyên lịch sử đã duyệt. Các yêu cầu bổ sung hàng cho kho vẫn giữ luồng duyệt hiện hành.
+Bổ sung giữa ca: nhân viên gửi yêu cầu đến thủ kho. Thủ kho tiếp nhận rồi cấp đủ chính yêu cầu hoặc từ chối; xác nhận cấp mới xuất kho và tăng số dư nhân viên trong cùng transaction. Không có bước OM hoặc giám sát duyệt refill mới. Yêu cầu, tiếp nhận và ghi chú không làm tăng vật tư. Chứng từ cấp một phần trong lịch sử vẫn giữ nguyên. Bổ sung hàng cho kho là luồng riêng, OM duyệt trước khi kho ghi nhận hàng thực nhận.
 
-Hết giờ hoặc kết thúc ca, tự hoàn trả toàn bộ vật tư còn giữ, dừng phần yêu cầu bổ sung chưa cấp và đóng phân bổ; chạy lại không hoàn trả lần hai. Không có bước kiểm đếm thủ công, đối soát riêng hoặc xác nhận nhận trả của thủ kho.
+HK Staff không tự bị đóng ca khi hết giờ. Sau kết thúc ca thủ công hợp lệ, hệ thống lên lịch hoàn trả sau 5 phút; tác vụ đồng bộ ghi nhận khi đến hạn hoặc lần chạy tiếp theo. Không cộng kho ngay lúc kết ca. Chỉ đóng phân bổ sau xử lý hoàn trả; đồ sạch/bẩn/hỏng giữ trạng thái tương ứng, không ghi nhận lại khi chạy lặp. Không có bước xác nhận nhận trả riêng của thủ kho.
 
 Công việc vệ sinh đã bắt đầu trong ca, có tiêu hao hợp lệ và được backend cho phép vẫn có thể tiếp tục/gửi ảnh hoàn thành sau ca mà không trừ thêm vật tư. UI chỉ mở ngoại lệ theo capabilities.canContinueCleaning của công việc, giữ nguyên quyền và phạm vi chi nhánh; nhận/bắt đầu việc mới và cấp bổ sung vẫn yêu cầu ca đang hoạt động. Nút tạm dừng tiếp tục ẩn theo UX đã chốt.
 
@@ -324,6 +324,12 @@ Màn phân công bảo trì hiển thị tên công việc, vị trí/phòng hi�
 - Nhập hàng đã duyệt hỗ trợ đồng thời hàng ASSET, REUSABLE và CONSUMABLE. ASSET ghi sổ số lượng, không tạo lô tiêu hao hoặc tự sinh hồ sơ tài sản/số sê-ri. Vật tư tiêu hao chưa có thông tin lô/hạn vẫn theo quy tắc cách ly hiện hữu. Nhập từng phần, giới hạn số còn được nhận và chống gửi trùng vẫn giữ.
 Màn Tài sản của OM dựng cây từ toàn bộ danh mục tầng/phòng trong chi nhánh, không chỉ các vị trí đã có tài sản. Tầng/phòng chưa có tài sản vẫn hiển thị với số lượng 0 và thông báo trống. Khi tìm kiếm/lọc tình trạng, chỉ hiển thị nhánh có tài sản phù hợp; số liệu tài sản không bao gồm các vị trí trống.
 
+
+
+## Record of Changes — 28/11/2026
+
+Đồng bộ phần hướng dẫn đầu tài liệu với quyết định cuối ngày 27/11: refill cấp đủ hoặc từ chối, HK kết ca thủ công và hoàn trả theo lịch sau 5 phút. Các ghi chú lịch sử bên dưới không thay thế quyết định mới khi có mâu thuẫn. Nguồn: `RequestWorkflowService.Actions.cs`, `StaffSupplyService.Return.cs`, `ShiftExpiryService.cs`.
+
 ## Chứng từ thủ kho — 29/11/2026
 
 - Phiếu nhập kho dùng tiêu đề loại phiếu kèm nhà cung cấp/ghi chú, hoặc số thứ tự phiếu khi chưa có thông tin; không lấy chuỗi mã kỹ thuật làm tiêu đề chính. Mã gốc và hợp đồng API giữ nguyên.
@@ -331,3 +337,31 @@ Màn Tài sản của OM dựng cây từ toàn bộ danh mục tầng/phòng tr
 - Thêm vật tư vào phiếu nhập bằng danh sách checkbox, ô số lượng bên cạnh và bước tăng/giảm 1. Lưu qua API từng dòng theo thứ tự/version; lỗi giữa chừng giữ dòng đã thành công, yêu cầu mở lại kiểm tra trước khi thêm tiếp để tránh trùng. Đây không phải API bulk transaction.
 - Form dòng vật tư không nhập đơn giá; khi sửa dòng cũ giữ đơn giá đang có. Không thay schema hoặc cách tính tồn kho.
 - Ghi sổ (nền xanh lá) và Hủy bản nháp (nền đỏ) ở cột Thao tác của danh sách, bỏ khỏi drawer. Quyền thực thi dựa trên capabilities API và được kiểm tra lại khi mở xác nhận. Phiếu rỗng được hủy với lý do; ghi sổ vẫn bắt buộc có vật tư. Giữ điều kiện ca, chi nhánh, version, phê duyệt độc lập và audit backend.
+
+## Thông báo xử lý sự cố — 30/11/2026
+
+Số tổng cấu trúc khách sạn phía trên chỉ đếm các vị trí loại FLOOR và ghi nhãn “tầng”, không cộng khu vực; tổng phòng hiển thị riêng.
+
+Nhãn đếm cạnh tên tầng chỉ hiện số phòng hoặc số khu vực trực tiếp thuộc tầng khi số lượng lớn hơn 0. Tầng có cả hai hiện hai nhãn riêng; tầng trống không hiện nhãn đếm.
+
+Khi mở rộng tầng trong cây cấu trúc, khu vực hiển thị thành dòng gọn giống phòng: biểu tượng và tên, không có mũi tên mở rộng, nhãn số phòng hay các nút thao tác bên cạnh. Bấm tên khu vực mở trang chi tiết; các nút xem/chỉnh sửa của tầng giữ nguyên.
+
+Lưu cập nhật phòng, tầng hoặc khu vực thành công hiện popup thành công trong 5 giây rồi tự ẩn, kể cả khi form đóng; mỗi lần lưu thành công mở lại thông báo. Khi tầng không có khu vực, ẩn cả tiêu đề và khung khu vực trống, giữ danh sách phòng.
+
+Thông tin khu vực trong trang tầng dùng thẻ nền tím nhạt, viền trái tím đậm, tên nổi bật, nhãn tầng và trạng thái tách riêng. Nút Chỉnh sửa có nền tím đậm/chữ trắng; thẻ xuống dòng trên màn hình nhỏ. Form chỉnh sửa vị trí không hiện Số tầng và giữ giá trị cũ khi lưu. Trước khi lưu, form kiểm tra tên vị trí hoặc mã/số phòng trùng trong cùng chi nhánh, không phân biệt hoa thường và bỏ khoảng trắng đầu/cuối; loại trừ chính bản ghi đang sửa.
+
+Nút trong cây vị trí là **Xem phòng và khu vực**. Trang mở từ tầng hiển thị cả danh sách phòng và các khu vực có tầng cha tương ứng; trang tất cả hiển thị khu vực kèm tên tầng. Form thêm khu vực bắt buộc chọn một tầng đang hoạt động, không còn lựa chọn khu vực chung không thuộc tầng. Lưu chỉnh sửa khu vực cũng kiểm tra không bỏ trống tầng cha. Không tự gán lại tầng cho dữ liệu cũ.
+
+Popup thêm vị trí cho chọn Thêm tầng hoặc Thêm khu vực trước khi hiện trường tương ứng. Chọn Thêm tầng hiện ngay hai dropdown vị trí, không có Loại tầng. Chỉ thêm trên tầng cao nhất hoặc dưới tầng thấp nhất; chọn một phía sẽ khóa phía còn lại. Phía trên tự tăng tên Tầng 9, Tầng 10…; dưới Tầng 1 là Tầng B1, B2, B3… (số thứ tự lưu tương ứng 0, -1, -2). Sau khi lưu, mở form mới tải lại các tầng để cập nhật mốc cao nhất/thấp nhất. Không thêm tầng xen kẽ 1A/1B, không đánh lại số tầng/phòng cũ. Khu vực nhập tên và chọn tầng bằng dropdown. Cây vị trí sắp tầng theo số từ thấp lên cao rồi đến khu vực chung.
+
+Các nút quay lại trong Compact dùng nền xanh dương đậm, chữ trắng đậm và viền focus bàn phím thống nhất. Áp dụng cho kho, danh sách khách sạn/tầng phòng, lịch làm việc, đăng nhập và quay lại khi từ chối đề xuất thay thế.
+
+Cây chi nhánh/tầng: Xem phòng có nền xanh lá/chữ trắng; Thông tin & chỉnh sửa chi nhánh có nền xanh dương nhạt. Tên tầng và số phòng tách bằng khoảng cách, số phòng có nền dạng nhãn; hỗ trợ xuống dòng trên màn nhỏ.
+
+Các nút tồn kho dùng màu phân biệt: Xác minh lô xanh lá, Lịch sử lô vàng nhạt, Lô và hạn sử dụng xanh dương nhạt, Vật tư tái sử dụng tím nhạt, Biến động xanh ngọc. Giữ nhãn chữ và vòng focus bàn phím.
+
+Danh sách lô phân trang ưu tiên các lô cần xử lý trước, đưa lô có trạng thái Đã xác minh và chưa hết hạn xuống cuối toàn danh sách. Giữ thứ tự hạn dùng, ngày nhập và mã định danh trong mỗi nhóm. Khi lưu đổi trạng thái lô thành công, popup ghi tên vật tư, mã lô và trạng thái trước/sau; lưu lỗi hoặc chỉ sửa thông tin không đổi trạng thái không hiện popup thành công đổi trạng thái.
+
+Tồn kho của thủ kho có popup nhắc xác minh khi vật tư dưới tối thiểu còn lô cách ly/chờ đối soát có số lượng và chưa hết hạn. Popup liệt kê vật tư/kho và mở màn Lô và hạn sử dụng; có thể đóng. Chỉ thiếu số lượng, đang giữ chỗ hoặc lô đã hết hạn không tự bị gắn nhãn cần xác minh. Quay lại tồn kho tải lại số liệu. Thông báo nói rõ hàng đã nhập kho, cần xác minh trước khi cấp phát.
+
+Chi tiết sự cố hiển thị `actionBlockedReason` theo lý do nghiệp vụ: đang chờ bộ phận phụ trách, thiếu ca hoặc đang có người xử lý. Không chuyển lý do chưa được thao tác thành lỗi xung đột dữ liệu 409. Các lỗi HTTP thật và kiểm tra quyền, ca, version vẫn giữ nguyên; nút tiếp nhận chỉ mở khi API cho phép.

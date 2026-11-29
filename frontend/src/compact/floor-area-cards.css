@@ -1,0 +1,39 @@
+.floor-areas { margin-bottom: 24px; }
+.floor-areas > h2 { margin: 0 0 14px; }
+.floor-areas > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.floor-area-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid #d3bde8;
+  border-left: 5px solid #8752b2;
+  border-radius: 12px;
+  background: #f5eefb;
+  box-shadow: 0 3px 10px #54306f12;
+}
+.floor-area-information { min-width: 0; }
+.floor-area-information > strong {
+  display: block;
+  margin-bottom: 12px;
+  color: #573175;
+  font-size: 18px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.floor-area-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.floor-area-location { padding: 4px 10px; border-radius: 6px; background: #fff; color: #674585; font-weight: 600; }
+.floor-area-card > button { flex-shrink: 0; background: #76439b; border-color: #76439b; color: #fff; font-weight: 600; }
+.floor-area-card > button:hover { background: #593175; }
+.floor-area-card > button:focus-visible { outline: 3px solid #925bb9; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .floor-area-card { align-items: flex-start; flex-direction: column; gap: 16px; padding: 16px; }
+}

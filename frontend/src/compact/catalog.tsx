@@ -7,10 +7,11 @@ import { Dialog, Empty, Pager, State, useQuery } from "./ui";
 import { catalogs, type Field } from "./catalog-specs";
 import RolePermissions from "./role-permissions";
 import HotelSelector from "./hotel-selector";
-import { useCatalogRows } from "./use-catalog-rows";
+import { readCatalogRows, useCatalogRows } from "./use-catalog-rows";
 import { permissionText } from "./permission-copy";
 import StatusLight from "./status-light";
 import StatusSwitch from "./status-switch";
+import LocationCreateForm from "./location-create-form";
 import { SlidersHorizontal } from "lucide-react";
 function Lookup({
   field,
@@ -149,11 +150,17 @@ export default function Catalog({
     [pending, setPending] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
+    [noticeSequence, setNoticeSequence] = useState(0),
     [locationFilter, setLocationFilter] = useState<number | null>(
       Number(
         new URLSearchParams(location.hash.split("?")[1]).get("location"),
       ) || null,
     );
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 5000);
+    return () => clearTimeout(timer);
+  }, [notice, noticeSequence]);
   const pagedQuery = useQuery<Page>(
     spec && !loadAll && (!spec.scoped || branch > 0)
       ? `catalog/${spec.id}?${branch ? `branchId=${branch}&` : ""}page=${page}`
@@ -255,6 +262,11 @@ export default function Catalog({
   const rows = loadAll ? matching.slice((page - 1) * 50, page * 50) : matching;
   async function save(form: HTMLFormElement) {
     if (pending || !editing) return;
+    const locationValues = new FormData(form);
+    if (spec.id === "locations" && locationValues.get("kind") === "AREA" && !locationValues.get("parentLocationId")) {
+      setError("Khu vực phải thuộc một tầng. Vui lòng chọn tầng trước khi lưu.");
+      return;
+    }
     if (form.querySelector('[aria-busy="true"], .spinner')) {
       setError("Đang tải danh mục lựa chọn. Vui lòng chờ.");
       return;
@@ -264,6 +276,7 @@ export default function Catalog({
     const values = new FormData(form),
       data: Row = {};
     for (const f of spec.fields) {
+      if (spec.id === "locations" && editing[spec.key] && f.key === "floorNumber") continue;
       if (isAdmin && f.key === "isActive") continue;
       if (spec.id === "permissions" && f.key !== "isActive") continue;
       if (!editing[spec.key] && ["code", "assetCode"].includes(f.key)) continue;
@@ -288,6 +301,17 @@ export default function Catalog({
               : String(value).trim();
     }
     try {
+      if (spec.id === "locations" || spec.id === "rooms") {
+        const key = spec.id === "rooms" ? "code" : "name";
+        const candidate = String(data[key] || "").trim().normalize("NFC").toLocaleLowerCase("vi");
+        if (candidate) {
+          const existing = await readCatalogRows(spec.id, branch, new AbortController().signal);
+          if (existing.some(row => row[spec.key] !== editing[spec.key] && String(row[key] || "").trim().normalize("NFC").toLocaleLowerCase("vi") === candidate)) {
+            setError(spec.id === "rooms" ? "Tên/số phòng đã tồn tại trong chi nhánh. Vui lòng chọn tên/số khác." : "Tên tầng hoặc khu vực đã tồn tại trong chi nhánh. Vui lòng chọn tên khác.");
+            return;
+          }
+        }
+      }
       await api(
         `catalog/${spec.id}${editing[spec.key] ? `/${editing[spec.key]}` : ""}${spec.scoped || spec.id === "items" ? `?branchId=${branch}` : ""}`,
         { fields: data, rowVersion: editing.rowVersion },
@@ -295,7 +319,8 @@ export default function Catalog({
       );
       setEditing(null);
       bump((n) => n + 1);
-      setNotice("Đã lưu danh mục.");
+      setNotice(editing[spec.key] ? "Cập nhật thành công." : "Đã lưu danh mục.");
+      setNoticeSequence(previous => previous + 1);
       if (spec.id === "branches") await refresh();
       onFinish?.(true);
     } catch (e) {
@@ -488,7 +513,7 @@ export default function Catalog({
               </div>
             )}
             {notice && (
-              <AlertPopup tone="success">
+              <AlertPopup key={noticeSequence} tone="success">
                 {notice}
               </AlertPopup>
             )}
@@ -740,7 +765,7 @@ export default function Catalog({
             }
           }}
         >
-          <form
+          {spec.id === "locations" && !editing[spec.key] ? <LocationCreateForm key={branch} branch={branch} pending={pending} error={error} submit={save}/> : <form
             onSubmit={(e) => {
               e.preventDefault();
               save(e.currentTarget);
@@ -749,6 +774,7 @@ export default function Catalog({
             {spec.fields
               .filter(
                 (f) =>
+                  !(spec.id === "locations" && f.key === "floorNumber") &&
                   !(isAdmin && f.key === "isActive") &&
                   (spec.id !== "permissions" || f.key === "isActive") &&
                   (editing[spec.key] ||
@@ -840,7 +866,7 @@ export default function Catalog({
             >
               Lưu thay đổi
             </button>
-          </form>
+          </form>}
         </Dialog>
       )}
     </>

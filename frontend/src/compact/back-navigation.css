@@ -1,0 +1,27 @@
+button.back-navigation,
+a.button-link.back-navigation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  min-height: 36px;
+  background: #174c87;
+  border: 1px solid #174c87;
+  border-radius: 8px;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 4px #174c8726;
+  white-space: normal;
+}
+button.back-navigation:hover:not(:disabled),
+a.button-link.back-navigation:hover {
+  background: #103965;
+  border-color: #103965;
+  color: #ffffff;
+}
+.back-navigation:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
+}

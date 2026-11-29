@@ -6,6 +6,7 @@ import { ConfirmationActions, Dialog, Empty, Pager, State, useQuery } from "./ui
 import PageTitle from "./page-title";
 import RoomIssueReportForm from "./room-issue-report-form";
 import { ReplacementPanel } from "./asset-replacement";
+import { roomIssueActionStatus } from "./room-issue-action-status";
 import "./housekeeping-mobile.css";
 import "./room-issue-detail.css";
 
@@ -130,7 +131,7 @@ export default function RoomIssues({detailOnly=false,selectedId,onClose,onChange
           <button className="primary" disabled={pending||!canHandle||technicians.loading||!!technicians.error||!availableTechnicians.length}>Tiếp nhận và giao sửa chữa</button>
         </form>}
         {workflow.error&&<State {...workflow} retry={()=>bump(n=>n+1)}>{null}</State>}
-        {workflow.data?.actionBlockedReason&&<section className="panel" role="status"><p>{workflow.data.actionBlockedReason==="ACTIVE_SHIFT_REQUIRED"?"Bạn cần được phân ca và đang trong giờ ca tại chi nhánh này để tiếp nhận hoặc xử lý sự cố. Liên hệ quản lý vận hành nếu cần kiểm tra phân ca.":message(new ApiError(409,workflow.data.actionBlockedReason))}</p><button onClick={()=>bump(n=>n+1)}>Kiểm tra lại</button></section>}
+        {workflow.data?.actionBlockedReason&&<section className="panel" role="status"><p>{roomIssueActionStatus(workflow.data.actionBlockedReason,workflow.data.request?.queueRole,workflow.data.request?.handlerName)}</p><button onClick={()=>bump(n=>n+1)}>Kiểm tra lại</button></section>}
         {workflow.data?.request?.handlerUserId&&<p>Người đang xử lý: {workflow.data.request.handlerUserId===profile.user.fields.userId?"Bạn":`Nhân viên ${workflow.data.request.handlerUserId}`}</p>}
         {!reusable&&isHead&&(missingAsset?data.canVerifyMissingAsset:["REPORTED","INSPECTION_FAILED"].includes(stage))&&<button className="primary" disabled={pending||!canHandle} onClick={()=>setConfirmation("approve")}>Xác nhận báo cáo</button>}
         {!reusable&&isHead&&(missingAsset?data.canVerifyMissingAsset:stage==="REPORTED")&&<button disabled={pending||!canHandle} onClick={()=>setConfirmation("reject")}>Từ chối báo cáo</button>}

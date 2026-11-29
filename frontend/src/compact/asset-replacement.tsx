@@ -26,7 +26,7 @@ export function ReplacementPanel({id,onSaved,installation=false}:{id:number;onSa
         {d.canConfirm&&<button value="confirm" disabled={pending}>Xác nhận, gửi OM</button>}
         {d.canDecide&&!rejecting&&<button value="approve" className="primary" disabled={pending}>Đồng ý thay mới</button>}
         {d.canDecide&&!rejecting?<button type="button" className="danger" onClick={()=>setRejecting(true)} disabled={pending}>Từ chối</button>:(d.canConfirm||d.canDecide)&&<button value="reject" className="danger" disabled={pending}>Xác nhận từ chối</button>}
-        {rejecting&&<button type="button" onClick={()=>setRejecting(false)} disabled={pending}>Quay lại</button>}
+        {rejecting&&<button className="back-navigation" type="button" onClick={()=>setRejecting(false)} disabled={pending}>Quay lại</button>}
         {d.canInstall&&installation&&<button value="install" className="primary" disabled={pending}>Xác nhận đã thay và gửi kiểm tra</button>}
         {d.canInstall&&!installation&&<a className="button-link" href={`#assets?replacement=${id}`}>Mở tài sản để thay mới</a>}
       </div>
