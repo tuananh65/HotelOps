@@ -56,7 +56,7 @@ jobs:
         run: bash deployment/ci-smoke.sh
   deploy:
     needs: [build-test, docker-smoke]
-    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/feature/project2-role-alignment-20261123'
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       id-token: write

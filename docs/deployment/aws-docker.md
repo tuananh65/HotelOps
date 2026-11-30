@@ -63,7 +63,7 @@ Backup có checksum, VERIFYONLY, bản sao trên host và SHA256; có thể đ�
 
 `ci.yml` chạy khi push lên nhánh feature hiện tại/develop/main và khi tạo PR: .NET build/test, frontend build + các kiểm thử Compact, kiểm thử generator, Bash/ShellCheck, sau đó build hai image và chạy SQL Server + API + Nginx trên Linux. SQL/CA/password trong CI độc lập, tạm thời. Các test Project 1 không thuộc job Compact. Những integration test xUnit có sẵn bị skip vẫn phải được đọc là skip, không phải pass.
 
-Sau khi CI đạt, reusable workflow `deploy.yml` chỉ chạy nếu repository variable `DEPLOY_ENABLED=true`, event là push đúng nhánh `feature/project2-role-alignment-20261123`. Không tự deploy PR/fork. Workflow dùng đúng SHA đã kiểm thử, push hai image gắn SHA vào ECR, tải release scripts lên S3 và dùng SSM chạy trên EC2. `production` environment có thể đặt reviewer theo chính sách nhóm.
+Sau khi CI đạt, reusable workflow `deploy.yml` chỉ chạy nếu repository variable `DEPLOY_ENABLED=true`, event là push đúng nhánh `main`. Cả điều kiện gọi trong `ci.yml` và điều kiện triển khai trong `deploy.yml` đều phải trỏ tới `main`. Không tự deploy PR/fork. Workflow dùng đúng SHA đã kiểm thử, push hai image gắn SHA vào ECR, tải release scripts lên S3 và dùng SSM chạy trên EC2. `production` environment có thể đặt reviewer theo chính sách nhóm.
 
 Các repository variables cần đặt:
 
