@@ -54,6 +54,8 @@ Department Head: nhóm điều hướng riêng chỉ áp dụng khi vai trò ho�
 
 ## Bố cục
 
+Tổng quan cá nhân: thẻ công việc đặt tiêu đề và biểu tượng phía trên số lượng, mô tả, danh sách và nút mở. Các thẻ tự xuống hàng theo chiều rộng màn hình; không dùng bố cục hai cột của thẻ thống kê ngắn cho nội dung công việc dài. Giữ nguyên bộ lọc công việc cá nhân, quyền truy cập và thống kê ca làm.
+
 Lịch cá nhân (23/11/2026): chọn ngày, Ngày trước/Ngày sau/Hôm nay, chỉ hiện ca chưa hủy trong ngày đã chọn; tiêu đề Công việc. Ca đang hoạt động vẫn có nút kết thúc khi xem ngày khác. Lịch quản lý giữ điều hướng tuần. HK Staff không có danh sách phòng riêng; xem phòng và checklist trong công việc được giao. Công việc khác giữ riêng OPERATIONAL, lọc assignedToMe, mô tả rõ là việc vận hành ngoài dọn phòng; không nhập chung lifecycle với CLEANING/REWORK và không thay đổi grants.
 
 Giám sát buồng phòng (23/11/2026): sidebar gộp Phân công dọn phòng, Kiểm tra phòng, Xử lý làm lại vào Công việc với ba tab giữ lifecycle và quyền riêng; liên kết cũ vẫn mở đúng nội dung. Lịch làm việc có mục riêng, dùng Workday OWN hiện có để xem và bắt đầu/kết thúc ca cá nhân. Mọi dashboard có ATTENDANCE_RECORD hiển thị bảng Ca làm của tôi cho tuần/tháng hiện tại, theo chi nhánh đang chọn và múi giờ chi nhánh. Ca đã làm là ca ENDED có đủ giờ vào/ra; giờ đã làm tính từ chênh lệch thực tế, không dùng độ dài ca dự kiến hay timer công việc. Ca WORKING hiển thị riêng, không cộng giờ chưa kết thúc. Không tự thêm ATTENDANCE_RECORD cho vai trò thiếu quyền. Lễ tân có liên kết Tổng quan để xem bảng này mà không cần DASHBOARD_VIEW.

@@ -64,6 +64,49 @@
   font-size: 28px;
   line-height: 1.1;
 }
+.metrics.personal-work-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: stretch;
+}
+.metrics > .personal-work-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: 16px;
+  padding: 20px;
+}
+.personal-work-card .metric-heading {
+  font-size: 16px;
+  min-width: 0;
+}
+.personal-work-card > .query-state {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.personal-work-card .query-state > p {
+  margin: 0;
+}
+.personal-work-card .overview-task {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.personal-work-card .overview-task > span:first-child {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.personal-work-card .overview-task > .badge {
+  flex-shrink: 0;
+}
+.personal-work-card .query-state > .button-link {
+  align-self: flex-start;
+  margin-top: auto;
+}
 .attendance-chart-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr);

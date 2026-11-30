@@ -25,7 +25,7 @@ function WorkCard({ kind, name }: { kind: string; name: string }) {
     revision,
   );
   return (
-    <article className={metricClass(kind)}>
+    <article className={`${metricClass(kind)} personal-work-card`}>
       <MetricHeading
         icon={
           (
@@ -106,7 +106,7 @@ export default function PersonalOverview() {
           </a>
         )}
       </PageToolbar>
-      <div className="metrics">
+      <div className="metrics personal-work-metrics">
         {visible.map((k) => (
           <WorkCard key={k[0]} kind={k[0]} name={k[1]} />
         ))}
