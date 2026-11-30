@@ -79,7 +79,7 @@ export default function AccountManagement({
         body = {
           rowVersion: account.rowVersion,
           adminPassword: data.get("adminPassword"),
-          gmailAddress: data.get("gmailAddress"),
+          gmailAddress: profile.user.fields.email?.trim() || null,
           gmailAppPassword: data.get("gmailAppPassword"),
           reason: data.get("reason"),
         };
@@ -219,13 +219,7 @@ export default function AccountManagement({
         {command === "reset" && canReset && (
           <ResetPasswordForm
             recipient={account.email}
-            emailConfigured={detail.data?.emailConfigured === true}
-            configuredSender={detail.data?.emailSender}
-            sender={
-              /@(gmail|googlemail)\.com$/i.test(profile.user.fields.email || "")
-                ? profile.user.fields.email
-                : ""
-            }
+            sender={profile.user.fields.email?.trim()}
             pending={pending}
             error={error}
             submit={submit}

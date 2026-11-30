@@ -27,6 +27,12 @@ const get = async (path) => {
 const users = (await get("users")).map((r) => r.fields),
   target = users.find((u) => u.username === "HaLT1");
 const detail = await get(`users/${target.userId}`);
+const profile = await get("auth/me");
+const sender = profile.user.fields.email?.trim();
+assert(
+  sender && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender),
+  "The logged-in admin must have a valid email",
+);
 const results = [],
   errors = [];
 const browser = await chromium.launch({
@@ -150,22 +156,11 @@ try {
       await expect(
         dialog.getByLabel("Email người nhận", { exact: true }),
       ).toHaveValue(target.email);
+      await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+      await expect(dialog.locator('[name="gmailAddress"]')).toHaveCount(0);
+      await expect(dialog).not.toContainText("Người gửi mặc định");
       await expect(
-        dialog.getByRole("button", {
-          name: "Xác nhận và gửi email",
-          exact: true,
-        }),
-      ).toBeDisabled();
-      await dialog
-        .getByLabel("Dùng Gmail hoặc Google Workspace cho lần gửi này", {
-          exact: true,
-        })
-        .check();
-      await expect(
-        dialog.getByLabel("Gmail của Admin", { exact: true }),
-      ).toBeVisible();
-      await expect(
-        dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true }),
+        dialog.getByLabel("Mã xác nhận", { exact: true }),
       ).toHaveAttribute("required", "");
       await expect(
         dialog.getByRole("button", {
@@ -263,7 +258,7 @@ try {
           const body = route.request().postDataJSON();
           assert.equal(body.rowVersion, target.rowVersion);
           assert.equal(body.adminPassword, "local-test-only");
-          assert.equal(body.gmailAddress, "sender@example.invalid");
+          assert.equal(body.gmailAddress, sender);
           assert.equal(body.gmailAppPassword, "abcdefghijklmnop");
           assert(body.reason.length >= 10);
           attempts++;
@@ -287,23 +282,15 @@ try {
       await expect(
         dialog.getByLabel("Gmail của Admin", { exact: true }),
       ).toHaveCount(0);
-      await expect(dialog).toContainText("founder@blackgrid.site");
+      await expect(dialog).not.toContainText("Người gửi mặc định");
       await dialog
-        .getByLabel("Dùng Gmail hoặc Google Workspace cho lần gửi này", {
-          exact: true,
-        })
-        .check();
-      await dialog
-        .getByLabel("Gmail của Admin", { exact: true })
-        .fill("sender@example.invalid");
-      await dialog
-        .getByLabel("Mật khẩu ứng dụng Gmail", { exact: true })
+        .getByLabel("Mã xác nhận", { exact: true })
         .fill("abcdefghijklmnop");
       await dialog
         .getByLabel("Lý do đặt lại mật khẩu", { exact: true })
         .fill("Verified employee reset request");
       await dialog
-        .getByLabel("Mật khẩu HotelOps của bạn", { exact: true })
+        .getByLabel("Mật khẩu tài khoản admin", { exact: true })
         .fill("local-test-only");
       await dialog
         .getByRole("button", { name: "Xác nhận và gửi email", exact: true })
@@ -312,16 +299,16 @@ try {
         "Mật khẩu cũ vẫn được giữ",
       );
       await expect(
-        dialog.getByLabel("Mật khẩu HotelOps của bạn", { exact: true }),
+        dialog.getByLabel("Mật khẩu tài khoản admin", { exact: true }),
       ).toHaveValue("");
       await expect(
-        dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true }),
+        dialog.getByLabel("Mã xác nhận", { exact: true }),
       ).toHaveValue("");
       await dialog
-        .getByLabel("Mật khẩu ứng dụng Gmail", { exact: true })
+        .getByLabel("Mã xác nhận", { exact: true })
         .fill("abcdefghijklmnop");
       await dialog
-        .getByLabel("Mật khẩu HotelOps của bạn", { exact: true })
+        .getByLabel("Mật khẩu tài khoản admin", { exact: true })
         .fill("local-test-only");
       await dialog
         .getByRole("button", { name: "Xác nhận và gửi email", exact: true })
@@ -334,7 +321,7 @@ try {
     },
   );
   await check(
-    "Configured sender needs no Gmail credentials and uses entered reason",
+    "Configured SMTP still uses the current admin email and app password",
     async () => {
       await open();
       await dialog
@@ -352,8 +339,8 @@ try {
         `**/api/v2/users/${target.userId}/reset-password`,
         async (route) => {
           const body = route.request().postDataJSON();
-          assert.equal(body.gmailAddress, null);
-          assert.equal(body.gmailAppPassword, null);
+          assert.equal(body.gmailAddress, sender);
+          assert.equal(body.gmailAppPassword, "abcdefghijklmnop");
           assert.equal(body.reason, "Verified employee reset request");
           assert.equal(body.rowVersion, detail.user.fields.rowVersion);
           assert.equal("recipient" in body, false);
@@ -364,8 +351,11 @@ try {
         },
       );
       await dialog
-        .getByLabel("Mật khẩu HotelOps của bạn", { exact: true })
+        .getByLabel("Mật khẩu tài khoản admin", { exact: true })
         .fill("local-test-only");
+      await dialog
+        .getByLabel("Mã xác nhận", { exact: true })
+        .fill("abcdefghijklmnop");
       await dialog
         .getByLabel("Lý do đặt lại mật khẩu", { exact: true })
         .fill("Verified employee reset request");

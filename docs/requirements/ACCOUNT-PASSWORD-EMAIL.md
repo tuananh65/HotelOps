@@ -1,6 +1,18 @@
 # Quản lý tài khoản và mật khẩu tạm qua email
 
-## Cập nhật UC-167 — 30/11/2026
+## Cập nhật form Admin — 30/11/2026, 22:00
+
+Theo yêu cầu mới của người dùng, form Compact **Nhân sự & truy cập → Quản lý → Đặt lại mật khẩu** luôn dùng Gmail/Google Workspace cho lần gửi này. Quyết định này thay thế lựa chọn SMTP/Gmail trên giao diện được ghi trong phần trước đó bên dưới.
+
+- Bỏ checkbox chọn Gmail, dòng người gửi mặc định và ô nhập Gmail của Admin. Frontend lấy email từ hồ sơ tài khoản Admin đang đăng nhập (`auth/me`), cắt khoảng trắng đầu/cuối và gửi qua trường `gmailAddress` hiện có; không lấy email người nhận hoặc hard-code địa chỉ gửi. Chấp nhận định dạng email tên miền riêng để dùng Google Workspace, không giới hạn đuôi `gmail.com`.
+- Thiếu email hoặc email sai định dạng trên hồ sơ Admin: thông báo cần cập nhật hồ sơ và khóa nút gửi. Địa chỉ đúng định dạng chưa chứng minh tài khoản thuộc Google Workspace; email gửi phải thực sự sử dụng Gmail/Workspace và mã phải thuộc chính tài khoản đó.
+- Ô `gmailAppPassword` luôn hiển thị, bắt buộc, đổi nhãn thành **Mã xác nhận**. Chú thích nói rõ đây là mật khẩu ứng dụng Gmail 16 ký tự, không phải OTP hoặc mật khẩu đăng nhập Gmail. Không thay validation 16 ký tự của backend.
+- Đổi nhãn `adminPassword` thành **Mật khẩu tài khoản admin**. Giữ email người nhận chỉ đọc, lý do, row version, quyền SYS_ADMIN, thời hạn mật khẩu tạm và các guard hiện có. Xóa hai ô mật khẩu sau mỗi lần gửi, không lưu credentials trong browser storage.
+- Chỉ thay cách chọn người gửi trên frontend; API/SMTP mặc định vẫn giữ tương thích cho các client hiện có. Việc ẩn ô sender không phải ràng buộc authorization mới trên API.
+
+Kiểm thử trình duyệt tự động cho form tại `frontend/tests/compact-admin-email-reset.mjs` dùng Vite Development đang chạy (`UX_BASE`, mặc định `http://127.0.0.1:5173`) và chặn toàn bộ request API; không gửi thư thật hoặc thay đổi database. Chạy tại `frontend`: `node --test tests/compact-admin-email-reset.mjs`. Script kiểm thử trên runtime chạy riêng, không tham gia suite unit `*.test.mjs`. Kiểm chứng inbox cần tài khoản Gmail/Workspace thực và thao tác gửi được người dùng chỉ định riêng.
+
+## Cập nhật UC-167 trước thay đổi form — 30/11/2026
 
 Theo yêu cầu trực tiếp của Owner, đối chiếu `D:/Downloads/Report-3_SRS.md` (UC-001, UC-005, UC-167, GBR-192, MSG14/36/37). Các mục bên dưới phần này là lịch sử ngày 22/11; cập nhật này thay thế yêu cầu bắt buộc Gmail trên form. Đối với Forgot Password, yêu cầu hiện tại thay thế quyết định recovery bằng token trong Change Notes ngày 25/11.
 

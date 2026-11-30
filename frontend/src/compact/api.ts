@@ -218,9 +218,9 @@ const errors: Record<string, string> = {
   PASSWORD_EMAIL_FAILED:
     "Không gửi được email. Mật khẩu cũ vẫn được giữ; kiểm tra địa chỉ gửi, mật khẩu ứng dụng Gmail và kết nối rồi thử lại.",
   INVALID_GMAIL_ADDRESS:
-    "Nhập địa chỉ Gmail hoặc Google Workspace hợp lệ của người gửi.",
+    "Hãy cập nhật email Gmail hoặc Google Workspace hợp lệ trong thông tin tài khoản admin.",
   INVALID_GMAIL_APP_PASSWORD:
-    "Nhập mật khẩu ứng dụng Gmail gồm 16 ký tự; không dùng mật khẩu đăng nhập Gmail.",
+    "Mã xác nhận phải là mật khẩu ứng dụng Gmail gồm 16 ký tự; không dùng mã OTP hoặc mật khẩu đăng nhập Gmail.",
   PASSWORD_EMAIL_TIMEOUT:
     "Dịch vụ email phản hồi quá lâu. Mật khẩu cũ vẫn được giữ; vui lòng thử lại.",
   RESET_EMAIL_REQUIRED:
