@@ -152,8 +152,8 @@ export function InspectionReassignmentForm({
         {message && <p role="status">{userMessage(message)}</p>}
         {data && (
           <p>
-            Người kiểm tra hiện tại {referenceLabel(data, "inspectorId")}. Trạng thái:{" "}
-            {displayCode(data.state)}.
+            Người kiểm tra hiện tại {referenceLabel(data, "inspectorId")}. Trạng
+            thái: {displayCode(data.state)}.
           </p>
         )}
         {data?.canReassign && !locked && (
@@ -224,7 +224,8 @@ export function InspectionReassignmentForm({
         )}
         {data && !data.canReassign && (
           <p>
-            Chưa thể đổi người kiểm tra cho lượt này. Chức năng chỉ mở khi hệ thống sẵn sàng và có người thay thế đủ điều kiện.
+            Chưa thể đổi người kiểm tra cho lượt này. Chức năng chỉ mở khi hệ
+            thống sẵn sàng và có người thay thế đủ điều kiện.
           </p>
         )}
         <button

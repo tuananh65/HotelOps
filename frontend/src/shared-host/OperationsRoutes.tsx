@@ -20,7 +20,10 @@ import RoomTurnoverHistoryScreen from "../screens/housekeeping/RoomTurnoverHisto
 import RoomStatusBoardScreen from "../screens/rooms/RoomStatusBoardScreen";
 import { Dev2Workspace } from "../dev2/Workspace";
 import { InventoryRoute } from "../inventory/InventoryRoute";
-import { StockBalancePage, StockDocumentPage } from "../inventory/StockBalancePage";
+import {
+  StockBalancePage,
+  StockDocumentPage,
+} from "../inventory/StockBalancePage";
 import { MinimumStockPage } from "../inventory/MinimumStockPage";
 import { UnitManagementPage } from "../inventory/UnitManagementPage";
 import { ItemManagementPage } from "../inventory/ItemManagementPage";
@@ -38,43 +41,103 @@ export function OperationsRoutes() {
   return (
     <>
       <nav aria-label="Vận hành khách sạn">
-        <HomeNavigation enabled={["/operations/incidents", "/rooms/status", "/cleaning/tasks", "/cleaning/assignment", "/rework", "/rooms/turnover"]} />
+        <HomeNavigation
+          enabled={[
+            "/operations/incidents",
+            "/rooms/status",
+            "/cleaning/tasks",
+            "/cleaning/assignment",
+            "/rework",
+            "/rooms/turnover",
+          ]}
+        />
       </nav>
       <main>
         <Routes>
-          <Route path="/assets/maintenance-history" element={<AssetMaintenanceHistoryPage />} />
+          <Route
+            path="/assets/maintenance-history"
+            element={<AssetMaintenanceHistoryPage />}
+          />
           <Route path="/assets/locations" element={<AssetLocationPage />} />
           <Route path="/assets" element={<AssetProfilePage />} />
           <Route path="/assets/new" element={<AssetRegistrationPage />} />
-          <Route path="/assets/:id/placement" element={<AssetPlacementPage />} />
-          <Route path="/assets/:id/transfer" element={<AssetPlacementPage transfer />} />
-          <Route path="/assets/:id/transfer/cross-branch" element={<AssetCrossBranchPage />} />
-          <Route path="/assets/:id/condition" element={<AssetConditionPage />} />
+          <Route
+            path="/assets/:id/placement"
+            element={<AssetPlacementPage />}
+          />
+          <Route
+            path="/assets/:id/transfer"
+            element={<AssetPlacementPage transfer />}
+          />
+          <Route
+            path="/assets/:id/transfer/cross-branch"
+            element={<AssetCrossBranchPage />}
+          />
+          <Route
+            path="/assets/:id/condition"
+            element={<AssetConditionPage />}
+          />
           <Route path="/assets/:id" element={<AssetProfilePage />} />
           <Route path="/assets/:id/custody" element={<AssetCustodyPage />} />
           <Route path="/assets/:id/edit" element={<AssetEditPage />} />
           <Route path="/assets/:id/retire" element={<AssetRetirementPage />} />
           <Route path="/operations/*" element={<Dev2Workspace />} />
-          <Route path="/inventory/items" element={<InventoryRoute mode="list" />} />
-          <Route path="/inventory/documents/:id/reverse" element={<ReversalPage />} />
+          <Route
+            path="/inventory/items"
+            element={<InventoryRoute mode="list" />}
+          />
+          <Route
+            path="/inventory/documents/:id/reverse"
+            element={<ReversalPage />}
+          />
           <Route path="/inventory/adjustments" element={<AdjustmentPage />} />
           <Route path="/inventory/stocktakes" element={<StocktakePage />} />
           <Route path="/inventory/stocktakes/:id" element={<StocktakePage />} />
-          <Route path="/inventory/transfers" element={<TransferWorkspacePage />} />
-          <Route path="/inventory/transfers/:id" element={<TransferDetailPage />} />
+          <Route
+            path="/inventory/transfers"
+            element={<TransferWorkspacePage />}
+          />
+          <Route
+            path="/inventory/transfers/:id"
+            element={<TransferDetailPage />}
+          />
           <Route path="/inventory/returns/:id" element={<ReturnPostPage />} />
-          <Route path="/inventory/issues/:issueId/return" element={<ReturnRequestPage />} />
-          <Route path="/inventory/return-requests/:id" element={<ReturnRequestPage />} />
-          <Route path="/inventory/return-requests" element={<ReturnQueuePage />} />
-          <Route path="/inventory/returns/:id/approve" element={<ReturnRequestPage approve />} />
-          <Route path="/inventory/receipts" element={<ReceiptWorkspacePage />} />
+          <Route
+            path="/inventory/issues/:issueId/return"
+            element={<ReturnRequestPage />}
+          />
+          <Route
+            path="/inventory/return-requests/:id"
+            element={<ReturnRequestPage />}
+          />
+          <Route
+            path="/inventory/return-requests"
+            element={<ReturnQueuePage />}
+          />
+          <Route
+            path="/inventory/returns/:id/approve"
+            element={<ReturnRequestPage approve />}
+          />
+          <Route
+            path="/inventory/receipts"
+            element={<ReceiptWorkspacePage />}
+          />
           <Route path="/inventory/stock" element={<StockBalancePage />} />
           <Route path="/inventory/minimums" element={<MinimumStockPage />} />
           <Route path="/inventory/units" element={<UnitManagementPage />} />
-          <Route path="/inventory/warehouses" element={<WarehouseManagementPage />} />
+          <Route
+            path="/inventory/warehouses"
+            element={<WarehouseManagementPage />}
+          />
           <Route path="/inventory/catalog" element={<ItemManagementPage />} />
-          <Route path="/inventory/documents/:id" element={<StockDocumentPage />} />
-          <Route path="/inventory/items/:id" element={<InventoryRoute mode="detail" />} />
+          <Route
+            path="/inventory/documents/:id"
+            element={<StockDocumentPage />}
+          />
+          <Route
+            path="/inventory/items/:id"
+            element={<InventoryRoute mode="detail" />}
+          />
           <Route path="/" element={<Navigate to="/cleaning/tasks" replace />} />
           <Route path="/cleaning/tasks" element={<CleaningTaskListScreen />} />
           <Route

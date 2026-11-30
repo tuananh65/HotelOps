@@ -8,53 +8,72 @@ import { api, dateKey, fields, message, type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
 import { Badge, Empty, Pager, State, useQuery, label } from "./ui";
 import OperationalCharts from "./operational-charts";
-import OperationsMetrics, { OperationsMetricDetails } from "./operations-metrics";
+import OperationsMetrics, {
+  OperationsMetricDetails,
+} from "./operations-metrics";
 import StatChart from "./stat-chart";
 import { assetConditionLabel } from "./asset-presentation";
 import { downloadReportCsv } from "./report-csv";
 const reportLabels: Record<string, string> = {
-                            category: "Nhóm sự việc", occurredAt: "Thời điểm", subject: "Nội dung",
-                            action: "Diễn biến", person: "Nhân viên", detail: "Chi tiết",
-                            lineId: "Dòng", item: "Vật tư", unit: "Đơn vị", kind: "Loại",
-                            sourceBranchId: "Chi nhánh xuất", destinationBranchId: "Chi nhánh nhận", sourceDocumentId: "Chứng từ nguồn",
-                            requestedBaseQty: "Đề nghị", approvedBaseQty: "Đã duyệt", actualBaseQty: "Thực xuất/nhận", receivedBaseQty: "Đã nhận",
-                            expectedBaseQty: "Theo sổ", countedBaseQty: "Kiểm đếm", differenceBaseQty: "Chênh lệch", needsAdjustment: "Cần điều chỉnh", recordedStatus: "Trạng thái ghi nhận", postedAt: "Ngày ghi sổ",
-                            workId: "Mã việc",
-                            assetCode: "Mã tài sản",
-                            name: "Tên",
-                            conditionCode: "Tình trạng",
-                            isActive: "Đang sử dụng",
-                            roomId: "Mã phòng",
-                            locationId: "Mã vị trí",
-                            warrantyUntil: "Bảo hành đến",
-                            code: "Mã",
-                            operationalStatus: "Trạng thái vận hành",
-                            readiness: "Mức sẵn sàng",
-                            isOccupied: "Có khách",
-                            workNo: "Số công việc",
-                            status: "Trạng thái",
-                            title: "Tiêu đề",
-                            createdAt: "Ngày tạo",
-                            completedAt: "Hoàn thành",
-                            verifiedAt: "Xác nhận",
-                            dueAt: "Hạn xử lý",
-                            completedSeconds: "Giây thực hiện",
-                            warehouseId: "Kho",
-                            itemId: "Vật tư",
-                            baseQty: "Tồn cơ sở",
-                            documentId: "Mã yêu cầu",
-                            documentNo: "Số yêu cầu",
-                            approvedAt: "Ngày duyệt",
-                            closedAt: "Ngày đóng",
-                            assignmentId: "Mã phân ca",
-                            employeeCode: "Mã nhân viên",
-                            fullName: "Nhân viên",
-                            department: "Bộ phận",
-                            shift: "Ca",
-                            workDate: "Ngày làm việc",
-                            startedAt: "Vào ca",
-                            endedAt: "Ra ca",
-                          };
+  category: "Nhóm sự việc",
+  occurredAt: "Thời điểm",
+  subject: "Nội dung",
+  action: "Diễn biến",
+  person: "Nhân viên",
+  detail: "Chi tiết",
+  lineId: "Dòng",
+  item: "Vật tư",
+  unit: "Đơn vị",
+  kind: "Loại",
+  sourceBranchId: "Chi nhánh xuất",
+  destinationBranchId: "Chi nhánh nhận",
+  sourceDocumentId: "Chứng từ nguồn",
+  requestedBaseQty: "Đề nghị",
+  approvedBaseQty: "Đã duyệt",
+  actualBaseQty: "Thực xuất/nhận",
+  receivedBaseQty: "Đã nhận",
+  expectedBaseQty: "Theo sổ",
+  countedBaseQty: "Kiểm đếm",
+  differenceBaseQty: "Chênh lệch",
+  needsAdjustment: "Cần điều chỉnh",
+  recordedStatus: "Trạng thái ghi nhận",
+  postedAt: "Ngày ghi sổ",
+  workId: "Mã việc",
+  assetCode: "Mã tài sản",
+  name: "Tên",
+  conditionCode: "Tình trạng",
+  isActive: "Đang sử dụng",
+  roomId: "Mã phòng",
+  locationId: "Mã vị trí",
+  warrantyUntil: "Bảo hành đến",
+  code: "Mã",
+  operationalStatus: "Trạng thái vận hành",
+  readiness: "Mức sẵn sàng",
+  isOccupied: "Có khách",
+  workNo: "Số công việc",
+  status: "Trạng thái",
+  title: "Tiêu đề",
+  createdAt: "Ngày tạo",
+  completedAt: "Hoàn thành",
+  verifiedAt: "Xác nhận",
+  dueAt: "Hạn xử lý",
+  completedSeconds: "Giây thực hiện",
+  warehouseId: "Kho",
+  itemId: "Vật tư",
+  baseQty: "Tồn cơ sở",
+  documentId: "Mã yêu cầu",
+  documentNo: "Số yêu cầu",
+  approvedAt: "Ngày duyệt",
+  closedAt: "Ngày đóng",
+  assignmentId: "Mã phân ca",
+  employeeCode: "Mã nhân viên",
+  fullName: "Nhân viên",
+  department: "Bộ phận",
+  shift: "Ca",
+  workDate: "Ngày làm việc",
+  startedAt: "Vào ca",
+  endedAt: "Ra ca",
+};
 export default function Insights({
   mode,
   readScope,
@@ -83,8 +102,14 @@ export default function Insights({
     ["assets", "Tài sản hiện tại", "ASSET_VIEW"],
   ].filter((r) => can(r[2], false));
   const [report, setReport] = useState(() => {
-      const requested = new URLSearchParams(location.hash.split("?")[1] || "").get("type");
-      return available.find(([key]) => key === requested)?.[0] || available[0]?.[0] || "tasks";
+      const requested = new URLSearchParams(
+        location.hash.split("?")[1] || "",
+      ).get("type");
+      return (
+        available.find(([key]) => key === requested)?.[0] ||
+        available[0]?.[0] ||
+        "tasks"
+      );
     }),
     [from, setFrom] = useState(dateKey(new Date(Date.now() - 30 * 86400000))),
     [to, setTo] = useState(dateKey()),
@@ -117,7 +142,9 @@ export default function Insights({
       const record = r.fields || r;
       if (mode !== "reports" || report !== "transfers") return [record];
       const { lines, ...header } = record;
-      return lines?.length ? lines.map((line: Row) => ({ ...header, ...line })) : [header];
+      return lines?.length
+        ? lines.map((line: Row) => ({ ...header, ...line }))
+        : [header];
     });
   const currentReportPage = Math.min(
     reportPage,
@@ -136,7 +163,10 @@ export default function Insights({
         </PageTitle>
       </div>
       {mode === "reports" && report === "operations-events" && (
-        <p className="hint">Sự việc được ghi nhận theo ngày tại chi nhánh. Hiển thị tối đa 10.000 sự kiện gần nhất; chọn khoảng ngày ngắn hơn để xem chi tiết.</p>
+        <p className="hint">
+          Sự việc được ghi nhận theo ngày tại chi nhánh. Hiển thị tối đa 10.000
+          sự kiện gần nhất; chọn khoảng ngày ngắn hơn để xem chi tiết.
+        </p>
       )}
       {mode === "reports" && (
         <PageToolbar className="report-controls">
@@ -195,8 +225,10 @@ export default function Insights({
           <button
             disabled={query.loading || !!query.error || !rows.length}
             onClick={() => {
-              downloadReportCsv(rows.map(({ rowVersion: _version, ...record }) => record),
-                `hotelops-${report}-${dateKey()}`);
+              downloadReportCsv(
+                rows.map(({ rowVersion: _version, ...record }) => record),
+                `hotelops-${report}-${dateKey()}`,
+              );
             }}
           >
             Xuất CSV
@@ -218,11 +250,7 @@ export default function Insights({
           </label>
         </PageToolbar>
       )}
-      {error && (
-        <AlertPopup>
-          {error}
-        </AlertPopup>
-      )}
+      {error && <AlertPopup>{error}</AlertPopup>}
       {mode === "dashboard" && operationsManager && can("TASK_VIEW", false) && (
         <PageToolbar>
           <label>
@@ -265,18 +293,33 @@ export default function Insights({
                         setPending(true);
                         setError("");
                         try {
-                          if(operationsManager&&r.notificationType?.startsWith("ROOM_ISSUE_ASSET_PURCHASE_")){
-                            location.hash=`requests?domain=missing-assets&id=${r.workId}`;return;
+                          if (
+                            operationsManager &&
+                            r.notificationType?.startsWith(
+                              "ROOM_ISSUE_ASSET_PURCHASE_",
+                            )
+                          ) {
+                            location.hash = `requests?domain=missing-assets&id=${r.workId}`;
+                            return;
                           }
-                          if(operationsManager&&r.notificationType?.startsWith("REPLACEMENT_")){
-                            location.hash=`requests?domain=replacement&id=${r.workId}`;return;
+                          if (
+                            operationsManager &&
+                            r.notificationType?.startsWith("REPLACEMENT_")
+                          ) {
+                            location.hash = `requests?domain=replacement&id=${r.workId}`;
+                            return;
                           }
                           if (r.notificationType?.startsWith("ROOM_ISSUE_")) {
                             location.hash = `room-issues?id=${r.workId}`;
                             return;
                           }
                           const d = await api(`work/${r.workId}`);
-                          if (d.events?.some((e:Row)=>e.fields.eventType==="ROOM_ISSUE_REPORTED")) {
+                          if (
+                            d.events?.some(
+                              (e: Row) =>
+                                e.fields.eventType === "ROOM_ISSUE_REPORTED",
+                            )
+                          ) {
                             location.hash = `room-issues?id=${r.workId}`;
                             return;
                           }
@@ -369,9 +412,12 @@ export default function Insights({
                     <tr key={r.auditId}>
                       <td data-label="Thời điểm">{timestamp(r.occurredAt)}</td>
                       <td data-label="Hành động">{r.action}</td>
-                      <td data-label="Đối tượng">{r.entityType} · {r.entityKey}
+                      <td data-label="Đối tượng">
+                        {r.entityType} · {r.entityKey}
                       </td>
-                      <td data-label="Người thực hiện">{r.actorUserId ?? "Hệ thống"}</td>
+                      <td data-label="Người thực hiện">
+                        {r.actorUserId ?? "Hệ thống"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -404,9 +450,7 @@ export default function Insights({
                   {Object.keys(rows[0] || {})
                     .filter((k) => !["rowVersion"].includes(k))
                     .map((k) => (
-                      <th key={k}>
-                        {reportLabels[k] || k}
-                      </th>
+                      <th key={k}>{reportLabels[k] || k}</th>
                     ))}
                 </tr>
               </thead>
@@ -425,8 +469,14 @@ export default function Insights({
                               assetConditionLabel(String(v))
                             ) : k.endsWith("At") ? (
                               timestamp(v)
+                            ) : typeof v === "boolean" ? (
+                              v ? (
+                                "Có"
+                              ) : (
+                                "Không"
+                              )
                             ) : (
-                              typeof v === "boolean" ? (v ? "Có" : "Không") : String(v ?? "—")
+                              String(v ?? "—")
                             )}
                           </td>
                         ))}
@@ -438,45 +488,51 @@ export default function Insights({
           </div>
         )}
       </State>
-      {mode === "dashboard" && operationsManager && query.data && !query.error && <OperationsActionCenter data={query.data} />}
+      {mode === "dashboard" &&
+        operationsManager &&
+        query.data &&
+        !query.error && <OperationsActionCenter data={query.data} />}
       {mode === "dashboard" && <AttendanceSummary />}
-      {mode === "dashboard" && query.data && !query.error && operationsManager && (
-        <State {...query}>
-          {operationsManager && <OperationsMetricDetails data={query.data} />}
-              {operationsManager && query.data.work !== null && (
-                <section
-                  className="operations-task-statistics"
-                  aria-label="Thống kê công việc vận hành"
-                >
-                  {query.data.taskWindow ? (
-                    <>
-                      <p className="hint">
-                        Từ {query.data.taskWindow.fromDate} đến{" "}
-                        {query.data.taskWindow.toDate} ·{" "}
-                        {query.data.taskWindow.timezone} · Theo ngày tạo
-                      </p>
-                      <StatChart
-                        title="Công việc vận hành"
-                        rows={(query.data.work || []).map((r: Row) => ({
-                          name: label(r.status),
-                          value: r.count,
-                        }))}
-                      />
-                    </>
-                  ) : (
-                    <p role="status" className="hint">
-                      Chưa có thống kê công việc theo kỳ từ máy chủ.
+      {mode === "dashboard" &&
+        query.data &&
+        !query.error &&
+        operationsManager && (
+          <State {...query}>
+            {operationsManager && <OperationsMetricDetails data={query.data} />}
+            {operationsManager && query.data.work !== null && (
+              <section
+                className="operations-task-statistics"
+                aria-label="Thống kê công việc vận hành"
+              >
+                {query.data.taskWindow ? (
+                  <>
+                    <p className="hint">
+                      Từ {query.data.taskWindow.fromDate} đến{" "}
+                      {query.data.taskWindow.toDate} ·{" "}
+                      {query.data.taskWindow.timezone} · Theo ngày tạo
                     </p>
-                  )}
-                </section>
-              )}
-              <OperationalCharts
-                data={
-                  operationsManager ? { ...query.data, work: null } : query.data
-                }
-              />
-        </State>
-      )}
+                    <StatChart
+                      title="Công việc vận hành"
+                      rows={(query.data.work || []).map((r: Row) => ({
+                        name: label(r.status),
+                        value: r.count,
+                      }))}
+                    />
+                  </>
+                ) : (
+                  <p role="status" className="hint">
+                    Chưa có thống kê công việc theo kỳ từ máy chủ.
+                  </p>
+                )}
+              </section>
+            )}
+            <OperationalCharts
+              data={
+                operationsManager ? { ...query.data, work: null } : query.data
+              }
+            />
+          </State>
+        )}
       {mode === "reports" && !query.loading && !query.error && (
         <>
           {rows.length === 10000 && (

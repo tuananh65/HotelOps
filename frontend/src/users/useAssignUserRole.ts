@@ -21,13 +21,17 @@ export function normalizeAssignmentRole(value: string): string | null {
     /^[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+|[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+$/g,
     "",
   );
-  return normalized.length > 0 && normalized.length <= 60 && !/[\x00-\x1f\x7f-\x9f]/.test(normalized)
+  return normalized.length > 0 &&
+    normalized.length <= 60 &&
+    !/[\x00-\x1f\x7f-\x9f]/.test(normalized)
     ? normalized
     : null;
 }
 
 type Snapshot = {
-  profile: UserProfileDto; etag: string; revision: number;
+  profile: UserProfileDto;
+  etag: string;
+  revision: number;
   access: UserAccessReviewDto | null;
   accessMessage: string | null;
 };
@@ -137,10 +141,19 @@ export function useAssignUserRole(target: number | null) {
         current.current.target !== target
       )
         return;
-      if (!access.ok && access.error.kind === "http"
-        && (access.error.status === 401 || access.error.code === "PASSWORD_CHANGE_REQUIRED")) {
-        setRead({ owner, target, generation, kind: "error",
-          message: failureMessage(access.error.status, access.error.code) });
+      if (
+        !access.ok &&
+        access.error.kind === "http" &&
+        (access.error.status === 401 ||
+          access.error.code === "PASSWORD_CHANGE_REQUIRED")
+      ) {
+        setRead({
+          owner,
+          target,
+          generation,
+          kind: "error",
+          message: failureMessage(access.error.status, access.error.code),
+        });
         recover(access.error.status, access.error.code);
         return;
       }
@@ -155,7 +168,9 @@ export function useAssignUserRole(target: number | null) {
             etag: result.etag,
             revision: ++revision.current,
             access: access.ok ? access.data : null,
-            accessMessage: access.ok ? null : "Không đọc được vai trò đã gán. Cần USER_VIEW và ROLE_MANAGE còn hiệu lực trong phạm vi tương ứng.",
+            accessMessage: access.ok
+              ? null
+              : "Không đọc được vai trò đã gán. Cần USER_VIEW và ROLE_MANAGE còn hiệu lực trong phạm vi tương ứng.",
           },
         });
       else {
@@ -194,7 +209,11 @@ export function useAssignUserRole(target: number | null) {
       publish({ phase: "idle" });
     setAttempt((n) => n + 1);
   }
-  async function assign(roleCode: string, branchId: number | null, reactivateExisting = false) {
+  async function assign(
+    roleCode: string,
+    branchId: number | null,
+    reactivateExisting = false,
+  ) {
     if (
       !mounted.current ||
       !owner ||

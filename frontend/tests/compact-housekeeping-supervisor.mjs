@@ -93,7 +93,29 @@ try {
       if (path === "auth/me") json = profile;
       else if (path === "auth/logout") json = {};
       else if (path === "notifications") json = { items: [], hasMore: false };
-      else if (path === "workday/personal-summary") json = {timezone:"Asia/Ho_Chi_Minh",updatedAt:"2026-11-23T06:00:00Z",periods:[{period:"WEEK",from:"2026-11-23",to:"2026-11-29",completedShifts:1,workedHours:7.5,workingShifts:0},{period:"MONTH",from:"2026-11-01",to:"2026-11-30",completedShifts:12,workedHours:90,workingShifts:0}]};
+      else if (path === "workday/personal-summary")
+        json = {
+          timezone: "Asia/Ho_Chi_Minh",
+          updatedAt: "2026-11-23T06:00:00Z",
+          periods: [
+            {
+              period: "WEEK",
+              from: "2026-11-23",
+              to: "2026-11-29",
+              completedShifts: 1,
+              workedHours: 7.5,
+              workingShifts: 0,
+            },
+            {
+              period: "MONTH",
+              from: "2026-11-01",
+              to: "2026-11-30",
+              completedShifts: 12,
+              workedHours: 90,
+              workingShifts: 0,
+            },
+          ],
+        };
       else if (path === "insights/housekeeping")
         json = {
           updatedAt: "2026-11-23T01:00:00Z",
@@ -151,7 +173,14 @@ try {
           },
         ]);
       else if (path === "work/housekeeping-history")
-        json = {date:"2026-11-23",timezone:"Asia/Ho_Chi_Minh",items:[],total:0,page:1,pageSize:25};
+        json = {
+          date: "2026-11-23",
+          timezone: "Asia/Ho_Chi_Minh",
+          items: [],
+          total: 0,
+          page: 1,
+          pageSize: 25,
+        };
       else if (path === "work/housekeepers")
         json = {
           date: url.searchParams.get("date") || "2026-11-23",
@@ -279,8 +308,16 @@ try {
       await expect(page.locator("main .alert")).toHaveCount(0);
       await expect(page.locator("main .spinner")).toHaveCount(0);
       assert.equal(await page.locator(".sidebar nav button").count(), 6);
-      await expect(page.locator('.sidebar nav').getByRole('button',{name:'Công việc',exact:true})).toBeVisible();
-      await expect(page.locator('.sidebar nav').getByRole('button',{name:'Lịch làm việc',exact:true})).toBeVisible();
+      await expect(
+        page
+          .locator(".sidebar nav")
+          .getByRole("button", { name: "Công việc", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page
+          .locator(".sidebar nav")
+          .getByRole("button", { name: "Lịch làm việc", exact: true }),
+      ).toBeVisible();
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -296,12 +333,36 @@ try {
     }
     await page.goto(`${base}/#work`);
     const workTabs = page.locator('.tabs[aria-label="Công việc buồng phòng"]');
-    await workTabs.getByRole('link', {name:'Kiểm tra phòng',exact:true}).click();
-    await expect(page.getByRole('heading', {level:1,name:'Phòng chờ kiểm tra',exact:true})).toBeVisible();
-    await workTabs.getByRole('link', {name:'Xử lý làm lại',exact:true}).click();
-    await expect(page.getByRole('heading', {level:1,name:'Xử lý làm lại',exact:true})).toBeVisible();
-    await workTabs.getByRole('link', {name:'Phân công dọn phòng',exact:true}).click();
-    await expect(page.getByRole('heading', {level:1,name:'Phân công dọn phòng',exact:true})).toBeVisible();
+    await workTabs
+      .getByRole("link", { name: "Kiểm tra phòng", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Phòng chờ kiểm tra",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await workTabs
+      .getByRole("link", { name: "Xử lý làm lại", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Xử lý làm lại",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await workTabs
+      .getByRole("link", { name: "Phân công dọn phòng", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Phân công dọn phòng",
+        exact: true,
+      }),
+    ).toBeVisible();
     await page.goto(`${base}/#rooms`);
     await expect(page.locator(".room-tile")).toHaveCount(15);
     await page.getByRole("button", { name: "Bộ lọc", exact: true }).click();

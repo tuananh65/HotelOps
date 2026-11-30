@@ -30,9 +30,10 @@ const session = (restricted = false, id = "7") => ({
   csrfToken: token,
 });
 const unknown =
-  "Branch membership addition outcome could not be confirmed. The membership may already have been created. Do not retry automatically. Ask an authorized administrator to verify the current membership before making another change.";
+  "Chưa xác nhận kết quả thêm phân quyền chi nhánh; phân quyền có thể đã được tạo. Không tự gửi lại. Nhờ quản trị viên kiểm tra trước khi thay đổi tiếp.";
 
 const bundle = await build({
+  loader: { ".css": "empty" },
   stdin: {
     loader: "tsx",
     resolveDir: process.cwd(),
@@ -50,12 +51,12 @@ const bundle = await build({
     "/api/auth/session":[...(s.sessions??[{body:${JSON.stringify(session())}}])],
     "/api/auth/csrf":[...(s.csrf??[{body:{csrfToken:${JSON.stringify(token)},headerName:"X-CSRF-TOKEN"}}])],
     "/api/users/42/profile":[...(s.reads??[${JSON.stringify(ok())}])],
-    "/api/users/42/branches":[...(s.posts??[{status:201,body:{accessId:91,userId:42,branchId:123,accessLevel:"STANDARD",isPrimary:false},headers:{ETag:${JSON.stringify(nextTag)}}}])],
+    "/api/users/42/branches":[...(s.posts??[{status:201,body:{accessId:91,userId:42,branchId:123,departmentId:7,accessLevel:"STANDARD",isPrimary:false},headers:{ETag:${JSON.stringify(nextTag)}}}])],
     "/api/auth/login":[{body:${JSON.stringify(session(false, "8"))}}],
     ...s.responses
   };
   function respond(r){if(r.bodyReadFailure)return{status:r.status,headers:new Headers({"Content-Type":"application/json"}),text:async()=>{throw new Error(${JSON.stringify(secret)});}};if(r.network)throw new Error(${JSON.stringify(secret)});if(r.timeout)throw new DOMException(${JSON.stringify(secret)},"TimeoutError");if(r.cancelled)throw new DOMException(${JSON.stringify(secret)},"AbortError");return new Response(r.raw??JSON.stringify(r.body),{status:r.status??200,headers:{"Content-Type":r.type??"application/json",...r.headers}});}
-  const fetcher=async(url,init)=>{const c={url,method:init.method,body:init.body,headers:Object.fromEntries(new Headers(init.headers)),credentials:init.credentials,cache:init.cache,redirect:init.redirect,aborted:init.signal?.aborted??false};calls.push(c);init.signal?.addEventListener("abort",()=>{c.aborted=true;},{once:true});const r=queues[url]?.shift();if(!r){unexpected.push(url);throw new Error("Unexpected request");}if(r.deferred)return new Promise((resolve,reject)=>waiting.set(r.deferred,{resolve,reject}));return respond(r);};
+  const fetcher=async(url,init)=>{const c={url,method:init.method,body:init.body,headers:Object.fromEntries(new Headers(init.headers)),credentials:init.credentials,cache:init.cache,redirect:init.redirect,aborted:init.signal?.aborted??false};calls.push(c);init.signal?.addEventListener("abort",()=>{c.aborted=true;},{once:true});let r=queues[url]?.shift();if(!r&&url.endsWith("/branch-assignment-options"))r={body:[1,123,456,Number.MAX_SAFE_INTEGER].map(id=>({id,name:"Branch "+id,departments:[{id:7,name:"Department"}]}))};if(!r&&url==="/api/auth/profile")r={status:403,body:{status:403,title:"PERMISSION_DENIED"}};if(!r){unexpected.push(url);throw new Error("Unexpected request");}if(r.deferred)return new Promise((resolve,reject)=>waiting.set(r.deferred,{resolve,reject}));return respond(r);};
   window.fetch=fetcher;const store=createAuthStore(createAuthApi(fetcher));const host=<AuthRouteHost/>;const root=createRoot(document.getElementById("root"));
   root.render(<StrictMode><BrowserRouter><AuthProvider store={store} fallback={host}>{host}</AuthProvider></BrowserRouter></StrictMode>);
   window.fixture={calls,unexpected,parseBranch:destinationBranchId,snapshot:()=>store.getSnapshot(),revalidate:()=>store.revalidate(),login:()=>store.login({username:"manager",password:"test-only"}),
@@ -70,7 +71,7 @@ const bundle = await build({
   format: "iife",
   platform: "browser",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"development"' },
+  define: { "process.env.NODE_ENV": '"development"', "import.meta.env": "{}" },
 });
 let browser;
 before(async () => {
@@ -115,27 +116,31 @@ async function navigate(page, path) {
 const body = (page) => page.locator("body").innerText();
 const review = async (page, branchId = "123") => {
   await page
-    .getByRole("textbox", { name: "Destination Branch ID", exact: true })
-    .fill(branchId);
+    .getByRole("combobox", { name: "Chi nhánh đích", exact: true })
+    .selectOption(String(Number(branchId)));
   await page
-    .getByRole("button", { name: "Review Add Branch", exact: true })
+    .getByRole("combobox", { name: "Bộ phận làm việc", exact: true })
+    .selectOption("7");
+  await page
+    .getByRole("button", { name: "Xem lại thêm chi nhánh", exact: true })
     .click();
 };
 const confirm = async (page) => {
   await page
-    .getByRole("button", { name: "Confirm Add Branch", exact: true })
+    .getByRole("button", { name: "Xác nhận thêm chi nhánh", exact: true })
     .click();
   await settle(page);
 };
 const ready = (page) =>
   page
-    .getByRole("form", { name: "Add branch membership", exact: true })
+    .getByRole("form", { name: "Thêm phân quyền chi nhánh", exact: true })
     .waitFor();
 async function withMembership(scenario, run, path = "/users/42/branches/add") {
   const page = await browser.newPage(),
     errors = [],
     logs = [],
     network = [];
+  page.setDefaultTimeout(6000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => logs.push(m.text()));
   await page.route("**/*", (route) => {
@@ -175,7 +180,10 @@ async function withMembership(scenario, run, path = "/users/42/branches/add") {
     assert.ok(!(await body(page)).includes(secret));
     assert.ok(!(await body(page)).includes(token));
     for (const c of await calls(page)) {
-      assert.equal(c.credentials, "include");
+      assert.equal(
+        c.credentials,
+        c.url === "/api/auth/profile" ? "same-origin" : "include",
+      );
       assert.equal(c.cache, "no-store");
       assert.equal(c.redirect, "error");
       assert.equal(c.headers.authorization, undefined);
@@ -196,6 +204,7 @@ const membership = (userId = 42, branchId = 123, etag = nextTag) => ({
     accessId: 91,
     userId,
     branchId,
+    departmentId: 7,
     accessLevel: "STANDARD",
     isPrimary: false,
   },
@@ -244,7 +253,7 @@ for (const [restricted, path] of [
 for (const reply of [{ deferred: "startup" }, problem(503)])
   test(`startup ${reply.status ?? "pending"} hides mutation`, async () => {
     await withMembership({ sessions: [reply] }, async (p) => {
-      assert.equal(await p.locator("input[name=branchId]").count(), 0);
+      assert.equal(await p.locator("select[name=branchId]").count(), 0);
       assert.equal(
         (await calls(p)).filter((c) => c.url.startsWith("/api/users")).length,
         0,
@@ -257,7 +266,10 @@ for (const id of ["0", "-1", "1.5", "bad", "9007199254740992"])
       {},
       async (p) => {
         await p
-          .getByRole("heading", { name: "Invalid user ID", exact: true })
+          .getByRole("heading", {
+            name: "Mã người dùng không hợp lệ",
+            exact: true,
+          })
           .waitFor();
         assert.equal(
           (await calls(p)).filter((c) => c.url.startsWith("/api/users")).length,
@@ -285,7 +297,7 @@ for (const etag of [
       },
       async (p) => {
         await p.getByRole("alert").waitFor();
-        assert.equal(await p.locator("input[name=branchId]").count(), 0);
+        assert.equal(await p.locator("select[name=branchId]").count(), 0);
         assert.equal((await posts(p)).length, 0);
       },
     );
@@ -294,7 +306,7 @@ test("wrong target DTO is rejected before showing identity", async () => {
   await withMembership({ reads: [ok(43, tag, "Wrong Target")] }, async (p) => {
     await p.getByRole("alert").waitFor();
     assert.ok(!(await body(p)).includes("Wrong Target"));
-    assert.equal(await p.locator("input[name=branchId]").count(), 0);
+    assert.equal(await p.locator("select[name=branchId]").count(), 0);
   });
 });
 for (const reply of [problem(403), problem(404), problem(503)])
@@ -311,7 +323,7 @@ test("profile-only admission, server identity and exact confirmed POST without p
     const text = await body(p);
     assert.ok(text.includes("Server Employee"));
     assert.ok(text.includes("server@example.test"));
-    assert.ok(text.includes("Loading a profile does not grant permission"));
+    assert.ok(text.includes("Tải hồ sơ không cấp quyền thêm thành viên"));
     assert.ok(
       !/Target is ACTIVE|Branch is active|Membership does not exist/.test(text),
     );
@@ -324,27 +336,29 @@ test("profile-only admission, server identity and exact confirmed POST without p
     await review(p);
     assert.equal((await posts(p)).length, 0);
     const preview = await p
-      .getByRole("region", { name: "Review branch membership" })
+      .getByRole("region", { name: "Xem lại phân quyền chi nhánh" })
       .innerText();
-    assert.ok(preview.includes("Account ID: 42"));
-    assert.ok(preview.includes("Destination Branch ID: 123"));
+    assert.ok(preview.includes("tài khoản: 42"));
+    assert.ok(preview.includes("Mã chi nhánh đích: 123"));
     await confirm(p);
-    await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).waitFor();
+    await p
+      .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+      .waitFor();
     const write = (await posts(p))[0];
     assert.equal((await posts(p)).length, 1);
     assert.equal(write.url, "/api/users/42/branches");
-    assert.equal(write.body, '{"branchId":123}');
+    assert.equal(write.body, '{"branchId":123,"departmentId":7}');
     assert.equal(write.headers["if-match"], tag);
     assert.equal((await calls(p, "/api/auth/csrf")).length, 1);
     const result = await p
       .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
       .innerText();
     for (const value of [
-      "accessId: 91",
-      "userId: 42",
-      "branchId: 123",
-      "accessLevel: STANDARD",
-      "isPrimary: false",
+      "Mã quyền truy cập: 91",
+      "Mã người dùng: 42",
+      "Mã chi nhánh: 123",
+      "Mức truy cập: STANDARD",
+      "Là chính: false",
     ])
       assert.ok(result.includes(value));
     assert.equal(new URL(p.url()).pathname, "/users/42/branches/add");
@@ -368,11 +382,29 @@ for (const branch of [
   test(`invalid decimal destination ${JSON.stringify(branch)} has no confirmation/POST`, async () => {
     await withMembership({}, async (p) => {
       await ready(p);
-      await review(p, branch);
-      await p.getByRole("alert").waitFor();
+      assert.equal(
+        await p.evaluate((value) => window.fixture.parseBranch(value), branch),
+        null,
+      );
       assert.equal(
         await p
-          .getByRole("button", { name: "Confirm Add Branch", exact: true })
+          .getByRole("combobox", { name: "Chi nhánh đích", exact: true })
+          .locator("option")
+          .evaluateAll(
+            (options, value) => options.filter((o) => o.value === value).length,
+            branch,
+          ),
+        branch === "" ? 1 : 0,
+      );
+      assert.equal(
+        await p
+          .getByRole("button", { name: "Xem lại thêm chi nhánh", exact: true })
+          .isDisabled(),
+        true,
+      );
+      assert.equal(
+        await p
+          .getByRole("button", { name: "Xác nhận thêm chi nhánh", exact: true })
           .count(),
         0,
       );
@@ -387,10 +419,12 @@ for (const branch of ["1", "000123", String(Number.MAX_SAFE_INTEGER)])
         await ready(p);
         await review(p, branch);
         await confirm(p);
-        await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).waitFor();
+        await p
+          .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+          .waitFor();
         assert.equal(
           (await posts(p))[0].body,
-          JSON.stringify({ branchId: Number(branch) }),
+          JSON.stringify({ branchId: Number(branch), departmentId: 7 }),
         );
       },
     );
@@ -399,17 +433,19 @@ test("editing destination invalidates review; Enter does not POST", async () => 
   await withMembership({}, async (p) => {
     await ready(p);
     await review(p);
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "detached" });
     await p
-      .getByRole("textbox", { name: "Destination Branch ID", exact: true })
-      .fill("456");
+      .getByRole("combobox", { name: "Chi nhánh đích", exact: true })
+      .selectOption("456");
     assert.equal(
       await p
-        .getByRole("button", { name: "Confirm Add Branch", exact: true })
+        .getByRole("button", { name: "Xác nhận thêm chi nhánh", exact: true })
         .count(),
       0,
     );
     await p
-      .getByRole("textbox", { name: "Destination Branch ID", exact: true })
+      .getByRole("combobox", { name: "Chi nhánh đích", exact: true })
       .press("Enter");
     assert.equal((await posts(p)).length, 0);
   });
@@ -421,7 +457,7 @@ test("StrictMode, double confirm and repeated Enter never duplicate POST", async
     assert.equal((await posts(p)).length, 0);
     await review(p);
     await p
-      .getByRole("button", { name: "Confirm Add Branch", exact: true })
+      .getByRole("button", { name: "Xác nhận thêm chi nhánh", exact: true })
       .evaluate((b) => {
         b.click();
         b.click();
@@ -432,15 +468,17 @@ test("StrictMode, double confirm and repeated Enter never duplicate POST", async
     await settle(p);
     assert.equal((await posts(p)).length, 1);
     await finish(p, "post", membership());
-    await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).waitFor();
+    await p
+      .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+      .waitFor();
     assert.equal((await posts(p)).length, 1);
   });
 });
 for (const [code, message] of [
-  ["TARGET_NOT_ACTIVE", "target account is not active"],
-  ["MEMBERSHIP_EXISTS", "previously revoked"],
-  ["EXISTING_ROLE_PATH_CONFLICT", "destination role path"],
-  ["OPERATIONS_MANAGER_SCOPE_CONFLICT", "Operations Manager scope constraint"],
+  ["TARGET_NOT_ACTIVE", "tài khoản đích không hoạt động"],
+  ["MEMBERSHIP_EXISTS", "đã bị thu hồi trước đó"],
+  ["EXISTING_ROLE_PATH_CONFLICT", "Vai trò hiện có ở chi nhánh đích"],
+  ["OPERATIONS_MANAGER_SCOPE_CONFLICT", "Giới hạn phạm vi quản lý vận hành"],
 ])
   test(`known conflict ${code} remains rejected without repair`, async () => {
     await withMembership(
@@ -453,7 +491,9 @@ for (const [code, message] of [
         assert.ok((await body(p)).includes(message));
         assert.equal((await posts(p)).length, 1);
         assert.equal(
-          await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).count(),
+          await p
+            .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+            .count(),
           0,
         );
       },
@@ -477,12 +517,12 @@ for (const [status, code] of [
       assert.equal((await posts(p)).length, 1);
       if ([403, 404, 428].includes(status)) {
         assert.ok(!(await body(p)).includes("server@example.test"));
-        assert.equal(await p.locator("input[name=branchId]").count(), 0);
+        assert.equal(await p.locator("select[name=branchId]").count(), 0);
       }
       if (status === 403)
         assert.ok(
           (await body(p)).includes(
-            "does not confirm whether the account exists",
+            "không xác nhận tài khoản có tồn tại hay không",
           ),
         );
     });
@@ -503,22 +543,24 @@ test("412 removes old confirmation; explicit Reload and review use fresh ETag", 
       await confirm(p);
       await p.getByRole("alert").waitFor();
       assert.equal((await calls(p, "/api/users/42/profile")).length, 1);
-      assert.equal(await p.locator("input[name=branchId]").count(), 0);
+      assert.equal(await p.locator("select[name=branchId]").count(), 0);
       await p
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await ready(p);
       assert.ok((await body(p)).includes("Changed Target"));
       assert.equal(
         await p
-          .getByRole("textbox", { name: "Destination Branch ID", exact: true })
+          .getByRole("combobox", { name: "Chi nhánh đích", exact: true })
           .inputValue(),
         "",
       );
       assert.equal((await posts(p)).length, 1);
       await review(p, "456");
       await confirm(p);
-      await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).waitFor();
+      await p
+        .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+        .waitFor();
       assert.equal((await posts(p))[1].headers["if-match"], nextTag);
     },
   );
@@ -542,7 +584,7 @@ test("unreadable POST401 starts bounded recovery and preserves unknown membershi
       assert.ok((await body(p)).includes(unknown));
       assert.equal(
         await p
-          .getByRole("button", { name: "Confirm Add Branch", exact: true })
+          .getByRole("button", { name: "Xác nhận thêm chi nhánh", exact: true })
           .count(),
         0,
       );
@@ -568,7 +610,7 @@ for (const recovery of [{ body: session() }, problem(401), problem(503)])
         await settle(p);
         assert.equal((await posts(p)).length, 1);
         assert.equal((await calls(p, "/api/users/42/profile")).length, 1);
-        assert.equal(await p.locator("input[name=branchId]").count(), 0);
+        assert.equal(await p.locator("select[name=branchId]").count(), 0);
       },
     );
   });
@@ -578,7 +620,9 @@ test("bootstrap failure stays NOT_DISPATCHED without automatic retry", async () 
     await review(p);
     await confirm(p);
     await p.getByRole("alert").waitFor();
-    assert.ok((await body(p)).includes("Không gửi yêu cầu thêm phân công thành viên."));
+    assert.ok(
+      (await body(p)).includes("Không gửi yêu cầu thêm phân công thành viên."),
+    );
     assert.equal((await posts(p)).length, 0);
     assert.equal((await calls(p, "/api/auth/csrf")).length, 1);
   });
@@ -601,23 +645,25 @@ for (const reply of [
         await confirm(p);
         await p.getByText(unknown, { exact: true }).waitFor();
         await p
-          .getByRole("button", { name: "Reload profile", exact: true })
+          .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
           .click();
         await p
           .getByText("Email: server@example.test", { exact: true })
           .waitFor();
-        assert.equal(await p.locator("input[name=branchId]").count(), 0);
+        assert.equal(await p.locator("select[name=branchId]").count(), 0);
         assert.equal(
           await p
             .getByRole("button", {
-              name: /Confirm Add Branch|Review Add Branch|Retry Add/,
+              name: /Xác nhận thêm chi nhánh|Xem lại thêm chi nhánh|Retry Add/,
             })
             .count(),
           0,
         );
         assert.equal((await posts(p)).length, 1);
         assert.equal(
-          await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).count(),
+          await p
+            .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+            .count(),
           0,
         );
       },
@@ -640,10 +686,12 @@ for (const id of ["7", "8"])
         await p.getByText(unknown, { exact: true }).waitFor();
         assert.equal((await posts(p))[0].aborted, true);
         assert.equal(
-          await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).count(),
+          await p
+            .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+            .count(),
           0,
         );
-        assert.equal(await p.locator("input[name=branchId]").count(), 0);
+        assert.equal(await p.locator("select[name=branchId]").count(), 0);
       },
     );
   });
@@ -659,7 +707,7 @@ test("session unavailable while POST pending stays uncertain after explicit reco
       await confirm(p);
       await p.evaluate(() => window.fixture.revalidate());
       await settle(p);
-      assert.equal(await p.locator("input[name=branchId]").count(), 0);
+      assert.equal(await p.locator("select[name=branchId]").count(), 0);
       assert.ok(!(await body(p)).includes("server@example.test"));
       await finish(p, "post", membership());
       await p
@@ -668,7 +716,9 @@ test("session unavailable while POST pending stays uncertain after explicit reco
       await p.getByText(unknown, { exact: true }).waitFor();
       assert.equal((await posts(p))[0].aborted, true);
       assert.equal(
-        await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).count(),
+        await p
+          .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+          .count(),
         0,
       );
     },
@@ -751,7 +801,9 @@ for (const destination of ["/profile", "/users/43/branches/add"])
         assert.equal(new URL(p.url()).pathname, destination);
         assert.equal((await posts(p))[0].aborted, true);
         assert.equal(
-          await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).count(),
+          await p
+            .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+            .count(),
           0,
         );
       },
@@ -775,11 +827,15 @@ test("confirmed membership receipt is removed on ownership replacement", async (
       await ready(p);
       await review(p);
       await confirm(p);
-      await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).waitFor();
+      await p
+        .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+        .waitFor();
       await p.evaluate(() => window.fixture.revalidate());
       await settle(p);
       assert.equal(
-        await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).count(),
+        await p
+          .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+          .count(),
         0,
       );
     },
@@ -814,7 +870,9 @@ test("contradictory 409 identifiers lock replay without exposing private respons
       assert.ok((await body(p)).includes(unknown));
       assert.equal((await posts(p)).length, 1);
       assert.equal(
-        await p.getByRole("status", { name: "Phân công thành viên đã xác nhận" }).count(),
+        await p
+          .getByRole("status", { name: "Phân công thành viên đã xác nhận" })
+          .count(),
         0,
       );
       assert.equal((await body(p)).includes(secret), false);
@@ -850,7 +908,7 @@ for (const status of [401, 403, 503]) {
           status === 401 ? 2 : 1,
         );
         if (status === 401)
-          assert.equal(await p.locator("input[name=branchId]").count(), 0);
+          assert.equal(await p.locator("select[name=branchId]").count(), 0);
       },
     );
   });

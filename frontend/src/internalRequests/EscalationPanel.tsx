@@ -349,7 +349,9 @@ export function InternalRequestEscalationPanel({
           <p>
             Ngày tạo: {staffDate(view.createdAt)} · Hạn xử lý:{" "}
             {staffDate(view.deadline)}. Người xử lý:{" "}
-            {view.handlerId === null ? "Chưa phân công" : referenceLabel(view, "handlerId")}
+            {view.handlerId === null
+              ? "Chưa phân công"
+              : referenceLabel(view, "handlerId")}
             .{" "}
           </p>
         )}
@@ -358,8 +360,8 @@ export function InternalRequestEscalationPanel({
         )}
         {view && !view.canEscalate && !view.hasOpen && (
           <p>
-            Chuyển cấp cần yêu cầu đang hoạt động, có nguy cơ trễ hoặc đã
-            quá hạn và khoảng thời gian hợp lệ.
+            Chuyển cấp cần yêu cầu đang hoạt động, có nguy cơ trễ hoặc đã quá
+            hạn và khoảng thời gian hợp lệ.
           </p>
         )}
         {view?.canEscalate && (

@@ -106,7 +106,9 @@ function coverage(v: unknown): asserts v is Coverage {
   if (
     !obj(v) ||
     v.cleaning !== "PERSISTED_SOURCE" ||
-    !["NOT_ACCEPTED", "PERSISTED_SOURCE", "SOURCE_READ_DENIED"].includes(v.inspection) ||
+    !["NOT_ACCEPTED", "PERSISTED_SOURCE", "SOURCE_READ_DENIED"].includes(
+      v.inspection,
+    ) ||
     !["PERSISTED_SOURCE_NOT_SHARED_ACCEPTED", "SOURCE_READ_DENIED"].includes(
       v.rework,
     ) ||
@@ -211,7 +213,8 @@ export async function listTurnovers(
   coverage(d.coverage);
   for (const item of d.items) {
     cycle(item, id, d.branchId);
-    if (d.coverage.inspection !== "PERSISTED_SOURCE" && item.result !== null) invalid();
+    if (d.coverage.inspection !== "PERSISTED_SOURCE" && item.result !== null)
+      invalid();
     if (q.has("result") && item.result !== q.get("result")) invalid();
   }
   return d as unknown as TurnoverPage;
@@ -240,7 +243,8 @@ export async function readTurnover(
   )
     invalid();
   coverage(d.coverage);
-  if (d.coverage.inspection !== "PERSISTED_SOURCE" && d.cycle.result !== null) invalid();
+  if (d.coverage.inspection !== "PERSISTED_SOURCE" && d.cycle.result !== null)
+    invalid();
   for (const e of d.timeline)
     if (
       !obj(e) ||
@@ -271,7 +275,10 @@ export async function readTurnover(
       !stamp(i.atUtc) ||
       ![null, "PASS", "FAIL", "CONDITIONAL"].includes(i.result) ||
       !["NOT_ACCEPTED", "PERSISTED_SOURCE"].includes(i.coverage) ||
-      (i.result !== null && (i.coverage !== "PERSISTED_SOURCE" || d.coverage.inspection !== "PERSISTED_SOURCE" || i.recordedStatus !== "COMPLETED"))
+      (i.result !== null &&
+        (i.coverage !== "PERSISTED_SOURCE" ||
+          d.coverage.inspection !== "PERSISTED_SOURCE" ||
+          i.recordedStatus !== "COMPLETED"))
     )
       invalid();
   const inspections = new Set(d.inspections.map((i: { id: number }) => i.id));
@@ -307,7 +314,11 @@ export async function readTurnover(
       invalid();
   if (
     d.coverage.inspection === "SOURCE_READ_DENIED" &&
-    (d.cycle.reworkCount !== null || d.timeline.some((e: TimelineEvent) => ["INSPECTION", "REWORK", "REWORK_AUDIT"].includes(e.sourceType)) || d.inspections.length ||
+    (d.cycle.reworkCount !== null ||
+      d.timeline.some((e: TimelineEvent) =>
+        ["INSPECTION", "REWORK", "REWORK_AUDIT"].includes(e.sourceType),
+      ) ||
+      d.inspections.length ||
       d.reworks.length ||
       d.evidence.some(
         (e: { entityType: string }) => e.entityType === "INSPECTION",

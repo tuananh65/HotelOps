@@ -21,7 +21,9 @@
   overflow-wrap: anywhere;
   text-align: left;
 }
-.alert-popup[hidden] { display: none; }
+.alert-popup[hidden] {
+  display: none;
+}
 .alert-popup.success {
   border-color: #a3c8af;
   background: #eff9f2;
@@ -36,8 +38,13 @@
   min-height: 46px;
   box-sizing: border-box;
 }
-.alert-popup-heading strong { flex: 1; min-width: 0; }
-.alert-popup-heading > svg { flex-shrink: 0; }
+.alert-popup-heading strong {
+  flex: 1;
+  min-width: 0;
+}
+.alert-popup-heading > svg {
+  flex-shrink: 0;
+}
 .alert-popup-heading button {
   display: inline-flex;
   align-items: center;
@@ -51,19 +58,35 @@
   border-color: currentColor;
   background: transparent;
 }
-.alert-popup-heading button:hover { background: #ffffffaa; }
+.alert-popup-heading button:hover {
+  background: #ffffffaa;
+}
 .alert-popup-body {
   flex-shrink: 0;
   padding: 4px 16px 16px;
 }
-.alert-popup-body[hidden] { display: none; }
-.alert-popup-body button { margin: 8px 0 0 8px; }
-.alert-popup-body p:first-child { margin-top: 0; }
-.alert-popup-body ul { padding-left: 20px; }
-.alert-popup-body h3 { margin-top: 8px; }
-.alert-popup-body .workday-check { color: inherit; }
+.alert-popup-body[hidden] {
+  display: none;
+}
+.alert-popup-body button {
+  margin: 8px 0 0 8px;
+}
+.alert-popup-body p:first-child {
+  margin-top: 0;
+}
+.alert-popup-body ul {
+  padding-left: 20px;
+}
+.alert-popup-body h3 {
+  margin-top: 8px;
+}
+.alert-popup-body .workday-check {
+  color: inherit;
+}
 @media (max-width: 480px) {
-  .alert-popup { font-size: 13px; }
+  .alert-popup {
+    font-size: 13px;
+  }
 }
 
 dialog.confirmation-popup {
@@ -74,12 +97,42 @@ dialog.confirmation-popup {
   box-sizing: border-box;
   overflow-y: auto;
 }
-.confirmation-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; margin-top: 20px; }
-.confirmation-actions > button.confirm-accept { background: #22685f; border-color: #22685f; color: white; }
-.confirmation-actions > button.confirm-cancel { background: #b42318; border-color: #b42318; color: white; }
-.confirmation-actions > button.confirm-accept:hover { background: #184f48; }
-.confirmation-actions > button.confirm-cancel:hover { background: #912018; }
+.confirmation-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.confirmation-actions > button.confirm-accept {
+  background: #22685f;
+  border-color: #22685f;
+  color: white;
+}
+.confirmation-actions > button.confirm-cancel {
+  background: #b42318;
+  border-color: #b42318;
+  color: white;
+}
+.confirmation-actions > button.confirm-accept:hover {
+  background: #184f48;
+}
+.confirmation-actions > button.confirm-cancel:hover {
+  background: #912018;
+}
 
-.alert-popup.warning { border-color: #d5a34e; background: #fff8e8; color: #754708; }
-.alert-popup.info { border-color: #8ab6d4; background: #eef7fd; color: #174a70; }
-.alert-popup.error { border-color: #dca79f; background: #fff4f1; color: #812c23; }
+.alert-popup.warning {
+  border-color: #d5a34e;
+  background: #fff8e8;
+  color: #754708;
+}
+.alert-popup.info {
+  border-color: #8ab6d4;
+  background: #eef7fd;
+  color: #174a70;
+}
+.alert-popup.error {
+  border-color: #dca79f;
+  background: #fff4f1;
+  color: #812c23;
+}

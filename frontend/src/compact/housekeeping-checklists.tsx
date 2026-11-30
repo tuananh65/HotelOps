@@ -7,7 +7,9 @@ import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 
 type Item = { description: string; isRequired: boolean; weight: number };
-export default function HousekeepingChecklists({ embedded = false }: { embedded?: boolean } = {}) {
+export default function HousekeepingChecklists({
+  embedded = false,
+}: { embedded?: boolean } = {}) {
   const { branch } = useAuth();
   const [revision, bump] = useState(0),
     [search, setSearch] = useState(""),
@@ -75,10 +77,12 @@ export default function HousekeepingChecklists({ embedded = false }: { embedded?
   }
   return (
     <>
-      {!embedded && <PageTitle>
-        <h1>Mẫu checklist</h1>
-        <p>Mẫu đã công bố được giữ nguyên; thay đổi bằng phiên bản mới</p>
-      </PageTitle>}
+      {!embedded && (
+        <PageTitle>
+          <h1>Mẫu checklist</h1>
+          <p>Mẫu đã công bố được giữ nguyên; thay đổi bằng phiên bản mới</p>
+        </PageTitle>
+      )}
       <PageToolbar
         actions={
           <button className="primary" onClick={() => edit()}>
@@ -309,11 +313,7 @@ export default function HousekeepingChecklists({ embedded = false }: { embedded?
                 {pending ? "Đang công bố…" : "Công bố mẫu"}
               </button>
             </div>
-            {error && (
-              <AlertPopup>
-                {error}
-              </AlertPopup>
-            )}
+            {error && <AlertPopup>{error}</AlertPopup>}
           </form>
         </Dialog>
       )}

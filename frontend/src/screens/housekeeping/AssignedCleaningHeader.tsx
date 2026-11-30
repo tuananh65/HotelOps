@@ -69,9 +69,7 @@ export default function AssignedCleaningHeader({
           <h2>
             {data.taskNumber} · {data.roomNumber}
           </h2>
-          <p>
-            {displayCode(data.recordedStatus)}
-          </p>
+          <p>{displayCode(data.recordedStatus)}</p>
           <ActionLinks>
             {access.allows("CLEANING_EXECUTE", true) && (
               <ActionLink

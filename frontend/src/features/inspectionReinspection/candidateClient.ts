@@ -319,14 +319,12 @@ export function candidateError(error: unknown) {
     if (error.status === 401) return "Phiên đã hết hạn. Đăng nhập lại.";
     if (error.status === 403)
       return "Bạn không được kiểm tra lại trong chi nhánh này.";
-    if (error.status === 412)
-      return "Nguồn đã đổi. Tải lại trước khi lưu.";
+    if (error.status === 412) return "Nguồn đã đổi. Tải lại trước khi lưu.";
     if (error.status === 0 || error.status >= 500)
       return "Chưa xác nhận kết quả. Tải lại trước khi lưu tiếp.";
     if (error.status === 409)
       return "Lần xét duyệt xung đột với đề xuất đã lưu. Tải lại trước khi tiếp tục.";
-    if (error.status === 400)
-      return "Kiểm tra mọi lỗi đã chọn trước khi lưu.";
+    if (error.status === 400) return "Kiểm tra mọi lỗi đã chọn trước khi lưu.";
   }
   return "Không tải được kiểm tra lại. Vui lòng tải lại.";
 }

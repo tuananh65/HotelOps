@@ -5,6 +5,7 @@ import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 import { session, secret } from "./independent-fixtures.mjs";
 const bundle = await build({
+  loader: { ".css": "empty" },
   stdin: {
     loader: "tsx",
     resolveDir: process.cwd(),
@@ -88,7 +89,7 @@ for (const kind of ["floor", "area"])
         await p
           .getByRole("heading", { name: "Protected " + kind + " 42" })
           .waitFor();
-        await p.getByText("Active rooms: 2", { exact: true }).waitFor();
+        await p.getByText("Phòng đang hoạt động: 2", { exact: true }).waitFor();
         assert.equal((await reads(p)).length, 1);
         assert.equal(
           await p.getByRole("button", { name: /Deactivate|Confirm/ }).count(),
@@ -115,19 +116,19 @@ for (const status of [401, 403, 404, 503])
       async (p) => {
         await p.getByRole("alert").waitFor();
         assert.equal(
-          await p
-            .getByRole("region", { name: "Ràng buộc vị trí" })
-            .count(),
+          await p.getByRole("region", { name: "Ràng buộc vị trí" }).count(),
           0,
         );
         assert.equal((await reads(p)).length, 1);
         if (status === 401) {
           assert.ok(
             await p
-              .getByRole("button", { name: "Refresh dependencies" })
+              .getByRole("button", { name: "Tải lại các ràng buộc" })
               .isDisabled(),
           );
-          await p.getByRole("button", { name: "Kiểm tra phiên đăng nhập" }).waitFor();
+          await p
+            .getByRole("button", { name: "Kiểm tra phiên đăng nhập" })
+            .waitFor();
         }
       },
     ),
@@ -158,7 +159,7 @@ for (const auth of [
   );
 test("branch replacement rejects late response", () =>
   run({ read: { deferred: "old" } }, async (p) => {
-    await p.getByText("Loading dependencies...").waitFor();
+    await p.getByText("Đang tải các ràng buộc...").waitFor();
     await p.evaluate(() => {
       delete window.fixture.scenario.read;
       window.fixture.navigate("/floors/11/deactivation-review?branchId=43");
@@ -174,7 +175,7 @@ test("branch replacement rejects late response", () =>
   }));
 test("session invalidation clears data and aborts read", () =>
   run({ read: { deferred: "old" } }, async (p) => {
-    await p.getByText("Loading dependencies...").waitFor();
+    await p.getByText("Đang tải các ràng buộc...").waitFor();
     await p.evaluate(() => {
       window.fixture.scenario.auth = { status: 401, body: {} };
       void window.fixture.revalidate();
@@ -207,7 +208,7 @@ test("manual refresh discards snapshot before new denial", () =>
           body: { detail: "SECRET" },
         }),
     );
-    await p.getByRole("button", { name: "Refresh dependencies" }).click();
+    await p.getByRole("button", { name: "Tải lại các ràng buộc" }).click();
     await p.getByRole("alert").waitFor();
     assert.equal(
       await p.getByRole("region", { name: "Ràng buộc vị trí" }).count(),
@@ -217,6 +218,7 @@ test("manual refresh discards snapshot before new denial", () =>
   }));
 test("review component import graph excludes candidate mutation panel/client", async () => {
   const result = await build({
+    loader: { ".css": "empty" },
     entryPoints: ["src/structure-deactivation/StructureDependencyReview.tsx"],
     bundle: true,
     write: false,
@@ -233,15 +235,14 @@ test("floor detail links to server-authorized dependency review", () =>
   run(
     {},
     async (p) => {
+      await p.getByRole("button", { name: "Bộ lọc", exact: true }).click();
       await p
         .getByRole("combobox", { name: "Thao tác", exact: true })
         .selectOption("detail");
       await p
-        .getByRole("textbox", { name: "Record ID", exact: true })
+        .getByRole("textbox", { name: "Mã hồ sơ", exact: true })
         .fill("11");
-      await p
-        .getByRole("button", { name: "Tải dữ liệu", exact: true })
-        .click();
+      await p.getByRole("button", { name: "Tải dữ liệu", exact: true }).click();
       await p
         .getByRole("link", {
           name: "Kiểm tra ràng buộc vô hiệu hóa",
@@ -250,11 +251,11 @@ test("floor detail links to server-authorized dependency review", () =>
         .click();
       await p
         .getByRole("heading", {
-          name: "Review floor dependencies",
+          name: "Xem xét floor Các ràng buộc",
           exact: true,
         })
         .waitFor();
-      await p.getByText("Active rooms: 2", { exact: true }).waitFor();
+      await p.getByText("Phòng đang hoạt động: 2", { exact: true }).waitFor();
       assert.equal((await reads(p)).length, 1);
     },
     "/floors?branchId=42",

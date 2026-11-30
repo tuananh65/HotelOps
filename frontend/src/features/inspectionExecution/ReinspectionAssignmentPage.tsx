@@ -176,7 +176,10 @@ function Assignment({ branch, id }: { branch: string; id: string }) {
       {visible?.error && <p role="alert">{userMessage(visible.error)}</p>}
       {confirmed && (
         <p role="status">
-          <span>Đã phân công kiểm tra. Mã kiểm tra {referenceLabel(confirmed, "id")}.</span>
+          <span>
+            Đã phân công kiểm tra. Mã kiểm tra {referenceLabel(confirmed, "id")}
+            .
+          </span>
           <Link to={`/reinspections/${branch}/${confirmed.id}/execution`}>
             Mở kiểm tra lại
           </Link>
@@ -187,7 +190,8 @@ function Assignment({ branch, id }: { branch: string; id: string }) {
         <>
           <h2>Phòng {data.roomNumber}</h2>
           <p>
-            Làm lại {referenceLabel(data, "reworkId")} · Chu kỳ vệ sinh {referenceLabel(data, "cleaningTaskId")}
+            Làm lại {referenceLabel(data, "reworkId")} · Chu kỳ vệ sinh{" "}
+            {referenceLabel(data, "cleaningTaskId")}
           </p>
           <p>
             {data.checklistName} · Phiên bản {data.checklistVersionNumber}
@@ -195,7 +199,8 @@ function Assignment({ branch, id }: { branch: string; id: string }) {
           {data.existingInspectionId !== null && (
             <p role="status">
               <span>
-                Đã có phân công kiểm tra: {referenceLabel(data, "existingInspectionId")}.
+                Đã có phân công kiểm tra:{" "}
+                {referenceLabel(data, "existingInspectionId")}.
               </span>
               <Link
                 to={`/reinspections/${branch}/${data.existingInspectionId}/execution`}

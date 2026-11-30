@@ -78,8 +78,10 @@ async function run(s, fn) {
   }
 }
 async function review(p) {
-  await p.getByLabel("Destination Department ID").fill("3");
-  await p.getByRole("button", { name: "Review change", exact: true }).click();
+  await p.getByLabel("Mã bộ phận đích").fill("3");
+  await p
+    .getByRole("button", { name: "Xem lại thay đổi", exact: true })
+    .click();
 }
 const puts = (p) =>
   p.evaluate(
@@ -90,7 +92,7 @@ test("default OFF allows review but never dispatch", () =>
     await review(p);
     assert.equal(
       await p
-        .getByRole("button", { name: "Confirm department change" })
+        .getByRole("button", { name: "Xác nhận chuyển bộ phận" })
         .isDisabled(),
       true,
     );
@@ -98,10 +100,10 @@ test("default OFF allows review but never dispatch", () =>
   }));
 test("required destination, same destination and unsafe IDs cannot review", () =>
   run({}, async (p) => {
-    const b = p.getByRole("button", { name: "Review change", exact: true });
+    const b = p.getByRole("button", { name: "Xem lại thay đổi", exact: true });
     await b.waitFor();
     for (const value of ["", "2", "0", "-1", "3.5", "9007199254740992"]) {
-      await p.getByLabel("Destination Department ID").fill(value);
+      await p.getByLabel("Mã bộ phận đích").fill(value);
       assert.equal(await b.isDisabled(), true);
     }
   }));
@@ -110,13 +112,15 @@ test("Review then two synchronous confirms yields exactly one PUT and confirmed 
     await review(p);
     assert.equal(await puts(p), 0);
     await p
-      .getByRole("button", { name: "Confirm department change" })
+      .getByRole("button", { name: "Xác nhận chuyển bộ phận" })
       .evaluate((b) => {
         b.click();
         b.click();
       });
     await p
-      .getByText("Đã xác nhận chuyển bộ phận. Các phiên của tài khoản đã bị thu hồi.")
+      .getByText(
+        "Đã xác nhận chuyển bộ phận. Các phiên của tài khoản đã bị thu hồi.",
+      )
       .waitFor();
     assert.equal(await puts(p), 1);
     assert.equal(
@@ -142,22 +146,26 @@ for (const status of [401, 403, 409, 412, 503])
       async (p) => {
         await review(p);
         await p
-          .getByRole("button", { name: "Confirm department change" })
+          .getByRole("button", { name: "Xác nhận chuyển bộ phận" })
           .click();
         await p.getByRole("alert").waitFor();
         assert.equal(await puts(p), 1);
         assert.equal(
           await p
-            .getByRole("button", { name: "Confirm department change" })
+            .getByRole("button", { name: "Xác nhận chuyển bộ phận" })
             .count(),
           0,
         );
         assert.equal(
-          await p.getByRole("region", { name: "Phạm vi máy chủ cho phép" }).count(),
+          await p
+            .getByRole("region", { name: "Phạm vi máy chủ cho phép" })
+            .count(),
           0,
         );
         if (status === 401)
-          await p.getByRole("button", { name: "Kiểm tra phiên đăng nhập" }).waitFor();
+          await p
+            .getByRole("button", { name: "Kiểm tra phiên đăng nhập" })
+            .waitFor();
       },
     ),
   );
@@ -169,7 +177,9 @@ for (const auth of [
     "anonymous/restricted sends no department request " + JSON.stringify(auth),
     () =>
       run({ auth, enabled: true }, async (p) => {
-        await p.getByText("Xác minh phiên đăng nhập không bị hạn chế.").waitFor();
+        await p
+          .getByText("Xác minh phiên đăng nhập không bị hạn chế.")
+          .waitFor();
         assert.equal(await puts(p), 0);
         assert.equal(await p.evaluate(() => window.fixture.calls.length), 1);
       }),
@@ -177,10 +187,12 @@ for (const auth of [
 test("late mutation cannot restore identity after session invalidation", () =>
   run({ enabled: true, mutation: { deferred: "put" } }, async (p) => {
     await review(p);
-    await p.getByRole("button", { name: "Confirm department change" }).click();
-    await p.getByText("Department change pending...").waitFor();
+    await p.getByRole("button", { name: "Xác nhận chuyển bộ phận" }).click();
+    await p.getByText("Đang chờ chuyển bộ phận...").waitFor();
     // Pending includes CSRF preparation. Invalidate only after the deferred PUT exists.
-    await p.waitForFunction(() => window.fixture.calls.some((c) => c.method === "PUT"));
+    await p.waitForFunction(() =>
+      window.fixture.calls.some((c) => c.method === "PUT"),
+    );
     await p.evaluate(() => {
       window.fixture.scenario.auth = { status: 401 };
       void window.fixture.revalidate();
@@ -198,7 +210,9 @@ test("late mutation cannot restore identity after session invalidation", () =>
     );
     assert.equal(
       await p
-        .getByText("Đã xác nhận chuyển bộ phận. Các phiên của tài khoản đã bị thu hồi.")
+        .getByText(
+          "Đã xác nhận chuyển bộ phận. Các phiên của tài khoản đã bị thu hồi.",
+        )
         .count(),
       0,
     );
@@ -206,13 +220,13 @@ test("late mutation cannot restore identity after session invalidation", () =>
 test("target replacement hides previous review and ignores late PUT", () =>
   run({ enabled: true, mutation: { deferred: "put" } }, async (p) => {
     await review(p);
-    await p.getByRole("button", { name: "Confirm department change" }).click();
-    await p.getByText("Department change pending...").waitFor();
+    await p.getByRole("button", { name: "Xác nhận chuyển bộ phận" }).click();
+    await p.getByText("Đang chờ chuyển bộ phận...").waitFor();
     await p.waitForFunction(() =>
       window.fixture.calls.some((c) => c.method === "PUT"),
     );
     await p.evaluate(() => window.fixture.target(99));
-    await p.getByText("User 99; Branch 1; Department 2").waitFor();
+    await p.getByText("Người dùng 99; Chi nhánh 1; Bộ phận 2").waitFor();
     await p.evaluate(() =>
       window.fixture.finish("put", {
         body: {
@@ -224,12 +238,14 @@ test("target replacement hides previous review and ignores late PUT", () =>
       }),
     );
     assert.equal(
-      await p.getByText("User 42; Branch 1; Department 2").count(),
+      await p.getByText("Người dùng 42; Chi nhánh 1; Bộ phận 2").count(),
       0,
     );
     assert.equal(
       await p
-        .getByText("Đã xác nhận chuyển bộ phận. Các phiên của tài khoản đã bị thu hồi.")
+        .getByText(
+          "Đã xác nhận chuyển bộ phận. Các phiên của tài khoản đã bị thu hồi.",
+        )
         .count(),
       0,
     );
@@ -237,8 +253,8 @@ test("target replacement hides previous review and ignores late PUT", () =>
 test("unmount ignores late response", () =>
   run({ enabled: true, mutation: { deferred: "put" } }, async (p) => {
     await review(p);
-    await p.getByRole("button", { name: "Confirm department change" }).click();
-    await p.getByText("Department change pending...").waitFor();
+    await p.getByRole("button", { name: "Xác nhận chuyển bộ phận" }).click();
+    await p.getByText("Đang chờ chuyển bộ phận...").waitFor();
     await p.waitForFunction(() =>
       window.fixture.calls.some((c) => c.method === "PUT"),
     );
@@ -255,7 +271,9 @@ test("unmount ignores late response", () =>
     });
     assert.equal(
       await p
-        .getByText("Đã xác nhận chuyển bộ phận. Các phiên của tài khoản đã bị thu hồi.")
+        .getByText(
+          "Đã xác nhận chuyển bộ phận. Các phiên của tài khoản đã bị thu hồi.",
+        )
         .count(),
       0,
     );
@@ -264,13 +282,15 @@ test("unmount ignores late response", () =>
 test("unreadable CSRF401 exposes explicit session recovery without PUT or retry", () =>
   run({ enabled: true, csrf: { status: 401, unreadable: true } }, async (p) => {
     await review(p);
-    await p.getByRole("button", { name: "Confirm department change" }).click();
+    await p.getByRole("button", { name: "Xác nhận chuyển bộ phận" }).click();
     await p
-      .getByText("Phiên đăng nhập không hợp lệ. Xác minh lại trước khi xét duyệt.")
+      .getByText(
+        "Phiên đăng nhập không hợp lệ. Xác minh lại trước khi xét duyệt.",
+      )
       .waitFor();
     await p.getByRole("button", { name: "Kiểm tra phiên đăng nhập" }).waitFor();
     assert.equal(
-      await p.getByText("User 42; Branch 1; Department 2").count(),
+      await p.getByText("Người dùng 42; Chi nhánh 1; Bộ phận 2").count(),
       0,
     );
     assert.equal(
@@ -280,7 +300,7 @@ test("unreadable CSRF401 exposes explicit session recovery without PUT or retry"
       0,
     );
     await p.getByRole("button", { name: "Kiểm tra phiên đăng nhập" }).click();
-    await p.getByText("User 42; Branch 1; Department 2").waitFor();
+    await p.getByText("Người dùng 42; Chi nhánh 1; Bộ phận 2").waitFor();
     assert.equal(
       await p.evaluate(
         () => window.fixture.calls.filter((c) => c.method === "PUT").length,

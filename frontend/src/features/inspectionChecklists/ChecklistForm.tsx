@@ -169,8 +169,8 @@ export function ChecklistForm({
               </label>
               {validationAttempted && invalidText(c.text) && (
                 <p id={`checklist-criterion-${i}-error`} role="alert">
-                  Nội dung tiêu chí {i + 1} là bắt buộc, tối đa 250 ký tự
-                  và không chứa ký tự điều khiển.
+                  Nội dung tiêu chí {i + 1} là bắt buộc, tối đa 250 ký tự và
+                  không chứa ký tự điều khiển.
                 </p>
               )}
               <label>

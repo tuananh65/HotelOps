@@ -263,8 +263,14 @@ export default function Catalog({
   async function save(form: HTMLFormElement) {
     if (pending || !editing) return;
     const locationValues = new FormData(form);
-    if (spec.id === "locations" && locationValues.get("kind") === "AREA" && !locationValues.get("parentLocationId")) {
-      setError("Khu vực phải thuộc một tầng. Vui lòng chọn tầng trước khi lưu.");
+    if (
+      spec.id === "locations" &&
+      locationValues.get("kind") === "AREA" &&
+      !locationValues.get("parentLocationId")
+    ) {
+      setError(
+        "Khu vực phải thuộc một tầng. Vui lòng chọn tầng trước khi lưu.",
+      );
       return;
     }
     if (form.querySelector('[aria-busy="true"], .spinner')) {
@@ -276,7 +282,12 @@ export default function Catalog({
     const values = new FormData(form),
       data: Row = {};
     for (const f of spec.fields) {
-      if (spec.id === "locations" && editing[spec.key] && f.key === "floorNumber") continue;
+      if (
+        spec.id === "locations" &&
+        editing[spec.key] &&
+        f.key === "floorNumber"
+      )
+        continue;
       if (isAdmin && f.key === "isActive") continue;
       if (spec.id === "permissions" && f.key !== "isActive") continue;
       if (!editing[spec.key] && ["code", "assetCode"].includes(f.key)) continue;
@@ -303,11 +314,31 @@ export default function Catalog({
     try {
       if (spec.id === "locations" || spec.id === "rooms") {
         const key = spec.id === "rooms" ? "code" : "name";
-        const candidate = String(data[key] || "").trim().normalize("NFC").toLocaleLowerCase("vi");
+        const candidate = String(data[key] || "")
+          .trim()
+          .normalize("NFC")
+          .toLocaleLowerCase("vi");
         if (candidate) {
-          const existing = await readCatalogRows(spec.id, branch, new AbortController().signal);
-          if (existing.some(row => row[spec.key] !== editing[spec.key] && String(row[key] || "").trim().normalize("NFC").toLocaleLowerCase("vi") === candidate)) {
-            setError(spec.id === "rooms" ? "Tên/số phòng đã tồn tại trong chi nhánh. Vui lòng chọn tên/số khác." : "Tên tầng hoặc khu vực đã tồn tại trong chi nhánh. Vui lòng chọn tên khác.");
+          const existing = await readCatalogRows(
+            spec.id,
+            branch,
+            new AbortController().signal,
+          );
+          if (
+            existing.some(
+              (row) =>
+                row[spec.key] !== editing[spec.key] &&
+                String(row[key] || "")
+                  .trim()
+                  .normalize("NFC")
+                  .toLocaleLowerCase("vi") === candidate,
+            )
+          ) {
+            setError(
+              spec.id === "rooms"
+                ? "Tên/số phòng đã tồn tại trong chi nhánh. Vui lòng chọn tên/số khác."
+                : "Tên tầng hoặc khu vực đã tồn tại trong chi nhánh. Vui lòng chọn tên khác.",
+            );
             return;
           }
         }
@@ -319,8 +350,10 @@ export default function Catalog({
       );
       setEditing(null);
       bump((n) => n + 1);
-      setNotice(editing[spec.key] ? "Cập nhật thành công." : "Đã lưu danh mục.");
-      setNoticeSequence(previous => previous + 1);
+      setNotice(
+        editing[spec.key] ? "Cập nhật thành công." : "Đã lưu danh mục.",
+      );
+      setNoticeSequence((previous) => previous + 1);
       if (spec.id === "branches") await refresh();
       onFinish?.(true);
     } catch (e) {
@@ -331,13 +364,23 @@ export default function Catalog({
   }
   async function toggleStatus(row: Row) {
     if (pending || !writable) return;
-    setPending(true);setError("");setNotice("");
+    setPending(true);
+    setError("");
+    setNotice("");
     try {
-      await api(`catalog/${spec.id}/${row[spec.key]}${spec.scoped?`?branchId=${branch}`:""}`,{rowVersion:row.rowVersion,fields:{isActive:!row.isActive}},"PUT");
-      setNotice(row.isActive?"Đã ngừng sử dụng.":"Đã kích hoạt.");
-      if(spec.id==="branches")await refresh();
-    } catch(e) { setError(message(e)); }
-    finally { bump(n=>n+1);setPending(false); }
+      await api(
+        `catalog/${spec.id}/${row[spec.key]}${spec.scoped ? `?branchId=${branch}` : ""}`,
+        { rowVersion: row.rowVersion, fields: { isActive: !row.isActive } },
+        "PUT",
+      );
+      setNotice(row.isActive ? "Đã ngừng sử dụng." : "Đã kích hoạt.");
+      if (spec.id === "branches") await refresh();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      bump((n) => n + 1);
+      setPending(false);
+    }
   }
   const createAction = writable && !roomList && spec.id !== "permissions" && (
     <button
@@ -379,7 +422,11 @@ export default function Catalog({
           ) : null}
         </div>
         <div
-          className={embedded || mode === "settings" || inventoryMode ? "" : "catalog-layout"}
+          className={
+            embedded || mode === "settings" || inventoryMode
+              ? ""
+              : "catalog-layout"
+          }
         >
           {!embedded && mode !== "settings" && !inventoryMode && (
             <nav
@@ -568,7 +615,9 @@ export default function Catalog({
                   <div className="table-scroll">
                     <table
                       className={
-                        spec.id === "roles" ? "roles-table mobile-records" : "mobile-records"
+                        spec.id === "roles"
+                          ? "roles-table mobile-records"
+                          : "mobile-records"
                       }
                     >
                       <thead>
@@ -583,7 +632,8 @@ export default function Catalog({
                             columns.map((f) => <th key={f.key}>{f.label}</th>)
                           )}
                           {showStatus && <th>Trạng thái</th>}
-                          {((writable && !(isAdmin && spec.id === "permissions")) ||
+                          {((writable &&
+                            !(isAdmin && spec.id === "permissions")) ||
                             (inventoryMode && spec.id === "items")) && (
                             <th>Thao tác</th>
                           )}
@@ -592,14 +642,20 @@ export default function Catalog({
                       <tbody>
                         {rows.map((r, index) => (
                           <tr key={r[spec.key]}>
-                            <td data-label="STT">{(page - 1) * 50 + index + 1}</td>
+                            <td data-label="STT">
+                              {(page - 1) * 50 + index + 1}
+                            </td>
                             {spec.id === "permissions" ? (
                               <>
-                                <td data-label="Quyền"><strong>
+                                <td data-label="Quyền">
+                                  <strong>
                                     {permissionText(r.code, r.description).name}
                                   </strong>
                                 </td>
-                                <td className="permission-description" data-label="Mô tả">
+                                <td
+                                  className="permission-description"
+                                  data-label="Mô tả"
+                                >
                                   {
                                     permissionText(r.code, r.description)
                                       .description
@@ -633,12 +689,36 @@ export default function Catalog({
                               ))
                             )}
                             {showStatus && (
-                              <td data-label="Trạng thái">{isAdmin ? <StatusSwitch active={!!r.isActive} label={spec.id==="permissions"?permissionText(r.code,r.description).name:r.name||r.code||spec.name} disabled={pending||!writable||(spec.id==="references"&&["PRIORITY","SEVERITY"].includes(r.kind))} onChange={()=>toggleStatus(r)} /> : <StatusLight active={r.isActive} />}
+                              <td data-label="Trạng thái">
+                                {isAdmin ? (
+                                  <StatusSwitch
+                                    active={!!r.isActive}
+                                    label={
+                                      spec.id === "permissions"
+                                        ? permissionText(r.code, r.description)
+                                            .name
+                                        : r.name || r.code || spec.name
+                                    }
+                                    disabled={
+                                      pending ||
+                                      !writable ||
+                                      (spec.id === "references" &&
+                                        ["PRIORITY", "SEVERITY"].includes(
+                                          r.kind,
+                                        ))
+                                    }
+                                    onChange={() => toggleStatus(r)}
+                                  />
+                                ) : (
+                                  <StatusLight active={r.isActive} />
+                                )}
                               </td>
                             )}
-                            {((writable && !(isAdmin && spec.id === "permissions")) ||
+                            {((writable &&
+                              !(isAdmin && spec.id === "permissions")) ||
                               (inventoryMode && spec.id === "items")) && (
-                              <td data-label="Thao tác"><div
+                              <td data-label="Thao tác">
+                                <div
                                   className={
                                     spec.id === "roles"
                                       ? "role-actions"
@@ -765,108 +845,114 @@ export default function Catalog({
             }
           }}
         >
-          {spec.id === "locations" && !editing[spec.key] ? <LocationCreateForm key={branch} branch={branch} pending={pending} error={error} submit={save}/> : <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              save(e.currentTarget);
-            }}
-          >
-            {spec.fields
-              .filter(
-                (f) =>
-                  !(spec.id === "locations" && f.key === "floorNumber") &&
-                  !(isAdmin && f.key === "isActive") &&
-                  (spec.id !== "permissions" || f.key === "isActive") &&
-                  (editing[spec.key] ||
-                    !["code", "assetCode"].includes(f.key)) &&
-                  !(
-                    spec.id === "assets" &&
-                    editing[spec.key] &&
-                    ["roomId", "conditionCode"].includes(f.key)
-                  ),
-              )
-              .map((f) => (
-                <label key={f.key}>
-                  {f.label}
-                  {f.lookup ? (
-                    <Lookup
-                      field={f}
-                      onReady={onReady}
-                      value={
-                        editing[f.key] ??
-                        (f.key === "locationId" ? locationFilter : undefined)
-                      }
-                      exclude={
-                        f.key === "parentLocationId"
-                          ? editing.locationId
-                          : undefined
-                      }
-                    />
-                  ) : f.choices ? (
-                    <select
-                      name={f.key}
-                      required={f.required}
-                      disabled={
-                        spec.id === "references" &&
-                        !!editing[spec.key] &&
-                        f.key === "kind"
-                      }
-                      defaultValue={editing[f.key] || f.choices[0][0]}
-                    >
-                      {f.choices.map(([v, n]) => (
-                        <option key={v} value={v}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      name={f.key}
-                      type={f.type || "text"}
-                      pattern={
-                        f.key === "phone"
-                          ? "\\+?[0-9][0-9 \\(\\)\\-]{6,28}[0-9]"
-                          : undefined
-                      }
-                      required={f.required}
-                      maxLength={f.max}
-                      defaultValue={
-                        f.type === "checkbox"
-                          ? undefined
-                          : (editing[f.key] ?? f.default ?? "")
-                      }
-                      defaultChecked={
-                        f.type === "checkbox"
-                          ? (editing[f.key] ?? true)
-                          : undefined
-                      }
-                      readOnly={
-                        spec.id === "roles" &&
-                        !!editing[spec.key] &&
-                        f.key === "code"
-                      }
-                    />
-                  )}
-                </label>
-              ))}
-            {!isAdmin && spec.fields.some((f) => f.key === "isActive") && (
-              <p className="hint">
-                Bỏ chọn “Đang hoạt động” để ngừng sử dụng. Hệ thống sẽ kiểm tra
-                các dữ liệu còn liên quan trước khi lưu.
-              </p>
-            )}
-            {error && (
-              <AlertPopup>
-                {error}
-              </AlertPopup>
-            )}
-            <button
-              className="primary"
-              disabled={pending || lookups.some((f) => !lookupReady[f.key])}
+          {spec.id === "locations" && !editing[spec.key] ? (
+            <LocationCreateForm
+              key={branch}
+              branch={branch}
+              pending={pending}
+              error={error}
+              submit={save}
+            />
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                save(e.currentTarget);
+              }}
             >
-              Lưu thay đổi
-            </button>
-          </form>}
+              {spec.fields
+                .filter(
+                  (f) =>
+                    !(spec.id === "locations" && f.key === "floorNumber") &&
+                    !(isAdmin && f.key === "isActive") &&
+                    (spec.id !== "permissions" || f.key === "isActive") &&
+                    (editing[spec.key] ||
+                      !["code", "assetCode"].includes(f.key)) &&
+                    !(
+                      spec.id === "assets" &&
+                      editing[spec.key] &&
+                      ["roomId", "conditionCode"].includes(f.key)
+                    ),
+                )
+                .map((f) => (
+                  <label key={f.key}>
+                    {f.label}
+                    {f.lookup ? (
+                      <Lookup
+                        field={f}
+                        onReady={onReady}
+                        value={
+                          editing[f.key] ??
+                          (f.key === "locationId" ? locationFilter : undefined)
+                        }
+                        exclude={
+                          f.key === "parentLocationId"
+                            ? editing.locationId
+                            : undefined
+                        }
+                      />
+                    ) : f.choices ? (
+                      <select
+                        name={f.key}
+                        required={f.required}
+                        disabled={
+                          spec.id === "references" &&
+                          !!editing[spec.key] &&
+                          f.key === "kind"
+                        }
+                        defaultValue={editing[f.key] || f.choices[0][0]}
+                      >
+                        {f.choices.map(([v, n]) => (
+                          <option key={v} value={v}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        name={f.key}
+                        type={f.type || "text"}
+                        pattern={
+                          f.key === "phone"
+                            ? "\\+?[0-9][0-9 \\(\\)\\-]{6,28}[0-9]"
+                            : undefined
+                        }
+                        required={f.required}
+                        maxLength={f.max}
+                        defaultValue={
+                          f.type === "checkbox"
+                            ? undefined
+                            : (editing[f.key] ?? f.default ?? "")
+                        }
+                        defaultChecked={
+                          f.type === "checkbox"
+                            ? (editing[f.key] ?? true)
+                            : undefined
+                        }
+                        readOnly={
+                          spec.id === "roles" &&
+                          !!editing[spec.key] &&
+                          f.key === "code"
+                        }
+                      />
+                    )}
+                  </label>
+                ))}
+              {!isAdmin && spec.fields.some((f) => f.key === "isActive") && (
+                <p className="hint">
+                  Bỏ chọn “Đang hoạt động” để ngừng sử dụng. Hệ thống sẽ kiểm
+                  tra các dữ liệu còn liên quan trước khi lưu.
+                </p>
+              )}
+              {error && <AlertPopup>{error}</AlertPopup>}
+              <button
+                className="primary"
+                disabled={pending || lookups.some((f) => !lookupReady[f.key])}
+              >
+                Lưu thay đổi
+              </button>
+            </form>
+          )}
         </Dialog>
       )}
     </>

@@ -24,7 +24,10 @@ export default function OperationsMetrics({ data }: { data: Row }) {
                 ? Wrench
                 : ClipboardList;
           return (
-            <article className={metricClass(m.overdue > 0 ? "overdue" : m.kind)} key={m.kind}>
+            <article
+              className={metricClass(m.overdue > 0 ? "overdue" : m.kind)}
+              key={m.kind}
+            >
               <h3>
                 <Icon size={20} aria-hidden="true" /> {names[m.kind]}
               </h3>

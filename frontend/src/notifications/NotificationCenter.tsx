@@ -201,7 +201,8 @@ export function NotificationCenter() {
             <div className="ds-quick-search">
               <label>
                 Tìm thông báo
-                <SearchInput suggestions={searchSuggestions(data)}
+                <SearchInput
+                  suggestions={searchSuggestions(data)}
                   type="search"
                   maxLength={200}
                   value={draft.search}
@@ -358,7 +359,9 @@ export function NotificationCenter() {
           >
             Đánh dấu tất cả đã đọc
           </button>
-          {operation?.message && <p role="status">{userMessage(operation.message)}</p>}
+          {operation?.message && (
+            <p role="status">{userMessage(operation.message)}</p>
+          )}
           {visible?.error && <p role="alert">{userMessage(visible.error)}</p>}
           {!visible && <p role="status">Đang tải thông báo…</p>}
           {data && (

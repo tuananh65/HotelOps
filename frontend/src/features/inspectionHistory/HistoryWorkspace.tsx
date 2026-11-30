@@ -261,7 +261,8 @@ export function HistoryWorkspace({
           </label>
           <label>
             Tìm kiếm
-            <SearchInput suggestions={searchSuggestions(page)}
+            <SearchInput
+              suggestions={searchSuggestions(page)}
               maxLength={150}
               placeholder="Số phòng hoặc mã kiểm tra"
               value={form.search}

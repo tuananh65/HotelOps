@@ -51,7 +51,10 @@ export function MaterialListView({ data }: { data: Values }) {
                         {String(request.requestNo)}
                       </Link>
                     )}
-                    <small>Người yêu cầu: {String(request.requesterName ?? "Chưa có tên")}</small>
+                    <small>
+                      Người yêu cầu:{" "}
+                      {String(request.requesterName ?? "Chưa có tên")}
+                    </small>
                     <small>
                       {request.assignedApproverUserId
                         ? `Người duyệt: ${request.assignedApproverName ?? "Chưa có tên"}`

@@ -39,18 +39,27 @@ function render(store, route) {
     ),
   );
 }
-test("NOT_RUN_AUTHORIZATION_REQUIRED: target provider positive admission needs mounted browser effects", {skip:"Target AuthProvider deliberately hides a reused warm store until mounted revalidation; browser startup is not authorized"}, async () => {
-  const store = await storeFor({ ok: true, status: 200, data: session });
-  for (const operation of operations) {
-    const html = render(
-      store,
-      `/operations/${operation.module}?action=${encodeURIComponent(operation.id)}`,
-    );
-    assert.ok(html.includes(`data-operation="${operation.id}"`), operation.id);
-    assert.ok(!html.includes(session.csrfToken), "CSRF stays private");
-    assert.ok(html.includes("The server checks your branch"));
-  }
-});
+test(
+  "NOT_RUN_AUTHORIZATION_REQUIRED: target provider positive admission needs mounted browser effects",
+  {
+    skip: "Target AuthProvider deliberately hides a reused warm store until mounted revalidation; browser startup is not authorized",
+  },
+  async () => {
+    const store = await storeFor({ ok: true, status: 200, data: session });
+    for (const operation of operations) {
+      const html = render(
+        store,
+        `/operations/${operation.module}?action=${encodeURIComponent(operation.id)}`,
+      );
+      assert.ok(
+        html.includes(`data-operation="${operation.id}"`),
+        operation.id,
+      );
+      assert.ok(!html.includes(session.csrfToken), "CSRF stays private");
+      assert.ok(html.includes("The server checks your branch"));
+    }
+  },
+);
 test("restricted and anonymous sessions cannot render operation forms", async () => {
   for (const value of [
     { ok: true, status: 200, data: { ...session, mustChangePassword: true } },
@@ -94,6 +103,22 @@ test("actual nested forms preserve target identities and prefill the current con
 
 // Target AuthProvider admission is intentionally not weakened to satisfy SSR.
 test("all112 action field sets render offline with server actor hidden from editing", () => {
- for(const action of operations){const html=renderToStaticMarkup(React.createElement(Fields,{fields:action.fields,values:defaults(action.fields,{}),actor:"42",onChange:()=>{}}));assert.equal(typeof html,"string");assert.ok(!html.includes(session.csrfToken));}
+  for (const action of operations) {
+    const html = renderToStaticMarkup(
+      React.createElement(Fields, {
+        fields: action.fields,
+        values: defaults(action.fields, {}),
+        actor: "42",
+        onChange: () => {},
+      }),
+    );
+    assert.equal(typeof html, "string");
+    assert.ok(!html.includes(session.csrfToken));
+  }
 });
-test("target AuthProvider rejects SSR admission even when supplied an initialized store",async()=>{const store=await storeFor({ok:true,status:200,data:session});assert.equal(store.getSnapshot().status,"AUTHENTICATED");const html=render(store,"/operations/incidents?action=A004A-021");assert.ok(!html.includes("data-operation="));});
+test("target AuthProvider rejects SSR admission even when supplied an initialized store", async () => {
+  const store = await storeFor({ ok: true, status: 200, data: session });
+  assert.equal(store.getSnapshot().status, "AUTHENTICATED");
+  const html = render(store, "/operations/incidents?action=A004A-021");
+  assert.ok(!html.includes("data-operation="));
+});

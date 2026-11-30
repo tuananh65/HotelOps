@@ -276,7 +276,9 @@ function Execution({ branch, id }: { branch: string; id: string }) {
       {data && !result && (
         <>
           <p>
-            Phòng {referenceLabel(data, "roomId")} · Làm lại {referenceLabel(data, "reworkId")} · Chu kỳ vệ sinh {referenceLabel(data, "cleaningTaskId")}
+            Phòng {referenceLabel(data, "roomId")} · Làm lại{" "}
+            {referenceLabel(data, "reworkId")} · Chu kỳ vệ sinh{" "}
+            {referenceLabel(data, "cleaningTaskId")}
           </p>
           {data.effectiveReadiness === "BLOCKED" && (
             <p role="status">Phòng bị khóa.</p>
@@ -343,14 +345,18 @@ function Execution({ branch, id }: { branch: string; id: string }) {
                       và thử lại.
                     </p>
                   )}
-                  <label htmlFor={`note-${d.id}`}>Ghi chú lỗi {referenceLabel(d, "id")}</label>
+                  <label htmlFor={`note-${d.id}`}>
+                    Ghi chú lỗi {referenceLabel(d, "id")}
+                  </label>
                   <textarea
                     id={`note-${d.id}`}
                     maxLength={500}
                     value={decisions[d.id]?.note ?? ""}
                     onChange={(e) => change(d.id, { note: e.target.value })}
                   />
-                  <label htmlFor={`photos-${d.id}`}>Ảnh lỗi {referenceLabel(d, "id")}</label>
+                  <label htmlFor={`photos-${d.id}`}>
+                    Ảnh lỗi {referenceLabel(d, "id")}
+                  </label>
                   <input
                     id={`photos-${d.id}`}
                     type="file"

@@ -6,7 +6,16 @@ import { useCatalogRows } from "./use-catalog-rows";
 import { Fragment, useState } from "react";
 import { action, api, fields, message, type Row } from "./api";
 import { useAuth } from "./auth";
-import { ConfirmationActions, Dialog, History, State, useQuery, Pager, Empty, Badge } from "./ui";
+import {
+  ConfirmationActions,
+  Dialog,
+  History,
+  State,
+  useQuery,
+  Pager,
+  Empty,
+  Badge,
+} from "./ui";
 import { SlidersHorizontal } from "lucide-react";
 import { assetConditionLabel, assetConditions } from "./asset-presentation";
 import AssetConditionBar from "./asset-condition-bar";
@@ -20,7 +29,11 @@ export default function Assets({
   readScope?: number;
 }) {
   const { branch, can, profile } = useAuth();
-  const [replacementId,setReplacementId]=useState(Number(new URLSearchParams(location.hash.split('?')[1]).get('replacement'))||0);
+  const [replacementId, setReplacementId] = useState(
+    Number(
+      new URLSearchParams(location.hash.split("?")[1]).get("replacement"),
+    ) || 0,
+  );
   const branchRoles = profile.roles.filter(
     (r) => r.branchId === null || r.branchId === branch,
   );
@@ -33,7 +46,8 @@ export default function Assets({
   const [page, setPage] = useState(1),
     [revision, bump] = useState(0),
     [id, setId] = useState<number | null>(
-      Number(new URLSearchParams(location.hash.split("?")[1]).get("id")) || null,
+      Number(new URLSearchParams(location.hash.split("?")[1]).get("id")) ||
+        null,
     ),
     [command, setCommand] = useState(""),
     [error, setError] = useState(""),
@@ -63,13 +77,35 @@ export default function Assets({
     options = useQuery(
       can("ROOM_VIEW") ? `workspace/options?branchId=${branch}` : null,
     );
-  const structureLocations = useCatalogRows(groupedByRoom ? "locations" : null, branch, revision);
-  const structureRooms = useCatalogRows(groupedByRoom ? "rooms" : null, branch, revision);
+  const structureLocations = useCatalogRows(
+    groupedByRoom ? "locations" : null,
+    branch,
+    revision,
+  );
+  const structureRooms = useCatalogRows(
+    groupedByRoom ? "rooms" : null,
+    branch,
+    revision,
+  );
   const asset = detail.data?.asset?.fields;
-  const replacements=useQuery<Row[]>(profile.roles.some(r=>r.code==='OPERATION_MANAGER'&&(r.branchId==null||r.branchId===branch))&&can('ASSET_MANAGE')?`work/replacements?branchId=${branch}`:null,revision);
-  const pendingHandover = fields(detail.data?.history).find((event) => event.handoverStatus);
-  const canReceiveHandover = asset?.isActive && pendingHandover?.handoverStatus === "PENDING"
-    && pendingHandover.toUserId === profile.user.fields.userId && readScope === undefined;
+  const replacements = useQuery<Row[]>(
+    profile.roles.some(
+      (r) =>
+        r.code === "OPERATION_MANAGER" &&
+        (r.branchId == null || r.branchId === branch),
+    ) && can("ASSET_MANAGE")
+      ? `work/replacements?branchId=${branch}`
+      : null,
+    revision,
+  );
+  const pendingHandover = fields(detail.data?.history).find(
+    (event) => event.handoverStatus,
+  );
+  const canReceiveHandover =
+    asset?.isActive &&
+    pendingHandover?.handoverStatus === "PENDING" &&
+    pendingHandover.toUserId === profile.user.fields.userId &&
+    readScope === undefined;
   const [filters, setFilters] = useState(false),
     [condition, setCondition] = useState(""),
     [sort, setSort] = useState("name");
@@ -95,7 +131,22 @@ export default function Assets({
   const pageRows = rows.slice((currentPage - 1) * 25, currentPage * 25);
   return (
     <>
-      {!!replacementId&&can('ASSET_MANAGE')&&<Dialog title="Xác nhận thay mới tài sản" close={()=>setReplacementId(0)}><ReplacementPanel key={`${replacementId}:${revision}`} id={replacementId} installation onSaved={()=>{bump(n=>n+1);setReplacementId(0);}}/></Dialog>}
+      {!!replacementId && can("ASSET_MANAGE") && (
+        <Dialog
+          title="Xác nhận thay mới tài sản"
+          close={() => setReplacementId(0)}
+        >
+          <ReplacementPanel
+            key={`${replacementId}:${revision}`}
+            id={replacementId}
+            installation
+            onSaved={() => {
+              bump((n) => n + 1);
+              setReplacementId(0);
+            }}
+          />
+        </Dialog>
+      )}
       <div className="page-heading">
         <PageTitle>
           <h1>Tài sản</h1>
@@ -177,94 +228,144 @@ export default function Assets({
         </PageToolbar>
       )}
       <State {...query} retry={() => bump((n) => n + 1)}>
-        {groupedByRoom ? <State {...structureLocations}><State {...structureRooms}><AssetTree locations={structureLocations.data || []} rooms={structureRooms.data || []} filtered={!!search.trim() || !!condition} replacement={a => { const r=replacements.data?.find(r=>r.assetId===a.assetId&&r.status==="REPLACEMENT_APPROVED"); return r?<button className="primary" onClick={()=>setReplacementId(r.workId)}>Thay thế</button>:null; }} rows={rows} allRows={query.data || []} branchName={profile.branches.find(b => b.branchId === branch)?.name || "Chi nhánh"} select={assetId => { setId(assetId); setCommand(""); setError(""); }}/></State></State> : <>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Tài sản</th>
-                {readScope !== undefined && <th>Chi nhánh</th>}
-                {groupedByRoom && <th>Vị trí</th>}
-                <th>Mã</th>
-                <th>Tình trạng</th>
-                {groupedByRoom && <th>Sử dụng</th>}
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pageRows.map((a, index) => (
-                <Fragment key={a.assetId}>
-                  {groupedByRoom &&
-                    (index === 0 ||
-                      a.roomId !== pageRows[index - 1].roomId) && (
-                      <tr className="asset-group-heading">
-                        <th colSpan={6} scope="rowgroup">
-                          {a.roomId
-                            ? `Phòng ${a.roomCode || a.roomId}`
-                            : "Ngoài phòng / chưa bố trí"}
-                        </th>
-                      </tr>
-                    )}
-                  <tr key={a.assetId}>
-                    <td>{a.name}</td>
-                    {readScope !== undefined && <td>{a.branchName}</td>}
-                    {groupedByRoom && (
-                      <td>
-                        {a.roomId
-                          ? `Phòng ${a.roomCode || a.roomId}`
-                          : a.locationName || "Chưa bố trí"}
-                      </td>
-                    )}
-                    <td>{a.assetCode}</td>
-                    <td>{assetConditionLabel(a.conditionCode)}</td>
-                    {groupedByRoom && (
-                      <td>{a.conditionCode === "PENDING_INSPECTION" ? "Chưa đưa vào sử dụng" : a.isActive ? "Đang sử dụng" : "Đã ngừng"}</td>
-                    )}
-                    <td>
-                      <button
-                        onClick={() => {
-                          setId(a.assetId);
-                          setCommand("");
-                          setError("");
-                        }}
-                      >
-                        Chi tiết
-                      </button>
-                    </td>
+        {groupedByRoom ? (
+          <State {...structureLocations}>
+            <State {...structureRooms}>
+              <AssetTree
+                locations={structureLocations.data || []}
+                rooms={structureRooms.data || []}
+                filtered={!!search.trim() || !!condition}
+                replacement={(a) => {
+                  const r = replacements.data?.find(
+                    (r) =>
+                      r.assetId === a.assetId &&
+                      r.status === "REPLACEMENT_APPROVED",
+                  );
+                  return r ? (
+                    <button
+                      className="primary"
+                      onClick={() => setReplacementId(r.workId)}
+                    >
+                      Thay thế
+                    </button>
+                  ) : null;
+                }}
+                rows={rows}
+                allRows={query.data || []}
+                branchName={
+                  profile.branches.find((b) => b.branchId === branch)?.name ||
+                  "Chi nhánh"
+                }
+                select={(assetId) => {
+                  setId(assetId);
+                  setCommand("");
+                  setError("");
+                }}
+              />
+            </State>
+          </State>
+        ) : (
+          <>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tài sản</th>
+                    {readScope !== undefined && <th>Chi nhánh</th>}
+                    {groupedByRoom && <th>Vị trí</th>}
+                    <th>Mã</th>
+                    <th>Tình trạng</th>
+                    {groupedByRoom && <th>Sử dụng</th>}
+                    <th>Thao tác</th>
                   </tr>
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!rows.length && (
-          <Empty>
-            {search || condition ? (
-              <>
-                Không có tài sản phù hợp.{" "}
-                <button
-                  onClick={() => {
-                    setSearch("");
-                    setCondition("");
-                    setPage(1);
-                  }}
-                >
-                  Xóa bộ lọc
-                </button>
-              </>
-            ) : (
-              "Chưa có tài sản trong phạm vi đã chọn."
+                </thead>
+                <tbody>
+                  {pageRows.map((a, index) => (
+                    <Fragment key={a.assetId}>
+                      {groupedByRoom &&
+                        (index === 0 ||
+                          a.roomId !== pageRows[index - 1].roomId) && (
+                          <tr className="asset-group-heading">
+                            <th colSpan={6} scope="rowgroup">
+                              {a.roomId
+                                ? `Phòng ${a.roomCode || a.roomId}`
+                                : "Ngoài phòng / chưa bố trí"}
+                            </th>
+                          </tr>
+                        )}
+                      <tr key={a.assetId}>
+                        <td>{a.name}</td>
+                        {readScope !== undefined && <td>{a.branchName}</td>}
+                        {groupedByRoom && (
+                          <td>
+                            {a.roomId
+                              ? `Phòng ${a.roomCode || a.roomId}`
+                              : a.locationName || "Chưa bố trí"}
+                          </td>
+                        )}
+                        <td>{a.assetCode}</td>
+                        <td>{assetConditionLabel(a.conditionCode)}</td>
+                        {groupedByRoom && (
+                          <td>
+                            {a.conditionCode === "PENDING_INSPECTION"
+                              ? "Chưa đưa vào sử dụng"
+                              : a.isActive
+                                ? "Đang sử dụng"
+                                : "Đã ngừng"}
+                          </td>
+                        )}
+                        <td>
+                          <button
+                            onClick={() => {
+                              setId(a.assetId);
+                              setCommand("");
+                              setError("");
+                            }}
+                          >
+                            Chi tiết
+                          </button>
+                        </td>
+                      </tr>
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!rows.length && (
+              <Empty>
+                {search || condition ? (
+                  <>
+                    Không có tài sản phù hợp.{" "}
+                    <button
+                      onClick={() => {
+                        setSearch("");
+                        setCondition("");
+                        setPage(1);
+                      }}
+                    >
+                      Xóa bộ lọc
+                    </button>
+                  </>
+                ) : (
+                  "Chưa có tài sản trong phạm vi đã chọn."
+                )}
+              </Empty>
             )}
-          </Empty>
+            <Pager
+              page={currentPage}
+              total={rows.length}
+              pageSize={25}
+              onPage={setPage}
+            />
+          </>
         )}
-        <Pager
-          page={currentPage}
-          total={rows.length}
-          pageSize={25}
-          onPage={setPage}
-        />
-        </>}
-        {groupedByRoom && <AssetConditionBar rows={rows.filter(a => a.isActive).map(a => ({ condition: a.conditionCode, count: 1 }))}/>}
+        {groupedByRoom && (
+          <AssetConditionBar
+            rows={rows
+              .filter((a) => a.isActive)
+              .map((a) => ({ condition: a.conditionCode, count: 1 }))}
+          />
+        )}
       </State>
       {editing && (
         <Catalog
@@ -291,9 +392,20 @@ export default function Assets({
               <>
                 <p>
                   {asset.assetCode} · {assetConditionLabel(asset.conditionCode)}{" "}
-                  · {asset.conditionCode === "PENDING_INSPECTION" ? "Chưa đưa vào sử dụng" : asset.isActive ? "Đang sử dụng" : "Đã ngừng sử dụng"}
+                  ·{" "}
+                  {asset.conditionCode === "PENDING_INSPECTION"
+                    ? "Chưa đưa vào sử dụng"
+                    : asset.isActive
+                      ? "Đang sử dụng"
+                      : "Đã ngừng sử dụng"}
                 </p>
-                {asset.conditionCode === "PENDING_INSPECTION" && <p>Hồ sơ chuyển từ sổ vật tư, đang chờ kiểm kê thực tế. Chưa xác nhận vị trí và tình trạng; không phải tài sản được nhập thêm.</p>}
+                {asset.conditionCode === "PENDING_INSPECTION" && (
+                  <p>
+                    Hồ sơ chuyển từ sổ vật tư, đang chờ kiểm kê thực tế. Chưa
+                    xác nhận vị trí và tình trạng; không phải tài sản được nhập
+                    thêm.
+                  </p>
+                )}
                 <div className="toolbar">
                   {(maintenance || groupedByRoom) && (
                     <section>
@@ -310,7 +422,11 @@ export default function Assets({
                           key={w.workId}
                           href={`#work?kind=${w.kind}&id=${w.workId}`}
                         >
-                          <span>{w.title}{w.assetRelationship==="REPLACED"&&" · Đánh giá thiết bị cũ trước khi thay"}</span>
+                          <span>
+                            {w.title}
+                            {w.assetRelationship === "REPLACED" &&
+                              " · Đánh giá thiết bị cũ trước khi thay"}
+                          </span>
                           <Badge value={w.status} />
                         </a>
                       ))}
@@ -355,90 +471,108 @@ export default function Assets({
                         </button>
                       ))}
                 </div>
-                {canReceiveHandover && <div className="toolbar">
-                  <button className="primary" onClick={() => setCommand("accept")}>Xác nhận nhận bàn giao</button>
-                  <button className="danger" onClick={() => setCommand("reject")}>Từ chối bàn giao</button>
-                </div>}
+                {canReceiveHandover && (
+                  <div className="toolbar">
+                    <button
+                      className="primary"
+                      onClick={() => setCommand("accept")}
+                    >
+                      Xác nhận nhận bàn giao
+                    </button>
+                    <button
+                      className="danger"
+                      onClick={() => setCommand("reject")}
+                    >
+                      Từ chối bàn giao
+                    </button>
+                  </div>
+                )}
                 {command && (
-                  <Dialog title="Xác nhận thao tác tài sản" className="confirmation-popup" close={()=>{if(!pending)setCommand("");}}>
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (pending) return;
-                      setPending(true);
-                      setError("");
-                      const f = new FormData(e.currentTarget);
-                      try {
-                        await api(
-                          `assets/${id}/actions/${command}`,
-                          action(asset.rowVersion, {
-                            reason: f.get("reason"),
-                            roomId: f.get("roomId")
-                              ? Number(f.get("roomId"))
-                              : null,
-                            condition: f.get("condition") || null,
-                          }),
-                        );
-                        setCommand("");
-                        bump((x) => x + 1);
-                      } catch (e) {
-                        setError(message(e));
-                        bump((x) => x + 1);
-                      } finally {
-                        setPending(false);
-                      }
+                  <Dialog
+                    title="Xác nhận thao tác tài sản"
+                    className="confirmation-popup"
+                    close={() => {
+                      if (!pending) setCommand("");
                     }}
                   >
-                    {command === "move" && (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (pending) return;
+                        setPending(true);
+                        setError("");
+                        const f = new FormData(e.currentTarget);
+                        try {
+                          await api(
+                            `assets/${id}/actions/${command}`,
+                            action(asset.rowVersion, {
+                              reason: f.get("reason"),
+                              roomId: f.get("roomId")
+                                ? Number(f.get("roomId"))
+                                : null,
+                              condition: f.get("condition") || null,
+                            }),
+                          );
+                          setCommand("");
+                          bump((x) => x + 1);
+                        } catch (e) {
+                          setError(message(e));
+                          bump((x) => x + 1);
+                        } finally {
+                          setPending(false);
+                        }
+                      }}
+                    >
+                      {command === "move" && (
+                        <label>
+                          Phòng nhận
+                          <select name="roomId" required defaultValue="">
+                            <option value="">Chọn phòng</option>
+                            {options.data?.rooms.map((r: Row) => (
+                              <option key={r.roomId} value={r.roomId}>
+                                {r.code}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      {command === "condition" && (
+                        <label>
+                          Tình trạng
+                          <select name="condition">
+                            {[
+                              ["GOOD", "Tốt"],
+                              ["FAIR", "Trung bình"],
+                              ["POOR", "Kém"],
+                              ["FAULTY", "Hỏng"],
+                              ["UNDER_REPAIR", "Đang sửa"],
+                              ["LOST", "Thất lạc"],
+                            ].map(([v, n]) => (
+                              <option key={v} value={v}>
+                                {n}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
                       <label>
-                        Phòng nhận
-                        <select name="roomId" required defaultValue="">
-                          <option value="">Chọn phòng</option>
-                          {options.data?.rooms.map((r: Row) => (
-                            <option key={r.roomId} value={r.roomId}>
-                              {r.code}
-                            </option>
-                          ))}
-                        </select>
+                        Lý do
+                        <textarea
+                          name="reason"
+                          required
+                          minLength={10}
+                          maxLength={2000}
+                        />
                       </label>
-                    )}
-                    {command === "condition" && (
-                      <label>
-                        Tình trạng
-                        <select name="condition">
-                          {[
-                            ["GOOD", "Tốt"],
-                            ["FAIR", "Trung bình"],
-                            ["POOR", "Kém"],
-                            ["FAULTY", "Hỏng"],
-                            ["UNDER_REPAIR", "Đang sửa"],
-                            ["LOST", "Thất lạc"],
-                          ].map(([v, n]) => (
-                            <option key={v} value={v}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    <label>
-                      Lý do
-                      <textarea
-                        name="reason"
-                        required
-                        minLength={10}
-                        maxLength={2000}
+                      <ConfirmationActions
+                        pending={pending}
+                        cancel={() => setCommand("")}
                       />
-                    </label>
-                    <ConfirmationActions pending={pending} cancel={()=>setCommand("")}/>
-                    {error&&<AlertPopup>{error}</AlertPopup>}
-                  </form></Dialog>
+                      {error && <AlertPopup>{error}</AlertPopup>}
+                    </form>
+                  </Dialog>
                 )}
-                {error && !command && (
-                  <AlertPopup>
-                    {error}
-                  </AlertPopup>
-                )}
+                {error && !command && <AlertPopup>{error}</AlertPopup>}
                 <h3>Lịch sử tài sản</h3>
                 <History
                   rows={fields(detail.data?.history).map((event) => ({

@@ -38,7 +38,9 @@ export function StructureDependencyReview({ kind }: { kind: StructureKind }) {
     state.pending !== null
   )
     return (
-      <p role="status">Xác minh phiên đăng nhập trước khi kiểm tra ràng buộc.</p>
+      <p role="status">
+        Xác minh phiên đăng nhập trước khi kiểm tra ràng buộc.
+      </p>
     );
   if (!branchId || !id)
     return <p role="alert">Chọn mã chi nhánh và vị trí hợp lệ.</p>;
@@ -99,7 +101,8 @@ function Review({
       <h1>Xem xét {kind} Các ràng buộc</h1>
       <Link to={`/${kind}s?branchId=${branchId}`}>Quay lại vị trí</Link>
       <p>
-        Xét duyệt này không vô hiệu hóa vị trí. Thao tác vẫn bị khóa chờ nghiệm thu backend.
+        Xét duyệt này không vô hiệu hóa vị trí. Thao tác vẫn bị khóa chờ nghiệm
+        thu backend.
       </p>
       {loading && <p role="status">Đang tải các ràng buộc...</p>}
       {error && (
@@ -130,7 +133,8 @@ function Review({
             <p>Lần đọc này không ghi nhận ràng buộc.</p>
           )}
           <p>
-            Ràng buộc có thể đổi sau khi đọc. Danh sách trống không đồng nghĩa được phép vô hiệu hóa.
+            Ràng buộc có thể đổi sau khi đọc. Danh sách trống không đồng nghĩa
+            được phép vô hiệu hóa.
           </p>
         </section>
       )}

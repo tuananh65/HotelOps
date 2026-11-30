@@ -132,11 +132,9 @@ export function MaterialHistoryView({ record }: { record: Values }) {
                   <li
                     key={String(line.returnLineId ?? line.originalIssueLineId)}
                   >
-                    {String(
-                      line.itemName ?? "Chưa có tên vật tư",
-                    )}
-                    : số lượng đã ghi nhận {String(line.actualQty ?? "N/A")}, Hư
-                    hỏng {String(line.damagedQty ?? "N/A")}{" "}
+                    {String(line.itemName ?? "Chưa có tên vật tư")}: số lượng đã
+                    ghi nhận {String(line.actualQty ?? "N/A")}, Hư hỏng{" "}
+                    {String(line.damagedQty ?? "N/A")}{" "}
                     {String(line.unitName ?? "Chưa có tên đơn vị")}.
                   </li>
                 ))}
@@ -146,7 +144,18 @@ export function MaterialHistoryView({ record }: { record: Values }) {
               <ul>
                 {event.lines.map((line, index) => (
                   <li key={`${line.requestLineId}:${index}`}>
-                    {String(rows(record.lines).find(l => l.requestLineId === line.requestLineId)?.itemName ?? "Chưa có tên vật tư")} ({String(rows(record.lines).find(l => l.requestLineId === line.requestLineId)?.unitName ?? "Chưa có tên đơn vị")}):{" "}
+                    {String(
+                      rows(record.lines).find(
+                        (l) => l.requestLineId === line.requestLineId,
+                      )?.itemName ?? "Chưa có tên vật tư",
+                    )}{" "}
+                    (
+                    {String(
+                      rows(record.lines).find(
+                        (l) => l.requestLineId === line.requestLineId,
+                      )?.unitName ?? "Chưa có tên đơn vị",
+                    )}
+                    ):{" "}
                     {event.fulfillment != null
                       ? `Đã cấp ${line.issuedQty}`
                       : `Đã yêu cầu ${line.requestedQty}; Đã duyệt ${line.approvedQty ?? "Chưa ghi nhận"}`}
@@ -181,8 +190,8 @@ export function MaterialHistoryView({ record }: { record: Values }) {
               {String(line.approvedQty ?? "N/A")}, Đã cấp{" "}
               {String(line.fulfilledQty)}, Còn lại{" "}
               {String(line.historicalRemainingQty ?? "N/A")}{" "}
-              {String(line.unitName ?? "Chưa có tên đơn vị")}; hiện đang mở để cấp phát{" "}
-              {String(line.openFulfillableQty)}.
+              {String(line.unitName ?? "Chưa có tên đơn vị")}; hiện đang mở để
+              cấp phát {String(line.openFulfillableQty)}.
             </li>
           ))}
       </ul>

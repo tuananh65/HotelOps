@@ -4,100 +4,62 @@
     "name": "Danh sách công việc vệ sinh",
     "feature": "Buồng phòng (FE-04)",
     "description": "Giám sát theo dõi trạng thái, công việc quá hạn và hủy công việc; nhân viên xem công việc vệ sinh được giao.",
-    "ucs": [
-      "UC-031",
-      "UC-037"
-    ],
+    "ucs": ["UC-031", "UC-037"],
     "route": "/cleaning/tasks",
-    "roles": [
-      "Housekeeping Staff",
-      "Housekeeping Supervisor"
-    ]
+    "roles": ["Housekeeping Staff", "Housekeeping Supervisor"]
   },
   {
     "id": 25,
     "name": "Tạo công việc vệ sinh",
     "feature": "Buồng phòng (FE-04)",
     "description": "Tạo công việc vệ sinh phòng, chọn loại vệ sinh, độ ưu tiên và thời hạn hoàn thành.",
-    "ucs": [
-      "UC-028"
-    ],
+    "ucs": ["UC-028"],
     "route": "/cleaning/tasks/new",
-    "roles": [
-      "Housekeeping Supervisor"
-    ]
+    "roles": ["Housekeeping Supervisor"]
   },
   {
     "id": 26,
     "name": "Chi tiết công việc vệ sinh",
     "feature": "Buồng phòng (FE-04)",
     "description": "Xem công việc vệ sinh, bắt đầu thực hiện, cập nhật tiến độ, báo vướng mắc và hoàn tất công việc.",
-    "ucs": [
-      "UC-031",
-      "UC-032",
-      "UC-033",
-      "UC-034",
-      "UC-037"
-    ],
+    "ucs": ["UC-031", "UC-032", "UC-033", "UC-034", "UC-037"],
     "route": "/cleaning/tasks/:id",
-    "roles": [
-      "Housekeeping Staff",
-      "Housekeeping Supervisor"
-    ]
+    "roles": ["Housekeeping Staff", "Housekeeping Supervisor"]
   },
   {
     "id": 27,
     "name": "Phân công vệ sinh",
     "feature": "Buồng phòng (FE-04)",
     "description": "Phân công hoặc giao lại công việc vệ sinh theo khu vực và khối lượng công việc hiện tại.",
-    "ucs": [
-      "UC-029",
-      "UC-030"
-    ],
+    "ucs": ["UC-029", "UC-030"],
     "route": "/cleaning/assignment",
-    "roles": [
-      "Housekeeping Supervisor"
-    ]
+    "roles": ["Housekeeping Supervisor"]
   },
   {
     "id": 28,
     "name": "Danh sách công việc làm lại",
     "feature": "Buồng phòng (FE-04)",
     "description": "Xem danh sách công việc cần làm lại; nhân viên xem các công việc được giao cho mình.",
-    "ucs": [
-      "UC-035"
-    ],
+    "ucs": ["UC-035"],
     "route": "/rework",
-    "roles": [
-      "Housekeeping Staff"
-    ]
+    "roles": ["Housekeeping Staff"]
   },
   {
     "id": 29,
     "name": "Chi tiết công việc làm lại",
     "feature": "Buồng phòng (FE-04)",
     "description": "Xem các lỗi cần khắc phục, tiếp nhận, bắt đầu và nộp kết quả làm lại kèm ghi chú khắc phục.",
-    "ucs": [
-      "UC-035",
-      "UC-036"
-    ],
+    "ucs": ["UC-035", "UC-036"],
     "route": "/rework/:id",
-    "roles": [
-      "Housekeeping Staff"
-    ]
+    "roles": ["Housekeeping Staff"]
   },
   {
     "id": 30,
     "name": "Lịch sử luân chuyển phòng",
     "feature": "Buồng phòng (FE-04)",
     "description": "Xem các lần vệ sinh phòng, người thực hiện, thời gian, kết quả kiểm tra và số lần làm lại.",
-    "ucs": [
-      "UC-038"
-    ],
+    "ucs": ["UC-038"],
     "route": "/rooms/turnover",
-    "roles": [
-      "Housekeeping Supervisor",
-      "Operations Manager"
-    ]
+    "roles": ["Housekeeping Supervisor", "Operations Manager"]
   }
 ]

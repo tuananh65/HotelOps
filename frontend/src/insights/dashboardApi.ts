@@ -23,7 +23,13 @@ export interface Dashboard {
     categoryId?: number | null;
   }[];
   missingSources: string[];
-  categoryQuantities?: { categoryId: number; uomId: number; warehouseId: number; received: string; issued: string }[];
+  categoryQuantities?: {
+    categoryId: number;
+    uomId: number;
+    warehouseId: number;
+    received: string;
+    issued: string;
+  }[];
 }
 const object = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -38,14 +44,17 @@ export async function readDashboardOptions(
   signal: AbortSignal,
   roomsOnly = false,
 ): Promise<DashboardOptions> {
-  const response = await fetch(roomsOnly ? "/api/dashboards/rooms/options" : "/api/dashboards/options", {
-    method: "GET",
-    credentials: "same-origin",
-    cache: "no-store",
-    redirect: "error",
-    signal,
-    headers: { Accept: "application/json" },
-  });
+  const response = await fetch(
+    roomsOnly ? "/api/dashboards/rooms/options" : "/api/dashboards/options",
+    {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      signal,
+      headers: { Accept: "application/json" },
+    },
+  );
   if (!response.ok) throw new DashboardFailure(response.status);
   const v: unknown = await response.json();
   if (
@@ -81,14 +90,17 @@ export async function readDashboard(
   signal: AbortSignal,
   roomsOnly = false,
 ): Promise<Dashboard> {
-  const response = await fetch(`/api/dashboards/${roomsOnly ? "rooms" : "operations"}?${query}`, {
-    method: "GET",
-    credentials: "same-origin",
-    cache: "no-store",
-    redirect: "error",
-    signal,
-    headers: { Accept: "application/json" },
-  });
+  const response = await fetch(
+    `/api/dashboards/${roomsOnly ? "rooms" : "operations"}?${query}`,
+    {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      signal,
+      headers: { Accept: "application/json" },
+    },
+  );
   if (!response.ok) throw new DashboardFailure(response.status);
   const v: unknown = await response.json();
   if (
@@ -102,10 +114,19 @@ export async function readDashboard(
     !text(v.filters.from) ||
     !text(v.filters.to) ||
     v.filters.calendar !== "UTC" ||
-    (v.categoryQuantities !== undefined && (!Array.isArray(v.categoryQuantities) || !v.categoryQuantities.every(q =>
-      object(q) && id(q.categoryId) && id(q.uomId) && id(q.warehouseId)
-        && typeof q.received === "string" && /^-?\d+(?:\.\d+)?$/.test(q.received)
-        && typeof q.issued === "string" && /^-?\d+(?:\.\d+)?$/.test(q.issued)))) ||
+    (v.categoryQuantities !== undefined &&
+      (!Array.isArray(v.categoryQuantities) ||
+        !v.categoryQuantities.every(
+          (q) =>
+            object(q) &&
+            id(q.categoryId) &&
+            id(q.uomId) &&
+            id(q.warehouseId) &&
+            typeof q.received === "string" &&
+            /^-?\d+(?:\.\d+)?$/.test(q.received) &&
+            typeof q.issued === "string" &&
+            /^-?\d+(?:\.\d+)?$/.test(q.issued),
+        ))) ||
     !Array.isArray(v.metrics) ||
     !v.metrics.every(
       (m) =>

@@ -25,13 +25,43 @@ export interface CreateInput {
   internalRequestId?: number;
   requestLink?: { version: string; mandatory: boolean };
 }
-export interface CleaningSource { requestId: number; branchId: number; roomId: number | null; priorityId: number | null; instruction: string; deadline: string | null; version: string }
-export async function cleaningSource(branch: string, request: string, signal: AbortSignal): Promise<CleaningSource> {
-  const b=positiveId(branch), id=positiveId(request);
-  const v=await getJson(`/branches/${b}/cleaning-request-context/${id}`,signal) as CleaningSource;
-  if (!v || v.requestId!==id || v.branchId!==b || typeof v.instruction!=="string" || !/^[A-Za-z0-9+/]{11}=$/.test(v.version)
-    || ![v.roomId,v.priorityId].every(n=>n===null || Number.isSafeInteger(n)&&n!>0)
-    || !(v.deadline===null || typeof v.deadline==="string" && /Z$/.test(v.deadline) && Number.isFinite(Date.parse(v.deadline)))) throw new ApiError(502,"INVALID_CLEANING_SOURCE");
+export interface CleaningSource {
+  requestId: number;
+  branchId: number;
+  roomId: number | null;
+  priorityId: number | null;
+  instruction: string;
+  deadline: string | null;
+  version: string;
+}
+export async function cleaningSource(
+  branch: string,
+  request: string,
+  signal: AbortSignal,
+): Promise<CleaningSource> {
+  const b = positiveId(branch),
+    id = positiveId(request);
+  const v = (await getJson(
+    `/branches/${b}/cleaning-request-context/${id}`,
+    signal,
+  )) as CleaningSource;
+  if (
+    !v ||
+    v.requestId !== id ||
+    v.branchId !== b ||
+    typeof v.instruction !== "string" ||
+    !/^[A-Za-z0-9+/]{11}=$/.test(v.version) ||
+    ![v.roomId, v.priorityId].every(
+      (n) => n === null || (Number.isSafeInteger(n) && n! > 0),
+    ) ||
+    !(
+      v.deadline === null ||
+      (typeof v.deadline === "string" &&
+        /Z$/.test(v.deadline) &&
+        Number.isFinite(Date.parse(v.deadline)))
+    )
+  )
+    throw new ApiError(502, "INVALID_CLEANING_SOURCE");
   return v;
 }
 function checkOptions(v: unknown, b: number, r: number): CreateOptions {
@@ -42,7 +72,10 @@ function checkOptions(v: unknown, b: number, r: number): CreateOptions {
     d.branchId !== b ||
     typeof d.roomNumber !== "string" ||
     !Number.isInteger(d.cleaningItemCount) ||
-    (d.standardCleaningMinutes != null && (!Number.isSafeInteger(d.standardCleaningMinutes) || d.standardCleaningMinutes <= 0 || d.standardCleaningMinutes > 2147483647)) ||
+    (d.standardCleaningMinutes != null &&
+      (!Number.isSafeInteger(d.standardCleaningMinutes) ||
+        d.standardCleaningMinutes <= 0 ||
+        d.standardCleaningMinutes > 2147483647)) ||
     ![d.cleaningTypes, d.priorities].every(
       (a) =>
         Array.isArray(a) &&
@@ -90,7 +123,12 @@ export async function cleaningOptions(
 export function validateCleaningInput(input: CreateInput) {
   if (input.internalRequestId !== undefined) {
     positiveId(String(input.internalRequestId));
-    if (!input.requestLink || !/^[A-Za-z0-9+/]{11}=$/.test(input.requestLink.version) || typeof input.requestLink.mandatory!=="boolean") throw Error("SOURCE_VERSION_REQUIRED");
+    if (
+      !input.requestLink ||
+      !/^[A-Za-z0-9+/]{11}=$/.test(input.requestLink.version) ||
+      typeof input.requestLink.mandatory !== "boolean"
+    )
+      throw Error("SOURCE_VERSION_REQUIRED");
   } else if (input.requestLink !== undefined) throw Error("SOURCE_REQUIRED");
   for (const n of [input.roomId, input.cleaningTypeId, input.priorityId])
     positiveId(String(n));
@@ -103,7 +141,11 @@ export function validateCleaningInput(input: CreateInput) {
   )
     throw Error("INVALID_CREATE_INPUT");
 }
-export async function createCleaning(branch: string, input: CreateInput, signal?: AbortSignal) {
+export async function createCleaning(
+  branch: string,
+  input: CreateInput,
+  signal?: AbortSignal,
+) {
   const b = positiveId(branch);
   validateCleaningInput(input);
   const token = (await getJson("/auth/csrf", signal)) as {
@@ -124,7 +166,9 @@ export async function createCleaning(branch: string, input: CreateInput, signal?
       Accept: "application/json",
       "Content-Type": "application/json",
       "X-CSRF-TOKEN": token.csrfToken,
-      ...(input.requestLink ? { "If-Match": `"${input.requestLink.version}"` } : {}),
+      ...(input.requestLink
+        ? { "If-Match": `"${input.requestLink.version}"` }
+        : {}),
     },
     body: JSON.stringify({
       roomId: input.roomId,
@@ -132,7 +176,12 @@ export async function createCleaning(branch: string, input: CreateInput, signal?
       priorityId: input.priorityId,
       dueAt: input.dueAt,
       instruction: input.instruction,
-      ...(input.internalRequestId ? { internalRequestId: input.internalRequestId, requestLink: input.requestLink } : {}),
+      ...(input.internalRequestId
+        ? {
+            internalRequestId: input.internalRequestId,
+            requestLink: input.requestLink,
+          }
+        : {}),
     }),
   });
   const d = result.body as {
@@ -151,7 +200,9 @@ export async function createCleaning(branch: string, input: CreateInput, signal?
     d.branchId !== b ||
     d.roomId !== input.roomId ||
     typeof d.taskNumber !== "string" ||
-    d.state !== "PENDING_ASSIGNMENT" || d.readiness !== "PENDING_CLEANING" || typeof d.hasEffectiveBlock !== "boolean"
+    d.state !== "PENDING_ASSIGNMENT" ||
+    d.readiness !== "PENDING_CLEANING" ||
+    typeof d.hasEffectiveBlock !== "boolean"
   )
     throw new ApiError(502, "CREATE_COMMITTED_RESPONSE_INVALID_RELOAD_MONITOR");
   return d;
@@ -162,7 +213,8 @@ export function createError(e: unknown) {
     if (e.status === 403)
       return "Không có quyền CLEANING_ASSIGN tại chi nhánh này.";
     if (e.status === 404) return "Không tìm thấy phòng trong chi nhánh.";
-    if (e.status === 409 && e.code === "INACTIVE") return "MSG24: Phòng hoặc cấu hình bắt buộc đã ngừng hoạt động. Tạo mới bị từ chối.";
+    if (e.status === 409 && e.code === "INACTIVE")
+      return "MSG24: Phòng hoặc cấu hình bắt buộc đã ngừng hoạt động. Tạo mới bị từ chối.";
     if (e.status === 409)
       return "Phòng không hợp lệ hoặc đã có công việc đang mở. Tải lại Monitor trước khi tạo tiếp.";
     if (e.status === 400)

@@ -60,7 +60,7 @@ async function run(scenario, check) {
     await page.evaluate((s) => (window.scenario = s), scenario);
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     if (scenario.selectOnly) {
-      await page.getByRole("combobox",{name:"T?ng"}).waitFor();
+      await page.getByRole("combobox", { name: "T?ng" }).waitFor();
     } else if (scenario.request) {
       await page.getByRole("heading", { name: "Lịch sử xử lý" }).waitFor();
     } else {
@@ -181,9 +181,23 @@ test("Monitor links retain exact branch and rework monitor context for authorize
     assert.ok(!links.some((x) => x.includes("inspection-history")));
   }));
 
-for (const selectSearchEnabled of [false,true]) test('Selection search follows server preference: '+selectSearchEnabled,()=>run({selectOnly:true,selectSearchEnabled,paths:['/rooms/status']},async p=>{
-  assert.equal(await p.locator('.ds-select-search').count(),selectSearchEnabled?1:0);
-  assert.equal(await p.locator('select option').count(),2);
-  await p.getByRole('combobox',{name:'T?ng'}).selectOption('2');
-  assert.equal(await p.getByRole('combobox',{name:'T?ng'}).inputValue(),'2');
-}));
+for (const selectSearchEnabled of [false, true])
+  test(
+    "Selection search follows server preference: " + selectSearchEnabled,
+    () =>
+      run(
+        { selectOnly: true, selectSearchEnabled, paths: ["/rooms/status"] },
+        async (p) => {
+          assert.equal(
+            await p.locator(".ds-select-search").count(),
+            selectSearchEnabled ? 1 : 0,
+          );
+          assert.equal(await p.locator("select option").count(), 2);
+          await p.getByRole("combobox", { name: "T?ng" }).selectOption("2");
+          assert.equal(
+            await p.getByRole("combobox", { name: "T?ng" }).inputValue(),
+            "2",
+          );
+        },
+      ),
+  );

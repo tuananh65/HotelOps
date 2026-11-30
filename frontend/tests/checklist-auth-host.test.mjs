@@ -56,6 +56,7 @@ after(async () => {
 });
 async function open(options = {}, path = "/inspections/checklists?branchId=7") {
   const page = await browser.newPage();
+  page.setDefaultTimeout(6000);
   await page.addInitScript(
     (value) =>
       Object.assign(
@@ -71,7 +72,9 @@ async function open(options = {}, path = "/inspections/checklists?branchId=7") {
 }
 test("default feature OFF sends no protected read", async () => {
   const p = await open({ enabled: false });
-  await p.getByText("Chức năng danh sách kiểm tra chưa được kích hoạt.").waitFor();
+  await p
+    .getByText("Chức năng danh sách kiểm tra chưa được kích hoạt.")
+    .waitFor();
   assert.deepEqual(await p.evaluate(() => window.calls), []);
   await p.close();
 });
@@ -93,21 +96,25 @@ for (const query of [
 ])
   test("invalid context " + query, async () => {
     const p = await open({}, "/inspections/checklists" + query);
-    await p.getByText("Ngữ cảnh chi nhánh của danh sách kiểm tra không hợp lệ.").waitFor();
+    await p
+      .getByText("Ngữ cảnh chi nhánh của danh sách kiểm tra không hợp lệ.")
+      .waitFor();
     assert.deepEqual(await p.evaluate(() => window.calls), []);
     await p.close();
   });
 
 test("branch selector requires explicit valid branch before admission", async () => {
   const p = await open({}, "/inspections/checklists");
-  await p.getByRole("form", { name: "Select checklist branch" }).waitFor();
+  await p
+    .getByRole("form", { name: "Chọn chi nhánh của danh sách kiểm tra" })
+    .waitFor();
   assert.deepEqual(await p.evaluate(() => window.calls), []);
-  await p.getByLabel("Branch ID", { exact: true }).fill("0");
-  await p.getByRole("button", { name: "Load checklists" }).click();
+  await p.getByLabel("Mã chi nhánh", { exact: true }).fill("0");
+  await p.getByRole("button", { name: "Tải danh sách kiểm tra" }).click();
   await p.getByText("Nhập mã chi nhánh hợp lệ.").waitFor();
   assert.deepEqual(await p.evaluate(() => window.calls), []);
-  await p.getByLabel("Branch ID", { exact: true }).fill("7");
-  await p.getByRole("button", { name: "Load checklists" }).click();
+  await p.getByLabel("Mã chi nhánh", { exact: true }).fill("7");
+  await p.getByRole("button", { name: "Tải danh sách kiểm tra" }).click();
   await p.getByText("BRANCH-7", { exact: true }).waitFor();
   await p.close();
 });
@@ -144,7 +151,7 @@ for (const status of [401, 403, 503])
         if (status === 401) await p.waitForURL("**/login");
         else
           await p
-            .getByText("Checklist access could not be confirmed.")
+            .getByText("Không xác minh được quyền truy cập danh sách kiểm tra.")
             .waitFor();
         assert.equal(
           await p.evaluate(() => window.fixture.store.getSnapshot().status),
@@ -183,7 +190,9 @@ test("branch replacement removes visible snapshot and form; Browser Back recheck
     window.deferBranch = 8;
     window.fixture.navigate("/inspections/checklists?branchId=8");
   });
-  await p.getByText("Checking checklist access...").waitFor();
+  await p
+    .getByText("Đang kiểm tra quyền truy cập danh sách kiểm tra...")
+    .waitFor();
   assert.equal(await p.getByText("BRANCH-7", { exact: true }).count(), 0);
   assert.equal(
     await p.getByRole("button", { name: "Tạo checklist", exact: true }).count(),
@@ -214,14 +223,16 @@ test("same-user revalidation hides snapshot immediately and resets branch admiss
     window.deferSession = true;
     void window.fixture.store.revalidate();
   });
-  await p.getByText("Checking your session...").waitFor();
+  await p.getByText("Đang kiểm tra phiên đăng nhập của bạn...").waitFor();
   assert.equal(await p.getByText("BRANCH-7", { exact: true }).count(), 0);
   await p.evaluate(() => {
     window.deferSession = false;
     window.apiStatus = 403;
     window.finishSession();
   });
-  await p.getByText("Checklist access could not be confirmed.").waitFor();
+  await p
+    .getByText("Không xác minh được quyền truy cập danh sách kiểm tra.")
+    .waitFor();
   assert.equal(
     await p.getByRole("button", { name: "Tạo checklist", exact: true }).count(),
     0,
@@ -277,7 +288,9 @@ for (const status of [401, 403])
     }, status);
     if (status === 401) await p.waitForURL("**/login");
     else
-      await p.getByText("Checklist access could not be confirmed.").waitFor();
+      await p
+        .getByText("Không xác minh được quyền truy cập danh sách kiểm tra.")
+        .waitFor();
     assert.equal(await p.evaluate(() => window.pending[0].aborted), true);
     const reads = await p.evaluate(() => window.reads);
     await p.evaluate(() => {
@@ -287,7 +300,9 @@ for (const status of [401, 403])
     await p.waitForTimeout(50);
     if (status === 401) await p.waitForURL("**/login");
     else
-      await p.getByText("Checklist access could not be confirmed.").waitFor();
+      await p
+        .getByText("Không xác minh được quyền truy cập danh sách kiểm tra.")
+        .waitFor();
     assert.equal(await p.getByText("BRANCH-7", { exact: true }).count(), 0);
     assert.equal(await p.evaluate(() => window.reads), reads);
     await p.close();

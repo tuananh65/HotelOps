@@ -215,7 +215,8 @@ export function TaskReadPage() {
       </header>
       {branches.error && (
         <p role="alert" className="staff-notice">
-          {userMessage(branches.error)} <button onClick={branches.reload}>Thử lại</button>
+          {userMessage(branches.error)}{" "}
+          <button onClick={branches.reload}>Thử lại</button>
         </p>
       )}
       {!branches.items && !branches.error && (
@@ -269,7 +270,8 @@ export function TaskReadPage() {
             </label>
             <label>
               Tìm công việc
-              <SearchInput suggestions={searchSuggestions(page)}
+              <SearchInput
+                suggestions={searchSuggestions(page)}
                 maxLength={150}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -322,9 +324,7 @@ export function TaskReadPage() {
           />
         )}
       {declined === owner && (
-        <p role="status">
-          Đã từ chối công việc và trả về chờ phân công.
-        </p>
+        <p role="status">Đã từ chối công việc và trả về chờ phân công.</p>
       )}
       {workflowNotice?.owner === owner &&
         workflowNotice.branch === query?.branch &&
@@ -333,8 +333,8 @@ export function TaskReadPage() {
         )}
       {assigned === owner && (
         <p role="status">
-          Đã phân công công việc. Người thực hiện mới cần tiếp nhận trước
-          khi bắt đầu.
+          Đã phân công công việc. Người thực hiện mới cần tiếp nhận trước khi
+          bắt đầu.
         </p>
       )}
       {reopened === owner && (

@@ -30,9 +30,10 @@ const session = (restricted = false, id = "7") => ({
   csrfToken: token,
 });
 const unknown =
-  "Profile update outcome could not be confirmed. Changes may already have been saved. Do not retry this update automatically. Ask an authorized administrator to verify the current profile before making another change.";
+  "Chưa xác nhận cập nhật hồ sơ; thay đổi có thể đã lưu. Không tự gửi lại. Nhờ quản trị viên kiểm tra hồ sơ hiện tại trước khi thay đổi tiếp.";
 
 const bundle = await build({
+  loader: { ".css": "empty" },
   stdin: {
     loader: "tsx",
     resolveDir: process.cwd(),
@@ -54,7 +55,7 @@ const bundle = await build({
     ...s.responses
   };
   function respond(r){if(r.unreadable){const value=new Response("",{status:r.status,headers:{"Content-Type":"application/problem+json"}});value.text=async()=>{throw Error("PRIVATE-PROFILE-ERROR");};return value;}if(r.network)throw new Error(${JSON.stringify(secret)});if(r.timeout)throw new DOMException(${JSON.stringify(secret)},"TimeoutError");if(r.cancelled)throw new DOMException(${JSON.stringify(secret)},"AbortError");return new Response(r.raw??JSON.stringify(r.body),{status:r.status??200,headers:{"Content-Type":r.type??"application/json",...r.headers}});}
-  const fetcher=async(url,init)=>{const c={url,method:init.method,body:init.body,headers:Object.fromEntries(new Headers(init.headers)),credentials:init.credentials,cache:init.cache,redirect:init.redirect,aborted:init.signal?.aborted??false};calls.push(c);init.signal?.addEventListener("abort",()=>{c.aborted=true;},{once:true});const r=queues[url]?.shift();if(!r){unexpected.push(url);throw new Error("Unexpected request");}if(r.deferred)return new Promise((resolve,reject)=>waiting.set(r.deferred,{resolve,reject}));return respond(r);};
+  const fetcher=async(url,init)=>{const c={url,method:init.method,body:init.body,headers:Object.fromEntries(new Headers(init.headers)),credentials:init.credentials,cache:init.cache,redirect:init.redirect,aborted:init.signal?.aborted??false};calls.push(c);init.signal?.addEventListener("abort",()=>{c.aborted=true;},{once:true});if(url==="/api/auth/profile")return respond({status:403,body:{}});const r=queues[url]?.shift();if(!r){unexpected.push(url);throw new Error("Unexpected request");}if(r.deferred)return new Promise((resolve,reject)=>waiting.set(r.deferred,{resolve,reject}));return respond(r);};
   window.fetch=fetcher;const store=createAuthStore(createAuthApi(fetcher));const host=<AuthRouteHost/>;const root=createRoot(document.getElementById("root"));
   root.render(<StrictMode><BrowserRouter><AuthProvider store={store} fallback={host}>{host}</AuthProvider></BrowserRouter></StrictMode>);
   window.fixture={calls,unexpected,snapshot:()=>store.getSnapshot(),revalidate:()=>store.revalidate(),login:()=>store.login({username:"manager",password:"test-only"}),
@@ -69,7 +70,7 @@ const bundle = await build({
   format: "iife",
   platform: "browser",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"development"' },
+  define: { "import.meta.env": "{}", "process.env.NODE_ENV": '"development"' },
 });
 let browser;
 before(async () => {
@@ -112,12 +113,14 @@ async function navigate(page, path) {
 }
 const body = (page) => page.locator("body").innerText();
 const save = async (page) => {
-  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Lưu hồ sơ cá nhân", exact: true })
+    .click();
   await settle(page);
 };
 const ready = async (page) => {
   await page
-    .getByRole("form", { name: "Update user profile", exact: true })
+    .getByRole("form", { name: "Cập nhật hồ sơ người dùng", exact: true })
     .waitFor();
 };
 async function withUpdate(scenario, run, path = "/users/42/edit") {
@@ -125,6 +128,7 @@ async function withUpdate(scenario, run, path = "/users/42/edit") {
     errors = [],
     logs = [],
     network = [];
+  page.setDefaultTimeout(6000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => logs.push(m.text()));
   await page.route("**/*", (route) => {
@@ -164,7 +168,10 @@ async function withUpdate(scenario, run, path = "/users/42/edit") {
     assert.ok(!(await body(page)).includes(secret));
     assert.ok(!(await body(page)).includes(token));
     for (const c of await calls(page)) {
-      assert.equal(c.credentials, "include");
+      assert.equal(
+        c.credentials,
+        c.url === "/api/auth/profile" ? "same-origin" : "include",
+      );
       assert.equal(c.cache, "no-store");
       assert.equal(c.redirect, "error");
       assert.equal(c.headers.authorization, undefined);
@@ -232,7 +239,10 @@ for (const id of ["0", "-1", "1.5", "9007199254740992", "bad"])
       {},
       async (page) => {
         await page
-          .getByRole("heading", { name: "Invalid user ID", exact: true })
+          .getByRole("heading", {
+            name: "Mã người dùng không hợp lệ",
+            exact: true,
+          })
           .waitFor();
         assert.equal(
           (await calls(page)).filter((c) => c.url.startsWith("/api/users"))
@@ -279,21 +289,23 @@ for (const reply of [
   test(`invalid GET snapshot ${JSON.stringify(reply.headers ?? {})} never enables Save`, async () => {
     await withUpdate({ reads: [reply] }, async (page) => {
       assert.equal(
-        await page.getByRole("form", { name: "Update user profile" }).count(),
+        await page
+          .getByRole("form", { name: "Cập nhật hồ sơ người dùng" })
+          .count(),
         0,
       );
       assert.equal(
         (await calls(page)).filter((c) => c.method === "PATCH").length,
         0,
       );
-      assert.match(await body(page), /could not be completed safely/);
+      assert.match(await body(page), /Không hoàn tất an toàn yêu cầu hồ sơ/);
     });
   });
 for (const [reply, message] of [
-  [problem(403), "does not confirm whether the account exists"],
-  [problem(404), "could not find"],
-  [problem(503), "could not be completed safely"],
-  [{ network: true }, "could not be completed safely"],
+  [problem(403), "không xác nhận tài khoản có tồn tại hay không"],
+  [problem(404), "không tìm thấy"],
+  [problem(503), "Không hoàn tất an toàn yêu cầu hồ sơ"],
+  [{ network: true }, "Không hoàn tất an toàn yêu cầu hồ sơ"],
 ])
   test(`management GET error ${reply.status ?? "network"} hides profile`, async () => {
     await withUpdate({ reads: [reply] }, async (page) => {
@@ -320,7 +332,7 @@ test("GET 401 revalidation is bounded and recovery 200 requires explicit managem
       assert.equal((await calls(page, "/api/users/42/profile")).length, 1);
       assert.equal(await page.locator("input").count(), 0);
       await page
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await ready(page);
       assert.equal((await calls(page, "/api/users/42/profile")).length, 2);
@@ -332,7 +344,10 @@ test("form validation sends no CSRF or PATCH; controls restricted to three field
     await ready(page);
     await page.getByLabel("Họ và tên", { exact: true }).fill(" ");
     await save(page);
-    assert.match(await body(page), /Họ tên và email là bắt buộc\. Giới hạn họ tên 200, email 150, điện thoại 20 ký tự\./);
+    assert.match(
+      await body(page),
+      /Họ tên và email là bắt buộc\. Giới hạn họ tên 200, email 150, điện thoại 20 ký tự\./,
+    );
     assert.equal((await calls(page, "/api/auth/csrf")).length, 0);
     assert.equal(
       (await calls(page)).filter((c) => c.method === "PATCH").length,
@@ -347,9 +362,9 @@ test("form validation sends no CSRF or PATCH; controls restricted to three field
   });
 });
 for (const [field, value, expected] of [
-  ["Full name", " Updated Employee ", { fullName: "Updated Employee" }],
+  ["Họ và tên", " Updated Employee ", { fullName: "Updated Employee" }],
   ["Email", " new@example.test ", { email: "new@example.test" }],
-  ["Phone", "   ", { phone: null }],
+  ["Số điện thoại", "   ", { phone: null }],
 ])
   test(`PATCH only edited field ${field}, normalized with exact If-Match`, async () => {
     await withUpdate({}, async (page) => {
@@ -360,7 +375,7 @@ for (const [field, value, expected] of [
       assert.equal(updates.length, 1);
       assert.deepEqual(JSON.parse(updates[0].body), expected);
       assert.equal(updates[0].headers["if-match"], tag);
-      assert.match(await body(page), /Profile update confirmed by the server/);
+      assert.match(await body(page), /Máy chủ đã xác nhận cập nhật hồ sơ/);
       assert.equal(
         await page.evaluate(() => location.pathname),
         "/users/42/edit",
@@ -380,7 +395,7 @@ test("double-submit and Enter while deferred issue one PATCH under StrictMode", 
         .getByLabel("Họ và tên", { exact: true })
         .fill("Updated Employee");
       await page
-        .getByRole("form", { name: "Update user profile" })
+        .getByRole("form", { name: "Cập nhật hồ sơ người dùng" })
         .evaluate((form) => {
           form.dispatchEvent(
             new Event("submit", { bubbles: true, cancelable: true }),
@@ -420,7 +435,7 @@ test("Enter initiates Save; no-op response may keep ETag unchanged", async () =>
       (await calls(page)).filter((c) => c.method === "PATCH").length,
       1,
     );
-    assert.match(await body(page), /Profile update confirmed/);
+    assert.match(await body(page), /Máy chủ đã xác nhận cập nhật hồ sơ/);
     assert.ok((await body(page)).includes(tag));
   });
 });
@@ -465,14 +480,16 @@ test("412 blocks old token; explicit Reload discards draft without replay", asyn
       await ready(page);
       await page.getByLabel("Họ và tên", { exact: true }).fill("Old Draft");
       await save(page);
-      assert.match(await body(page), /Reload profile, review/);
+      assert.match(await body(page), /Tải lại hồ sơ, kiểm tra dữ liệu/);
       assert.equal(
-        await page.getByRole("form", { name: "Update user profile" }).count(),
+        await page
+          .getByRole("form", { name: "Cập nhật hồ sơ người dùng" })
+          .count(),
         0,
       );
       assert.equal((await calls(page, "/api/users/42/profile")).length, 1);
       await page
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await ready(page);
       assert.equal(
@@ -488,9 +505,9 @@ test("412 blocks old token; explicit Reload discards draft without replay", asyn
   );
 });
 for (const [details, message] of [
-  [{ title: "Email is already in use" }, "Email is already in use"],
-  [{ title: "LAST_DURABLE_ADMIN" }, "safe administrator access"],
-  [{ code: "CSRF_VALIDATION_FAILED" }, "security check was rejected"],
+  [{ title: "Email is already in use" }, "Email đã được sử dụng"],
+  [{ title: "LAST_DURABLE_ADMIN" }, "an toàn truy cập quản trị"],
+  [{ code: "CSRF_VALIDATION_FAILED" }, "Kiểm tra bảo mật bị từ chối"],
 ])
   test(`safe rejected PATCH ${message}`, async () => {
     await withUpdate(
@@ -518,7 +535,7 @@ for (const status of [401, 403])
         await save(page);
         if (status === 401)
           await page.waitForFunction(() => location.pathname === "/login");
-        else assert.match(await body(page), /Access denied/);
+        else assert.match(await body(page), /Không có quyền truy cập/);
         assert.equal(
           await page
             .locator("input")
@@ -527,7 +544,9 @@ for (const status of [401, 403])
           0,
         );
         assert.equal(
-          await page.getByRole("form", { name: "Update user profile" }).count(),
+          await page
+            .getByRole("form", { name: "Cập nhật hồ sơ người dùng" })
+            .count(),
           0,
         );
         assert.equal(
@@ -556,7 +575,7 @@ for (const reply of [
       assert.ok((await body(page)).includes(unknown));
       assert.equal(
         await page
-          .getByRole("button", { name: /Retry Save|Save profile/ })
+          .getByRole("button", { name: /Retry Save|Lưu hồ sơ cá nhân/ })
           .count(),
         0,
       );
@@ -576,22 +595,19 @@ test("explicit reconciliation GET never certifies unknown PATCH or unlocks Save"
       await ready(page);
       await save(page);
       await page
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await ready(page);
       assert.equal(
         await page
-          .getByRole("button", { name: "Save profile", exact: true })
+          .getByRole("button", { name: "Lưu hồ sơ cá nhân", exact: true })
           .isDisabled(),
         true,
       );
       assert.ok((await body(page)).includes(unknown));
-      assert.match(
-        await body(page),
-        /does not prove that the earlier update committed/,
-      );
+      assert.match(await body(page), /không xác nhận cập nhật trước đã lưu/);
       assert.ok(
-        !(await body(page)).includes("Profile update confirmed by the server"),
+        !(await body(page)).includes("Máy chủ đã xác nhận cập nhật hồ sơ"),
       );
       assert.equal(
         (await calls(page)).filter((c) => c.method === "PATCH").length,
@@ -605,7 +621,7 @@ test("refresh 403 drops the previous profile and its editable draft", async () =
     await ready(page);
     await page.getByLabel("Họ và tên", { exact: true }).fill("Private Draft");
     await page
-      .getByRole("button", { name: "Reload profile", exact: true })
+      .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
       .click();
     await settle(page);
     assert.equal(await page.locator("input").count(), 0);
@@ -654,7 +670,9 @@ for (const nextId of ["7", "8"])
         await finish(page, "check", { body: session(false, nextId) });
         assert.ok((await body(page)).includes(unknown));
         assert.equal(
-          await page.getByRole("form", { name: "Update user profile" }).count(),
+          await page
+            .getByRole("form", { name: "Cập nhật hồ sơ người dùng" })
+            .count(),
           0,
         );
         assert.equal(
@@ -766,7 +784,7 @@ test("target change during PATCH cannot publish old result into new target", asy
         "New Target",
       );
       assert.ok(
-        !(await body(page)).includes("Profile update confirmed by the server"),
+        !(await body(page)).includes("Máy chủ đã xác nhận cập nhật hồ sơ"),
       );
       assert.equal(
         (await calls(page)).filter((c) => c.method === "PATCH")[0].aborted,
@@ -787,7 +805,7 @@ test("unknown reconciliation is not repeated automatically by session replacemen
       await ready(page);
       await save(page);
       await page
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await ready(page);
       await page.evaluate(() => window.fixture.revalidate());
@@ -795,7 +813,9 @@ test("unknown reconciliation is not repeated automatically by session replacemen
       assert.ok((await body(page)).includes(unknown));
       assert.equal((await calls(page, "/api/users/42/profile")).length, 2);
       assert.equal(
-        await page.getByRole("form", { name: "Update user profile" }).count(),
+        await page
+          .getByRole("form", { name: "Cập nhật hồ sơ người dùng" })
+          .count(),
         0,
       );
     },
@@ -821,7 +841,7 @@ test("092 unreadable GET 401 revalidation is bounded and recovery 200 requires e
       assert.equal((await calls(page, "/api/users/42/profile")).length, 1);
       assert.equal(await page.locator("input").count(), 0);
       await page
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await ready(page);
       assert.equal((await calls(page, "/api/users/42/profile")).length, 2);

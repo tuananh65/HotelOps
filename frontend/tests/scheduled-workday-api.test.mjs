@@ -12,10 +12,11 @@ const compiled = await build({
   write: false,
   format: "esm",
 });
-const { createScheduledWorkdayApi, strongWorkdayTag, scheduledMessage } = await import(
-  "data:text/javascript;base64," +
-    Buffer.from(compiled.outputFiles[0].text).toString("base64")
-);
+const { createScheduledWorkdayApi, strongWorkdayTag, scheduledMessage } =
+  await import(
+    "data:text/javascript;base64," +
+      Buffer.from(compiled.outputFiles[0].text).toString("base64")
+  );
 const tag = '"AAAAAAAAAAE="';
 const body = (end = false) => ({
   workdayId: 20,
@@ -37,27 +38,42 @@ test("end with running cleaning work is a known rejection with Vietnamese guidan
   let blocked = true;
   let posts = 0;
   const api = createScheduledWorkdayApi(async (url) => {
-    if (url.endsWith('/csrf')) return csrf();
+    if (url.endsWith("/csrf")) return csrf();
     posts++;
-    return blocked ? response({ title: 'PAUSE_ALL_CLEANING_RECONCILIATION_REQUIRED' }, 409) : response(body(true));
+    return blocked
+      ? response({ title: "PAUSE_ALL_CLEANING_RECONCILIATION_REQUIRED" }, 409)
+      : response(body(true));
   }, true);
   const rejected = await api.end(1, 20, 10, tag, () => true);
-  assert.equal(rejected.outcome, 'REJECTED');
-  assert.equal(rejected.error.code, 'PAUSE_ALL_CLEANING_RECONCILIATION_REQUIRED');
+  assert.equal(rejected.outcome, "REJECTED");
+  assert.equal(
+    rejected.error.code,
+    "PAUSE_ALL_CLEANING_RECONCILIATION_REQUIRED",
+  );
   assert.match(scheduledMessage(rejected), /công việc dọn phòng/);
   assert.doesNotMatch(scheduledMessage(rejected), /Chưa xác định|PAUSE_ALL/);
   assert.equal(posts, 1);
   blocked = false;
-  assert.equal((await api.end(1, 20, 10, tag, () => true)).outcome, 'CONFIRMED');
+  assert.equal(
+    (await api.end(1, 20, 10, tag, () => true)).outcome,
+    "CONFIRMED",
+  );
   assert.equal(posts, 2);
 });
 test("malformed conflict bodies retain rejection without exposing server text", async () => {
-  for (const problem of ['not json', JSON.stringify({title:'<script>secret</script>'})]) {
-    const api = createScheduledWorkdayApi(async url => url.endsWith('/csrf') ? csrf() : new Response(problem, {status:409}), true);
-    const result = await api.end(1,20,10,tag,()=>true);
-    assert.equal(result.outcome,'REJECTED');
-    assert.equal(result.error.code,undefined);
-    assert.doesNotMatch(scheduledMessage(result),/secret|script/);
+  for (const problem of [
+    "not json",
+    JSON.stringify({ title: "<script>secret</script>" }),
+  ]) {
+    const api = createScheduledWorkdayApi(
+      async (url) =>
+        url.endsWith("/csrf") ? csrf() : new Response(problem, { status: 409 }),
+      true,
+    );
+    const result = await api.end(1, 20, 10, tag, () => true);
+    assert.equal(result.outcome, "REJECTED");
+    assert.equal(result.error.code, undefined);
+    assert.doesNotMatch(scheduledMessage(result), /secret|script/);
   }
 });
 for (const op of ["start", "end"])
@@ -508,53 +524,128 @@ for (const operation of ["start", "end"])
     );
 
 for (const [label, patch, expected] of [
- ["matching unscheduled", {isUnscheduled:true,shiftAssignmentId:null}, "CONFIRMED"],
- ["borrowed scheduled response", {isUnscheduled:false,shiftAssignmentId:10}, "OUTCOME_UNKNOWN"],
- ["inconsistent flag", {isUnscheduled:false,shiftAssignmentId:null}, "OUTCOME_UNKNOWN"],
-]) test("unscheduled End: " + label, async()=>{
- const calls=[]; const api=createScheduledWorkdayApi(async(u,o)=>{calls.push([u,o]);return u.endsWith('/csrf')?csrf():response({...body(true),...patch});},true);
- const result=await api.end(1,20,null,tag,()=>true);
- assert.equal(result.outcome,expected);assert.equal(calls.length,2);
- assert.deepEqual(JSON.parse(calls[1][1].body),{pauseAll:false});
- assert.equal(new Headers(calls[1][1].headers).get('If-Match'),tag);
-});
-test("null assignment never enables unscheduled Start",async()=>{
- let calls=0;const api=createScheduledWorkdayApi(async()=>{calls++;throw Error();},true);
- assert.equal((await api.start(1,null,()=>true)).outcome,'NOT_DISPATCHED');assert.equal(calls,0);
+  [
+    "matching unscheduled",
+    { isUnscheduled: true, shiftAssignmentId: null },
+    "CONFIRMED",
+  ],
+  [
+    "borrowed scheduled response",
+    { isUnscheduled: false, shiftAssignmentId: 10 },
+    "OUTCOME_UNKNOWN",
+  ],
+  [
+    "inconsistent flag",
+    { isUnscheduled: false, shiftAssignmentId: null },
+    "OUTCOME_UNKNOWN",
+  ],
+])
+  test("unscheduled End: " + label, async () => {
+    const calls = [];
+    const api = createScheduledWorkdayApi(async (u, o) => {
+      calls.push([u, o]);
+      return u.endsWith("/csrf")
+        ? csrf()
+        : response({ ...body(true), ...patch });
+    }, true);
+    const result = await api.end(1, 20, null, tag, () => true);
+    assert.equal(result.outcome, expected);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(JSON.parse(calls[1][1].body), { pauseAll: false });
+    assert.equal(new Headers(calls[1][1].headers).get("If-Match"), tag);
+  });
+test("null assignment never enables unscheduled Start", async () => {
+  let calls = 0;
+  const api = createScheduledWorkdayApi(async () => {
+    calls++;
+    throw Error();
+  }, true);
+  assert.equal(
+    (await api.start(1, null, () => true)).outcome,
+    "NOT_DISPATCHED",
+  );
+  assert.equal(calls, 0);
 });
 
-test("explicit unscheduled Start binds verified department and required reason",async()=>{
- const calls=[];const api=createScheduledWorkdayApi(async(u,o)=>{calls.push([u,o]);return u.endsWith('/csrf')?csrf():response({...body(),shiftAssignmentId:null,isUnscheduled:true},201);},true);
- const result=await api.startUnscheduled(1,12,'Cover absence',()=>true);
- assert.equal(result.outcome,'CONFIRMED');
- assert.deepEqual(JSON.parse(calls[1][1].body),{shiftAssignmentId:null,departmentId:12,reason:'Cover absence'});
+test("explicit unscheduled Start binds verified department and required reason", async () => {
+  const calls = [];
+  const api = createScheduledWorkdayApi(async (u, o) => {
+    calls.push([u, o]);
+    return u.endsWith("/csrf")
+      ? csrf()
+      : response(
+          { ...body(), shiftAssignmentId: null, isUnscheduled: true },
+          201,
+        );
+  }, true);
+  const result = await api.startUnscheduled(1, 12, "Cover absence", () => true);
+  assert.equal(result.outcome, "CONFIRMED");
+  assert.deepEqual(JSON.parse(calls[1][1].body), {
+    shiftAssignmentId: null,
+    departmentId: 12,
+    reason: "Cover absence",
+  });
 });
-test("unscheduled Start rejects empty reason without dispatch",async()=>{
- let calls=0;const api=createScheduledWorkdayApi(async()=>{calls++;throw Error();},true);
- assert.equal((await api.startUnscheduled(1,12,'  ',()=>true)).outcome,'NOT_DISPATCHED');assert.equal(calls,0);
+test("unscheduled Start rejects empty reason without dispatch", async () => {
+  let calls = 0;
+  const api = createScheduledWorkdayApi(async () => {
+    calls++;
+    throw Error();
+  }, true);
+  assert.equal(
+    (await api.startUnscheduled(1, 12, "  ", () => true)).outcome,
+    "NOT_DISPATCHED",
+  );
+  assert.equal(calls, 0);
 });
-test("unscheduled Start cannot confirm a different returned department",async()=>{
- const api=createScheduledWorkdayApi(async u=>u.endsWith('/csrf')?csrf():response({...body(),shiftAssignmentId:null,isUnscheduled:true,departmentId:99},201),true);
- assert.equal((await api.startUnscheduled(1,12,'Cover absence',()=>true)).outcome,'OUTCOME_UNKNOWN');
+test("unscheduled Start cannot confirm a different returned department", async () => {
+  const api = createScheduledWorkdayApi(
+    async (u) =>
+      u.endsWith("/csrf")
+        ? csrf()
+        : response(
+            {
+              ...body(),
+              shiftAssignmentId: null,
+              isUnscheduled: true,
+              departmentId: 99,
+            },
+            201,
+          ),
+    true,
+  );
+  assert.equal(
+    (await api.startUnscheduled(1, 12, "Cover absence", () => true)).outcome,
+    "OUTCOME_UNKNOWN",
+  );
 });
 
 test("Pause All uses the authenticated End boundary with the reviewed workday version", async () => {
- const calls=[];
- const api=createScheduledWorkdayApi(async(u,o)=>{calls.push([u,o]);return u.endsWith('/csrf')?csrf():response(body(true));},true);
- const result=await api.end(1,20,10,tag,()=>true,undefined,true);
- assert.equal(result.outcome,'CONFIRMED');
- assert.equal(calls.length,2);
- assert.equal(calls[1][0],'/api/branches/1/workdays/20/end');
- assert.deepEqual(JSON.parse(calls[1][1].body),{pauseAll:true});
- assert.equal(new Headers(calls[1][1].headers).get('If-Match'),tag);
- assert.equal(new Headers(calls[1][1].headers).get('X-CSRF-TOKEN'),'synthetic-token');
+  const calls = [];
+  const api = createScheduledWorkdayApi(async (u, o) => {
+    calls.push([u, o]);
+    return u.endsWith("/csrf") ? csrf() : response(body(true));
+  }, true);
+  const result = await api.end(1, 20, 10, tag, () => true, undefined, true);
+  assert.equal(result.outcome, "CONFIRMED");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1][0], "/api/branches/1/workdays/20/end");
+  assert.deepEqual(JSON.parse(calls[1][1].body), { pauseAll: true });
+  assert.equal(new Headers(calls[1][1].headers).get("If-Match"), tag);
+  assert.equal(
+    new Headers(calls[1][1].headers).get("X-CSRF-TOKEN"),
+    "synthetic-token",
+  );
 });
 
 test("Pause All authorization rejection is not retried", async () => {
- let calls=0;
- const api=createScheduledWorkdayApi(async(u)=>{calls++;return u.endsWith('/csrf')?csrf():response({},403);},true);
- const result=await api.end(1,20,10,tag,()=>true,undefined,true);
- assert.equal(result.outcome,'REJECTED');
- assert.equal(result.error.status,403);
- assert.equal(calls,2);
+  let calls = 0;
+  const api = createScheduledWorkdayApi(async (u) => {
+    calls++;
+    return u.endsWith("/csrf") ? csrf() : response({}, 403);
+  }, true);
+  const result = await api.end(1, 20, 10, tag, () => true, undefined, true);
+  assert.equal(result.outcome, "REJECTED");
+  assert.equal(result.error.status, 403);
+  assert.equal(calls, 2);
 });

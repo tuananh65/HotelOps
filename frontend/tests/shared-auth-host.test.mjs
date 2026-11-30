@@ -17,11 +17,23 @@ const { validateReturnUrl, approvedReturnDestination } =
   await import("../.test-output/shared-host/shared-host/returnUrl.js");
 
 test("incident return destinations admit reads only after fresh authentication", () => {
-  for (const path of ["/operations/incidents", "/operations/incidents?branchId=7", "/operations/incidents/12", "/operations/incidents/12?branchId=7"]) {
+  for (const path of [
+    "/operations/incidents",
+    "/operations/incidents?branchId=7",
+    "/operations/incidents/12",
+    "/operations/incidents/12?branchId=7",
+  ]) {
     assert.equal(approvedReturnDestination(path, true), path);
     assert.equal(approvedReturnDestination(path, false), null);
   }
-  for (const path of ["/operations/incidents/0", "/operations/incidents/9007199254740992", "/operations/incidents?action=A004A-021", "/operations/incidents?branchId=7&branchId=8", "/operations/material-requests", "/operations/incidents/new"])
+  for (const path of [
+    "/operations/incidents/0",
+    "/operations/incidents/9007199254740992",
+    "/operations/incidents?action=A004A-021",
+    "/operations/incidents?branchId=7&branchId=8",
+    "/operations/material-requests",
+    "/operations/incidents/new",
+  ])
     assert.equal(approvedReturnDestination(path, true), null);
 });
 
@@ -88,11 +100,7 @@ test("preserve local query but require fresh session and enabled destination", (
   assert.equal(validateReturnUrl(p), p);
   assert.equal(approvedReturnDestination(p, false), null);
   assert.equal(approvedReturnDestination(p, true), p);
-  for (const p of [
-    "/incidents/new?branchId=7",
-    "/login",
-    "/unknown",
-  ])
+  for (const p of ["/incidents/new?branchId=7", "/login", "/unknown"])
     assert.equal(approvedReturnDestination(p, true), null);
 });
 const bundle = await build({
@@ -102,7 +110,7 @@ const bundle = await build({
     resolveDir: process.cwd(),
     contents: `
 import{createAuthStore}from'./src/auth/authStore';import{createAuthApi}from'./src/auth/authApi';import React,{StrictMode}from'react';import{createRoot}from'react-dom/client';import{BrowserRouter}from'react-router-dom';import{AuthProvider}from'./src/auth/AuthProvider';import{AuthRouteHost}from'./src/auth/AuthRouteHost';
-let snapshot={authorityGeneration:Object.freeze({}),status:'INITIALIZING',session:null,pending:null,error:null};const listeners=new Set();const session={user:{id:'7',username:'staff',name:'Staff'},expiresAt:'2030-01-01T00:00:00Z',absoluteExpiresAt:'2030-01-02T00:00:00Z',mustChangePassword:false};window.calls=[];window.fetch=async(url,init)=>{window.calls.push(String(url));(window.methods??=[]).push(init?.method??"GET");if(String(url)==="/api/dashboards/options")return new Response(JSON.stringify(window.dashboardOptions??{branches:[{id:7,code:"B7",name:"Permitted branch"},{id:8,code:"B8",name:"Second branch"}],departments:[{id:11,branchId:7,name:"Housekeeping"},{id:12,branchId:8,name:"Engineering"}]}),{status:window.optionsStatus??200});if(window.businessReply)return new Response(JSON.stringify(window.businessReply.body),{status:window.businessReply.status,headers:{"Content-Type":"application/json",...window.businessReply.headers}});if(window.realAuth){const response=window.realReplies[String(url)]?.shift();if(!response)throw Error("Unexpected offline request");if(response.deferred)await new Promise(r=>window.finishRealRevalidation=r);return new Response(response.status===204?null:JSON.stringify(response.body),{status:response.status,headers:{"Content-Type":"application/json"}})}return new Response('{}',{status:503})};function set(status){snapshot={authorityGeneration:Object.freeze({}),status,session:['AUTHENTICATED','RESTRICTED'].includes(status)?{...session,mustChangePassword:status==='RESTRICTED'}:null,pending:null,error:null};listeners.forEach(f=>f())}const store={invalidateSession(expected){if(expected===snapshot.authorityGeneration)set("EXPIRED_INVALID")},subscribe(f){listeners.add(f);return()=>listeners.delete(f)},getSnapshot:()=>snapshot,initialize:async()=>({ok:false,error:{kind:'network'}}),revalidate:async()=>{window.revalidationCalls=(window.revalidationCalls??0)+1;if(window.revalidationMode==="fail"){set("ERROR_UNAVAILABLE");return{ok:false,error:{kind:"network"}}}if(window.revalidationMode==="defer")await new Promise(r=>window.finishRevalidation=r);set('AUTHENTICATED');return{ok:true,data:snapshot.session}},login:async()=>{set('AUTHENTICATED');return{ok:true,data:snapshot.session}},logout:async()=>{set('ANONYMOUS');return{ok:true}},changePassword:async()=>{set('AUTHENTICATED');return{ok:true,data:snapshot.session}}};window.fixture={set,navigate(path){history.pushState(null,'',path);dispatchEvent(new PopStateEvent('popstate'))}};const host=<AuthRouteHost/>;createRoot(document.getElementById('root')).render(<StrictMode><BrowserRouter><AuthProvider store={window.realAuth?window.realStore??(window.realStore=createAuthStore(createAuthApi(window.fetch))):store} fallback={host}>{host}</AuthProvider></BrowserRouter></StrictMode>);
+let snapshot={authorityGeneration:Object.freeze({}),status:'INITIALIZING',session:null,pending:null,error:null};const listeners=new Set();const session={user:{id:'7',username:'staff',name:'Staff'},expiresAt:'2030-01-01T00:00:00Z',absoluteExpiresAt:'2030-01-02T00:00:00Z',mustChangePassword:false};window.calls=[];window.fixtureFetch=(...args)=>window.fetch(...args);window.fetch=async(url,init)=>{window.calls.push(String(url));(window.methods??=[]).push(init?.method??"GET");if(String(url)==="/api/auth/navigation")return new Response(JSON.stringify({paths:["/users","/hotel","/rooms/status","/cleaning/tasks","/cleaning/assignment","/rework","/rooms/turnover","/operations/incidents"],selectSearchEnabled:false}),{headers:{"Content-Type":"application/json"}});if(String(url)==="/api/auth/navigation/operation-grants")return new Response(JSON.stringify({grants:[{branchId:7,permission:"INCIDENT_VIEW",scope:"BRANCH"}]}),{headers:{"Content-Type":"application/json"}});if(String(url)==="/api/dashboards/options")return new Response(JSON.stringify(window.dashboardOptions??{branches:[{id:7,code:"B7",name:"Permitted branch"},{id:8,code:"B8",name:"Second branch"}],departments:[{id:11,branchId:7,name:"Housekeeping"},{id:12,branchId:8,name:"Engineering"}]}),{status:window.optionsStatus??200});if(window.businessReply)return new Response(JSON.stringify(window.businessReply.body),{status:window.businessReply.status,headers:{"Content-Type":"application/json",...window.businessReply.headers}});if(window.realAuth){const response=window.realReplies[String(url)]?.shift();if(!response)throw Error("Unexpected offline request");if(response.deferred)await new Promise(r=>window.finishRealRevalidation=r);return new Response(response.status===204?null:JSON.stringify(response.body),{status:response.status,headers:{"Content-Type":"application/json"}})}return new Response('{}',{status:503})};function set(status){snapshot={authorityGeneration:Object.freeze({}),status,session:['AUTHENTICATED','RESTRICTED'].includes(status)?{...session,mustChangePassword:status==='RESTRICTED'}:null,pending:null,error:null};listeners.forEach(f=>f())}const store={invalidateSession(expected){if(expected===snapshot.authorityGeneration)set("EXPIRED_INVALID")},subscribe(f){listeners.add(f);return()=>listeners.delete(f)},getSnapshot:()=>snapshot,initialize:async()=>({ok:false,error:{kind:'network'}}),revalidate:async()=>{window.revalidationCalls=(window.revalidationCalls??0)+1;if(window.revalidationMode==="fail"){set("ERROR_UNAVAILABLE");return{ok:false,error:{kind:"network"}}}if(window.revalidationMode==="defer")await new Promise(r=>window.finishRevalidation=r);set('AUTHENTICATED');return{ok:true,data:snapshot.session}},login:async()=>{set('AUTHENTICATED');return{ok:true,data:snapshot.session}},logout:async()=>{set('ANONYMOUS');return{ok:true}},changePassword:async()=>{set('AUTHENTICATED');return{ok:true,data:snapshot.session}}};window.fixture={set,navigate(path){history.pushState(null,'',path);dispatchEvent(new PopStateEvent('popstate'))}};const host=<AuthRouteHost/>;createRoot(document.getElementById('root')).render(<StrictMode><BrowserRouter><AuthProvider store={window.realAuth?window.realStore??(window.realStore=createAuthStore(createAuthApi(window.fetch))):store} fallback={host}>{host}</AuthProvider></BrowserRouter></StrictMode>);
 `,
   },
   bundle: true,
@@ -116,7 +124,7 @@ before(async () => {
   server = createServer((req, res) => {
     res.setHeader("Content-Type", "text/html");
     res.end(
-      '<div id="root"></div><script>' +
+      '<div id="root"></div><script>window.fetch=(...args)=>window.fixtureFetch(...args);</script><script>' +
         bundle.outputFiles[0].text +
         "</script>",
     );
@@ -145,44 +153,80 @@ async function pageAt(path, status) {
   return page;
 }
 
-test("canonical incident workspace hides write actions and other modules", async () => {
-  const p = await pageAt("/operations/incidents?branchId=7&action=A004A-021", "AUTHENTICATED");
-  await p.getByLabel("Thao tác", { exact: true }).waitFor();
-  assert.equal(await p.getByRole("link", { name: "Tạo mới", exact: true }).count(), 0);
+test("canonical incident read grant hides write actions and other modules", async () => {
+  const p = await pageAt("/operations/incidents?branchId=7", "AUTHENTICATED");
+  await p.getByRole("heading", { name: "Sự cố", exact: true }).waitFor();
+  assert.equal(
+    await p.getByRole("link", { name: "Báo sự cố", exact: true }).count(),
+    0,
+  );
   assert.equal(await p.locator('option[value="A004A-021"]').count(), 0);
-  assert.equal(await p.locator('nav[aria-label="Operations"] a').count(), 1);
-  assert.ok((await p.evaluate(() => window.methods ?? [])).every(method => method === "GET"));
+  assert.equal(await p.locator('nav[aria-label="Vận hành"] a').count(), 1);
+  assert.ok(
+    (await p.evaluate(() => window.methods ?? [])).every(
+      (method) => method === "GET",
+    ),
+  );
   await p.evaluate(() => window.fixture.set("EXPIRED_INVALID"));
-  await p.getByLabel("Thao tác", { exact: true }).waitFor({ state: "hidden" });
+  await p
+    .getByRole("heading", { name: "Sự cố", exact: true })
+    .waitFor({ state: "hidden" });
   await p.close();
   const denied = await pageAt("/operations/material-requests", "AUTHENTICATED");
-  await denied.getByText("Chức năng đích chưa được kích hoạt.", { exact: true }).waitFor();
-  assert.deepEqual(await denied.evaluate(() => window.calls), []);
+  await denied.getByText(/Bạn không có quyền sử dụng chức năng này/).waitFor();
+  assert.ok(
+    (await denied.evaluate(() => window.calls)).every((url) =>
+      url.startsWith("/api/auth/navigation"),
+    ),
+  );
   await denied.close();
 });
 
 test("inspection history admission denial never mounts the history workspace", async () => {
-  for (const destination of ["/inspection-history/42?branchId=7", "/inspection-history?branchId=7"]) {
-  for (const status of [403, 503]) {
-    const p = await pageAt(destination);
-    await p.evaluate(status => {
-      window.businessReply = { status, body: {} };
-      window.fixture.set("AUTHENTICATED");
-    }, status);
-    await p.getByText("Lịch sử kiểm tra chưa khả dụng hoặc quyền đã đổi.", { exact: true }).waitFor();
-    assert.ok((await p.evaluate(() => window.calls)).every(path => destination.includes("/42")
-      ? path === "/api/inspection-history/42?branchId=7" : path.startsWith("/api/inspection-history?branchId=7&")));
-    assert.equal(await p.getByRole("heading", { name: "Các lỗi", exact: true }).count(), 0);
-    await p.close();
-  }
+  for (const destination of [
+    "/inspection-history/42?branchId=7",
+    "/inspection-history?branchId=7",
+  ]) {
+    for (const status of [403, 503]) {
+      const p = await pageAt(destination);
+      await p.evaluate((status) => {
+        window.businessReply = { status, body: {} };
+        window.fixture.set("AUTHENTICATED");
+      }, status);
+      await p
+        .getByText("Lịch sử kiểm tra chưa khả dụng hoặc quyền đã đổi.", {
+          exact: true,
+        })
+        .waitFor();
+      assert.ok(
+        (await p.evaluate(() => window.calls)).every((path) =>
+          destination.includes("/42")
+            ? path === "/api/inspection-history/42?branchId=7"
+            : path.startsWith("/api/inspection-history?branchId=7&"),
+        ),
+      );
+      assert.equal(
+        await p.getByRole("heading", { name: "Các lỗi", exact: true }).count(),
+        0,
+      );
+      await p.close();
+    }
   }
 });
 
 test("inspection history validates destination before any business read", async () => {
-  for (const path of ["/inspection-history/0?branchId=7", "/inspection-history/42?branchId=7&branchId=8", "/inspection-history/42?branchId=7&extra=1",
-    "/inspection-history?branchId=0", "/inspection-history?branchId=7&branchId=8", "/inspection-history?branchId=7&extra=1"]) {
+  for (const path of [
+    "/inspection-history/0?branchId=7",
+    "/inspection-history/42?branchId=7&branchId=8",
+    "/inspection-history/42?branchId=7&extra=1",
+    "/inspection-history?branchId=0",
+    "/inspection-history?branchId=7&branchId=8",
+    "/inspection-history?branchId=7&extra=1",
+  ]) {
     const p = await pageAt(path, "AUTHENTICATED");
-    await p.getByText("Đích lịch sử kiểm tra không hợp lệ.", { exact: true }).waitFor();
+    await p
+      .getByText("Đích lịch sử kiểm tra không hợp lệ.", { exact: true })
+      .waitFor();
     assert.deepEqual(await p.evaluate(() => window.calls), []);
     await p.close();
   }
@@ -191,19 +235,43 @@ test("inspection history validates destination before any business read", async 
 test("reinspection assignment renders eligible inspector and hides source on session loss", async () => {
   const p = await pageAt("/inspections/reworks/12/assign?branchId=7");
   await p.evaluate(() => {
-    window.businessReply = { status: 200, headers: { ETag: '"0123456789ABCDEF"' }, body: {
-      reworkId: 12, branchId: 7, roomId: 11, cleaningTaskId: 22, originalInspectionId: 42,
-      versionId: 55, reworkETag: '"0123456789ABCDEF"', existingInspectionId: null,
-      inspectors: [{ id: 7, name: "Eligible supervisor" }], roomNumber: "701",
-      checklistName: "Verified checklist", checklistVersionNumber: 1, canAssign: true, unavailableReason: null,
-    } };
+    window.businessReply = {
+      status: 200,
+      headers: { ETag: '"0123456789ABCDEF"' },
+      body: {
+        reworkId: 12,
+        branchId: 7,
+        roomId: 11,
+        cleaningTaskId: 22,
+        originalInspectionId: 42,
+        versionId: 55,
+        reworkETag: '"0123456789ABCDEF"',
+        existingInspectionId: null,
+        inspectors: [{ id: 7, name: "Eligible supervisor" }],
+        roomNumber: "701",
+        checklistName: "Verified checklist",
+        checklistVersionNumber: 1,
+        canAssign: true,
+        unavailableReason: null,
+      },
+    };
     window.fixture.set("AUTHENTICATED");
   });
+  await p
+    .getByRole("button", { name: "Phân công kiểm tra lại", exact: true })
+    .click();
   await p.getByLabel("Người kiểm tra", { exact: true }).selectOption("7");
-  await p.getByRole("heading", { name: "Room 701", exact: true }).waitFor();
+  await p.getByRole("heading", { name: "Phòng 701", exact: true }).waitFor();
   await p.evaluate(() => window.fixture.set("EXPIRED_INVALID"));
-  await p.getByRole("heading", { name: "Room 701", exact: true }).waitFor({ state: "hidden" });
-  assert.equal(await p.getByRole("button", { name: "Review assignment", exact: true }).count(), 0);
+  await p
+    .getByRole("heading", { name: "Phòng 701", exact: true })
+    .waitFor({ state: "hidden" });
+  assert.equal(
+    await p
+      .getByRole("button", { name: "Xem lại phân công", exact: true })
+      .count(),
+    0,
+  );
   assert.equal(await p.evaluate(() => window.methods.includes("POST")), false);
   await p.close();
 });
@@ -235,7 +303,7 @@ for (const phase of ["csrf", "mutation"])
       window.fixture.set("AUTHENTICATED");
     }, inspectionReply);
     await p
-      .getByRole("heading", { name: "Inspection #42", exact: true })
+      .getByRole("heading", { name: "Kiểm tra #42", exact: true })
       .waitFor();
     await p.evaluate((phase) => {
       const send = window.fetch;
@@ -287,7 +355,7 @@ for (const phase of ["csrf", "mutation"])
     );
     assert.equal(
       await p
-        .getByRole("heading", { name: "Inspection #42", exact: true })
+        .getByRole("heading", { name: "Kiểm tra #42", exact: true })
         .count(),
       0,
     );
@@ -295,7 +363,7 @@ for (const phase of ["csrf", "mutation"])
       .getByRole("button", { name: "Xác minh quyền kiểm tra", exact: true })
       .click();
     await p
-      .getByRole("heading", { name: "Inspection #42", exact: true })
+      .getByRole("heading", { name: "Kiểm tra #42", exact: true })
       .waitFor();
     assert.equal(
       await p.evaluate(() => window.inspectionWrites),
@@ -328,9 +396,7 @@ test("canonical inspection mounts only after scoped API admission and requires e
     window.businessReply = reply;
     window.fixture.set("AUTHENTICATED");
   }, inspectionReply);
-  await p
-    .getByRole("heading", { name: "Inspection #42", exact: true })
-    .waitFor();
+  await p.getByRole("heading", { name: "Kiểm tra #42", exact: true }).waitFor();
   assert.ok(
     (await p.evaluate(() => window.calls)).every(
       (u) => u === "/api/branches/7/inspections/42/execution",
@@ -342,18 +408,14 @@ test("canonical inspection mounts only after scoped API admission and requires e
     .getByRole("button", { name: "Xác minh quyền kiểm tra", exact: true })
     .waitFor();
   assert.equal(
-    await p
-      .getByRole("heading", { name: "Inspection #42", exact: true })
-      .count(),
+    await p.getByRole("heading", { name: "Kiểm tra #42", exact: true }).count(),
     0,
   );
   assert.equal(await p.evaluate(() => window.calls.length), before);
   await p
     .getByRole("button", { name: "Xác minh quyền kiểm tra", exact: true })
     .click();
-  await p
-    .getByRole("heading", { name: "Inspection #42", exact: true })
-    .waitFor();
+  await p.getByRole("heading", { name: "Kiểm tra #42", exact: true }).waitFor();
   assert.ok((await p.evaluate(() => window.methods)).every((m) => m === "GET"));
   await p.close();
 });
@@ -366,7 +428,9 @@ for (const status of [403, 503])
       window.fixture.set("AUTHENTICATED");
     }, status);
     await p
-      .getByText("Inspection access could not be confirmed.", { exact: true })
+      .getByText("Không xác minh được quyền thực hiện kiểm tra.", {
+        exact: true,
+      })
       .waitFor();
     assert.equal(
       await p
@@ -417,14 +481,14 @@ for (const path of [
       assert.deepEqual(await p.evaluate(() => window.calls), []);
       assert.equal(
         await p
-          .getByRole("heading", { name: "Danh mục người dùng", exact: true })
+          .getByRole("heading", { name: "Quản lý người dùng", exact: true })
           .count(),
         0,
       );
       assert.equal(
         await p
           .getByRole("heading", {
-            name: "Cấu trúc khách sạn — Cấu trúc chi nhánh",
+            name: "Cấu trúc khách sạn",
             exact: true,
           })
           .count(),
@@ -439,26 +503,31 @@ test("canonical operations navigation reaches integrated Users and Structure rea
   const p = await pageAt("/rooms/status", "AUTHENTICATED");
   await p.getByRole("link", { name: "Người dùng", exact: true }).click();
   await p
-    .getByRole("heading", { name: "Danh mục người dùng", exact: true })
+    .getByRole("heading", { name: "Quản lý người dùng", exact: true })
     .waitFor();
   await p.waitForFunction(() =>
     window.calls.some((url) => url.startsWith("/api/users")),
   );
-  await p.getByRole("link", { name: "Không gian làm việc", exact: true }).click();
-  await p.getByRole("link", { name: "Structure", exact: true }).click();
+  await p.evaluate(() => window.fixture.navigate("/rooms/status"));
+  await p
+    .getByRole("link", { name: "Cấu trúc khách sạn", exact: true })
+    .click();
   await p
     .getByRole("heading", {
-      name: "Cấu trúc khách sạn — Cấu trúc chi nhánh",
+      name: "Cấu trúc khách sạn",
       exact: true,
     })
     .waitFor();
-  assert.equal(await p.getByText("Không tìm thấy trang", { exact: true }).count(), 0);
+  assert.equal(
+    await p.getByText("Không tìm thấy trang", { exact: true }).count(),
+    0,
+  );
   await p.close();
 });
 
 test("canonical account navigation reaches the role assignment boundary without a mutation", async () => {
   const p = await pageAt("/users/42", "AUTHENTICATED");
-  await p.getByRole("link", { name: "Assign role", exact: true }).click();
+  await p.getByRole("link", { name: "Phân công vai trò", exact: true }).click();
   await p.waitForFunction(() => location.pathname === "/users/42/roles/assign");
   await p.waitForFunction(() => window.calls.includes("/api/users/42/profile"));
   assert.ok(
@@ -471,9 +540,14 @@ test("canonical account navigation reaches the role assignment boundary without 
 
 test("canonical account navigation reaches activation without dispatching a mutation", async () => {
   const p = await pageAt("/users/42", "AUTHENTICATED");
-  await p.getByRole("link", { name: "Activate account", exact: true }).click();
   await p
-    .getByRole("heading", { name: "Activate user account 42", exact: true })
+    .getByRole("link", { name: "Kích hoạt tài khoản", exact: true })
+    .click();
+  await p
+    .getByRole("heading", {
+      name: "Kích hoạt tài khoản người dùng 42",
+      exact: true,
+    })
     .waitFor();
   await p.waitForFunction(() => window.calls.includes("/api/users/42/profile"));
   assert.ok(
@@ -517,7 +591,7 @@ test("canonical user read renders permission denial without granting access", as
     };
     window.fixture.set("AUTHENTICATED");
   });
-  await p.getByRole("alert").waitFor();
+  await p.getByRole("alert").filter({ hasText: /quyền/ }).first().waitFor();
   assert.equal(await p.getByRole("table").count(), 0);
   assert.ok(
     (await p.evaluate(() => window.methods)).every(
@@ -577,7 +651,7 @@ test("canonical user directory discards data after same-account authority replac
 });
 test("bootstrap fail closed and explicit recovery", async () => {
   const p = await pageAt("/rooms/status");
-  await p.getByText("Checking your session...").waitFor();
+  await p.getByText("Đang kiểm tra phiên đăng nhập của bạn...").waitFor();
   assert.equal(await p.getByRole("navigation").count(), 0);
   await p.evaluate(() => window.fixture.set("ERROR_UNAVAILABLE"));
   await p.getByRole("button", { name: "Kiểm tra phiên đăng nhập" }).click();
@@ -596,9 +670,7 @@ test("anonymous deep link then login restores default only", async () => {
 });
 test("restricted cannot render operations; profile logout removes protected navigation", async () => {
   const p = await pageAt("/rooms/status", "RESTRICTED");
-  await p
-    .getByRole("heading", { name: "Đổi mật khẩu", exact: true })
-    .waitFor();
+  await p.getByRole("heading", { name: "Đổi mật khẩu", exact: true }).waitFor();
   assert.equal(await p.getByRole("navigation").count(), 0);
   await p.evaluate(() => {
     window.fixture.set("AUTHENTICATED");
@@ -627,15 +699,20 @@ for (const path of [
     );
     await p.close();
   });
-for (const path of [
-  "/incidents/new?branchId=7&roomId=11",
-])
-  test("disabled destination no API " + path, async () => {
-    const p = await pageAt(path, "AUTHENTICATED");
-    await p.getByText(/not activated/).waitFor();
-    assert.deepEqual(await p.evaluate(() => window.calls), []);
-    await p.close();
-  });
+for (const path of ["/incidents/new?branchId=7&roomId=11"])
+  test(
+    "ungranted incident creation reads only authorization " + path,
+    async () => {
+      const p = await pageAt(path, "AUTHENTICATED");
+      await p.getByText(/Bạn không có quyền sử dụng chức năng này/).waitFor();
+      assert.ok(
+        (await p.evaluate(() => window.calls)).every((url) =>
+          url.startsWith("/api/auth/navigation"),
+        ),
+      );
+      await p.close();
+    },
+  );
 
 for (const destination of [
   "/inspections/assignment?branchId=7",
@@ -670,7 +747,7 @@ for (const destination of [
       "/login?" + new URLSearchParams({ returnTo: destination }),
       "AUTHENTICATED",
     );
-    await p.waitForURL(origin + "/dashboard");
+    await p.waitForURL(origin + "/home");
     await p.close();
   });
 test("failed revalidation does not restore destination; explicit recovery required", async () => {
@@ -824,14 +901,18 @@ for (const next of [
       window.oldFinish = window.finishRevalidation;
       window.fixture.navigate(path);
     }, loginUrl(next));
-    await p.getByText("Checking your session...").waitFor();
+    await p.getByText("Đang kiểm tra phiên đăng nhập của bạn...").waitFor();
     await p.evaluate(() => window.oldFinish());
     await p.waitForFunction(() => window.revalidationCalls === 2);
     assert.equal(new URL(p.url()).pathname, "/login");
     assert.equal(await p.getByRole("navigation").count(), 0);
     await p.evaluate(() => window.finishRevalidation());
     await p.waitForURL(
-      origin + (next.startsWith("/rework") || next.startsWith("/inspections/assignment") ? next : "/dashboard"),
+      origin +
+        (next.startsWith("/rework") ||
+        next.startsWith("/inspections/assignment")
+          ? next
+          : "/home"),
     );
     await p.close();
   });
@@ -906,7 +987,7 @@ test("031 real store navigation change requires a fresh GET for current query", 
     (path) => window.fixture.navigate(path),
     loginUrl("/profile?branchId=7&roomId=11"),
   );
-  await p.getByText("Checking your session...").waitFor();
+  await p.getByText("Đang kiểm tra phiên đăng nhập của bạn...").waitFor();
   await p.evaluate(() => window.finishRealRevalidation());
   await p.waitForURL(origin + "/profile?branchId=7&roomId=11");
   const calls = await p.evaluate(() => window.calls);
@@ -932,7 +1013,7 @@ test("canonical audit reads list and redacted detail then hides data on authorit
     };
     window.fixture.set("AUTHENTICATED");
   }, row);
-  await p.getByRole("button", { name: "View entry 71" }).waitFor();
+  await p.getByRole("button", { name: "Xem bản ghi 71" }).waitFor();
   await p.evaluate((row) => {
     window.businessReply = {
       status: 200,
@@ -941,10 +1022,11 @@ test("canonical audit reads list and redacted detail then hides data on authorit
         before: { status: "DIRTY" },
         after: { status: "READY" },
         redacted: true,
+        provenance: "Server audit record; sensitive fields redacted.",
       },
     };
   }, row);
-  await p.getByRole("button", { name: "View entry 71" }).click();
+  await p.getByRole("button", { name: "Xem bản ghi 71" }).click();
   await p.getByRole("region", { name: "Bản ghi thay đổi" }).waitFor();
   assert.match(await p.locator("main").innerText(), /READY/);
   assert.ok(
@@ -1063,11 +1145,12 @@ test("dashboard renders unknown metrics and precise quantities with explicit fil
   }, dashboardFixture);
   await p.getByText("123456789012345.1234", { exact: true }).waitFor();
   const content = await p.locator("main").innerText();
-  assert.match(content, /N\/A/);
-  assert.match(content, /Incomplete dashboard/);
+  assert.match(content, /Chưa có thông tin/);
+  assert.match(content, /Một số chỉ số chưa khả dụng/);
   assert.doesNotMatch(content, /INTERNAL-CONTRACT-DETAIL/);
+  await p.getByRole("button", { name: /^Bộ lọc/ }).click();
   await p.getByLabel("Chi nhánh", { exact: true }).selectOption("7");
-  await p.getByRole("button", { name: "Apply filters", exact: true }).click();
+  await p.getByRole("button", { name: "Áp dụng bộ lọc", exact: true }).click();
   await p.waitForFunction(() =>
     window.calls.includes("/api/dashboards/operations?branchId=7"),
   );
@@ -1160,6 +1243,7 @@ test("dashboard late 401 cannot invalidate replacement authority", async () => {
 
 test("dashboard dropdowns restrict departments and clear selection when branch changes", async () => {
   const p = await pageAt("/dashboard", "AUTHENTICATED");
+  await p.getByRole("button", { name: /^Bộ lọc/ }).click();
   await p.getByLabel("Chi nhánh", { exact: true }).selectOption("7");
   const department = p.getByLabel("Bộ phận", { exact: true });
   assert.deepEqual(
@@ -1169,7 +1253,7 @@ test("dashboard dropdowns restrict departments and clear selection when branch c
     ["", "11"],
   );
   await department.selectOption("11");
-  await p.getByRole("button", { name: "Apply filters" }).click();
+  await p.getByRole("button", { name: "Áp dụng bộ lọc" }).click();
   await p.waitForFunction(() =>
     window.calls.includes(
       "/api/dashboards/operations?branchId=7&departmentId=11",
@@ -1183,7 +1267,7 @@ test("dashboard dropdowns restrict departments and clear selection when branch c
       .evaluateAll((nodes) => nodes.map((n) => n.value)),
     ["", "12"],
   );
-  await p.getByRole("button", { name: "Apply filters" }).click();
+  await p.getByRole("button", { name: "Áp dụng bộ lọc" }).click();
   await p.waitForFunction(() =>
     window.calls.includes("/api/dashboards/operations?branchId=8"),
   );
@@ -1199,6 +1283,7 @@ test("dashboard rejects foreign department options, supports explicit retry and 
     };
     window.fixture.set("AUTHENTICATED");
   });
+  await p.getByRole("button", { name: /^Bộ lọc/ }).click();
   await p.getByRole("button", { name: "Tải lại bộ lọc" }).waitFor();
   assert.equal(
     await p.getByLabel("Chi nhánh", { exact: true }).isDisabled(),
@@ -1217,7 +1302,7 @@ test("dashboard rejects foreign department options, supports explicit retry and 
   await p.evaluate(() => (window.dashboardOptions.departments = []));
   await p.getByRole("button", { name: "Tải lại bộ lọc" }).click();
   await p
-    .getByRole("option", { name: "OLD-SCOPE (B7)", exact: true })
+    .getByRole("option", { name: "OLD-SCOPE", exact: true })
     .waitFor({ state: "attached" });
   await p.evaluate(() => {
     window.fetch = () =>
@@ -1284,14 +1369,19 @@ test("notification center marks read through CSRF and refreshes only after succe
     window.fixture.set("AUTHENTICATED");
   }, notificationFixture);
   await p
-    .getByRole("button", { name: "Mark notification 71 as read", exact: true })
+    .getByRole("button", {
+      name: "Đánh dấu thông báo Assigned room là đã đọc",
+      exact: true,
+    })
     .click();
-  await p.getByText("Đã đánh dấu đã đọc. Hồ sơ nguồn không thay đổi.").waitFor();
-  await p.waitForFunction(() => document.body.innerText.includes("Unread: 0"));
+  await p
+    .getByText("Đã đánh dấu đã đọc. Hồ sơ nguồn không thay đổi.")
+    .waitFor();
+  await p.waitForFunction(() => document.body.innerText.includes("0 chưa đọc"));
   assert.equal(
     await p
       .getByRole("button", {
-        name: "Mark notification 71 as read",
+        name: "Đánh dấu thông báo Assigned room là đã đọc",
         exact: true,
       })
       .isDisabled(),
@@ -1322,7 +1412,10 @@ test("notification authority replacement during CSRF bootstrap cannot send old w
     window.fixture.set("AUTHENTICATED");
   }, notificationFixture);
   await p
-    .getByRole("button", { name: "Mark notification 71 as read", exact: true })
+    .getByRole("button", {
+      name: "Đánh dấu thông báo Assigned room là đã đọc",
+      exact: true,
+    })
     .click();
   await p.waitForFunction(() => !!window.finishInboxCsrf);
   await p.evaluate(() => {
@@ -1361,9 +1454,7 @@ test("notification uncertain write is not replayed and current 401 expires autho
     .getByRole("button", { name: "Đánh dấu tất cả đã đọc", exact: true })
     .click();
   await p
-    .getByText(
-      "Chưa xác nhận trạng thái đã đọc. Tải lại trước khi thử lại.",
-    )
+    .getByText("Chưa xác nhận trạng thái đã đọc. Tải lại trước khi thử lại.")
     .waitFor();
   assert.equal(
     await p.evaluate(
@@ -1404,9 +1495,16 @@ test("initial inspection queue and assignment returns require exact positive sco
 });
 
 test("initial inspection destinations reject ambiguous scope before business reads", async () => {
-  for (const path of ["/inspections/assignment?branchId=7&branchId=8", "/inspections/assignment?branchId=7&extra=1", "/inspections/cleaning-tasks/12/assign?branchId=7&roomId=11", "/inspections/cleaning-tasks/0/assign?branchId=7"]) {
+  for (const path of [
+    "/inspections/assignment?branchId=7&branchId=8",
+    "/inspections/assignment?branchId=7&extra=1",
+    "/inspections/cleaning-tasks/12/assign?branchId=7&roomId=11",
+    "/inspections/cleaning-tasks/0/assign?branchId=7",
+  ]) {
     const p = await pageAt(path, "AUTHENTICATED");
-    await p.getByText(/Invalid (pending inspection|inspection assignment) destination/).waitFor();
+    await p
+      .getByText(/Đích (kiểm tra đang chờ|phân công kiểm tra) không hợp lệ/)
+      .waitFor();
     assert.deepEqual(await p.evaluate(() => window.calls), []);
     await p.close();
   }
@@ -1414,13 +1512,39 @@ test("initial inspection destinations reject ambiguous scope before business rea
 test("initial assignment hides source and eligible inspectors on session loss", async () => {
   const p = await pageAt("/inspections/cleaning-tasks/12/assign?branchId=7");
   await p.evaluate(() => {
-    window.businessReply = { status: 200, headers: { ETag: '\"0123456789ABCDEF\"' }, body: { taskId: 12, branchId: 7, roomId: 11, roomNumber: "PRIVATE-ROOM", taskETag: '\"0123456789ABCDEF\"', cycleETag: '\"0123456789ABCDEF\"', checklistVersionId: 55, checklistName: "PRIVATE-CHECKLIST", versionNo: 1, existingInspectionId: null, existingInspectorId: null, inspectors: [{ id: 7, name: "PRIVATE-INSPECTOR" }], canAssign: true, unavailableReason: null } };
+    window.businessReply = {
+      status: 200,
+      headers: { ETag: '\"0123456789ABCDEF\"' },
+      body: {
+        taskId: 12,
+        branchId: 7,
+        roomId: 11,
+        roomNumber: "PRIVATE-ROOM",
+        taskETag: '\"0123456789ABCDEF\"',
+        cycleETag: '\"0123456789ABCDEF\"',
+        checklistVersionId: 55,
+        checklistName: "PRIVATE-CHECKLIST",
+        versionNo: 1,
+        existingInspectionId: null,
+        existingInspectorId: null,
+        inspectors: [{ id: 7, name: "PRIVATE-INSPECTOR" }],
+        canAssign: true,
+        unavailableReason: null,
+      },
+    };
     window.fixture.set("AUTHENTICATED");
   });
+  await p
+    .getByRole("button", { name: "Phân công kiểm tra phòng", exact: true })
+    .click();
   await p.getByLabel("Người kiểm tra", { exact: true }).waitFor();
   await p.evaluate(() => window.fixture.set("ANONYMOUS"));
   await p.waitForURL("**/login?*");
   assert.equal(await p.getByText(/PRIVATE-/).count(), 0);
-  assert.ok((await p.evaluate(() => window.methods)).every(method => method === "GET"));
+  assert.ok(
+    (await p.evaluate(() => window.methods)).every(
+      (method) => method === "GET",
+    ),
+  );
   await p.close();
 });

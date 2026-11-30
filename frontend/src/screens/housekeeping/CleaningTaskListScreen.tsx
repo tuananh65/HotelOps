@@ -239,7 +239,8 @@ function CleaningMonitorScreen({
         <div className="ds-quick-search">
           <label>
             Tìm công việc
-            <SearchInput suggestions={searchSuggestions(data)}
+            <SearchInput
+              suggestions={searchSuggestions(data)}
               name="search"
               type="search"
               placeholder="Số phòng hoặc mã công việc"
@@ -301,7 +302,10 @@ function CleaningMonitorScreen({
           />
           <label>
             Trạng thái
-            <SearchableSelect name="status" defaultValue={params.get("status") || ""}>
+            <SearchableSelect
+              name="status"
+              defaultValue={params.get("status") || ""}
+            >
               <option value="">Tất cả</option>
               {options?.statuses.map((s) => (
                 <option key={s} value={s}>
@@ -326,7 +330,10 @@ function CleaningMonitorScreen({
           </label>
           <label>
             Quá hạn
-            <SearchableSelect name="overdue" defaultValue={params.get("overdue") || ""}>
+            <SearchableSelect
+              name="overdue"
+              defaultValue={params.get("overdue") || ""}
+            >
               <option value="">Tất cả</option>
               <option value="true">Có</option>
               <option value="false">Không</option>

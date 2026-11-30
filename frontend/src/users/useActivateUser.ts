@@ -284,8 +284,7 @@ function failureMessage(
     return "Kiểm tra bảo mật bị từ chối. Không gửi lại kích hoạt.";
   if (reason === "REQUEST_TOO_LARGE" || status === 413)
     return "Yêu cầu sau mã hóa không được vượt 16 KiB.";
-  if (reason === "HTTPS_REQUIRED")
-    return "Cần kết nối HTTPS an toàn.";
+  if (reason === "HTTPS_REQUIRED") return "Cần kết nối HTTPS an toàn.";
   if (status === 415)
     return "Định dạng yêu cầu bị từ chối. Không gửi lại kích hoạt.";
   if (status === 400)

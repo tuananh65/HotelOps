@@ -15,7 +15,7 @@ const bundle = await build({
     resolveDir: process.cwd(),
     loader: "tsx",
     contents: `
-import React from 'react'; import {createRoot} from 'react-dom/client';
+import React from 'react'; import {BrowserRouter} from 'react-router-dom'; import {createRoot} from 'react-dom/client';
 import {AuthProvider} from './src/auth/AuthProvider'; import {createAuthStore} from './src/auth/authStore'; import {createAuthApi} from './src/auth/authApi';
 import {SecureShiftPlanWorkspace} from './src/workday/SecureShiftPlanWorkspace'; import './src/styles/tokens.css';
 const calls=[]; const scenario=window.scenario; const tag='"'+'A'.repeat(64)+'"';
@@ -33,7 +33,7 @@ window.fetch=async(url,init={})=>{
  if(init.method==='POST'){if(scenario.unknown)throw Error('Network failure');return Response.json({createdShifts:1,createdAssignments:JSON.parse(init.body).drafts.length,notificationCount:JSON.parse(init.body).drafts.length},{status:201});}
  throw Error('Unexpected URL: '+url);
 };
-window.calls=calls;const store=createAuthStore(createAuthApi(window.fetch));createRoot(document.getElementById('root')).render(<AuthProvider store={store}><SecureShiftPlanWorkspace saveEnabled /></AuthProvider>);
+window.calls=calls;const store=createAuthStore(createAuthApi(window.fetch));createRoot(document.getElementById('root')).render(<AuthProvider store={store}><BrowserRouter><SecureShiftPlanWorkspace saveEnabled /></BrowserRouter></AuthProvider>);
 `,
   },
   bundle: true,
@@ -41,7 +41,7 @@ window.calls=calls;const store=createAuthStore(createAuthApi(window.fetch));crea
   outfile: "bundle.js",
   format: "iife",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "import.meta.env": "{}", "process.env.NODE_ENV": '"production"' },
 });
 let browser;
 before(async () => {
@@ -92,8 +92,19 @@ async function pageFor(scenario = {}, width = 1280) {
       { cause: e },
     );
   }
-  if (!scenario.empty)
-    await p.getByLabel("Nhân viên", { exact: true }).selectOption("6");
+  if (!scenario.empty) {
+    try {
+      await p.getByLabel("Nhân viên", { exact: true }).selectOption("6");
+    } catch (error) {
+      const evidence = {
+        errors: p.errors,
+        body: await p.locator("body").innerText(),
+        calls: await p.evaluate(() => window.calls),
+      };
+      await p.close();
+      throw new Error(JSON.stringify(evidence), { cause: error });
+    }
+  }
   return p;
 }
 async function add(p) {
@@ -149,13 +160,20 @@ test("Vietnamese planning: names, duplicate protection, preserved draft, preview
       .getByRole("button", { name: "Xác nhận lưu kế hoạch", exact: true })
       .dblclick();
     await p.getByText(/Đã lưu 1 phân công/).waitFor();
-    const success = p.getByRole("status").filter({ hasText: "Đã lưu 1 phân công" });
-    assert.deepEqual(await success.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return [style.color, style.backgroundColor, style.borderLeftColor];
-    }), ["rgb(22, 101, 52)", "rgb(240, 253, 244)", "rgb(22, 163, 74)"]);
+    const success = p
+      .getByRole("status")
+      .filter({ hasText: "Đã lưu 1 phân công" });
+    assert.deepEqual(
+      await success.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.color, style.backgroundColor, style.borderLeftColor];
+      }),
+      ["rgb(22, 101, 52)", "rgb(240, 253, 244)", "rgb(22, 163, 74)"],
+    );
     mkdirSync("../artifacts/shift-planning-ui", { recursive: true });
-    await success.screenshot({ path: "../artifacts/shift-planning-ui/save-success-green.png" });
+    await success.screenshot({
+      path: "../artifacts/shift-planning-ui/save-success-green.png",
+    });
     const posts = await p.evaluate(() =>
       calls.filter((c) => c.method === "POST"),
     );
@@ -264,6 +282,11 @@ test("roster and templates use the shared scope; desktop/mobile layout", async (
       await p
         .getByRole("button", { name: "Lưu mẫu ca", exact: true })
         .waitFor();
+      await p
+        .getByRole("dialog")
+        .locator("footer")
+        .getByRole("button", { name: "Hủy", exact: true })
+        .click();
       await p
         .getByRole("button", { name: "Lịch đã phân", exact: true })
         .click();

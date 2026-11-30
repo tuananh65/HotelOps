@@ -17,7 +17,9 @@ export function HistoryBranchSelector({
 }) {
   const { state, actions } = useAuth();
   const navigate = useNavigate();
-  const destination = assignment ? "/inspections/assignment" : "/inspection-history";
+  const destination = assignment
+    ? "/inspections/assignment"
+    : "/inspection-history";
   const owner =
     state.status === "AUTHENTICATED" &&
     !state.pending &&
@@ -36,12 +38,17 @@ export function HistoryBranchSelector({
     if (owner)
       void (async () => {
         try {
-          const response = await fetch(assignment ? "/api/inspections/assignment-branches" : "/api/inspection-history/branches", {
-            credentials: "same-origin",
-            cache: "no-store",
-            redirect: "error",
-            signal: abort.signal,
-          });
+          const response = await fetch(
+            assignment
+              ? "/api/inspections/assignment-branches"
+              : "/api/inspection-history/branches",
+            {
+              credentials: "same-origin",
+              cache: "no-store",
+              redirect: "error",
+              signal: abort.signal,
+            },
+          );
           if (response.status === 401) {
             if (!abort.signal.aborted) actions.invalidateSession(owner);
             return;

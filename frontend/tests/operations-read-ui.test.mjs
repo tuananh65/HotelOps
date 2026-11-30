@@ -101,7 +101,7 @@ test("room drawer stays read-only, opens inspection history, has one scroll area
     await dialog.waitFor();
     assert.match(
       await dialog
-        .getByRole("link", { name: "Kiểm tra #42" })
+        .getByRole("link", { name: "Kiểm tra phòng A101" })
         .getAttribute("href"),
       /inspection-history\/42\?branchId=7/,
     );

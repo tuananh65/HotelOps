@@ -89,7 +89,10 @@ try {
       if (path.includes("/actions/")) {
         const verb = path.split("/").at(-1);
         if (verb === "accept") assignment.acceptedAt = "2026-11-23T00:00:00Z";
-        if (verb === "start") { work.status = "IN_PROGRESS"; work.actualStartAt = "2026-11-23T01:00:00Z"; }
+        if (verb === "start") {
+          work.status = "IN_PROGRESS";
+          work.actualStartAt = "2026-11-23T01:00:00Z";
+        }
         if (verb === "progress") work.progressPercent = body.progress;
         if (verb === "complete") work.status = "PENDING_INSPECTION";
         work.rowVersion += "x";
@@ -138,12 +141,29 @@ try {
         requiresPasswordChange: false,
       };
     else if (path === "workday/personal-summary")
-      json = { timezone: "Asia/Ho_Chi_Minh", updatedAt: "2026-11-23T03:00:00Z", periods: [
-        { period: "WEEK", from: "2026-11-23", to: "2026-11-29", completedShifts: 1, workedHours: 8, workingShifts: 0 },
-        { period: "MONTH", from: "2026-11-01", to: "2026-11-30", completedShifts: 10, workedHours: 80, workingShifts: 0 },
-      ] };
-    else if (path === "workday/calendar")
-      json = { markers: [], notice: "" };
+      json = {
+        timezone: "Asia/Ho_Chi_Minh",
+        updatedAt: "2026-11-23T03:00:00Z",
+        periods: [
+          {
+            period: "WEEK",
+            from: "2026-11-23",
+            to: "2026-11-29",
+            completedShifts: 1,
+            workedHours: 8,
+            workingShifts: 0,
+          },
+          {
+            period: "MONTH",
+            from: "2026-11-01",
+            to: "2026-11-30",
+            completedShifts: 10,
+            workedHours: 80,
+            workingShifts: 0,
+          },
+        ],
+      };
+    else if (path === "workday/calendar") json = { markers: [], notice: "" };
     else if (path === "insights/personal")
       json = {
         today: "2026-11-23",
@@ -356,13 +376,17 @@ try {
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   const open = async (hash) => {
-    await page.goto(`${process.env.UX_BASE || "http://127.0.0.1:5186"}/#${hash}`);
+    await page.goto(
+      `${process.env.UX_BASE || "http://127.0.0.1:5186"}/#${hash}`,
+    );
     await expect(page.locator(".topbar h1")).toBeVisible();
   };
   await open("dashboard");
   const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
   await expect(nav.getByRole("button")).toHaveCount(6);
-  await expect(nav.getByRole("button", { name: "Phòng & Checklist" })).toHaveCount(0);
+  await expect(
+    nav.getByRole("button", { name: "Phòng & Checklist" }),
+  ).toHaveCount(0);
   await expect(page.locator(".topbar h1")).toHaveText("Tổng quan cá nhân");
   await expect(page.locator(".branch-metrics .panel")).toHaveCount(8);
   await expect(page.locator("main")).toContainText("Ca làm việc của tôi");
@@ -428,7 +452,9 @@ try {
   await expect(
     drawer.getByRole("button", { name: "Cập nhật tiến độ", exact: true }),
   ).toHaveCount(0);
-  await expect(drawer.getByRole("button", { name: "Đề nghị bàn giao", exact: true })).toHaveCount(0);
+  await expect(
+    drawer.getByRole("button", { name: "Đề nghị bàn giao", exact: true }),
+  ).toHaveCount(0);
   await drawer
     .getByLabel("Ảnh / tệp minh chứng")
     .setInputFiles({ name: "staff.png", mimeType: "image/png", buffer: png });
@@ -450,8 +476,14 @@ try {
   await expect(drawer.getByLabel("Lý do / ghi chú")).toHaveCount(0);
   await drawer.getByRole("button", { name: "Xác nhận", exact: true }).click();
   await expect(drawer).toContainText("Chờ kiểm tra");
-  await expect(drawer.getByRole("button", { name: "Đề nghị bàn giao", exact: true })).toHaveCount(0);
-  assert(writes.filter(w => /actions\/(accept|start|complete)$/.test(w.path)).every(w => w.body.reason === null));
+  await expect(
+    drawer.getByRole("button", { name: "Đề nghị bàn giao", exact: true }),
+  ).toHaveCount(0);
+  assert(
+    writes
+      .filter((w) => /actions\/(accept|start|complete)$/.test(w.path))
+      .every((w) => w.body.reason === null),
+  );
   await page.keyboard.press("Escape");
   await open("work?kind=REWORK");
   await expect(page.locator(".topbar h1")).toHaveText("Công việc dọn phòng");
@@ -480,8 +512,17 @@ try {
   await expect(page.locator(".room-tile")).toHaveCount(0);
   assert(!reads.some((r) => r.path === "rooms"));
   await open("work");
-  await expect(page.locator(".topbar")).toContainText("Công việc vận hành được giao cho bạn");
-  assert(reads.some((r) => r.path === "work" && new URLSearchParams(r.params).get("kind") === "OPERATIONAL" && new URLSearchParams(r.params).get("assignedToMe") === "true"));
+  await expect(page.locator(".topbar")).toContainText(
+    "Công việc vận hành được giao cho bạn",
+  );
+  assert(
+    reads.some(
+      (r) =>
+        r.path === "work" &&
+        new URLSearchParams(r.params).get("kind") === "OPERATIONAL" &&
+        new URLSearchParams(r.params).get("assignedToMe") === "true",
+    ),
+  );
   await open("workday");
   await expect(page.getByLabel("Đối tượng", { exact: true })).toHaveCount(0);
   await expect(

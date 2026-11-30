@@ -334,7 +334,9 @@ export function InspectionWorkspace({
         <>
           <p>
             Trạng thái: <strong>{displayCode(current.value.state)}</strong>.
-            Assigned version {referenceLabel(current.value, "versionId")}; Phòng {referenceLabel(current.value, "roomId")}; Công việc {referenceLabel(current.value, "cleaningTaskId")}.
+            Assigned version {referenceLabel(current.value, "versionId")}; Phòng{" "}
+            {referenceLabel(current.value, "roomId")}; Công việc{" "}
+            {referenceLabel(current.value, "cleaningTaskId")}.
           </p>
           <label>
             Lý do{" "}
@@ -368,9 +370,8 @@ export function InspectionWorkspace({
           )}
           {["PASSED", "FAILED"].includes(current.value.state) && (
             <p role="status">
-              Kiểm tra đang ở trạng thái{" "}
-              {displayCode(current.value.state)} và các lỗi liên quan không còn
-              được chỉnh sửa.
+              Kiểm tra đang ở trạng thái {displayCode(current.value.state)} và
+              các lỗi liên quan không còn được chỉnh sửa.
             </p>
           )}
           {current.value.state === "FAILED" && (
@@ -387,8 +388,8 @@ export function InspectionWorkspace({
               (c) => c.mandatory && c.outcome === "FAIL",
             ) && (
               <p role="alert">
-                Tiêu chí bắt buộc không đạt. Không thể duyệt. Kiểm tra
-                lỗi và chọn Từ chối kết quả kiểm tra.
+                Tiêu chí bắt buộc không đạt. Không thể duyệt. Kiểm tra lỗi và
+                chọn Từ chối kết quả kiểm tra.
               </p>
             )}
           <button
@@ -416,8 +417,8 @@ export function InspectionWorkspace({
                 )}
                 {current.value.defects.length === 0 && (
                   <p role="alert" style={{ color: "#b91c1c" }}>
-                    Cần ghi lỗi cho từng tiêu chí không đạt trước khi từ
-                    chối kiểm tra. Kiểm tra và thử lại.
+                    Cần ghi lỗi cho từng tiêu chí không đạt trước khi từ chối
+                    kiểm tra. Kiểm tra và thử lại.
                   </p>
                 )}
                 <label>
@@ -457,7 +458,8 @@ export function InspectionWorkspace({
               disabled={busy || blocked || current.value.state !== "INSPECTING"}
             >
               <legend>
-                {referenceLabel(c, "itemId")} {c.criterion} {c.mandatory ? "(required)" : ""}
+                {referenceLabel(c, "itemId")} {c.criterion}{" "}
+                {c.mandatory ? "(required)" : ""}
               </legend>
               {c.description && <p>{c.description}</p>}
               <label>
@@ -488,8 +490,8 @@ export function InspectionWorkspace({
                 />
               </label>
               <label>
-                Bằng chứng theo tiêu chí {referenceLabel(c, "itemId")} (JPG, PNG, PDF; tối đa 10
-                MiB mỗi tệp)
+                Bằng chứng theo tiêu chí {referenceLabel(c, "itemId")} (JPG,
+                PNG, PDF; tối đa 10 MiB mỗi tệp)
                 <input
                   key={`${c.itemId}:${uploadGeneration}`}
                   type="file"
@@ -525,7 +527,8 @@ export function InspectionWorkspace({
           <h3>Các lỗi</h3>
           {current.value.defects.map((d) => (
             <p key={d.id}>
-              Lỗi {referenceLabel(d, "id")}: {d.description} — {displayCode(d.status)}
+              Lỗi {referenceLabel(d, "id")}: {d.description} —{" "}
+              {displayCode(d.status)}
               <button
                 type="button"
                 disabled={

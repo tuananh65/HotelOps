@@ -5,7 +5,7 @@ import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
 const output = await build({
-  entryPoints: ["src/main.tsx"],
+  entryPoints: ["tests/legacy-app-entry.tsx"],
   bundle: true,
   write: false,
   outfile: "app.js",

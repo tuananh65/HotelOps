@@ -167,7 +167,8 @@ export function TaskReopenPanel({
                 >
                   <label>
                     Tìm người thực hiện khi mở lại
-                    <SearchInput suggestions={searchSuggestions(snapshot)}
+                    <SearchInput
+                      suggestions={searchSuggestions(snapshot)}
                       value={search}
                       maxLength={150}
                       disabled={busy}

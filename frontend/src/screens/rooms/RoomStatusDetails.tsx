@@ -85,9 +85,7 @@ export function RoomStatusDetails({
                       Vệ sinh phòng {room.roomNumber}
                     </Link>
                   ) : (
-                    <span>
-                      Vệ sinh phòng {room.roomNumber}
-                    </span>
+                    <span>Vệ sinh phòng {room.roomNumber}</span>
                   )}
                   <p>{label(cycle.cleaningState)}</p>
                 </>
@@ -105,9 +103,7 @@ export function RoomStatusDetails({
                       Kiểm tra phòng {room.roomNumber}
                     </Link>
                   ) : (
-                    <span>
-                      Kiểm tra phòng {room.roomNumber}
-                    </span>
+                    <span>Kiểm tra phòng {room.roomNumber}</span>
                   )}
                   <p>{label(cycle.inspectionState)}</p>
                 </>
@@ -131,8 +127,25 @@ export function RoomStatusDetails({
           </dl>
         )}
       </section>
-      {onChanged && <RoomCheckInAction key={`${room.branchId}:${room.id}`} branchId={room.branchId} roomId={room.id} roomNumber={room.roomNumber} onChanged={onChanged} />}
-      {onChanged && <RoomDepartureActions key={`departure:${room.branchId}:${room.id}`} branchId={room.branchId} roomId={room.id} roomNumber={room.roomNumber} occupied={room.operationalStatusCode === "OCCUPIED"} onChanged={onChanged} />}
+      {onChanged && (
+        <RoomCheckInAction
+          key={`${room.branchId}:${room.id}`}
+          branchId={room.branchId}
+          roomId={room.id}
+          roomNumber={room.roomNumber}
+          onChanged={onChanged}
+        />
+      )}
+      {onChanged && (
+        <RoomDepartureActions
+          key={`departure:${room.branchId}:${room.id}`}
+          branchId={room.branchId}
+          roomId={room.id}
+          roomNumber={room.roomNumber}
+          occupied={room.operationalStatusCode === "OCCUPIED"}
+          onChanged={onChanged}
+        />
+      )}
       <RoomWorkflowActions
         branch={String(room.branchId)}
         room={String(room.id)}

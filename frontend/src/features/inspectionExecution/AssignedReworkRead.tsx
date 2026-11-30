@@ -52,9 +52,12 @@ export function AssignedReworkRead() {
     void readRework(branch, id, abort.signal)
       .then((data) => {
         if (
-          !["READ_ONLY", "ACCEPT_START", "RESUME_REWORK", "SUBMIT_REWORK"].includes(
-            data.capability,
-          ) ||
+          ![
+            "READ_ONLY",
+            "ACCEPT_START",
+            "RESUME_REWORK",
+            "SUBMIT_REWORK",
+          ].includes(data.capability) ||
           ![
             "PENDING_ACCEPTANCE",
             "ACCEPTED",
@@ -104,13 +107,18 @@ export function AssignedReworkRead() {
       !data ||
       currentOwner.current !== owner ||
       data.capability !==
-        (action === "complete" ? "SUBMIT_REWORK"
-          : action === "start" && data.state === "ON_HOLD" ? "RESUME_REWORK" : "ACCEPT_START") ||
+        (action === "complete"
+          ? "SUBMIT_REWORK"
+          : action === "start" && data.state === "ON_HOLD"
+            ? "RESUME_REWORK"
+            : "ACCEPT_START") ||
       data.state !==
         (action === "accept"
           ? "PENDING_ACCEPTANCE"
           : action === "start"
-            ? (data.capability === "RESUME_REWORK" ? "ON_HOLD" : "ACCEPTED")
+            ? data.capability === "RESUME_REWORK"
+              ? "ON_HOLD"
+              : "ACCEPTED"
             : "IN_PROGRESS") ||
       (action === "complete" && !command)
     )
@@ -125,8 +133,12 @@ export function AssignedReworkRead() {
         data.sourceETag,
         crypto.randomUUID(),
         command || {
-          note: action === "accept" ? "Kết quả làm lại đã chấp nhận"
-            : data.state === "ON_HOLD" ? "Đã tiếp tục làm lại sau khi hết ca" : "Đã bắt đầu làm lại",
+          note:
+            action === "accept"
+              ? "Kết quả làm lại đã chấp nhận"
+              : data.state === "ON_HOLD"
+                ? "Đã tiếp tục làm lại sau khi hết ca"
+                : "Đã bắt đầu làm lại",
         },
         {
           signal: scope.signal,
@@ -197,10 +209,23 @@ export function AssignedReworkRead() {
           <p>Đến hạn: {visible.data.dueAtUtc || "Chưa chỉ định"}</p>
           {visible.data.conclusion && (
             <section aria-label="Kết quả kiểm tra lại">
-              <p>Kiểm tra lại {referenceLabel(visible.data.conclusion, "reinspectionId")}: {visible.data.conclusion.state.toLowerCase()}.</p>
-              <p>Mức sẵn sàng của phòng hiện tại: {displayCode(visible.data.conclusion.effectiveReadiness)}.</p>
-              <p>Mức sẵn sàng khi kết luận: {visible.data.conclusion.readinessAtConclusion}.</p>
-              <p>Công việc làm lại đã đóng. Khả dụng phòng được kiểm tra theo điều kiện hiện tại.</p>
+              <p>
+                Kiểm tra lại{" "}
+                {referenceLabel(visible.data.conclusion, "reinspectionId")}:{" "}
+                {visible.data.conclusion.state.toLowerCase()}.
+              </p>
+              <p>
+                Mức sẵn sàng của phòng hiện tại:{" "}
+                {displayCode(visible.data.conclusion.effectiveReadiness)}.
+              </p>
+              <p>
+                Mức sẵn sàng khi kết luận:{" "}
+                {visible.data.conclusion.readinessAtConclusion}.
+              </p>
+              <p>
+                Công việc làm lại đã đóng. Khả dụng phòng được kiểm tra theo
+                điều kiện hiện tại.
+              </p>
             </section>
           )}
           <ul>
@@ -242,19 +267,23 @@ export function AssignedReworkRead() {
           {visible.data.capability === "RESUME_REWORK" &&
             visible.data.state === "ON_HOLD" && (
               <>
-                <p>Đã tạm dừng do hết ca. Bắt đầu ngày làm việc trước khi tiếp tục.</p>
+                <p>
+                  Đã tạm dừng do hết ca. Bắt đầu ngày làm việc trước khi tiếp
+                  tục.
+                </p>
                 <button disabled={busy} onClick={() => void execute("start")}>
                   Tiếp tục làm lại
                 </button>
               </>
             )}
-          {visible.data.capability === "READ_ONLY" && !visible.data.conclusion && (
-            <p>
-              {visible.data.state === "PENDING_REINSPECTION"
-                ? "Đang chờ kiểm tra lại."
-                : "Hiện chưa thể thực hiện thao tác tiếp theo."}
-            </p>
-          )}
+          {visible.data.capability === "READ_ONLY" &&
+            !visible.data.conclusion && (
+              <p>
+                {visible.data.state === "PENDING_REINSPECTION"
+                  ? "Đang chờ kiểm tra lại."
+                  : "Hiện chưa thể thực hiện thao tác tiếp theo."}
+              </p>
+            )}
           {visible.data.capability === "SUBMIT_REWORK" &&
             visible.data.state === "IN_PROGRESS" && (
               <ReworkSubmissionForm

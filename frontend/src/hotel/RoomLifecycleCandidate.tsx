@@ -6,13 +6,33 @@ import { roomDto, safeId, strongTag, type RoomDto } from "./contracts";
 import { createRoomLifecycleApi } from "./roomLifecycleApi";
 type Dependency = { kind: string; count: number };
 function dependencies(value: unknown): Dependency[] | null {
-  if (!Array.isArray(value) || !value.every(d => d && typeof d.kind === "string" && Number.isSafeInteger(d.count) && d.count > 0)) return null;
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (d) =>
+        d &&
+        typeof d.kind === "string" &&
+        Number.isSafeInteger(d.count) &&
+        d.count > 0,
+    )
+  )
+    return null;
   return value;
 }
 export function RoomLifecycleRoute() {
-  const { id } = useParams(); const [params] = useSearchParams();
-  const roomId = Number(id), branchId = Number(params.get("branchId"));
-  return safeId(roomId) && safeId(branchId) ? <RoomLifecycleCandidate roomId={roomId} branchId={branchId} dispatchEnabled /> : <p role="alert">Ngữ cảnh phòng không hợp lệ.</p>;
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const roomId = Number(id),
+    branchId = Number(params.get("branchId"));
+  return safeId(roomId) && safeId(branchId) ? (
+    <RoomLifecycleCandidate
+      roomId={roomId}
+      branchId={branchId}
+      dispatchEnabled
+    />
+  ) : (
+    <p role="alert">Ngữ cảnh phòng không hợp lệ.</p>
+  );
 }
 export function RoomLifecycleCandidate({
   branchId,
@@ -26,7 +46,14 @@ export function RoomLifecycleCandidate({
   const { state, actions } = useAuth();
   const identity = useMemo(
     () => ({}),
-    [state.session, state.status, state.pending, state.authorityGeneration, branchId, roomId],
+    [
+      state.session,
+      state.status,
+      state.pending,
+      state.authorityGeneration,
+      branchId,
+      roomId,
+    ],
   );
   const latest = useRef(identity);
   latest.current = identity;
@@ -70,9 +97,12 @@ function Bound({
   current: () => boolean;
   recover: () => void;
 }) {
-  const [data, setData] = useState<{ room: RoomDto; etag: string; readiness: string; dependencies: Dependency[] } | null>(
-      null,
-    ),
+  const [data, setData] = useState<{
+      room: RoomDto;
+      etag: string;
+      readiness: string;
+      dependencies: Dependency[];
+    } | null>(null),
     [reason, setReason] = useState(""),
     [review, setReview] = useState(false),
     [phase, setPhase] = useState("loading"),
@@ -90,15 +120,49 @@ function Bound({
     alive.current = true;
     const abort = new AbortController();
     controller.current = abort;
-    attempted.current = false; setData(null); setBlocked([]); setStatus(undefined); setPhase("loading");
-    void fetch(`/api/rooms/${roomId}/lifecycle?branchId=${branchId}`, { credentials: "same-origin", cache: "no-store", redirect: "error", signal: abort.signal })
-      .then(async r => {
-        if (!r.ok) { if (alive.current && current() && !abort.signal.aborted) setStatus(r.status); throw Error("Chưa khả dụng"); }
-        const v = await r.json(), room = roomDto(v.room), deps = dependencies(v.dependencies), etag = r.headers.get("ETag");
-        if (!room || room.id !== roomId || room.branchId !== branchId || !deps || !strongTag(etag) || typeof v.effectiveReadiness !== "string") throw Error("Phản hồi không hợp lệ");
+    attempted.current = false;
+    setData(null);
+    setBlocked([]);
+    setStatus(undefined);
+    setPhase("loading");
+    void fetch(`/api/rooms/${roomId}/lifecycle?branchId=${branchId}`, {
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      signal: abort.signal,
+    })
+      .then(async (r) => {
+        if (!r.ok) {
+          if (alive.current && current() && !abort.signal.aborted)
+            setStatus(r.status);
+          throw Error("Chưa khả dụng");
+        }
+        const v = await r.json(),
+          room = roomDto(v.room),
+          deps = dependencies(v.dependencies),
+          etag = r.headers.get("ETag");
+        if (
+          !room ||
+          room.id !== roomId ||
+          room.branchId !== branchId ||
+          !deps ||
+          !strongTag(etag) ||
+          typeof v.effectiveReadiness !== "string"
+        )
+          throw Error("Phản hồi không hợp lệ");
         if (!alive.current || !current() || abort.signal.aborted) return;
-        setData({ room, etag, readiness: v.effectiveReadiness, dependencies: deps }); setPhase("ready");
-      }).catch(() => { if (alive.current && current() && !abort.signal.aborted) setPhase("unavailable"); });
+        setData({
+          room,
+          etag,
+          readiness: v.effectiveReadiness,
+          dependencies: deps,
+        });
+        setPhase("ready");
+      })
+      .catch(() => {
+        if (alive.current && current() && !abort.signal.aborted)
+          setPhase("unavailable");
+      });
     return () => {
       alive.current = false;
       abort.abort();
@@ -148,9 +212,12 @@ function Bound({
   return (
     <main>
       <h1>Kích hoạt phòng</h1>
-      <Link to={`/structure/rooms/${roomId}?branchId=${branchId}`}>Quay lại phòng</Link>
+      <Link to={`/structure/rooms/${roomId}?branchId=${branchId}`}>
+        Quay lại phòng
+      </Link>
       <p>
-        Cần xử lý hết công việc đang mở, lệnh khóa hiệu lực và di chuyển mọi tài sản trước khi vô hiệu hóa.
+        Cần xử lý hết công việc đang mở, lệnh khóa hiệu lực và di chuyển mọi tài
+        sản trước khi vô hiệu hóa.
       </p>
       {data && (
         <section aria-label="Phòng đã chọn">
@@ -167,7 +234,18 @@ function Bound({
           </p>
         </section>
       )}
-      {(data?.dependencies.length || blocked.length) ? <section role="alert"><p>MSG34: Xử lý các ràng buộc này trước khi vô hiệu hóa.</p><ul>{(data?.dependencies ?? blocked).map(d => <li key={d.kind}>{displayCode(d.kind)}: {d.count}</li>)}</ul></section> : null}
+      {data?.dependencies.length || blocked.length ? (
+        <section role="alert">
+          <p>MSG34: Xử lý các ràng buộc này trước khi vô hiệu hóa.</p>
+          <ul>
+            {(data?.dependencies ?? blocked).map((d) => (
+              <li key={d.kind}>
+                {displayCode(d.kind)}: {d.count}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {phase === "ready" && (
         <>
           <label>
@@ -179,15 +257,22 @@ function Bound({
             />
           </label>
           {!review ? (
-            <button disabled={!valid || !!data?.dependencies.length} onClick={() => setReview(true)}>
+            <button
+              disabled={!valid || !!data?.dependencies.length}
+              onClick={() => setReview(true)}
+            >
               Xem lại thay đổi phòng
             </button>
           ) : (
             <>
               <p>
-                MSG33: Xác nhận đúng phòng và lý do. Máy chủ kiểm tra quyền chuyển trạng thái và mọi ràng buộc.
+                MSG33: Xác nhận đúng phòng và lý do. Máy chủ kiểm tra quyền
+                chuyển trạng thái và mọi ràng buộc.
               </p>
-              <button disabled={!enabled || !!data?.dependencies.length} onClick={() => void confirm()}>
+              <button
+                disabled={!enabled || !!data?.dependencies.length}
+                onClick={() => void confirm()}
+              >
                 Xác nhận thay đổi phòng
               </button>
               <button onClick={() => setReview(false)}>Chỉnh sửa lý do</button>
@@ -198,7 +283,10 @@ function Bound({
       {phase === "loading" && <p role="status">Đang tải phòng...</p>}
       {phase === "pending" && <p role="status">Đang chờ thay đổi phòng...</p>}
       {phase === "confirmed" && (
-        <p role="status">MSG08: Máy chủ đã xác nhận thay đổi phòng. Tải lại để xem mức sẵn sàng hiện tại.</p>
+        <p role="status">
+          MSG08: Máy chủ đã xác nhận thay đổi phòng. Tải lại để xem mức sẵn sàng
+          hiện tại.
+        </p>
       )}
       {["unavailable", "rejected", "unknown"].includes(phase) && (
         <p role="alert">
@@ -213,8 +301,20 @@ function Bound({
                   : "Chưa có chức năng vòng đời phòng. Không tự gửi lại."}
         </p>
       )}
-      {phase !== "pending" && phase !== "loading" && <button onClick={() => { setReview(false); setReason(""); setReload(x => x + 1); }}>Tải lại phòng và ràng buộc</button>}
-      {status === 401 && <button onClick={recover}>Kiểm tra phiên đăng nhập</button>}
+      {phase !== "pending" && phase !== "loading" && (
+        <button
+          onClick={() => {
+            setReview(false);
+            setReason("");
+            setReload((x) => x + 1);
+          }}
+        >
+          Tải lại phòng và ràng buộc
+        </button>
+      )}
+      {status === 401 && (
+        <button onClick={recover}>Kiểm tra phiên đăng nhập</button>
+      )}
     </main>
   );
 }

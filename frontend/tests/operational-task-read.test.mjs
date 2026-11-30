@@ -37,7 +37,10 @@ test("recorded status filter matches legacy TODO rows without a workflow project
     assert.equal(query.has("workflowStatus"), false);
     return Response.json(page);
   });
-  assert.deepEqual(await readTasks(2, 1, "", null, signal, undefined, "TODO"), page);
+  assert.deepEqual(
+    await readTasks(2, 1, "", null, signal, undefined, "TODO"),
+    page,
+  );
 });
 test("task read scopes URL and preserves credentials, cancellation and no-store", async (t) => {
   t.mock.method(globalThis, "fetch", async (url, options) => {
@@ -56,7 +59,10 @@ test("foreign branch data is rejected", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({ ...page, items: [{ ...task, branchId: 9 }] }),
   );
-  await assert.rejects(readTasks(2, 1, "", null, signal), /Trang công việc không hợp lệ/);
+  await assert.rejects(
+    readTasks(2, 1, "", null, signal),
+    /Trang công việc không hợp lệ/,
+  );
 });
 test("wrong detail identity is rejected", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
@@ -68,7 +74,10 @@ test("wrong detail identity is rejected", async (t) => {
       progressTotalCount: 0,
     }),
   );
-  await assert.rejects(readTasks(2, 1, "", 5, signal), /Chi tiết công việc không hợp lệ/);
+  await assert.rejects(
+    readTasks(2, 1, "", 5, signal),
+    /Chi tiết công việc không hợp lệ/,
+  );
 });
 test("unsafe IDs cause no network request", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", () =>
@@ -107,5 +116,8 @@ test("invalid progress history cannot render", async (t) => {
       progressTotalCount: 1,
     }),
   );
-  await assert.rejects(readTasks(2, 1, "", 4, signal), /Chi tiết công việc không hợp lệ/);
+  await assert.rejects(
+    readTasks(2, 1, "", 4, signal),
+    /Chi tiết công việc không hợp lệ/,
+  );
 });

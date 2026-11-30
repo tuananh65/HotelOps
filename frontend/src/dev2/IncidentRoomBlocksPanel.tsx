@@ -255,7 +255,9 @@ export function IncidentRoomBlocksPanel({
         >
           Tải lại phòng
         </button>
-        {message?.owner === owner && <p role="status">{userMessage(message.text)}</p>}
+        {message?.owner === owner && (
+          <p role="status">{userMessage(message.text)}</p>
+        )}
         {data && (
           <>
             <fieldset disabled={busy || attempted || review}>
@@ -327,8 +329,8 @@ export function IncidentRoomBlocksPanel({
             {review ? (
               <>
                 <p>
-                  {action === "REMOVE" ? "" : ""}Xác nhận{" "}
-                  {action.toLowerCase()} cho {selected.length} phòng đã chọn?
+                  {action === "REMOVE" ? "" : ""}Xác nhận {action.toLowerCase()}{" "}
+                  cho {selected.length} phòng đã chọn?
                 </p>
                 <button
                   data-dialog-action

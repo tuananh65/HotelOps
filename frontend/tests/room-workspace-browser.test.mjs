@@ -390,15 +390,53 @@ test("empty own list is understandable and mobile layout fits viewport", () =>
     390,
   ));
 
-test('floor change clears incompatible corridor and excludes it from request',()=>run({page:'rooms',floorTest:true},async p=>{
- await p.getByRole('link',{name:'203',exact:true}).waitFor();await p.getByRole('button',{name:'Bộ lọc',exact:true}).click();
- await p.getByLabel('Tầng',{exact:true}).selectOption('2');await p.getByLabel('Khu vực',{exact:true}).selectOption('4');
- await p.getByLabel('Tầng',{exact:true}).selectOption('1');assert.equal(await p.getByLabel('Khu vực',{exact:true}).inputValue(),'');assert.equal(await p.locator('select[name=areaId] option').count(),1);
- await p.getByRole('button',{name:'Lọc phòng',exact:true}).click();assert.equal(new URL(p.url()).searchParams.get('floorId'),'1');assert.equal(new URL(p.url()).searchParams.has('areaId'),false);
-}));
-test('turnover automatically requests first authorized room without typing',()=>run({page:'turnover'},async p=>{await p.getByText('0 lần vệ sinh').waitFor();assert.equal(new URL(p.url()).searchParams.get('roomId'),'3');}));
-test('cleaning creation opens popup, resolves room number to ID and cancels without POST',()=>run({page:'cleaning',supervisor:true},async p=>{
- await p.getByRole('button',{name:'Tạo công việc',exact:true}).click();const d=p.getByRole('dialog');await d.waitFor();await d.getByLabel('Số phòng',{exact:true}).fill('203');await d.getByRole('heading',{name:/Phòng 203/}).waitFor();
- assert.ok((await p.evaluate(()=>window.calls)).some(c=>c.url.includes('cleaning-task-options?roomId=3')));assert.ok(!(await p.evaluate(()=>window.calls)).some(c=>c.url.includes('roomId=203')));
- await p.screenshot({path:'../artifacts/room-workspace-fix/screenshots/cleaning-create-popup.png'});p.once('dialog',d=>d.accept());await d.getByRole('button',{name:'Đóng',exact:true}).click();await p.getByRole('link',{name:'VS-012',exact:true}).waitFor();assert.equal((await p.evaluate(()=>window.calls)).filter(c=>c.method==='POST').length,0);
-}));
+test("floor change clears incompatible corridor and excludes it from request", () =>
+  run({ page: "rooms", floorTest: true }, async (p) => {
+    await p.getByRole("link", { name: "203", exact: true }).waitFor();
+    await p.getByRole("button", { name: "Bộ lọc", exact: true }).click();
+    await p.getByLabel("Tầng", { exact: true }).selectOption("2");
+    await p.getByLabel("Khu vực", { exact: true }).selectOption("4");
+    await p.getByLabel("Tầng", { exact: true }).selectOption("1");
+    assert.equal(
+      await p.getByLabel("Khu vực", { exact: true }).inputValue(),
+      "",
+    );
+    assert.equal(await p.locator("select[name=areaId] option").count(), 1);
+    await p.getByRole("button", { name: "Lọc phòng", exact: true }).click();
+    assert.equal(new URL(p.url()).searchParams.get("floorId"), "1");
+    assert.equal(new URL(p.url()).searchParams.has("areaId"), false);
+  }));
+test("turnover automatically requests first authorized room without typing", () =>
+  run({ page: "turnover" }, async (p) => {
+    await p.getByText("0 lần vệ sinh").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("roomId"), "3");
+  }));
+test("cleaning creation opens popup, resolves room number to ID and cancels without POST", () =>
+  run({ page: "cleaning", supervisor: true }, async (p) => {
+    await p.getByRole("button", { name: "Tạo công việc", exact: true }).click();
+    const d = p.getByRole("dialog");
+    await d.waitFor();
+    await d.getByLabel("Số phòng", { exact: true }).fill("203");
+    await d.getByRole("heading", { name: /Phòng 203/ }).waitFor();
+    assert.ok(
+      (await p.evaluate(() => window.calls)).some((c) =>
+        c.url.includes("cleaning-task-options?roomId=3"),
+      ),
+    );
+    assert.ok(
+      !(await p.evaluate(() => window.calls)).some((c) =>
+        c.url.includes("roomId=203"),
+      ),
+    );
+    await p.screenshot({
+      path: "../artifacts/room-workspace-fix/screenshots/cleaning-create-popup.png",
+    });
+    p.once("dialog", (d) => d.accept());
+    await d.getByRole("button", { name: "Đóng", exact: true }).click();
+    await p.getByRole("link", { name: "VS-012", exact: true }).waitFor();
+    assert.equal(
+      (await p.evaluate(() => window.calls)).filter((c) => c.method === "POST")
+        .length,
+      0,
+    );
+  }));

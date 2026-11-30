@@ -10,7 +10,9 @@ export function materialRequestDemoInput(input, incidentId, now = new Date()) {
     neededAt,
     incidentId,
     purpose: input.marker + " Browser request",
-    lines: [{ lineNo: 1, itemId: input.itemId, uomId: input.uomId, requestedQty: 10 }],
+    lines: [
+      { lineNo: 1, itemId: input.itemId, uomId: input.uomId, requestedQty: 10 },
+    ],
   };
 }
 

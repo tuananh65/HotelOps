@@ -23,7 +23,8 @@ const note = (s: string | null) =>
     s.length <= 4000 &&
     !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(s));
 function path(branch: number, task: number) {
-  if (!id(branch) || !id(task)) throw new Error("Định danh công việc không hợp lệ");
+  if (!id(branch) || !id(task))
+    throw new Error("Định danh công việc không hợp lệ");
   return `/api/branches/${branch}/operational-tasks/${task}`;
 }
 async function request(

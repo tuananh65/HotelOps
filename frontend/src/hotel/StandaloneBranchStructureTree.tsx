@@ -62,9 +62,7 @@ export function StandaloneBranchStructureTree() {
   if (!owner || state.session?.mustChangePassword)
     return (
       <main>
-        <p role="status">
-          Chưa xác minh được phiên. Dữ liệu cấu trúc đã ẩn.
-        </p>
+        <p role="status">Chưa xác minh được phiên. Dữ liệu cấu trúc đã ẩn.</p>
         {state.status !== "INITIALIZING" && (
           <button onClick={() => void actions.revalidate()}>
             Kiểm tra phiên đăng nhập
@@ -165,7 +163,8 @@ export function StandaloneBranchStructureTree() {
         <Link to="/room-types">Loại phòng</Link>
       </nav>
       <p>
-        Xem từng trang dữ liệu được máy chủ cho phép. Số đếm không có nghĩa đã tải toàn bộ mục con.
+        Xem từng trang dữ liệu được máy chủ cho phép. Số đếm không có nghĩa đã
+        tải toàn bộ mục con.
       </p>
       <form
         onSubmit={(event) => {
@@ -212,7 +211,9 @@ export function StandaloneBranchStructureTree() {
           <option value="false">Ngừng hoạt động</option>
         </select>
       </label>
-      {flow.phase === "reading" && <p role="status">Đang tải dữ liệu từ máy chủ...</p>}
+      {flow.phase === "reading" && (
+        <p role="status">Đang tải dữ liệu từ máy chủ...</p>
+      )}
       {flow.message && <p role="alert">{flow.message}</p>}
       {raw && !data && (
         <p role="alert">
@@ -269,7 +270,8 @@ export function StandaloneBranchStructureTree() {
               <h2>{heading[data.collection as StructureCollection]}</h2>
               <p>
                 {page.totalCount} hồ sơ; trang {page.page} trên{" "}
-                {Math.max(1, Math.ceil(page.totalCount / page.pageSize))}; Số dòng mỗi trang {page.pageSize}.
+                {Math.max(1, Math.ceil(page.totalCount / page.pageSize))}; Số
+                dòng mỗi trang {page.pageSize}.
               </p>
               {page.items.length === 0 ? (
                 <p>Không có hồ sơ trên trang này.</p>
@@ -292,7 +294,11 @@ export function StandaloneBranchStructureTree() {
                           {singular[data.collection as StructureCollection]}:{" "}
                           {label}
                         </button>
-                        <span> — {item.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}</span>
+                        <span>
+                          {" "}
+                          —{" "}
+                          {item.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
+                        </span>
                       </li>
                     );
                   })}

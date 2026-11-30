@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
-const tag =
-    '"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"',
-  next = '"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"',
+const tag = '"AAAAAAAAAAA="',
+  next = '"AQAAAAAAAAA="',
   secret = "SYNTHETIC-BRANCH-PRIVATE";
 const branch = (id) => ({
   id,
@@ -25,6 +24,7 @@ const session = (id = "7", restricted = false) => ({
   csrfToken: secret,
 });
 const bundle = await build({
+  loader: { ".css": "empty" },
   stdin: {
     loader: "tsx",
     resolveDir: process.cwd(),
@@ -91,12 +91,27 @@ async function pageTest(scenario, run) {
     await p.close();
   }
 }
+async function openEditor(p) {
+  if (
+    (await p
+      .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+      .count()) === 0
+  )
+    await p
+      .getByRole("button", { name: "Chỉnh sửa chi nhánh", exact: true })
+      .click();
+}
 async function review(p) {
-  await p.getByRole("textbox", { name: "name", exact: true }).fill("Updated");
+  await openEditor(p);
   await p
-    .getByRole("textbox", { name: "reason", exact: true })
+    .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+    .fill("Updated");
+  await p
+    .getByRole("textbox", { name: "Lý do thay đổi", exact: true })
     .fill("Correct contact information");
-  await p.getByRole("button", { name: "Review update", exact: true }).click();
+  await p
+    .getByRole("button", { name: "Xem lại cập nhật", exact: true })
+    .click();
   await p.getByRole("region", { name: "Xem lại cập nhật chi nhánh" }).waitFor();
 }
 const writes = (p) =>
@@ -108,21 +123,32 @@ const settle = (p) =>
   );
 test("render, required validation, review-only, edit invalidation, double confirm once", () =>
   pageTest({}, async (p) => {
-    await p.getByRole("textbox", { name: "name", exact: true }).waitFor();
-    await p.getByRole("button", { name: "Review update" }).click();
-    await p.getByRole("alert").waitFor();
+    await openEditor(p);
+    await p
+      .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+      .waitFor();
+    await p.getByRole("button", { name: "Xem lại cập nhật" }).click();
+    assert.equal(
+      await p
+        .getByRole("textbox", { name: "Lý do thay đổi", exact: true })
+        .evaluate((el) => el.validity.valueMissing),
+      true,
+    );
     assert.equal((await writes(p)).length, 0);
     await review(p);
     assert.equal((await writes(p)).length, 0);
     await p
-      .getByRole("textbox", { name: "address", exact: true })
+      .getByRole("button", { name: "Sửa lại thông tin", exact: true })
+      .click();
+    await p
+      .getByRole("textbox", { name: "Địa chỉ", exact: true })
       .fill("New address");
     assert.equal(
-      await p.getByRole("button", { name: "Confirm update" }).count(),
+      await p.getByRole("button", { name: "Xác nhận cập nhật" }).count(),
       0,
     );
     await review(p);
-    await p.getByRole("button", { name: "Confirm update" }).evaluate((b) => {
+    await p.getByRole("button", { name: "Xác nhận cập nhật" }).evaluate((b) => {
       b.click();
       b.click();
     });
@@ -133,19 +159,24 @@ test("render, required validation, review-only, edit invalidation, double confir
 test("412 requires explicit fresh GET and new review, no replay", () =>
   pageTest({ write: { status: 412, body: { detail: secret } } }, async (p) => {
     await review(p);
-    await p.getByRole("button", { name: "Confirm update" }).click();
+    await p.getByRole("button", { name: "Xác nhận cập nhật" }).click();
     await p
-      .getByText("Version changed or unavailable.", { exact: false })
+      .getByText("Phiên bản đã đổi hoặc chưa khả dụng.", { exact: false })
       .waitFor();
     assert.equal(
-      await p.getByRole("textbox", { name: "name", exact: true }).count(),
+      await p
+        .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+        .count(),
       0,
     );
     assert.equal((await writes(p)).length, 1);
-    await p.getByRole("button", { name: "Xem chi nhánh" }).click();
-    await p.getByRole("textbox", { name: "name", exact: true }).waitFor();
+    await p.getByRole("button", { name: "Tải lại thông tin" }).click();
+    await openEditor(p);
+    await p
+      .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+      .waitFor();
     assert.equal(
-      await p.getByRole("button", { name: "Confirm update" }).count(),
+      await p.getByRole("button", { name: "Xác nhận cập nhật" }).count(),
       0,
     );
     assert.equal((await writes(p)).length, 1);
@@ -153,12 +184,15 @@ test("412 requires explicit fresh GET and new review, no replay", () =>
 test("unknown result remains locked after successful read", () =>
   pageTest({ write: { network: true } }, async (p) => {
     await review(p);
-    await p.getByRole("button", { name: "Confirm update" }).click();
-    await p.getByText("Update outcome unknown.", { exact: false }).waitFor();
-    await p.getByRole("button", { name: "Xem chi nhánh" }).click();
-    await p.getByRole("textbox", { name: "name", exact: true }).waitFor();
+    await p.getByRole("button", { name: "Xác nhận cập nhật" }).click();
+    await p
+      .getByText("Chưa xác định kết quả cập nhật.", { exact: false })
+      .waitFor();
+    p.once("dialog", (dialog) => dialog.accept());
+    await p.keyboard.press("Escape");
+    await p.getByRole("button", { name: "Tải lại thông tin" }).click();
     assert.equal(
-      await p.getByRole("button", { name: "Review update" }).isDisabled(),
+      await p.getByRole("button", { name: "Chỉnh sửa chi nhánh" }).isDisabled(),
       true,
     );
     assert.equal((await writes(p)).length, 1);
@@ -168,7 +202,9 @@ for (const status of [401, 403, 404, 503])
     pageTest({ read: { status, body: { detail: secret } } }, async (p) => {
       await p.getByRole("alert").waitFor();
       assert.equal(
-        await p.getByRole("textbox", { name: "name", exact: true }).count(),
+        await p
+          .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+          .count(),
         0,
       );
       assert.equal((await writes(p)).length, 0);
@@ -193,15 +229,17 @@ for (const auth of [{ status: 401, body: {} }, { body: session("7", true) }])
 test("branch change during write prevents stale success from publishing", () =>
   pageTest({ write: { deferred: "old" } }, async (p) => {
     await review(p);
-    await p.getByRole("button", { name: "Confirm update" }).click();
+    await p.getByRole("button", { name: "Xác nhận cập nhật" }).click();
     await p.waitForFunction(() =>
       window.fixture.calls.some((c) => c.method === "PUT"),
     );
     await p.evaluate(() => window.selectBranch(2));
-    await p.getByRole("textbox", { name: "name", exact: true }).waitFor();
-    await p.waitForFunction(
-      () =>
-        document.querySelector("input[aria-label=name]")?.value === "Branch 2",
+    await p.getByText("Branch 2", { exact: true }).first().waitFor();
+    assert.equal(
+      await p
+        .getByRole("button", { name: "Chỉnh sửa chi nhánh", exact: true })
+        .isDisabled(),
+      true,
     );
     await p.evaluate((r) => window.fixture.resolve("old", r), {
       body: { ...branch(1), name: "Old success" },
@@ -209,12 +247,15 @@ test("branch change during write prevents stale success from publishing", () =>
     });
     await settle(p);
     assert.equal(
-      await p.getByRole("textbox", { name: "name", exact: true }).inputValue(),
+      await p.getByText("Branch 2", { exact: true }).first().innerText(),
       "Branch 2",
     );
-    assert.equal(await p.getByText("Đã cập nhật thông tin chi nhánh.").count(), 0);
     assert.equal(
-      await p.getByRole("button", { name: "Review update" }).isDisabled(),
+      await p.getByText("Đã cập nhật thông tin chi nhánh.").count(),
+      0,
+    );
+    assert.equal(
+      await p.getByRole("button", { name: "Chỉnh sửa chi nhánh" }).isDisabled(),
       true,
     );
   }));
@@ -231,17 +272,16 @@ test("session replacement clears review and late read from former identity", () 
       },
       { s: session("8"), b: { ...branch(1), name: "New identity branch" } },
     );
-    await p.waitForFunction(
-      () =>
-        document.querySelector("input[aria-label=name]")?.value ===
-        "New identity branch",
-    );
+    await p.getByText("New identity branch", { exact: true }).first().waitFor();
+    await openEditor(p);
     await p.evaluate((r) => window.fixture.resolve("oldRead", r), {
       body: branch(1),
     });
     await settle(p);
     assert.equal(
-      await p.getByRole("textbox", { name: "name", exact: true }).inputValue(),
+      await p
+        .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+        .inputValue(),
       "New identity branch",
     );
     assert.equal((await writes(p)).length, 0);
@@ -250,25 +290,30 @@ for (const status of [401, 403])
   test(`update ${status} clears protected branch fields`, () =>
     pageTest({ write: { status, body: { detail: secret } } }, async (p) => {
       await review(p);
-      await p.getByRole("button", { name: "Confirm update" }).click();
+      await p.getByRole("button", { name: "Xác nhận cập nhật" }).click();
       await p
-        .getByText("Branch data cleared after server rejection.", {
+        .getByText("Dữ liệu chi nhánh đã ẩn sau khi máy chủ từ chối.", {
           exact: false,
         })
         .waitFor();
       assert.equal(
-        await p.getByRole("textbox", { name: "name", exact: true }).count(),
+        await p
+          .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+          .count(),
         0,
       );
       assert.equal(
-        await p.getByRole("button", { name: "Confirm update" }).count(),
+        await p.getByRole("button", { name: "Xác nhận cập nhật" }).count(),
         0,
       );
       assert.equal((await writes(p)).length, 1);
     }));
 test("invalid branch URL does not request branch data", () =>
   pageTest({}, async (p) => {
-    await p.getByRole("textbox", { name: "name", exact: true }).waitFor();
+    await openEditor(p);
+    await p
+      .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+      .waitFor();
     const before = await p.evaluate(() => window.fixture.calls.length);
     await p.evaluate(() => window.selectBranch("not-a-number"));
     await p.getByText("Chọn mã chi nhánh là số nguyên dương hợp lệ.").waitFor();
@@ -276,16 +321,22 @@ test("invalid branch URL does not request branch data", () =>
   }));
 test("FE02 structure navigation reaches editor; FE01 Profile remains available", () =>
   pageTest({}, async (p) => {
-    await p.getByRole("textbox", { name: "name", exact: true }).waitFor();
+    await openEditor(p);
+    await p
+      .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+      .waitFor();
     await p.evaluate(() => {
       history.pushState(null, "", "/hotel?branchId=1");
       dispatchEvent(new PopStateEvent("popstate"));
     });
     await p
-      .getByRole("link", { name: "Update branch information", exact: true })
+      .getByRole("link", { name: "Cập nhật thông tin chi nhánh", exact: true })
       .click();
     await p.waitForURL("**/branches/1/edit");
-    await p.getByRole("textbox", { name: "name", exact: true }).waitFor();
+    await openEditor(p);
+    await p
+      .getByRole("textbox", { name: "Tên chi nhánh", exact: true })
+      .waitFor();
     await p.evaluate(() => {
       history.pushState(null, "", "/profile");
       dispatchEvent(new PopStateEvent("popstate"));

@@ -48,7 +48,10 @@ export default function CleaningCancellationPanel({
         if (!abort.signal.aborted && e instanceof ApiError && e.status !== 403)
           setMessage("Chưa thể xác minh quyền hoặc điều kiện hủy.");
       });
-    return () => { mounted.current = false; abort.abort(); };
+    return () => {
+      mounted.current = false;
+      abort.abort();
+    };
   }, [branch, task, reload]);
   if (!options && !message) return null;
   const retry = pending.current;
@@ -101,17 +104,25 @@ export default function CleaningCancellationPanel({
       <h2>Hủy công việc vệ sinh</h2>
       {message && <p role="status">{userMessage(message)}</p>}
       {!options && message && !busy && !pending.current && (
-        <button type="button" onClick={() => setReload(v => v + 1)}>Tải lại điều kiện hủy</button>
+        <button type="button" onClick={() => setReload((v) => v + 1)}>
+          Tải lại điều kiện hủy
+        </button>
       )}
-      {options?.capability === "UNAVAILABLE" && (
-        options.blocker === "TASK_ALREADY_STARTED" || options.blocker === "TASK_HAS_EXECUTION_HISTORY" ? (
-          <p role="status">Công việc đã bắt đầu hoặc có lịch sử thực hiện nên không thể hủy. Bạn có thể xem phương án phân công lại.{" "}
-            <Link to={`/cleaning/tasks/${encodeURIComponent(task)}?branchId=${encodeURIComponent(branch)}&execution=1`}>
+      {options?.capability === "UNAVAILABLE" &&
+        (options.blocker === "TASK_ALREADY_STARTED" ||
+        options.blocker === "TASK_HAS_EXECUTION_HISTORY" ? (
+          <p role="status">
+            Công việc đã bắt đầu hoặc có lịch sử thực hiện nên không thể hủy.
+            Bạn có thể xem phương án phân công lại.{" "}
+            <Link
+              to={`/cleaning/tasks/${encodeURIComponent(task)}?branchId=${encodeURIComponent(branch)}&execution=1`}
+            >
               Phân công lại
             </Link>
           </p>
-        ) : <p>Chưa đủ điều kiện hủy công việc.</p>
-      )}
+        ) : (
+          <p>Chưa đủ điều kiện hủy công việc.</p>
+        ))}
       {options?.capability === "PROVISIONAL_V1" && !done && (
         <>
           <label>
@@ -126,7 +137,9 @@ export default function CleaningCancellationPanel({
               onChange={(e) => setReason(e.target.value)}
             />
           </label>
-          <p id="cleaning-cancellation-reason-policy">Lý do: 10–500 ký tự, không tính khoảng trắng đầu và cuối.</p>
+          <p id="cleaning-cancellation-reason-policy">
+            Lý do: 10–500 ký tự, không tính khoảng trắng đầu và cuối.
+          </p>
           <p>Xác nhận hủy công việc vệ sinh này?</p>
           <label>
             <input

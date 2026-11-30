@@ -94,7 +94,12 @@ try {
           pageSize: 50,
         };
       else if (path === "work/cleaning-creation-options")
-        json = { canCreate: onShift, candidates: staffAvailable ? [{ userId: 10, fullName: "Nhân viên A", employeeCode: "HK001" }] : [] };
+        json = {
+          canCreate: onShift,
+          candidates: staffAvailable
+            ? [{ userId: 10, fullName: "Nhân viên A", employeeCode: "HK001" }]
+            : [],
+        };
       else if (path === "work/candidates")
         json = [{ userId: 10, fullName: "Nhân viên A", employeeCode: "HK001" }];
       else if (path === "work" && req.method() === "POST") {
@@ -163,8 +168,26 @@ try {
     const createBounds = await pending
       .getByRole("button", { name: "Tạo yêu cầu" })
       .boundingBox();
-    if (!(createBounds && createBounds.x >= 0 && createBounds.x + createBounds.width <= width + 1)) {
-      console.log(JSON.stringify({width,createBounds,cells:await pending.locator('td').evaluateAll(cells=>cells.map(cell=>({text:cell.innerText,rect:cell.getBoundingClientRect().toJSON(),display:getComputedStyle(cell).display,gridColumn:getComputedStyle(cell).gridColumn,gridRow:getComputedStyle(cell).gridRow}))) }));
+    if (!(
+      createBounds &&
+      createBounds.x >= 0 &&
+      createBounds.x + createBounds.width <= width + 1
+    )) {
+      console.log(
+        JSON.stringify({
+          width,
+          createBounds,
+          cells: await pending.locator("td").evaluateAll((cells) =>
+            cells.map((cell) => ({
+              text: cell.innerText,
+              rect: cell.getBoundingClientRect().toJSON(),
+              display: getComputedStyle(cell).display,
+              gridColumn: getComputedStyle(cell).gridColumn,
+              gridRow: getComputedStyle(cell).gridRow,
+            })),
+          ),
+        }),
+      );
     }
     assert(
       createBounds &&
@@ -177,9 +200,14 @@ try {
       page.getByRole("textbox", { name: "Tiêu đề", exact: true }),
     ).toHaveValue("Dọn phòng 101");
     await expect(page.locator('select[name="departmentId"]')).toHaveCount(0);
-    await expect(page.getByRole("combobox", {name: "Nhân viên dọn phòng"})).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: "Nhân viên dọn phòng" }),
+    ).toBeVisible();
     await page.locator('select[name="assigneeUserId"]').selectOption("10");
-    await page.screenshot({path: `${out}/${width}-create-on-shift.png`, fullPage: true});
+    await page.screenshot({
+      path: `${out}/${width}-create-on-shift.png`,
+      fullPage: true,
+    });
     await page
       .getByRole("button", { name: "Tạo công việc", exact: true })
       .click();
@@ -232,12 +260,23 @@ try {
     assert.equal(created, null);
     onShift = false;
     await page.reload();
-    await expect(page.getByRole("button",{name:"Tạo công việc",exact:true})).toBeDisabled();
-    await expect(page.getByText(/Bạn phải bắt đầu ca và đang trong giờ/)).toBeVisible();
-    onShift = true; staffAvailable = false;
+    await expect(
+      page.getByRole("button", { name: "Tạo công việc", exact: true }),
+    ).toBeDisabled();
+    await expect(
+      page.getByText(/Bạn phải bắt đầu ca và đang trong giờ/),
+    ).toBeVisible();
+    onShift = true;
+    staffAvailable = false;
     await page.reload();
-    await expect(page.getByText("Chưa có nhân viên dọn phòng đang trong ca tại chi nhánh này.")).toBeVisible();
-    await expect(page.getByRole("button",{name:"Tạo công việc",exact:true})).toBeDisabled();
+    await expect(
+      page.getByText(
+        "Chưa có nhân viên dọn phòng đang trong ca tại chi nhánh này.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Tạo công việc", exact: true }),
+    ).toBeDisabled();
     checks.push({ width, passed: true });
     await context.unrouteAll({ behavior: "ignoreErrors" });
     await context.close();

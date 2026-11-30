@@ -36,7 +36,9 @@ export function UpdateUserFlowBoundary() {
     return (
       <main>
         <h1>Mã người dùng không hợp lệ</h1>
-        <p role="alert">Mã người dùng phải là số nguyên dương trong giới hạn cho phép.</p>
+        <p role="alert">
+          Mã người dùng phải là số nguyên dương trong giới hạn cho phép.
+        </p>
         <Link to="/profile">Hồ sơ cá nhân</Link>
       </main>
     );

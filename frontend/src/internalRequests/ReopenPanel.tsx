@@ -236,7 +236,8 @@ export function InternalRequestReopenPanel({
     }
   }
   if (!owner || hidden) return null;
-  if (!view) return message ? <p role="status">{userMessage(message)}</p> : null;
+  if (!view)
+    return message ? <p role="status">{userMessage(message)}</p> : null;
   return (
     <ActionDialog title="Yêu cầu mở lại" busy={busy}>
       <section aria-label="Yêu cầu mở lại" aria-busy={busy}>

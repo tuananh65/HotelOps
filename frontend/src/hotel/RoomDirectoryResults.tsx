@@ -3,7 +3,13 @@ import { Link } from "react-router-dom";
 import type { ReadTypes } from "./contracts";
 
 /** Read navigation only; the target API independently checks access. */
-export function RoomDirectoryResults({ data, basePath = "/rooms" }: { data: ReadTypes["rooms"]; basePath?: string }) {
+export function RoomDirectoryResults({
+  data,
+  basePath = "/rooms",
+}: {
+  data: ReadTypes["rooms"];
+  basePath?: string;
+}) {
   return (
     <section aria-label="Kết quả danh mục phòng">
       <p>
@@ -58,7 +64,8 @@ export function RoomDirectoryResults({ data, basePath = "/rooms" }: { data: Read
         </table>
       )}
       <p>
-        Quyền xem không cho phép cập nhật phòng. Lịch sử trạng thái chỉ chứa sự kiện đã ghi nhận.
+        Quyền xem không cho phép cập nhật phòng. Lịch sử trạng thái chỉ chứa sự
+        kiện đã ghi nhận.
       </p>
     </section>
   );

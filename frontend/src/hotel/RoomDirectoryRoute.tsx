@@ -3,5 +3,12 @@ import { HotelWorkspace } from "./HotelWorkspace";
 
 export function RoomDirectoryRoute() {
   const location = useLocation();
-  return <HotelWorkspace key={location.pathname + location.search} screen="rooms" readOnly directoryBasePath="/room-directory" />;
+  return (
+    <HotelWorkspace
+      key={location.pathname + location.search}
+      screen="rooms"
+      readOnly
+      directoryBasePath="/room-directory"
+    />
+  );
 }

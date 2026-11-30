@@ -103,12 +103,10 @@ export default function PersonalProfile({ close }: { close: () => void }) {
           </form>
         )}
       </State>
-      {saved && <AlertPopup tone="success">Đã lưu thông tin cá nhân.</AlertPopup>}
-      {error && (
-        <AlertPopup>
-          {error}
-        </AlertPopup>
+      {saved && (
+        <AlertPopup tone="success">Đã lưu thông tin cá nhân.</AlertPopup>
       )}
+      {error && <AlertPopup>{error}</AlertPopup>}
       {stale && (
         <button
           disabled={pending}

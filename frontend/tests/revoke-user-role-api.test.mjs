@@ -237,7 +237,7 @@ test("cancelled before bootstrap sends nothing", async () => {
 });
 test("production application graph never imports revoke candidate", async () => {
   const app = await build({
-    entryPoints: ["src/hotel/main.tsx"],
+    entryPoints: ["src/main.tsx"],
     bundle: true,
     write: false,
     metafile: true,

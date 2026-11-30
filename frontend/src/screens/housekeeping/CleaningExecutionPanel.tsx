@@ -459,11 +459,13 @@ function CleaningExecutionContent({
                       ? "Yêu cầu vật tư liên quan"
                       : "Trở ngại vệ sinh"}
                   {" — "}
-                  {userMessage(blocker.sourceResolved
-                    ? blocker.confirmed
-                      ? "Đã xác nhận xử lý"
-                      : "Sẵn sàng để bạn xác nhận"
-                    : blocker.failure)}
+                  {userMessage(
+                    blocker.sourceResolved
+                      ? blocker.confirmed
+                        ? "Đã xác nhận xử lý"
+                        : "Sẵn sàng để bạn xác nhận"
+                      : blocker.failure,
+                  )}
                 </li>
               ))}
             </ul>

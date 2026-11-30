@@ -67,7 +67,8 @@ export function OperationsReadFilters({
         </label>
         <label>
           Tìm kiếm
-          <SearchInput suggestions={searchSuggestions(records)}
+          <SearchInput
+            suggestions={searchSuggestions(records)}
             maxLength={200}
             placeholder={
               operation.module === "maintenance"

@@ -24,7 +24,11 @@ export default function MaintenanceOverview({
   staff?: boolean;
 }) {
   const { branch, can, profile } = useAuth();
-  const supervisor = profile.roles.some(r=>r.code === "MAINTENANCE_SUPERVISOR" && (r.branchId === null || r.branchId === branch));
+  const supervisor = profile.roles.some(
+    (r) =>
+      r.code === "MAINTENANCE_SUPERVISOR" &&
+      (r.branchId === null || r.branchId === branch),
+  );
   const [revision, bump] = useState(0),
     [search, setSearch] = useState(""),
     [page, setPage] = useState(1);
@@ -155,7 +159,11 @@ export default function MaintenanceOverview({
             <>
               <div className="branch-metrics">
                 {metrics
-                  .filter(([key]) => data.metrics[key] != null && !(supervisor && ["pmDue", "pmOverdueWork"].includes(key)))
+                  .filter(
+                    ([key]) =>
+                      data.metrics[key] != null &&
+                      !(supervisor && ["pmDue", "pmOverdueWork"].includes(key)),
+                  )
                   .map(([key, title, icon]) => (
                     <article className={metricClass(key)} key={key}>
                       <MetricHeading icon={icon}>{title}</MetricHeading>
@@ -165,83 +173,75 @@ export default function MaintenanceOverview({
                     </article>
                   ))}
               </div>
-
             </>
           ))}
       </State>
       {!staff && <AttendanceSummary />}
       {!staff && data && !query.error && (
         <State {...query}>
-              <div className="chart-grid">
-                {[
-                  ["unassigned", "Chờ tiếp nhận", Users],
-                  ["review", "Chờ nghiệm thu", ClipboardCheck],
-                  ["incidents", "Sự cố ưu tiên", TriangleAlert],
-                ].map(
-                  ([key, title, icon]) =>
-                    data[key as string] && (
-                      <section className="panel" key={key as string}>
-                        <MetricHeading icon={icon as typeof Wrench}>
-                          {title as string}
-                        </MetricHeading>
-                        {data[key as string].map((r: Row) => (
-                          <a
-                            className="overview-task"
-                            key={r.workId}
-                            href={`#work?kind=${r.kind}&id=${r.workId}`}
-                          >
-                            <span>
-                              {r.title}
-                              <small>
-                                {timestamp(r.dueAt || r.completedAt)}
-                              </small>
-                            </span>
-                            <Badge value={r.status} />
-                          </a>
-                        ))}
-                        {!data[key as string].length && <Empty />}
-                      </section>
-                    ),
-                )}
-                {!supervisor && data.pm && (
-                  <section className="panel">
-                    <MetricHeading icon={CalendarClock}>
-                      PM đến hạn
+          <div className="chart-grid">
+            {[
+              ["unassigned", "Chờ tiếp nhận", Users],
+              ["review", "Chờ nghiệm thu", ClipboardCheck],
+              ["incidents", "Sự cố ưu tiên", TriangleAlert],
+            ].map(
+              ([key, title, icon]) =>
+                data[key as string] && (
+                  <section className="panel" key={key as string}>
+                    <MetricHeading icon={icon as typeof Wrench}>
+                      {title as string}
                     </MetricHeading>
-                    {data.pm.map((r: Row) => (
+                    {data[key as string].map((r: Row) => (
                       <a
                         className="overview-task"
-                        href={`#templates?id=${r.workTemplateId}`}
-                        key={r.workTemplateId}
+                        key={r.workId}
+                        href={`#work?kind=${r.kind}&id=${r.workId}`}
                       >
-                        {r.title}
-                        <small>{timestamp(r.nextDueAt)}</small>
+                        <span>
+                          {r.title}
+                          <small>{timestamp(r.dueAt || r.completedAt)}</small>
+                        </span>
+                        <Badge value={r.status} />
                       </a>
                     ))}
-                    {!data.pm.length && <Empty />}
+                    {!data[key as string].length && <Empty />}
                   </section>
-                )}
-                <section className="panel">
-                  <MetricHeading icon={ClipboardList}>
-                    Tiến độ bảo trì
-                  </MetricHeading>
-                  {data.progress.map((r: Row) => (
-                    <div className="overview-task" key={r.status}>
-                      <span>{label(r.status)}</span>
-                      <meter
-                        min={0}
-                        max={Math.max(
-                          ...data.progress.map((v: Row) => v.count),
-                          1,
-                        )}
-                        value={r.count}
-                      />
-                      <strong>{r.count}</strong>
-                    </div>
-                  ))}
-                  {!data.progress.length && <Empty />}
-                </section>
-              </div>
+                ),
+            )}
+            {!supervisor && data.pm && (
+              <section className="panel">
+                <MetricHeading icon={CalendarClock}>PM đến hạn</MetricHeading>
+                {data.pm.map((r: Row) => (
+                  <a
+                    className="overview-task"
+                    href={`#templates?id=${r.workTemplateId}`}
+                    key={r.workTemplateId}
+                  >
+                    {r.title}
+                    <small>{timestamp(r.nextDueAt)}</small>
+                  </a>
+                ))}
+                {!data.pm.length && <Empty />}
+              </section>
+            )}
+            <section className="panel">
+              <MetricHeading icon={ClipboardList}>
+                Tiến độ bảo trì
+              </MetricHeading>
+              {data.progress.map((r: Row) => (
+                <div className="overview-task" key={r.status}>
+                  <span>{label(r.status)}</span>
+                  <meter
+                    min={0}
+                    max={Math.max(...data.progress.map((v: Row) => v.count), 1)}
+                    value={r.count}
+                  />
+                  <strong>{r.count}</strong>
+                </div>
+              ))}
+              {!data.progress.length && <Empty />}
+            </section>
+          </div>
         </State>
       )}
     </>

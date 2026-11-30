@@ -165,7 +165,8 @@ export function TaskAssignmentPanel({
             >
               <label>
                 Tìm người thực hiện
-                <SearchInput suggestions={searchSuggestions(snapshot)}
+                <SearchInput
+                  suggestions={searchSuggestions(snapshot)}
                   maxLength={150}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}

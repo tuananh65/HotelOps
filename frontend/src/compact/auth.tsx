@@ -87,7 +87,7 @@ export function Auth({ children }: { children: ReactNode }) {
             src="/duc-vuong-logo-transparent.png"
             alt="Đức Vượng Group"
           />
-            <p className="eyebrow">VẬN HÀNH KHÁCH SẠN</p>
+          <p className="eyebrow">VẬN HÀNH KHÁCH SẠN</p>
           <h1>{profile ? "Đổi mật khẩu" : "Đăng nhập"}</h1>
           <p>
             {profile
@@ -130,36 +130,55 @@ export function Auth({ children }: { children: ReactNode }) {
                 {/* Owner 25/11 14:11: username only; employee code must not be used. */}
                 Tên đăng nhập
                 <span className="login-input-wrap">
-                <UserRound aria-hidden="true" size={20} />
-                <input
-                  name="username"
-                  autoComplete="username"
-                  required
-                  maxLength={100}
-                  placeholder="Nhập tên đăng nhập"
-                />
+                  <UserRound aria-hidden="true" size={20} />
+                  <input
+                    name="username"
+                    autoComplete="username"
+                    required
+                    maxLength={100}
+                    placeholder="Nhập tên đăng nhập"
+                  />
                 </span>
               </label>
             )}
             <label>
               {profile ? "Mật khẩu hiện tại" : "Mật khẩu"}
               <span className="login-input-wrap">
-              <LockKeyhole aria-hidden="true" size={20} />
-              <input
-                id="login-password"
-                name="password"
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                type={showPassword ? "text" : "password"}
-                placeholder="Nhập mật khẩu"
-                autoComplete="current-password"
-                required
-              />
-              <button type="button" className="login-password-toggle" aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"} aria-pressed={showPassword} aria-controls="login-password" onClick={() => setShowPassword(value => !value)}>
-                {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
-              </button>
+                <LockKeyhole aria-hidden="true" size={20} />
+                <input
+                  id="login-password"
+                  name="password"
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Nhập mật khẩu"
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="login-password-toggle"
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-pressed={showPassword}
+                  aria-controls="login-password"
+                  onClick={() => setShowPassword((value) => !value)}
+                >
+                  {showPassword ? (
+                    <EyeOff size={20} aria-hidden="true" />
+                  ) : (
+                    <Eye size={20} aria-hidden="true" />
+                  )}
+                </button>
               </span>
             </label>
-            {!profile && <button type="button" className="login-forgot" onClick={() => setForgotPassword(true)}>Quên mật khẩu?</button>}
+            {!profile && (
+              <button
+                type="button"
+                className="login-forgot"
+                onClick={() => setForgotPassword(true)}
+              >
+                Quên mật khẩu?
+              </button>
+            )}
             {profile && (
               <label>
                 Mật khẩu mới
@@ -181,16 +200,14 @@ export function Auth({ children }: { children: ReactNode }) {
                 currentPassword={currentPassword}
               />
             )}
-            {error && (
-              <AlertPopup>
-                {error}
-              </AlertPopup>
-            )}
+            {error && <AlertPopup>{error}</AlertPopup>}
             <button className="primary" disabled={pending}>
               {pending ? "Đang xử lý…" : profile ? "Lưu mật khẩu" : "Đăng nhập"}
             </button>
           </form>
-          {forgotPassword && <ForgotPassword close={() => setForgotPassword(false)} />}
+          {forgotPassword && (
+            <ForgotPassword close={() => setForgotPassword(false)} />
+          )}
         </section>
       </div>
     );

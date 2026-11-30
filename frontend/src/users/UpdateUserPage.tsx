@@ -74,7 +74,9 @@ function ProfileForm({
             name="email"
             type="email"
             aria-invalid={emailInUse || undefined}
-            aria-describedby={emailInUse ? "profile-email-duplicate" : undefined}
+            aria-describedby={
+              emailInUse ? "profile-email-duplicate" : undefined
+            }
             value={draft.email}
             maxLength={150}
             required
@@ -84,7 +86,11 @@ function ProfileForm({
             }
           />
         </label>
-        {emailInUse && <p id="profile-email-duplicate" role="alert">MSG35: Email đã được sử dụng.</p>}
+        {emailInUse && (
+          <p id="profile-email-duplicate" role="alert">
+            MSG35: Email đã được sử dụng.
+          </p>
+        )}
         <label>
           Số điện thoại
           <input
@@ -120,23 +126,32 @@ export function UpdateUserPage({
     <main>
       <h1>Cập nhật hồ sơ người dùng {target}</h1>
       <Link to="/profile">Hồ sơ cá nhân</Link>
-      <p>MSG03: Gán vai trò và kích hoạt tài khoản được quản lý riêng với thông tin cá nhân.</p>
-      <Link to={`/users/${target}/reset-credential`}>Đặt lại mật khẩu bị quên</Link>
       <p>
-        Máy chủ kiểm tra quyền cho từng yêu cầu. Tải hồ sơ không cấp quyền lưu thay đổi.
+        MSG03: Gán vai trò và kích hoạt tài khoản được quản lý riêng với thông
+        tin cá nhân.
+      </p>
+      <Link to={`/users/${target}/reset-credential`}>
+        Đặt lại mật khẩu bị quên
+      </Link>
+      <p>
+        Máy chủ kiểm tra quyền cho từng yêu cầu. Tải hồ sơ không cấp quyền lưu
+        thay đổi.
       </p>
       {progress.phase === "unknown" && (
         <>
           <p role="alert">{unknownProfileMessage}</p>
           <p>
-            Việc tải lại chỉ xác nhận hồ sơ hiện tại, không xác nhận cập nhật trước đã lưu. Thao tác lưu vẫn bị khóa tại đây.
+            Việc tải lại chỉ xác nhận hồ sơ hiện tại, không xác nhận cập nhật
+            trước đã lưu. Thao tác lưu vẫn bị khóa tại đây.
           </p>
         </>
       )}
       {progress.phase === "updated" && (
         <p role="status">MSG08: Máy chủ đã xác nhận cập nhật hồ sơ.</p>
       )}
-      {progress.phase === "saving" && <p role="status">Đang lưu hồ sơ cá nhân...</p>}
+      {progress.phase === "saving" && (
+        <p role="status">Đang lưu hồ sơ cá nhân...</p>
+      )}
       {progress.error && (
         <p role="alert">
           {progress.phase === "not-dispatched"
@@ -166,9 +181,7 @@ export function UpdateUserPage({
         flow.paused &&
         !progress.error &&
         progress.phase !== "unknown" && (
-          <p>
-            Tải lại hồ sơ để xác nhận quyền và lấy phiên bản hiện tại.
-          </p>
+          <p>Tải lại hồ sơ để xác nhận quyền và lấy phiên bản hiện tại.</p>
         )}
       <button
         type="button"

@@ -123,10 +123,18 @@ test("invalid creation criteria, locations, outcome and timeline never dispatch"
   assert.equal(spy.mock.callCount(), 0);
 });
 test("linked creation binds source version and explicit optional choice without retrying stale writes", async (t) => {
-  const linked = { ...input, internalRequestId: 17, requestLink: { version: "AAAAAAAAAAE=", mandatory: false } };
+  const linked = {
+    ...input,
+    internalRequestId: 17,
+    requestLink: { version: "AAAAAAAAAAE=", mandatory: false },
+  };
   let writes = 0;
   t.mock.method(globalThis, "fetch", async (path, init) => {
-    if (path === "/api/auth/csrf") return Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "synthetic" });
+    if (path === "/api/auth/csrf")
+      return Response.json({
+        headerName: "X-CSRF-TOKEN",
+        csrfToken: "synthetic",
+      });
     writes++;
     assert.equal(init.headers["If-Match"], '"AAAAAAAAAAE="');
     assert.equal(init.headers["X-CSRF-TOKEN"], "synthetic");

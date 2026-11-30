@@ -95,7 +95,8 @@ export async function markInboxRead(
     csrf.headerName !== "X-CSRF-TOKEN"
   )
     throw new Error("Phản hồi CSRF không hợp lệ");
-  if (signal.aborted || !stillCurrent()) throw new Error("Phiên đăng nhập đã thay đổi");
+  if (signal.aborted || !stillCurrent())
+    throw new Error("Phiên đăng nhập đã thay đổi");
   await request(
     action === "acknowledge"
       ? "/api/notifications/acknowledge"
@@ -124,7 +125,8 @@ export async function openInboxSource(
   stillCurrent: () => boolean,
 ): Promise<string> {
   const check = () => {
-    if (signal.aborted || !stillCurrent()) throw new Error("Phiên đăng nhập đã thay đổi");
+    if (signal.aborted || !stillCurrent())
+      throw new Error("Phiên đăng nhập đã thay đổi");
   };
   check();
   const path = await resolveInboxSource(id, signal);
@@ -145,31 +147,55 @@ export async function resolveInboxSource(
   ).json();
   if (typeof data?.path !== "string")
     throw new Error("Nguồn thông báo không hợp lệ");
-  const cancellation = /^\/notifications\/([1-9][0-9]*)\/(?:cleaning-cancellation|asset-condition|asset-handover)$/.exec(data.path);
+  const cancellation =
+    /^\/notifications\/([1-9][0-9]*)\/(?:cleaning-cancellation|asset-condition|asset-handover)$/.exec(
+      data.path,
+    );
   if (cancellation) {
-    if (Number(cancellation[1]) !== id) throw new Error("Nguồn thông báo không hợp lệ");
+    if (Number(cancellation[1]) !== id)
+      throw new Error("Nguồn thông báo không hợp lệ");
     return data.path;
   }
   const ids =
-    /^\/inventory\/(?:returns|return-requests)\/([1-9][0-9]*)$/.exec(data.path) ??
+    /^\/inventory\/(?:returns|return-requests)\/([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
     /^\/inventory\/transfers\/([1-9][0-9]*)$/.exec(data.path) ??
     /^\/inventory\/stocktakes\/([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/inventory\/stock\?warehouseId=([1-9][0-9]*)&itemId=([1-9][0-9]*)$/.exec(data.path) ??
+    /^\/inventory\/stock\?warehouseId=([1-9][0-9]*)&itemId=([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
     /^\/workday\/handovers\/([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/time-corrections\?branchId=([1-9][0-9]*)&correctionId=([1-9][0-9]*)$/.exec(data.path) ??
+    /^\/time-corrections\?branchId=([1-9][0-9]*)&correctionId=([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
     /^\/maintenance-assignment-receipts\/([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/operations\/(?:material-requests|replenishments)\/([1-9][0-9]*)$/.exec(data.path) ??
+    /^\/operations\/(?:material-requests|replenishments)\/([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
     /^\/operations\/incidents\/([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/workday\?branchId=([1-9][0-9]*)&shiftAssignmentId=([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/operations\/maintenance\?branchId=([1-9][0-9]*)&runId=([1-9][0-9]*)$/.exec(data.path) ??
+    /^\/workday\?branchId=([1-9][0-9]*)&shiftAssignmentId=([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
+    /^\/operations\/maintenance\?branchId=([1-9][0-9]*)&runId=([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
     /^\/rooms\/([1-9][0-9]*)\?branchId=([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/operations\/maintenance\/([1-9][0-9]*)\?action=A004A-036$/.exec(data.path) ??
-    /^\/operations\/incidents\/([1-9][0-9]*)\?action=A004A-023$/.exec(data.path) ??
+    /^\/operations\/maintenance\/([1-9][0-9]*)\?action=A004A-036$/.exec(
+      data.path,
+    ) ??
+    /^\/operations\/incidents\/([1-9][0-9]*)\?action=A004A-023$/.exec(
+      data.path,
+    ) ??
     /^\/cleaning\/tasks\/([1-9][0-9]*)\?branchId=([1-9][0-9]*)&monitor=1$/.exec(
       data.path,
     ) ??
-    /^\/cleaning\/tasks\/([1-9][0-9]*)\?branchId=([1-9][0-9]*)&assignmentId=([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/cleaning\/tasks\/([1-9][0-9]*)\?branchId=([1-9][0-9]*)&monitor=1&kind=rework$/.exec(data.path) ??
+    /^\/cleaning\/tasks\/([1-9][0-9]*)\?branchId=([1-9][0-9]*)&assignmentId=([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
+    /^\/cleaning\/tasks\/([1-9][0-9]*)\?branchId=([1-9][0-9]*)&monitor=1&kind=rework$/.exec(
+      data.path,
+    ) ??
     /^\/(?:cleaning\/reworks|inspection-history)\/([1-9][0-9]*)\?branchId=([1-9][0-9]*)$/.exec(
       data.path,
     ) ??
@@ -180,8 +206,12 @@ export async function resolveInboxSource(
       data.path,
     ) ??
     /^\/internal-requests\?requestId=([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/internal-requests\/([1-9][0-9]*)\/handovers\/([1-9][0-9]*)$/.exec(data.path) ??
-    /^\/workday\?branchId=([1-9][0-9]*)&unscheduledId=([1-9][0-9]*)$/.exec(data.path) ??
+    /^\/internal-requests\/([1-9][0-9]*)\/handovers\/([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
+    /^\/workday\?branchId=([1-9][0-9]*)&unscheduledId=([1-9][0-9]*)$/.exec(
+      data.path,
+    ) ??
     /^\/operational-tasks\?branchId=([1-9][0-9]*)&taskId=([1-9][0-9]*)$/.exec(
       data.path,
     );

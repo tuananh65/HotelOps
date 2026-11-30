@@ -50,7 +50,8 @@ export function InspectionExecutionAuthRoute() {
     return (
       <section aria-label="Khôi phục phiên kiểm tra">
         <p role="alert">
-          Quyền phiên đã đổi. Cập nhật kiểm tra bị gián đoạn có thể đã lưu. Không gửi lại cập nhật.
+          Quyền phiên đã đổi. Cập nhật kiểm tra bị gián đoạn có thể đã lưu.
+          Không gửi lại cập nhật.
         </p>
         <button onClick={() => setApproved(state.authorityGeneration)}>
           Xác minh quyền kiểm tra
@@ -117,7 +118,9 @@ function AdmittedInspection({
     return (
       <section>
         <p role="alert">Không xác minh được quyền thực hiện kiểm tra.</p>
-        <button onClick={() => void actions.revalidate()}>Kiểm tra phiên đăng nhập</button>
+        <button onClick={() => void actions.revalidate()}>
+          Kiểm tra phiên đăng nhập
+        </button>
       </section>
     );
   return (

@@ -432,8 +432,8 @@ function ChecklistDetail({
                 <fieldset disabled={busy || blocked}>
                   {action === "retire" && (
                     <p role="alert">
-                      Bạn có chắc muốn ngừng sử dụng phiên bản checklist
-                      này? Không thể hoàn tác.
+                      Bạn có chắc muốn ngừng sử dụng phiên bản checklist này?
+                      Không thể hoàn tác.
                     </p>
                   )}
                   <label>

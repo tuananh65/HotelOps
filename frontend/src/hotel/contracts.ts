@@ -115,7 +115,10 @@ export const roomTypeItemDto = record({
   details: roomTypeDto,
   activeRooms: count,
   canUpdate: boolean,
-  activeRoomReferences: (value: unknown) => value == null ? null : list(record({ id: safeId, roomNumber: text }))(value),
+  activeRoomReferences: (value: unknown) =>
+    value == null
+      ? null
+      : list(record({ id: safeId, roomNumber: text }))(value),
 });
 export const roomTypesDto = record({
   items: list(roomTypeItemDto),
@@ -147,8 +150,19 @@ const roomDirectoryItem = record({
   area: nullable(record(identity)),
   roomType: record(identity),
   operationalStatusCode: text,
-  effectiveReadiness: (value: unknown) => typeof value === "string" &&
-    ["INACTIVE", "BLOCKED", "PENDING_CLEANING", "PENDING_INSPECTION", "CLEANING_IN_PROGRESS", "REWORK_REQUIRED", "READY"].includes(value) ? value : "UNKNOWN",
+  effectiveReadiness: (value: unknown) =>
+    typeof value === "string" &&
+    [
+      "INACTIVE",
+      "BLOCKED",
+      "PENDING_CLEANING",
+      "PENDING_INSPECTION",
+      "CLEANING_IN_PROGRESS",
+      "REWORK_REQUIRED",
+      "READY",
+    ].includes(value)
+      ? value
+      : "UNKNOWN",
   isActive: boolean,
 });
 export const roomsDto = page(roomDirectoryItem);

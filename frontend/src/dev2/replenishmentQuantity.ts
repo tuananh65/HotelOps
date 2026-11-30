@@ -1,11 +1,15 @@
 // Decimal arithmetic avoids rounding an invalid conversion into a valid order.
-export function replenishmentBaseQuantity(quantity: unknown, factor: unknown): number | null {
+export function replenishmentBaseQuantity(
+  quantity: unknown,
+  factor: unknown,
+): number | null {
   function scaled(value: unknown, digits: number): bigint | null {
     const match = /^(\d+)(?:\.(\d+))?$/.exec(String(value));
     if (!match || (match[2]?.length ?? 0) > digits) return null;
     return BigInt(match[1] + (match[2] ?? "").padEnd(digits, "0"));
   }
-  const qty = scaled(quantity, 3), rate = scaled(factor, 6);
+  const qty = scaled(quantity, 3),
+    rate = scaled(factor, 6);
   if (qty === null || rate === null || qty <= 0n || rate <= 0n) return null;
   if (scaled(Number(quantity), 3) !== qty) return null;
   const product = qty * rate;

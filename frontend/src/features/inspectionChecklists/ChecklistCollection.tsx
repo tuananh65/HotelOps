@@ -112,7 +112,8 @@ export function ChecklistCollection({
         <div className="ds-quick-search">
           <label>
             Tìm mã hoặc tên
-            <SearchInput suggestions={searchSuggestions(visible)}
+            <SearchInput
+              suggestions={searchSuggestions(visible)}
               maxLength={200}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -165,7 +166,10 @@ export function ChecklistCollection({
             </label>
             <label>
               Số dòng mỗi trang
-              <SearchableSelect value={size} onChange={(e) => setSize(e.target.value)}>
+              <SearchableSelect
+                value={size}
+                onChange={(e) => setSize(e.target.value)}
+              >
                 {[20, 50, 100].map((v) => (
                   <option key={v} value={v}>
                     {displayCode(v)}

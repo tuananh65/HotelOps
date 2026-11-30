@@ -173,8 +173,8 @@ export function TaskVerificationPanel({
             </p>
             {snapshot.data.denialCode === "MSG22" && (
               <p>
-                Người yêu cầu, người nộp hoặc người thực hiện không được
-                xác minh chu kỳ này.
+                Người yêu cầu, người nộp hoặc người thực hiện không được xác
+                minh chu kỳ này.
               </p>
             )}
             {snapshot.data.denialCode === "SOURCE_PROVENANCE_REQUIRED" && (

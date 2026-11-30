@@ -286,8 +286,8 @@ export default function CreateCleaningTaskScreen({
             {source && (
               <>
                 <p>
-                  Yêu cầu nguồn: {referenceLabel(source, "requestId")}. Creating cleaning does not
-                  close the request.
+                  Yêu cầu nguồn: {referenceLabel(source, "requestId")}. Creating
+                  cleaning does not close the request.
                 </p>
                 <label>
                   Điều kiện hoàn tất yêu cầu
@@ -306,7 +306,11 @@ export default function CreateCleaningTaskScreen({
             )}
             <label>
               Loại vệ sinh
-              <SearchableSelect aria-label="Loại vệ sinh" name="cleaningTypeId" required>
+              <SearchableSelect
+                aria-label="Loại vệ sinh"
+                name="cleaningTypeId"
+                required
+              >
                 {data.cleaningTypes.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name}

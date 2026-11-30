@@ -189,7 +189,7 @@ async function scenario(run) {
 }
 async function review(page) {
   await page
-    .getByLabel("Kết quả lỗi #9", { exact: true })
+    .getByLabel("Kết quả lỗi Chưa có tên", { exact: true })
     .selectOption("FIXED");
   await page
     .getByLabel("Lý do kết luận", { exact: true })
@@ -202,7 +202,10 @@ async function review(page) {
 test("canonical original link is read only and clears private source on session loss", async () => {
   await scenario(async (page, state) => {
     await page
-      .getByRole("link", { name: "Lần kiểm tra ban đầu #5", exact: true })
+      .getByRole("link", {
+        name: "Lần kiểm tra ban đầu Chưa có tên",
+        exact: true,
+      })
       .click();
     await page.waitForURL("https://hotelops.test/reinspections/1/8/original");
     await page.getByText("PRIVATE-ORIGINAL-NOTE", { exact: true }).waitFor();
@@ -225,7 +228,10 @@ test("canonical original link is read only and clears private source on session 
       .click();
     await page.getByText("PRIVATE-REMEDIATION", { exact: false }).waitFor();
     await page
-      .getByRole("link", { name: "Lần kiểm tra ban đầu #5", exact: true })
+      .getByRole("link", {
+        name: "Lần kiểm tra ban đầu Chưa có tên",
+        exact: true,
+      })
       .click();
     await page.getByText("PRIVATE-ORIGINAL-SUMMARY", { exact: true }).waitFor();
     state.signedIn = false;
@@ -321,7 +327,7 @@ test("canonical reinspection requires every decision and confirms blocked result
       .waitFor();
     assert.equal(
       await page
-        .getByLabel("Kết quả lỗi #9", { exact: true })
+        .getByLabel("Kết quả lỗi Chưa có tên", { exact: true })
         .getAttribute("aria-invalid"),
       "true",
     );
@@ -348,9 +354,7 @@ test("canonical reinspection requires every decision and confirms blocked result
     await page
       .getByText("Đã lưu kết quả kiểm tra lại.", { exact: true })
       .waitFor();
-    await page
-      .getByText("Phòng vẫn bị khóa (MSG17).", { exact: true })
-      .waitFor();
+    await page.getByText("Phòng vẫn bị khóa.", { exact: true }).waitFor();
     assert.equal(state.posts.length, 1);
     assert.equal(state.posts[0].defects[0].fixed, true);
     assert.equal(
@@ -368,7 +372,11 @@ test("unknown conclusion outcome locks form and hides raw server detail", async 
     await page
       .getByRole("button", { name: "Xác nhận kết luận", exact: true })
       .click();
-    await page.getByText(/Chưa xác nhận kết luận\. Không gửi kết luận khác; kiểm tra hồ sơ hiện tại\./).waitFor();
+    await page
+      .getByText(
+        /Chưa xác nhận kết luận\. Không gửi kết luận khác; kiểm tra hồ sơ hiện tại\./,
+      )
+      .waitFor();
     assert.equal(await page.getByText("PRIVATE-SQL-ERROR").count(), 0);
     assert.equal(
       await page

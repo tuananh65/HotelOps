@@ -118,8 +118,11 @@ async function scenario(run, writable = false) {
       assert.equal(request.headers()["if-match"], source.sourceETag);
       assert.equal(
         request.postDataJSON().note,
-        action === "accept" ? "Kết quả làm lại đã chấp nhận"
-          : state.data.state === "ON_HOLD" ? "Đã tiếp tục làm lại sau khi hết ca" : "Đã bắt đầu làm lại",
+        action === "accept"
+          ? "Kết quả làm lại đã chấp nhận"
+          : state.data.state === "ON_HOLD"
+            ? "Đã tiếp tục làm lại sau khi hết ca"
+            : "Đã bắt đầu làm lại",
       );
       state.data = {
         ...state.data,
@@ -169,13 +172,27 @@ test("end-of-shift hold resumes only with the server capability", async () => {
     await page.getByText("PRIVATE-DEFECT", { exact: true }).waitFor();
     state.data = { ...source, state: "ON_HOLD", capability: "READ_ONLY" };
     await page.getByRole("button", { name: "Tải lại làm lại" }).click();
-    await page.getByText("Làm lại #12: on hold.", { exact: true }).waitFor();
-    assert.equal(await page.getByRole("button", { name: "Tiếp tục làm lại", exact: true }).count(), 0);
+    await page
+      .getByText("Làm lại Chưa có tên: on hold.", { exact: true })
+      .waitFor();
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Tiếp tục làm lại", exact: true })
+        .count(),
+      0,
+    );
     state.data.capability = "RESUME_REWORK";
     await page.getByRole("button", { name: "Tải lại làm lại" }).click();
-    await page.getByRole("button", { name: "Tiếp tục làm lại", exact: true }).click();
-    await page.getByText("Làm lại #12: in progress.", { exact: true }).waitFor();
-    assert.deepEqual(state.calls.filter(c => c.method === "POST").map(c => c.path), ["/api/branches/3/reworks/12/start"]);
+    await page
+      .getByRole("button", { name: "Tiếp tục làm lại", exact: true })
+      .click();
+    await page
+      .getByText("Làm lại Chưa có tên: in progress.", { exact: true })
+      .waitFor();
+    assert.deepEqual(
+      state.calls.filter((c) => c.method === "POST").map((c) => c.path),
+      ["/api/branches/3/reworks/12/start"],
+    );
   }, true);
 });
 
@@ -187,7 +204,9 @@ test("canonical receive workflow accepts and starts using current CSRF and commi
     await page
       .getByRole("button", { name: "Bắt đầu làm lại", exact: true })
       .click();
-    await page.getByText("Làm lại #12: in progress.", { exact: true }).waitFor();
+    await page
+      .getByText("Làm lại Chưa có tên: in progress.", { exact: true })
+      .waitFor();
     assert.deepEqual(
       state.calls.filter((c) => c.method === "POST").map((c) => c.path),
       ["/api/branches/3/reworks/12/accept", "/api/branches/3/reworks/12/start"],
@@ -212,7 +231,9 @@ test("canonical assigned source displays committed defects, then clears them on 
       "/api/branches/3/reworks/12/evidence/8",
     );
     assert.equal(
-      await page.getByRole("button", { name: /Tiếp nhận|Bắt đầu|Hoàn tất/ }).count(),
+      await page
+        .getByRole("button", { name: /Tiếp nhận|Bắt đầu|Hoàn tất/ })
+        .count(),
       0,
     );
     state.signedIn = false;
@@ -227,18 +248,47 @@ test("canonical assigned source displays committed defects, then clears them on 
 test("executor terminal acknowledgement is read-only, separates readiness and clears on session loss", async () => {
   await scenario(async (page, state) => {
     for (const ended of ["COMPLETED", "FAILED"]) {
-      state.data = { ...source, state: ended, conclusion: { reinspectionId: 15, state: ended === "COMPLETED" ? "PASSED" : "FAILED",
-        effectiveReadiness: "PENDING_CLEANING", readinessAtConclusion: "BLOCKED" } };
+      state.data = {
+        ...source,
+        state: ended,
+        conclusion: {
+          reinspectionId: 15,
+          state: ended === "COMPLETED" ? "PASSED" : "FAILED",
+          effectiveReadiness: "PENDING_CLEANING",
+          readinessAtConclusion: "BLOCKED",
+        },
+      };
       await page.getByRole("button", { name: "Tải lại làm lại" }).click();
-      await page.getByText(`Kiểm tra lại #15: ${ended === "COMPLETED" ? "passed" : "failed"}.`, { exact: true }).waitFor();
-      await page.getByText("Mức sẵn sàng của phòng hiện tại: Chờ vệ sinh.", { exact: true }).waitFor();
-      await page.getByText("Mức sẵn sàng khi kết luận: BLOCKED.", { exact: true }).waitFor();
-      assert.equal(await page.getByRole("button", { name: /Tiếp nhận làm lại|Bắt đầu làm lại|Nộp kết quả làm lại|Kết luận|Conclude/ }).count(), 0);
+      await page
+        .getByText(
+          `Kiểm tra lại Chưa có tên: ${ended === "COMPLETED" ? "passed" : "failed"}.`,
+          { exact: true },
+        )
+        .waitFor();
+      await page
+        .getByText("Mức sẵn sàng của phòng hiện tại: Chờ vệ sinh.", {
+          exact: true,
+        })
+        .waitFor();
+      await page
+        .getByText("Mức sẵn sàng khi kết luận: BLOCKED.", { exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .getByRole("button", {
+            name: /Tiếp nhận làm lại|Bắt đầu làm lại|Nộp kết quả làm lại|Kết luận|Conclude/,
+          })
+          .count(),
+        0,
+      );
     }
     state.signedIn = false;
     await page.evaluate(() => window.reworkTest.revalidate());
     await page.waitForURL(/\/login/);
-    assert.equal(await page.getByRole("region", { name: "Kết quả kiểm tra lại" }).count(), 0);
+    assert.equal(
+      await page.getByRole("region", { name: "Kết quả kiểm tra lại" }).count(),
+      0,
+    );
   });
 });
 test("source 401 invalidates the current session and removes prior details", async () => {

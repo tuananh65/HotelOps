@@ -54,10 +54,10 @@ export function InventoryRoute({ mode }: { mode: "list" | "detail" }) {
   )
     return (
       <main className="inventory-page">
-        <p role="status">
-          Dữ liệu kho được ẩn khi phiên chưa được xác minh.
-        </p>
-        <button onClick={() => void actions.revalidate()}>Kiểm tra phiên đăng nhập</button>
+        <p role="status">Dữ liệu kho được ẩn khi phiên chưa được xác minh.</p>
+        <button onClick={() => void actions.revalidate()}>
+          Kiểm tra phiên đăng nhập
+        </button>
         <Link to="/profile">Hồ sơ cá nhân</Link>
       </main>
     );
@@ -66,7 +66,8 @@ export function InventoryRoute({ mode }: { mode: "list" | "detail" }) {
       <main className="inventory-page">
         <h1>Khôi phục phiên quản lý kho</h1>
         <p role="alert">
-          Dữ liệu kho đã ẩn. Phiên đã được kiểm tra; chủ động tải lại để thử tiếp.
+          Dữ liệu kho đã ẩn. Phiên đã được kiểm tra; chủ động tải lại để thử
+          tiếp.
         </p>
         <button
           onClick={() => {
@@ -143,15 +144,22 @@ function InventoryRead({
     <main className="inventory-page">
       <nav aria-label="Điều hướng kho">
         <Link to="/dashboard">Không gian làm việc</Link>
-        <Link to="/inventory/items">Vật tư</Link> · <Link to="/inventory/stocktakes">Kiểm kê</Link>{" | "}<Link to="/inventory/transfers">Điều chuyển kho</Link>{" | "}<Link to="/inventory/receipts">Phiếu nhập kho</Link> | <Link to="/inventory/warehouses">Kho</Link> | <Link to="/inventory/catalog">Quản lý vật tư</Link> · <Link to="/inventory/stock">Tồn kho và sổ kho</Link> · <Link to="/inventory/units">Đơn vị và quy đổi</Link>
+        <Link to="/inventory/items">Vật tư</Link> ·{" "}
+        <Link to="/inventory/stocktakes">Kiểm kê</Link>
+        {" | "}
+        <Link to="/inventory/transfers">Điều chuyển kho</Link>
+        {" | "}
+        <Link to="/inventory/receipts">Phiếu nhập kho</Link> |{" "}
+        <Link to="/inventory/warehouses">Kho</Link> |{" "}
+        <Link to="/inventory/catalog">Quản lý vật tư</Link> ·{" "}
+        <Link to="/inventory/stock">Tồn kho và sổ kho</Link> ·{" "}
+        <Link to="/inventory/units">Đơn vị và quy đổi</Link>
         <Link to="/profile">Hồ sơ cá nhân</Link>
       </nav>
       <header>
         <p className="inventory-eyebrow">Kho vật tư · Chỉ xem</p>
         <h1>{mode === "list" ? "Vật tư trong kho" : "Chi tiết vật tư"}</h1>
-        <p>
-          Tra cứu danh mục vật tư. Số dư tồn kho được xem riêng.
-        </p>
+        <p>Tra cứu danh mục vật tư. Số dư tồn kho được xem riêng.</p>
       </header>
       {!valid ? (
         <p role="alert">Số trang không hợp lệ.</p>
@@ -182,8 +190,7 @@ function InventoryRead({
 }
 
 function errorMessage(error: { kind: string; status?: number }) {
-  if (error.status === 401)
-    return "Cần kiểm tra phiên. Dữ liệu kho đã ẩn.";
+  if (error.status === 401) return "Cần kiểm tra phiên. Dữ liệu kho đã ẩn.";
   if (error.status === 403)
     return "Tài khoản của bạn không có quyền xem dữ liệu kho này.";
   if (error.status === 404) return "Không tìm thấy vật tư.";
@@ -222,7 +229,9 @@ function Items({ page }: { page: InventoryPage }) {
                   <td>{item.itemName}</td>
                   <td>{item.categoryId}</td>
                   <td>{item.baseUomId}</td>
-                  <td>{item.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}</td>
+                  <td>
+                    {item.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
+                  </td>
                   <td>
                     <Link to={`/inventory/items/${item.itemId}`}>
                       Xem {item.itemCode}

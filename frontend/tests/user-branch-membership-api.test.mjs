@@ -19,6 +19,7 @@ const tag = '"ABCDEF0123456789"',
 const privateValue = "PRIVATE-TOKEN-DETAIL-STACK";
 const dto = (userId = 42, branchId = 123) => ({
   accessId: 91,
+  departmentId: 7,
   userId,
   branchId,
   accessLevel: "STANDARD",
@@ -49,7 +50,7 @@ function harness({ bootstrap = () => csrf(), post = () => success() } = {}) {
   return {
     api,
     calls,
-    run: (signal) => api.addBranchMembership(42, tag, 123, signal),
+    run: (signal) => api.addBranchMembership(42, tag, 123, signal, 7),
   };
 }
 const headers = (call) => Object.fromEntries(new Headers(call.headers));
@@ -68,7 +69,7 @@ const invalidIds = [
   1n,
 ];
 
-test("exact CSRF/POST contract, branchId-only payload and detached allowlisted DTO without Location", async () => {
+test("exact CSRF/POST contract, branchId/departmentId payload and detached allowlisted DTO without Location", async () => {
   const h = harness({
     post: () =>
       success({ ...dto(), detail: privateValue, csrfToken: privateValue }),
@@ -99,9 +100,9 @@ test("exact CSRF/POST contract, branchId-only payload and detached allowlisted D
     "x-csrf-token": "attempt-token",
     "if-match": tag,
   });
-  assert.equal(h.calls[1].body, '{"branchId":123}');
+  assert.equal(h.calls[1].body, '{"branchId":123,"departmentId":7}');
 });
-for (const field of ["userId", "branchId"])
+for (const field of ["userId", "branchId", "departmentId"])
   for (const value of invalidIds)
     test(`${field} invalid ${String(value)} rejected before every fetch`, async () => {
       const h = harness();
@@ -109,6 +110,8 @@ for (const field of ["userId", "branchId"])
         field === "userId" ? value : 42,
         tag,
         field === "branchId" ? value : 123,
+        undefined,
+        field === "departmentId" ? value : 7,
       );
       assert.equal(r.outcome, "NOT_DISPATCHED");
       assert.equal(r.error.reason, "INVALID_REQUEST");
@@ -118,11 +121,15 @@ test("positive safe integer boundaries and request-size bound", async () => {
   for (const value of [1, Number.MAX_SAFE_INTEGER]) {
     const h = harness({ post: () => success(dto(value, value)) });
     assert.equal(
-      (await h.api.addBranchMembership(value, tag, value)).outcome,
+      (await h.api.addBranchMembership(value, tag, value, undefined, 7))
+        .outcome,
       "CONFIRMED_ADDED",
     );
     assert.equal(h.calls[1].url, `/api/users/${value}/branches`);
-    assert.equal(h.calls[1].body, JSON.stringify({ branchId: value }));
+    assert.equal(
+      h.calls[1].body,
+      JSON.stringify({ branchId: value, departmentId: 7 }),
+    );
     // Both fields are primitives; every valid body is far smaller than the transport limit.
     assert.ok(new TextEncoder().encode(h.calls[1].body).byteLength <= 16384);
   }
@@ -141,7 +148,7 @@ for (const value of [
 ])
   test(`invalid strong ETag ${JSON.stringify(value)}`, async () => {
     const h = harness();
-    const r = await h.api.addBranchMembership(42, value, 123);
+    const r = await h.api.addBranchMembership(42, value, 123, undefined, 7);
     assert.equal(r.outcome, "NOT_DISPATCHED");
     assert.equal(r.error.reason, "INVALID_IF_MATCH");
     assert.equal(h.calls.length, 0);
@@ -159,7 +166,7 @@ test("input objects/serialization hooks cannot inject extra fields", async () =>
   };
   const h = harness();
   assert.equal(
-    (await h.api.addBranchMembership(42, tag, payload)).outcome,
+    (await h.api.addBranchMembership(42, tag, payload, undefined, 7)).outcome,
     "NOT_DISPATCHED",
   );
   assert.equal(evaluated, false);
@@ -171,7 +178,7 @@ test("primitive route/ETag/body snapshots are fixed before first await", async (
   let user = 42,
     branch = 123,
     etag = tag;
-  const pending = h.api.addBranchMembership(user, etag, branch);
+  const pending = h.api.addBranchMembership(user, etag, branch, undefined, 7);
   user = 43;
   branch = 456;
   etag = fresh;
@@ -179,7 +186,7 @@ test("primitive route/ETag/body snapshots are fixed before first await", async (
   gate.resolve(csrf());
   await pending;
   assert.equal(h.calls[1].url, "/api/users/42/branches");
-  assert.equal(h.calls[1].body, '{"branchId":123}');
+  assert.equal(h.calls[1].body, '{"branchId":123,"departmentId":7}');
   assert.equal(headers(h.calls[1])["if-match"], tag);
 });
 for (const value of [
@@ -280,7 +287,7 @@ test("concurrent attempts use independent CSRF, destinations and versions", asyn
       ),
   });
   const p = h.run(),
-    q = h.api.addBranchMembership(43, fresh, 456);
+    q = h.api.addBranchMembership(43, fresh, 456, undefined, 7);
   b.resolve(csrf("second-token"));
   assert.equal((await q).outcome, "CONFIRMED_ADDED");
   a.resolve(csrf("first-token"));
@@ -288,11 +295,11 @@ test("concurrent attempts use independent CSRF, destinations and versions", asyn
   const posts = h.calls.filter((c) => c.method === "POST");
   assert.equal(posts.length, 2);
   assert.equal(posts[0].url, "/api/users/43/branches");
-  assert.equal(posts[0].body, '{"branchId":456}');
+  assert.equal(posts[0].body, '{"branchId":456,"departmentId":7}');
   assert.equal(headers(posts[0])["x-csrf-token"], "second-token");
   assert.equal(headers(posts[0])["if-match"], fresh);
   assert.equal(posts[1].url, "/api/users/42/branches");
-  assert.equal(posts[1].body, '{"branchId":123}');
+  assert.equal(posts[1].body, '{"branchId":123,"departmentId":7}');
   assert.equal(headers(posts[1])["x-csrf-token"], "first-token");
 });
 const mappings = [
@@ -471,7 +478,7 @@ test("synchronous fetch throw at POST invocation is potentially dispatched", asy
     if (o.method === "GET") return Promise.resolve(csrf());
     throw new Error(privateValue);
   });
-  const r = await api.addBranchMembership(42, tag, 123);
+  const r = await api.addBranchMembership(42, tag, 123, undefined, 7);
   assert.equal(r.outcome, "OUTCOME_UNKNOWN");
   assert.deepEqual(calls, ["GET", "POST"]);
 });

@@ -146,13 +146,18 @@ async function submit(page) {
 
 test("login render has empty required fields and no demo credentials", async () => {
   await withLogin({ reply: success() }, async (page) => {
-    assert.equal(await page.getByLabel("Tên đăng nhập hoặc email").inputValue(), "");
+    assert.equal(
+      await page.getByLabel("Tên đăng nhập hoặc email").inputValue(),
+      "",
+    );
     assert.equal(
       await page.getByLabel("Mật khẩu", { exact: true }).inputValue(),
       "",
     );
     assert.equal(
-      await page.getByLabel("Tên đăng nhập hoặc email").getAttribute("required"),
+      await page
+        .getByLabel("Tên đăng nhập hoặc email")
+        .getAttribute("required"),
       "",
     );
     assert.equal(
@@ -187,7 +192,10 @@ for (const [username, password] of [
     await withLogin({ reply: success() }, async (page) => {
       await fill(page, username, password);
       await submit(page);
-      assert.match(await page.getByRole("alert").textContent(), /Cần tên đăng nhập và mật khẩu/i);
+      assert.match(
+        await page.getByRole("alert").textContent(),
+        /Cần tên đăng nhập và mật khẩu/i,
+      );
       assert.equal(await page.evaluate(() => window.loginTest.calls.length), 0);
       assert.equal(await page.locator("#location").textContent(), "/login");
     });
@@ -217,23 +225,35 @@ for (const restricted of [false, true]) {
 }
 
 for (const [name, reply, message] of [
-  ["401", http(401, "INVALID_CREDENTIALS"), /Tên đăng nhập hoặc mật khẩu không đúng/i],
   [
-    "403",
-    http(403, "TEMPORARY_PASSWORD_EXPIRED"),
-    /Mật khẩu tạm đã hết hạn/i,
+    "401",
+    http(401, "INVALID_CREDENTIALS"),
+    /Tên đăng nhập hoặc mật khẩu không đúng/i,
   ],
+  ["403", http(403, "TEMPORARY_PASSWORD_EXPIRED"), /Mật khẩu tạm đã hết hạn/i],
   ["409", http(409, "AUTHENTICATED_SESSION_EXISTS"), /đã có phiên đăng nhập/i],
   ["423", http(423, "ACCOUNT_LOCKED"), /Tài khoản đã khóa/i],
-  ["400", http(400, "VALIDATION_FAILED"), /Kiểm tra tên đăng nhập và mật khẩu/i],
+  [
+    "400",
+    http(400, "VALIDATION_FAILED"),
+    /Kiểm tra tên đăng nhập và mật khẩu/i,
+  ],
   ["503", http(503, "AUTH_SERVICE_UNAVAILABLE"), /chưa khả dụng/i],
   [
     "network",
     { ok: false, error: { kind: "network" } },
     /Chưa xác nhận kết quả đăng nhập/i,
   ],
-  ["busy", { ok: false, error: { kind: "busy" } }, /thao tác xác thực khác đang chạy/i],
-  ["stale", { ok: false, error: { kind: "stale" } }, /Trạng thái xác thực đã đổi/i],
+  [
+    "busy",
+    { ok: false, error: { kind: "busy" } },
+    /thao tác xác thực khác đang chạy/i,
+  ],
+  [
+    "stale",
+    { ok: false, error: { kind: "stale" } },
+    /Trạng thái xác thực đã đổi/i,
+  ],
   [
     "invalid-response",
     { ok: false, error: { kind: "invalid-response" } },

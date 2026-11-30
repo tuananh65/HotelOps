@@ -19,20 +19,34 @@ export interface HotelSnapshot {
   etag: string | null;
 }
 export function hotelErrorMessage(error: HotelError) {
-  if (error.reason === "DUPLICATE") return "MSG35: Mã hoặc số này đã tồn tại trong phạm vi đã chọn.";
-  if (error.reason === "HEAD_ADMIN_REQUIRED") return "Cần vai trò quản trị viên để điều chuyển trưởng bộ phận.";
-  if (error.reason === "HEAD_SCHEMA_REQUIRED") return "Cần cài đặt và xác minh cấu trúc dữ liệu điều chuyển trưởng bộ phận.";
-  if (error.reason === "HEAD_ROLE_OR_ACCESS_REQUIRED") return "Trưởng bộ phận đã chọn cần tài khoản hoạt động, vai trò DEPT_MANAGER và quyền chi nhánh.";
-  if (error.reason === "HEAD_DEPARTMENT_REQUIRED") return "Trưởng bộ phận đã chọn cần phân công thành viên rõ ràng còn hiệu lực trong bộ phận. Với bộ phận mới, tạo chưa có trưởng, cấu hình thành viên rồi gán trưởng.";
-  if (error.reason === "HEAD_MISSING_IR_PROCESS") return "Trưởng bộ phận đã chọn cần IR_PROCESS trong chi nhánh.";
-  if (error.reason === "HEAD_MISSING_MR_APPROVE_L1") return "Trưởng bộ phận đã chọn cần MR_APPROVE_L1 trong chi nhánh.";
-  if (error.reason === "HEAD_MISSING_MR_APPROVE_FALLBACK") return "Trưởng bộ phận đã chọn cần MR_APPROVE_FALLBACK cho bộ phận của kho này.";
-  if (error.reason === "HEAD_MAPPING_NOT_EFFECTIVE") return "Trưởng bộ phận đã chọn có phân công hiệu lực tương lai. Cần xử lý thời điểm kích hoạt trước khi điều chuyển.";
-  if (error.reason === "HEAD_MAPPING_PROVENANCE_REQUIRED") return "Chưa xác định nguồn gốc phân công thẩm quyền hiện có. Đối soát nguồn trước khi điều chuyển trưởng bộ phận.";
-  if (error.reason === "INVALIDREFERENCE") return "MSG03: Tham chiếu đã chọn không còn khả dụng hoặc đủ điều kiện. Kiểm tra chi nhánh và trạng thái hoạt động hiện tại.";
-  if (error.reason === "STRUCTURE_CODE_EXISTS") return "MSG35: Mã tầng hoặc khu vực đã tồn tại trong chi nhánh. Chọn mã khác.";
-  if (error.reason === "PARENT_FLOOR_UNAVAILABLE") return "MSG03: Chọn tầng cha đang hoạt động trong chi nhánh này.";
-  if (error.reason === "PARENT_CHANGE_CONFLICT") return "MSG03: Đổi mục cha xung đột với phòng đang liên kết khu vực này.";
+  if (error.reason === "DUPLICATE")
+    return "MSG35: Mã hoặc số này đã tồn tại trong phạm vi đã chọn.";
+  if (error.reason === "HEAD_ADMIN_REQUIRED")
+    return "Cần vai trò quản trị viên để điều chuyển trưởng bộ phận.";
+  if (error.reason === "HEAD_SCHEMA_REQUIRED")
+    return "Cần cài đặt và xác minh cấu trúc dữ liệu điều chuyển trưởng bộ phận.";
+  if (error.reason === "HEAD_ROLE_OR_ACCESS_REQUIRED")
+    return "Trưởng bộ phận đã chọn cần tài khoản hoạt động, vai trò DEPT_MANAGER và quyền chi nhánh.";
+  if (error.reason === "HEAD_DEPARTMENT_REQUIRED")
+    return "Trưởng bộ phận đã chọn cần phân công thành viên rõ ràng còn hiệu lực trong bộ phận. Với bộ phận mới, tạo chưa có trưởng, cấu hình thành viên rồi gán trưởng.";
+  if (error.reason === "HEAD_MISSING_IR_PROCESS")
+    return "Trưởng bộ phận đã chọn cần IR_PROCESS trong chi nhánh.";
+  if (error.reason === "HEAD_MISSING_MR_APPROVE_L1")
+    return "Trưởng bộ phận đã chọn cần MR_APPROVE_L1 trong chi nhánh.";
+  if (error.reason === "HEAD_MISSING_MR_APPROVE_FALLBACK")
+    return "Trưởng bộ phận đã chọn cần MR_APPROVE_FALLBACK cho bộ phận của kho này.";
+  if (error.reason === "HEAD_MAPPING_NOT_EFFECTIVE")
+    return "Trưởng bộ phận đã chọn có phân công hiệu lực tương lai. Cần xử lý thời điểm kích hoạt trước khi điều chuyển.";
+  if (error.reason === "HEAD_MAPPING_PROVENANCE_REQUIRED")
+    return "Chưa xác định nguồn gốc phân công thẩm quyền hiện có. Đối soát nguồn trước khi điều chuyển trưởng bộ phận.";
+  if (error.reason === "INVALIDREFERENCE")
+    return "MSG03: Tham chiếu đã chọn không còn khả dụng hoặc đủ điều kiện. Kiểm tra chi nhánh và trạng thái hoạt động hiện tại.";
+  if (error.reason === "STRUCTURE_CODE_EXISTS")
+    return "MSG35: Mã tầng hoặc khu vực đã tồn tại trong chi nhánh. Chọn mã khác.";
+  if (error.reason === "PARENT_FLOOR_UNAVAILABLE")
+    return "MSG03: Chọn tầng cha đang hoạt động trong chi nhánh này.";
+  if (error.reason === "PARENT_CHANGE_CONFLICT")
+    return "MSG03: Đổi mục cha xung đột với phòng đang liên kết khu vực này.";
   if (error.reason === "PASSWORD_CHANGE_REQUIRED")
     return "Cần kiểm tra phiên trước khi tiếp tục.";
   if (error.reason === "ACTIVE_ROOMS_EXIST")
@@ -238,8 +252,9 @@ export function useHotelFlow(key: string) {
         setSnapshot(null);
       }
       setMessage(
-        (result.outcome === "NOT_DISPATCHED" ? "Không gửi thao tác ghi dữ liệu." : "") +
-          hotelErrorMessage(e),
+        (result.outcome === "NOT_DISPATCHED"
+          ? "Không gửi thao tác ghi dữ liệu."
+          : "") + hotelErrorMessage(e),
       );
       publish(
         e.status === 403

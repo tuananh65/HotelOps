@@ -135,13 +135,27 @@ export function Fields({
           time = f.type.startsWith("DateTime"),
           number = /^(long|int|decimal)/.test(f.type);
         const value = values[f.name] ?? f.default ?? "";
-        if(f.type === "bool?" && f.optional) return <label key={name}>
-          {label(f.name)} (không bắt buộc)
-          <SearchableSelect name={name} value={value===true?"true":value===false?"false":""}
-            onChange={e=>onChange({...values,[f.name]:e.target.value===""?"":e.target.value==="true"})}>
-            <option value="">Tất cả</option><option value="true">Có</option><option value="false">Không</option>
-          </SearchableSelect>
-        </label>;
+        if (f.type === "bool?" && f.optional)
+          return (
+            <label key={name}>
+              {label(f.name)} (không bắt buộc)
+              <SearchableSelect
+                name={name}
+                value={value === true ? "true" : value === false ? "false" : ""}
+                onChange={(e) =>
+                  onChange({
+                    ...values,
+                    [f.name]:
+                      e.target.value === "" ? "" : e.target.value === "true",
+                  })
+                }
+              >
+                <option value="">Tất cả</option>
+                <option value="true">Có</option>
+                <option value="false">Không</option>
+              </SearchableSelect>
+            </label>
+          );
         const display =
           time && value ? String(value).slice(0, 16) : String(value);
         return (

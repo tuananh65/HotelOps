@@ -23,7 +23,8 @@ export function AssignUserRoleFlowBoundary() {
             : "Không xác minh được phiên đăng nhập của bạn."}
         </p>
         <p>
-          Thông tin tài khoản đã ẩn. Yêu cầu gán vai trò có thể đã lưu; không tự gửi lại.
+          Thông tin tài khoản đã ẩn. Yêu cầu gán vai trò có thể đã lưu; không tự
+          gửi lại.
         </p>
         {state.status !== "INITIALIZING" && (
           <button type="button" onClick={() => void actions.revalidate()}>
@@ -37,7 +38,9 @@ export function AssignUserRoleFlowBoundary() {
     return (
       <main>
         <h1>Mã người dùng không hợp lệ</h1>
-        <p role="alert">Mã người dùng phải là số nguyên dương trong giới hạn cho phép.</p>
+        <p role="alert">
+          Mã người dùng phải là số nguyên dương trong giới hạn cho phép.
+        </p>
         <Link to="/profile">Hồ sơ cá nhân</Link>
       </main>
     );

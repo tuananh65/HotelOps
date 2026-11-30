@@ -234,7 +234,9 @@ export function IncidentEscalationPanel({
         <button disabled={busy} onClick={() => setReload((n) => n + 1)}>
           Tải lại chuyển cấp xử lý
         </button>
-        {message?.owner === owner && <p role="status">{userMessage(message.text)}</p>}
+        {message?.owner === owner && (
+          <p role="status">{userMessage(message.text)}</p>
+        )}
         {data && (
           <>
             <p>

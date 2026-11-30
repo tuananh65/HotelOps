@@ -63,7 +63,7 @@ for (const [name, modify] of [
     "unsafe count",
     (x) => (x.dependencies[0].count = Number.MAX_SAFE_INTEGER + 1),
   ],
-  ["false readiness", (x) => (x.writerCoordinationRequired = false)],
+  ["invalid readiness type", (x) => (x.writerCoordinationRequired = "false")],
   ["duplicate kind", (x) => x.dependencies.push(x.dependencies[0])],
 ])
   test("reject preview " + name, async () => {
@@ -92,6 +92,19 @@ test("empty blockers remain coordination-required", async () => {
   assert.equal(r.ok, true);
   assert.deepEqual(r.data.dependencies, []);
   assert.equal(r.data.writerCoordinationRequired, true);
+});
+
+test("coordinated writer preview preserves false without treating the read as mutation authority", async () => {
+  const value = body();
+  value.writerCoordinationRequired = false;
+  const result = await createDeactivationPreviewApi(async () =>
+    Response.json(value, { headers: { ETag: tag } }),
+  ).read("floor", 42, 11);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.writerCoordinationRequired, false);
+  assert.deepEqual(result.data.dependencies, [
+    { kind: "ACTIVE_ROOM", count: 2 },
+  ]);
 });
 test("aborted late response discarded", async () => {
   const c = new AbortController();

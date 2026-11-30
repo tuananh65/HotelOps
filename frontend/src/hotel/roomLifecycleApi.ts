@@ -145,9 +145,27 @@ export function createRoomLifecycleApi(
           try {
             p = await r.json();
           } catch {}
-          if (p && typeof p === "object" && "title" in p && p.title === "MSG34" && "dependencies" in p && Array.isArray(p.dependencies)
-            && p.dependencies.every(d => d && typeof d.kind === "string" && Number.isSafeInteger(d.count) && d.count > 0))
-            return { outcome: "REJECTED", reason: "HTTP", status: 409, dependencies: p.dependencies };
+          if (
+            p &&
+            typeof p === "object" &&
+            "title" in p &&
+            p.title === "MSG34" &&
+            "dependencies" in p &&
+            Array.isArray(p.dependencies) &&
+            p.dependencies.every(
+              (d) =>
+                d &&
+                typeof d.kind === "string" &&
+                Number.isSafeInteger(d.count) &&
+                d.count > 0,
+            )
+          )
+            return {
+              outcome: "REJECTED",
+              reason: "HTTP",
+              status: 409,
+              dependencies: p.dependencies,
+            };
           if (
             p &&
             typeof p === "object" &&

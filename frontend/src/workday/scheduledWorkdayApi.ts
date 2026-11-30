@@ -45,8 +45,16 @@ export function createScheduledWorkdayApi(
       return { outcome: "NOT_DISPATCHED", error: { reason: "DISABLED" } };
     if (
       !safeId(branch) ||
-      (assignmentId === null ? workdayId === undefined && !unscheduled : !safeId(assignmentId)) ||
-      (unscheduled !== undefined && (workdayId !== undefined || assignmentId !== null || !safeId(unscheduled.departmentId) || !unscheduled.reason.trim() || unscheduled.reason.length > 1000 || unscheduled.reason.includes("\0"))) ||
+      (assignmentId === null
+        ? workdayId === undefined && !unscheduled
+        : !safeId(assignmentId)) ||
+      (unscheduled !== undefined &&
+        (workdayId !== undefined ||
+          assignmentId !== null ||
+          !safeId(unscheduled.departmentId) ||
+          !unscheduled.reason.trim() ||
+          unscheduled.reason.length > 1000 ||
+          unscheduled.reason.includes("\0"))) ||
       (workdayId !== undefined &&
         (!safeId(workdayId) || !strongWorkdayTag(etag))) ||
       signal?.aborted ||
@@ -115,7 +123,9 @@ export function createScheduledWorkdayApi(
           headers,
           body: JSON.stringify(
             workdayId === undefined
-              ? (unscheduled ? { shiftAssignmentId: null, ...unscheduled } : { shiftAssignmentId: assignmentId })
+              ? unscheduled
+                ? { shiftAssignmentId: null, ...unscheduled }
+                : { shiftAssignmentId: assignmentId }
               : { pauseAll },
           ),
         },
@@ -129,10 +139,17 @@ export function createScheduledWorkdayApi(
         if (r.status === 409) {
           try {
             const problem: unknown = await r.json();
-            if (problem && typeof problem === "object" && "title" in problem &&
-                typeof problem.title === "string" && workdayConflictCodes.has(problem.title))
+            if (
+              problem &&
+              typeof problem === "object" &&
+              "title" in problem &&
+              typeof problem.title === "string" &&
+              workdayConflictCodes.has(problem.title)
+            )
               code = problem.title;
-          } catch { /* Preserve the HTTP rejection. */ }
+          } catch {
+            /* Preserve the HTTP rejection. */
+          }
         }
         if (signal?.aborted || !current())
           return { outcome: "OUTCOME_UNKNOWN", error: { reason: "STALE" } };
@@ -140,7 +157,11 @@ export function createScheduledWorkdayApi(
           outcome: [400, 401, 403, 409, 412].includes(r.status)
             ? "REJECTED"
             : "OUTCOME_UNKNOWN",
-          error: { reason: "HTTP", status: r.status, ...(code ? { code } : {}) },
+          error: {
+            reason: "HTTP",
+            status: r.status,
+            ...(code ? { code } : {}),
+          },
         };
       }
       if (
@@ -172,7 +193,8 @@ export function createScheduledWorkdayApi(
         },
         r.headers.get("ETag"),
       );
-      return data && (!unscheduled || data.departmentId === unscheduled.departmentId)
+      return data &&
+        (!unscheduled || data.departmentId === unscheduled.departmentId)
         ? { outcome: "CONFIRMED", data }
         : { outcome: "OUTCOME_UNKNOWN", error: { reason: "INVALID_RESPONSE" } };
     } catch {
@@ -183,8 +205,17 @@ export function createScheduledWorkdayApi(
     }
   }
   return {
-    startUnscheduled: (branch: number, departmentId: number, reason: string, current: () => boolean, signal?: AbortSignal) =>
-      mutate(branch, null, undefined, undefined, current, signal, false, { departmentId, reason }),
+    startUnscheduled: (
+      branch: number,
+      departmentId: number,
+      reason: string,
+      current: () => boolean,
+      signal?: AbortSignal,
+    ) =>
+      mutate(branch, null, undefined, undefined, current, signal, false, {
+        departmentId,
+        reason,
+      }),
     start: (
       branch: number,
       assignmentId: number,
@@ -199,6 +230,7 @@ export function createScheduledWorkdayApi(
       current: () => boolean,
       signal?: AbortSignal,
       pauseAll = false,
-    ) => mutate(branch, assignmentId, workdayId, etag, current, signal, pauseAll),
+    ) =>
+      mutate(branch, assignmentId, workdayId, etag, current, signal, pauseAll),
   };
 }

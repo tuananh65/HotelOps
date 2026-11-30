@@ -50,17 +50,17 @@ const result = await build({
     resolveDir: process.cwd(),
     loader: "tsx",
     contents: `
-import React from'react';import{createRoot}from'react-dom/client';import{AuthProvider}from'./src/auth/AuthProvider';import{createAuthStore}from'./src/auth/authStore';import{createAuthApi}from'./src/auth/authApi';import{RoomLifecycleCandidate}from'./src/hotel/RoomLifecycleCandidate';
+import React from'react';import{createRoot}from'react-dom/client';import{BrowserRouter}from'react-router-dom';import{AuthProvider}from'./src/auth/AuthProvider';import{createAuthStore}from'./src/auth/authStore';import{createAuthApi}from'./src/auth/authApi';import{RoomLifecycleCandidate}from'./src/hotel/RoomLifecycleCandidate';
 const s=window.scenario,calls=[],waiting=new Map(),make=r=>new Response(r.status===204?null:JSON.stringify(r.body),{status:r.status??200,headers:{'Content-Type':'application/json',ETag:${JSON.stringify(next)},...r.headers}});
-window.fetch=async(url,init)=>{calls.push({url,method:init.method});let r;if(url==='/api/auth/session')r=s.auth??{body:${JSON.stringify(session)}};else if(url.includes('/edit?'))r=s.profile??{body:{id:10,branchId:s.branch??1,floorId:2,areaId:null,roomTypeId:3,roomNumber:"101",notes:null,operationalStatus:s.inactive?"OUT_OF_SERVICE":"DIRTY",isActive:!s.inactive},headers:{ETag:${JSON.stringify(tag)}}};else if(url.includes('/effective-access'))r={body:${JSON.stringify(access)}};else if(url==="/api/users/42")r={body:${JSON.stringify(account)}};else if(url==='/api/auth/csrf')r={body:{headerName:'X-CSRF-TOKEN',csrfToken:'SYNTHETIC-CSRF'}};else r=s.mutation??{status:200,body:{id:10,branchId:s.branch??1,floorId:2,areaId:null,roomTypeId:3,roomNumber:"101",notes:null,operationalStatus:s.inactive?"DIRTY":"OUT_OF_SERVICE",isActive:!!s.inactive}};if(r.deferred)return new Promise(resolve=>waiting.set(r.deferred,resolve));return make(r);};
-const store=createAuthStore(createAuthApi(window.fetch));let changeBranch;function App(){const[branch,setBranch]=React.useState(s.branch??1);changeBranch=setBranch;return <RoomLifecycleCandidate branchId={branch} roomId={10} dispatchEnabled={s.enabled===true}/>;}const app=<App/>;createRoot(document.getElementById('root')).render(<AuthProvider store={store} fallback={app}>{app}</AuthProvider>);window.fixture={calls,changeBranch:v=>changeBranch(v),revalidate:()=>store.revalidate(),scenario:s,finish:(k,r)=>waiting.get(k)(make(r))};
+window.fetch=async(url,init)=>{calls.push({url,method:init.method??'GET'});let r;if(url==='/api/auth/session')r=s.auth??{body:${JSON.stringify(session)}};else if(url.includes('/lifecycle?'))r=s.profile??{body:{dependencies:[],effectiveReadiness:s.inactive?"OUT_OF_SERVICE":"DIRTY",room:{id:10,branchId:s.branch??1,floorId:2,areaId:null,roomTypeId:3,roomNumber:"101",notes:null,operationalStatus:s.inactive?"OUT_OF_SERVICE":"DIRTY",isActive:!s.inactive}},headers:{ETag:${JSON.stringify(tag)}}};else if(url.includes('/effective-access'))r={body:${JSON.stringify(access)}};else if(url==="/api/users/42")r={body:${JSON.stringify(account)}};else if(url==='/api/auth/csrf')r={body:{headerName:'X-CSRF-TOKEN',csrfToken:'SYNTHETIC-CSRF'}};else r=s.mutation??{status:200,body:{id:10,branchId:s.branch??1,floorId:2,areaId:null,roomTypeId:3,roomNumber:"101",notes:null,operationalStatus:s.inactive?"DIRTY":"OUT_OF_SERVICE",isActive:!!s.inactive}};if(r.deferred)return new Promise(resolve=>waiting.set(r.deferred,resolve));return make(r);};
+const store=createAuthStore(createAuthApi(window.fetch));let changeBranch;function App(){const[branch,setBranch]=React.useState(s.branch??1);changeBranch=setBranch;return <RoomLifecycleCandidate branchId={branch} roomId={10} dispatchEnabled={s.enabled===true}/>;}const app=<App/>;createRoot(document.getElementById('root')).render(<AuthProvider store={store} fallback={<BrowserRouter>{app}</BrowserRouter>}><BrowserRouter>{app}</BrowserRouter></AuthProvider>);window.fixture={calls,changeBranch:v=>changeBranch(v),revalidate:()=>store.revalidate(),scenario:s,finish:(k,r)=>waiting.get(k)(make(r))};
 `,
   },
   bundle: true,
   write: false,
   jsx: "automatic",
   format: "iife",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "import.meta.env": "{}", "process.env.NODE_ENV": '"production"' },
 });
 let browser;
 before(async () => {
@@ -111,14 +111,16 @@ async function review(p) {
     .getByLabel("Lý do", { exact: true })
     .fill("Valid room lifecycle reason");
   await p
-    .getByRole("button", { name: "Review room change", exact: true })
+    .getByRole("button", { name: "Xem lại thay đổi phòng", exact: true })
     .click();
 }
 test("default OFF reads room but never bootstraps or posts", () =>
   run({}, async (p) => {
     await review(p);
     assert.ok(
-      await p.getByRole("button", { name: "Confirm room change" }).isDisabled(),
+      await p
+        .getByRole("button", { name: "Xác nhận thay đổi phòng" })
+        .isDisabled(),
     );
     assert.equal(
       await p.evaluate(
@@ -137,8 +139,8 @@ for (const inactive of [false, true])
   test("synthetic lifecycle confirmation " + inactive, () =>
     run({ enabled: true, inactive }, async (p) => {
       await review(p);
-      await p.getByRole("button", { name: "Confirm room change" }).click();
-      await p.getByText("Server confirmed room change.").waitFor();
+      await p.getByRole("button", { name: "Xác nhận thay đổi phòng" }).click();
+      await p.getByText("Máy chủ đã xác nhận thay đổi phòng.").waitFor();
       const calls = await p.evaluate(() =>
         window.fixture.calls.filter((c) => c.method === "POST"),
       );
@@ -147,7 +149,9 @@ for (const inactive of [false, true])
         calls[0].url.includes(inactive ? "/reactivate?" : "/deactivate?"),
       );
       assert.equal(
-        await p.getByRole("button", { name: "Confirm room change" }).count(),
+        await p
+          .getByRole("button", { name: "Xác nhận thay đổi phòng" })
+          .count(),
         0,
       );
     }),
@@ -158,14 +162,18 @@ for (const status of [401, 403, 412, 503])
       { enabled: true, mutation: { status, body: { detail: "SECRET-ERROR" } } },
       async (p) => {
         await review(p);
-        await p.getByRole("button", { name: "Confirm room change" }).click();
+        await p
+          .getByRole("button", { name: "Xác nhận thay đổi phòng" })
+          .click();
         await p.getByRole("alert").waitFor();
         assert.equal(
           await p.getByRole("region", { name: "Phòng đã chọn" }).count(),
           0,
         );
         assert.equal(
-          await p.getByRole("button", { name: "Confirm room change" }).count(),
+          await p
+            .getByRole("button", { name: "Xác nhận thay đổi phòng" })
+            .count(),
           0,
         );
         assert.equal(
@@ -176,7 +184,9 @@ for (const status of [401, 403, 412, 503])
           1,
         );
         if (status === 401)
-          await p.getByRole("button", { name: "Kiểm tra phiên đăng nhập" }).waitFor();
+          await p
+            .getByRole("button", { name: "Kiểm tra phiên đăng nhập" })
+            .waitFor();
       },
     ),
   );
@@ -194,7 +204,7 @@ for (const auth of [
   );
 test("late room response after session invalidation cannot restore data", () =>
   run({ profile: { deferred: "read" } }, async (p) => {
-    await p.getByText("Loading room...").waitFor();
+    await p.getByText("Đang tải phòng...").waitFor();
     await p.evaluate(() => {
       window.fixture.scenario.auth = { status: 401, body: {} };
       void window.fixture.revalidate();
@@ -212,12 +222,12 @@ test("double confirmation posts only once", () =>
   run({ enabled: true, mutation: { deferred: "post" } }, async (p) => {
     await review(p);
     await p
-      .getByRole("button", { name: "Confirm room change" })
+      .getByRole("button", { name: "Xác nhận thay đổi phòng" })
       .evaluate((b) => {
         b.click();
         b.click();
       });
-    await p.getByText("Room change pending...").waitFor();
+    await p.getByText("Đang chờ thay đổi phòng...").waitFor();
     assert.equal(
       await p.evaluate(
         () => window.fixture.calls.filter((c) => c.method === "POST").length,
@@ -227,13 +237,13 @@ test("double confirmation posts only once", () =>
   }));
 test("branch replacement discards old read and shows only new branch", () =>
   run({ profile: { deferred: "old" } }, async (p) => {
-    await p.getByText("Loading room...").waitFor();
+    await p.getByText("Đang tải phòng...").waitFor();
     await p.evaluate(() => {
       delete window.fixture.scenario.profile;
       window.fixture.scenario.branch = 2;
       window.fixture.changeBranch(2);
     });
-    await p.getByText(/Branch 2;/).waitFor();
+    await p.getByText(/Chi nhánh 2;/).waitFor();
     await p.evaluate(() =>
       window.fixture.finish("old", {
         body: {
@@ -250,6 +260,6 @@ test("branch replacement discards old read and shows only new branch", () =>
         headers: { ETag: '"' + "A".repeat(64) + '"' },
       }),
     );
-    assert.equal(await p.getByText("Room OLD-PRIVATE").count(), 0);
-    await p.getByText(/Branch 2;/).waitFor();
+    assert.equal(await p.getByText("Phòng OLD-PRIVATE").count(), 0);
+    await p.getByText(/Chi nhánh 2;/).waitFor();
   }));

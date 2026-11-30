@@ -58,7 +58,10 @@ export function WorkflowAvailability({ children }: { children: ReactNode }) {
           <strong>Một số thao tác chưa sẵn sàng</strong>
           <p>
             Hệ thống cần được cập nhật trước khi sử dụng:{" "}
-            {userMessage(missing.map((code) => schemaMessages[code]).join(", "))}.
+            {userMessage(
+              missing.map((code) => schemaMessages[code]).join(", "),
+            )}
+            .
           </p>
           <p>
             Bạn vẫn có thể xem thông tin và lịch sử yêu cầu. Vui lòng liên hệ

@@ -150,7 +150,11 @@ test("Incident detail keeps one classification form after repeated save and relo
       assert.equal(await page.locator("#incident-classification").count(), 1);
       assert.equal(
         await page
-          .getByRole("button", { name: "Chuyển cấp xử lý sự cố", exact: true })
+          .getByRole("button", {
+            name: "Lịch sử chuyển cấp sự cố",
+            exact: true,
+            includeHidden: true,
+          })
           .count(),
         1,
       );
@@ -365,7 +369,7 @@ for (const scenario of [
         .getByText(
           scenario === "stale"
             ? "Sự cố đã thay đổi. Tải lại trước khi thử lại."
-            : "MSG08: Đã lưu phân loại.",
+            : "Đã lưu phân loại.",
           { exact: true },
         )
         .waitFor();

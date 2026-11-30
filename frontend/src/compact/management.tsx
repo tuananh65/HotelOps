@@ -75,37 +75,37 @@ export default function Management() {
       <AttendanceSummary />
       {query.data && !query.error && (
         <State {...query}>
-        <div className="chart-grid">
-          {details.enabled && details.data && (
-            <StatChart
-              title="Số phòng theo khách sạn"
-              rows={details.data.hotels.map((hotel) => ({
-                name: hotel.name,
-                value: hotel.rooms,
-                color: "#34718b",
-              }))}
-              href="#catalog"
-            />
-          )}
-          {query.data?.users && (
-            <StatChart
-              title="Trạng thái tài khoản"
-              type="donut"
-              rows={query.data.users.map((r: Row) => ({
-                name:
-                  r.status === "ACTIVE"
-                    ? "Hoạt động"
-                    : r.status === "INACTIVE"
-                      ? "Không hoạt động"
-                      : r.status === "LOCKED"
-                        ? "Đã khóa"
-                        : r.status,
-                value: r.count,
-              }))}
-              href="#users"
-            />
-          )}
-        </div>
+          <div className="chart-grid">
+            {details.enabled && details.data && (
+              <StatChart
+                title="Số phòng theo khách sạn"
+                rows={details.data.hotels.map((hotel) => ({
+                  name: hotel.name,
+                  value: hotel.rooms,
+                  color: "#34718b",
+                }))}
+                href="#catalog"
+              />
+            )}
+            {query.data?.users && (
+              <StatChart
+                title="Trạng thái tài khoản"
+                type="donut"
+                rows={query.data.users.map((r: Row) => ({
+                  name:
+                    r.status === "ACTIVE"
+                      ? "Hoạt động"
+                      : r.status === "INACTIVE"
+                        ? "Không hoạt động"
+                        : r.status === "LOCKED"
+                          ? "Đã khóa"
+                          : r.status,
+                  value: r.count,
+                }))}
+                href="#users"
+              />
+            )}
+          </div>
         </State>
       )}
     </>

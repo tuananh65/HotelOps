@@ -95,7 +95,8 @@ export function UsersRouteBoundary() {
       <main aria-label="Khôi phục phiên người dùng">
         <h1>Khôi phục phiên người dùng</h1>
         <p role="alert">
-          Thông tin tài khoản đã ẩn do chưa xác minh được quyền truy cập hoặc phiên đăng nhập. Không tự gửi lại yêu cầu.
+          Thông tin tài khoản đã ẩn do chưa xác minh được quyền truy cập hoặc
+          phiên đăng nhập. Không tự gửi lại yêu cầu.
         </p>
         {state.status === "AUTHENTICATED" && context !== null ? (
           <button

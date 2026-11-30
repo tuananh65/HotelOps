@@ -119,8 +119,13 @@ try {
     await page.goto(input.frontend + "/operations/assets");
     await page.waitForURL("**/login");
     check("anonymous UI redirects to existing login", true);
-    const anonymous=await context.request.get(input.frontend+'/api/assets/'+input.assetId);
-    check("anonymous business API rejected401",anonymous.status()===401,{expectedStatus:401,actualStatus:anonymous.status()});
+    const anonymous = await context.request.get(
+      input.frontend + "/api/assets/" + input.assetId,
+    );
+    check("anonymous business API rejected401", anonymous.status() === 401, {
+      expectedStatus: 401,
+      actualStatus: anonymous.status(),
+    });
     for (const actor of [3, 4]) {
       await login(actor);
       await submit(

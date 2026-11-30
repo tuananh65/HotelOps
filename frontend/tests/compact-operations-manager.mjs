@@ -173,7 +173,9 @@ try {
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   const open = async (hash) => {
-    await page.goto(`${process.env.BASE_URL || "http://127.0.0.1:5186"}/#${hash}`);
+    await page.goto(
+      `${process.env.BASE_URL || "http://127.0.0.1:5186"}/#${hash}`,
+    );
     await expect(page.locator(".topbar h1")).toBeVisible();
   };
   await open("dashboard");

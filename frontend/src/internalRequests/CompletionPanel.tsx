@@ -241,8 +241,8 @@ export function InternalRequestCompletionPanel({
         {message && <p role="status">{userMessage(message)}</p>}
         {view?.blocker && (
           <p role="status">
-            Công việc bắt buộc hoặc bàn giao chưa xử lý xong. Kiểm tra
-            công việc liên quan bên dưới trước khi đóng.
+            Công việc bắt buộc hoặc bàn giao chưa xử lý xong. Kiểm tra công việc
+            liên quan bên dưới trước khi đóng.
           </p>
         )}
         {!!view?.visibleBlockers?.length && (

@@ -36,7 +36,7 @@ const session = (restricted = false, id = "7") => ({
   csrfToken: token,
 });
 const unknown =
-  "Role assignment outcome could not be confirmed. The role may already have been assigned. Do not retry automatically. Ask an authorized administrator to verify the current role assignment before making another change.";
+  "Chưa xác nhận gán vai trò; vai trò có thể đã được gán. Không tự gửi lại. Nhờ quản trị viên kiểm tra trước khi thay đổi tiếp.";
 
 const bundle = await build({
   loader: { ".css": "empty" },
@@ -62,7 +62,7 @@ const bundle = await build({
     ...s.responses
   };
   function respond(r){if(r.bodyReadFailure)return{status:r.status,headers:new Headers({"Content-Type":"application/json"}),text:async()=>{throw new Error(${JSON.stringify(secret)});}};if(r.network)throw new Error(${JSON.stringify(secret)});if(r.timeout)throw new DOMException(${JSON.stringify(secret)},"TimeoutError");if(r.cancelled)throw new DOMException(${JSON.stringify(secret)},"AbortError");return new Response(r.raw??JSON.stringify(r.body),{status:r.status??200,headers:{"Content-Type":r.type??"application/json",...r.headers}});}
-  const fetcher=async(url,init)=>{const c={url,method:init.method,body:init.body,headers:Object.fromEntries(new Headers(init.headers)),credentials:init.credentials,cache:init.cache,redirect:init.redirect,aborted:init.signal?.aborted??false};calls.push(c);init.signal?.addEventListener("abort",()=>{c.aborted=true;},{once:true});const r=queues[url]?.shift();if(!r){unexpected.push(url);throw new Error("Unexpected request");}if(r.deferred)return new Promise((resolve,reject)=>waiting.set(r.deferred,{resolve,reject}));return respond(r);};
+  const fetcher=async(url,init)=>{const c={url,method:init.method,body:init.body,headers:Object.fromEntries(new Headers(init.headers)),credentials:init.credentials,cache:init.cache,redirect:init.redirect,aborted:init.signal?.aborted??false};calls.push(c);init.signal?.addEventListener("abort",()=>{c.aborted=true;},{once:true});let r=queues[url]?.shift();if(!r && url.startsWith("/api/roles?"))r={body:{items:["HK_STAFF","HK_SUPERVISOR","MAINTENANCE_STAFF","MAINTENANCE_LEAD","STOREKEEPER"].map((roleCode,index)=>({roleId:index+1,roleCode,roleName:roleCode,description:null,isSystemRole:true,isActive:true,assignedUserCount:0,permissionGrantCount:0})),page:1,pageSize:25,total:5}};if(!r && (url.startsWith("/api/users/")&&url.includes("/effective-access")||url==="/api/auth/profile"))r={status:403,body:{status:403,title:"PERMISSION_DENIED"}};if(!r){unexpected.push(url);throw new Error("Unexpected request");}if(r.deferred)return new Promise((resolve,reject)=>waiting.set(r.deferred,{resolve,reject}));return respond(r);};
   window.fetch=fetcher;const store=createAuthStore(createAuthApi(fetcher));const host=<AuthRouteHost/>;const root=createRoot(document.getElementById("root"));
   root.render(<StrictMode><BrowserRouter><AuthProvider store={store} fallback={host}>{host}</AuthProvider></BrowserRouter></StrictMode>);
   window.fixture={calls,unexpected,parseBranch:assignmentBranchId,normalizeRole:normalizeAssignmentRole,snapshot:()=>store.getSnapshot(),revalidate:()=>store.revalidate(),login:()=>store.login({username:"manager",password:"test-only"}),
@@ -122,28 +122,31 @@ async function navigate(page, path) {
 const body = (page) => page.locator("body").innerText();
 const review = async (page, branchId = "123", roleCode = "HK_STAFF") => {
   await page
-    .getByRole("textbox", { name: "Mã vai trò", exact: true })
-    .fill(roleCode);
+    .getByRole("combobox", { name: "Mã vai trò", exact: true })
+    .selectOption(roleCode);
   await page
-    .getByRole("textbox", { name: "Branch ID", exact: true })
+    .getByRole("textbox", { name: "Mã chi nhánh", exact: true })
     .fill(branchId);
   await page
-    .getByRole("button", { name: "Review Assignment", exact: true })
+    .getByRole("button", { name: "Xem lại phân công", exact: true })
     .click();
 };
 const confirm = async (page) => {
   await page
-    .getByRole("button", { name: "Confirm Assign Role", exact: true })
+    .getByRole("button", { name: "Xác nhận phân công vai trò", exact: true })
     .click();
   await settle(page);
 };
 const ready = (page) =>
-  page.getByRole("form", { name: "Assign user role", exact: true }).waitFor();
+  page
+    .getByRole("form", { name: "Phân công vai trò người dùng", exact: true })
+    .waitFor();
 async function withAssignment(scenario, run, path = "/users/42/roles/assign") {
   const page = await browser.newPage(),
     errors = [],
     logs = [],
     network = [];
+  page.setDefaultTimeout(6000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => logs.push(m.text()));
   await page.route("**/*", (route) => {
@@ -183,7 +186,10 @@ async function withAssignment(scenario, run, path = "/users/42/roles/assign") {
     assert.ok(!(await body(page)).includes(secret));
     assert.ok(!(await body(page)).includes(token));
     for (const c of await calls(page)) {
-      assert.equal(c.credentials, "include");
+      assert.equal(
+        c.credentials,
+        c.url === "/api/auth/profile" ? "same-origin" : "include",
+      );
       assert.equal(c.cache, "no-store");
       assert.equal(c.redirect, "error");
       assert.equal(c.headers.authorization, undefined);
@@ -271,7 +277,10 @@ for (const id of ["0", "-1", "1.5", "bad", "9007199254740992"])
       {},
       async (p) => {
         await p
-          .getByRole("heading", { name: "Invalid user ID", exact: true })
+          .getByRole("heading", {
+            name: "Mã người dùng không hợp lệ",
+            exact: true,
+          })
           .waitFor();
         assert.equal(
           (await calls(p)).filter((c) => c.url.startsWith("/api/users")).length,
@@ -325,27 +334,23 @@ test("profile-only admission, server identity and exact confirmed POST without p
     const text = await body(p);
     assert.ok(text.includes("Server Employee"));
     assert.ok(text.includes("server@example.test"));
-    assert.ok(text.includes("Loading a profile does not grant permission"));
+    assert.ok(text.includes("Tải hồ sơ không cấp quyền gán vai trò"));
     assert.ok(
       !/Target is ACTIVE|Branch is active|Membership does not exist/.test(text),
     );
     assert.equal(
-      (await calls(p)).filter(
-        (c) => c.url === "/api/users" || c.url.includes("effective-access"),
-      ).length,
+      (await calls(p)).filter((c) => c.url === "/api/users").length,
       0,
     );
     await review(p);
     assert.equal((await posts(p)).length, 0);
     const preview = await p
-      .getByRole("region", { name: "Review role assignment" })
+      .getByRole("region", { name: "Xem lại gán vai trò" })
       .innerText();
-    assert.ok(preview.includes("Account ID: 42"));
-    assert.ok(preview.includes("Branch ID: 123"));
+    assert.ok(preview.includes("Mã tài khoản: 42"));
+    assert.ok(preview.includes("Chi nhánh 123"));
     await confirm(p);
-    await p
-      .getByRole("status", { name: "Gán vai trò đã xác nhận" })
-      .waitFor();
+    await p.getByRole("status", { name: "Gán vai trò đã xác nhận" }).waitFor();
     const write = (await posts(p))[0];
     assert.equal((await posts(p)).length, 1);
     assert.equal(write.url, "/api/users/42/roles");
@@ -356,14 +361,14 @@ test("profile-only admission, server identity and exact confirmed POST without p
       .getByRole("status", { name: "Gán vai trò đã xác nhận" })
       .innerText();
     for (const value of [
-      "id: 91",
-      "userId: 42",
-      "branchId: 123",
-      "roleCode: HK_STAFF",
-      "isActive: true",
-      "assignedBy: 7",
-      "assignedAtUtc: 2026-11-07T04:05:06Z",
-      "expiresAtUtc: null",
+      "mã: 91",
+      "Mã người dùng: 42",
+      "Chi nhánh 123",
+      "Mã vai trò: Nhân viên buồng phòng",
+      "Đang hoạt động: true",
+      "Người phân công: 7",
+      "Phân công lúc (UTC): 2026-11-07T04:05:06Z",
+      "Hết hạn lúc (UTC): null",
     ])
       assert.ok(result.includes(value));
     assert.equal(new URL(p.url()).pathname, "/users/42/roles/assign");
@@ -391,7 +396,10 @@ for (const branch of [
       await p.getByRole("alert").waitFor();
       assert.equal(
         await p
-          .getByRole("button", { name: "Confirm Assign Role", exact: true })
+          .getByRole("button", {
+            name: "Xác nhận phân công vai trò",
+            exact: true,
+          })
           .count(),
         0,
       );
@@ -420,17 +428,22 @@ test("editing destination invalidates review; Enter does not POST", async () => 
   await withAssignment({}, async (p) => {
     await ready(p);
     await review(p);
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "detached" });
     await p
-      .getByRole("textbox", { name: "Branch ID", exact: true })
+      .getByRole("textbox", { name: "Mã chi nhánh", exact: true })
       .fill("456");
     assert.equal(
       await p
-        .getByRole("button", { name: "Confirm Assign Role", exact: true })
+        .getByRole("button", {
+          name: "Xác nhận phân công vai trò",
+          exact: true,
+        })
         .count(),
       0,
     );
     await p
-      .getByRole("textbox", { name: "Branch ID", exact: true })
+      .getByRole("textbox", { name: "Mã chi nhánh", exact: true })
       .press("Enter");
     assert.equal((await posts(p)).length, 0);
   });
@@ -442,7 +455,7 @@ test("StrictMode, double confirm and repeated Enter never duplicate POST", async
     assert.equal((await posts(p)).length, 0);
     await review(p);
     await p
-      .getByRole("button", { name: "Confirm Assign Role", exact: true })
+      .getByRole("button", { name: "Xác nhận phân công vai trò", exact: true })
       .evaluate((b) => {
         b.click();
         b.click();
@@ -453,17 +466,15 @@ test("StrictMode, double confirm and repeated Enter never duplicate POST", async
     await settle(p);
     assert.equal((await posts(p)).length, 1);
     await finish(p, "post", assignment());
-    await p
-      .getByRole("status", { name: "Gán vai trò đã xác nhận" })
-      .waitFor();
+    await p.getByRole("status", { name: "Gán vai trò đã xác nhận" }).waitFor();
     assert.equal((await posts(p)).length, 1);
   });
 });
 for (const [code, message] of [
-  ["TARGET_NOT_ACTIVE", "target account is not active"],
-  ["PRIMARY_SCOPE_CONFLICT", "primary branch or department"],
-  ["EXISTING_ROLE_PATH_CONFLICT", "Existing role history"],
-  ["LAST_DURABLE_ADMIN", "last durable administrator"],
+  ["TARGET_NOT_ACTIVE", "tài khoản đích không hoạt động"],
+  ["PRIMARY_SCOPE_CONFLICT", "Phạm vi không tương thích"],
+  ["EXISTING_ROLE_PATH_CONFLICT", "Gán mới yêu cầu chưa có bản ghi"],
+  ["LAST_DURABLE_ADMIN", "quản trị viên thường trực cuối cùng"],
 ])
   test(`known conflict ${code} remains rejected without repair`, async () => {
     await withAssignment({ posts: [problem(409, { code })] }, async (p) => {
@@ -504,7 +515,7 @@ for (const [status, code] of [
       if (status === 403)
         assert.ok(
           (await body(p)).includes(
-            "does not confirm whether the account exists",
+            "không xác nhận tài khoản có tồn tại hay không",
           ),
         );
     });
@@ -527,13 +538,13 @@ test("412 removes old confirmation; explicit Reload and review use fresh ETag", 
       assert.equal((await calls(p, "/api/users/42/profile")).length, 1);
       assert.equal(await p.locator("input[name=branchId]").count(), 0);
       await p
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await ready(p);
       assert.ok((await body(p)).includes("Changed Target"));
       assert.equal(
         await p
-          .getByRole("textbox", { name: "Branch ID", exact: true })
+          .getByRole("textbox", { name: "Mã chi nhánh", exact: true })
           .inputValue(),
         "",
       );
@@ -582,7 +593,7 @@ test("unreadable POST 401 recovers session once while retaining uncertainty", as
       assert.equal((await calls(p, "/api/auth/session")).length, 2);
       assert.equal(await p.locator("input[name=branchId]").count(), 0);
       await p
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await p
         .getByText("Email: server@example.test", { exact: true })
@@ -632,7 +643,7 @@ for (const reply of [
         await confirm(p);
         await p.getByText(unknown, { exact: true }).waitFor();
         await p
-          .getByRole("button", { name: "Reload profile", exact: true })
+          .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
           .click();
         await p
           .getByText("Email: server@example.test", { exact: true })
@@ -641,7 +652,7 @@ for (const reply of [
         assert.equal(
           await p
             .getByRole("button", {
-              name: /Confirm Assign Role|Review Assignment|Retry Assign/,
+              name: /Xác nhận phân công vai trò|Xem lại phân công|Retry Assign/,
             })
             .count(),
           0,
@@ -875,23 +886,23 @@ for (const role of [
   "MAINTENANCE_LEAD",
   "STOREKEEPER",
 ])
-  test(`exact V1 role ${role} reviewed and assigned without catalog lookup`, async () => {
+  test(`exact V1 role ${role} reviewed and assigned from the active server catalog`, async () => {
     const reply = assignment();
     reply.body.roleCode = role;
     await withAssignment({ posts: [reply] }, async (p) => {
       await ready(p);
       await review(p, "123", role);
       const preview = await p
-        .getByRole("region", { name: "Review role assignment" })
+        .getByRole("region", { name: "Xem lại gán vai trò" })
         .innerText();
       for (const value of [
-        "Account ID: 42",
+        "Mã tài khoản: 42",
         "Server Employee",
         "server@example.test",
-        `Role Code: ${role}`,
-        "Branch ID: 123",
-        "First-role-only V1",
-        "UserRole history",
+        `Mã vai trò: ${role}`,
+        "Chi nhánh 123",
+        "Các vai trò hiện có vẫn được giữ nguyên",
+        "Phân công chỉ áp dụng trong chi nhánh này",
       ])
         assert.ok(preview.includes(value));
       assert.equal((await posts(p)).length, 0);
@@ -904,9 +915,7 @@ for (const role of [
         JSON.stringify({ roleCode: role, branchId: 123 }),
       );
       assert.equal(
-        (await calls(p)).filter((c) =>
-          /effective-access|\/api\/roles|\/api\/permissions/.test(c.url),
-        ).length,
+        (await calls(p)).filter((c) => /\/api\/permissions/.test(c.url)).length,
         0,
       );
     });
@@ -927,11 +936,26 @@ for (const role of [
   test(`unsupported or wrong-case role ${JSON.stringify(role)} cannot confirm`, async () => {
     await withAssignment({}, async (p) => {
       await ready(p);
-      await review(p, "123", role);
+      assert.equal(
+        await p
+          .getByRole("combobox", { name: "Mã vai trò", exact: true })
+          .locator("option")
+          .evaluateAll(
+            (options, value) => options.filter((o) => o.value === value).length,
+            role,
+          ),
+        role === "" ? 1 : 0,
+      );
+      await p
+        .getByRole("button", { name: "Xem lại phân công", exact: true })
+        .click();
       await p.getByRole("alert").waitFor();
       assert.equal(
         await p
-          .getByRole("button", { name: "Confirm Assign Role", exact: true })
+          .getByRole("button", {
+            name: "Xác nhận phân công vai trò",
+            exact: true,
+          })
           .count(),
         0,
       );
@@ -939,7 +963,7 @@ for (const role of [
     });
   });
 
-test("role normalization matches .NET Trim, preserves case and excludes FEFF", async () => {
+test("role normalization matches .NET Trim and preserves arbitrary catalog codes", async () => {
   await withAssignment({}, async (p) => {
     await ready(p);
     const result = await p.evaluate(() => {
@@ -951,19 +975,15 @@ test("role normalization matches .NET Trim, preserves case and excludes FEFF", a
         window.fixture.normalizeRole("hk_staff"),
       ];
     });
-    assert.deepEqual(result, ["HK_STAFF", null, null]);
-    await review(p, "123", "\u0085 HK_STAFF \u0085");
+    assert.deepEqual(result, ["HK_STAFF", "\uFEFFHK_STAFF", "hk_staff"]);
+    await review(p, "123", "HK_STAFF");
     assert.ok(
       (
-        await p
-          .getByRole("region", { name: "Review role assignment" })
-          .innerText()
-      ).includes("Role Code: HK_STAFF"),
+        await p.getByRole("region", { name: "Xem lại gán vai trò" }).innerText()
+      ).includes("Mã vai trò: HK_STAFF"),
     );
     await confirm(p);
-    await p
-      .getByRole("status", { name: "Gán vai trò đã xác nhận" })
-      .waitFor();
+    await p.getByRole("status", { name: "Gán vai trò đã xác nhận" }).waitFor();
     assert.equal(
       (await posts(p))[0].body,
       '{"roleCode":"HK_STAFF","branchId":123}',
@@ -975,20 +995,25 @@ test("editing Role Code consumes review; Enter in either field cannot POST", asy
   await withAssignment({}, async (p) => {
     await ready(p);
     await review(p);
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "detached" });
     await p
-      .getByRole("textbox", { name: "Mã vai trò", exact: true })
-      .fill("STOREKEEPER");
+      .getByRole("combobox", { name: "Mã vai trò", exact: true })
+      .selectOption("STOREKEEPER");
     assert.equal(
       await p
-        .getByRole("button", { name: "Confirm Assign Role", exact: true })
+        .getByRole("button", {
+          name: "Xác nhận phân công vai trò",
+          exact: true,
+        })
         .count(),
       0,
     );
     await p
-      .getByRole("textbox", { name: "Mã vai trò", exact: true })
+      .getByRole("combobox", { name: "Mã vai trò", exact: true })
       .press("Enter");
     await p
-      .getByRole("textbox", { name: "Branch ID", exact: true })
+      .getByRole("textbox", { name: "Mã chi nhánh", exact: true })
       .press("Enter");
     assert.equal((await posts(p)).length, 0);
   });
@@ -1011,7 +1036,7 @@ for (const fields of [
         await confirm(p);
         await p.getByText(unknown, { exact: true }).waitFor();
         await p
-          .getByRole("button", { name: "Reload profile", exact: true })
+          .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
           .click();
         await p
           .getByText("Email: server@example.test", { exact: true })
@@ -1044,7 +1069,10 @@ test("NOT_DISPATCHED requires an explicit new review and confirmation", async ()
       assert.equal((await posts(p)).length, 0);
       assert.equal(
         await p
-          .getByRole("button", { name: "Confirm Assign Role", exact: true })
+          .getByRole("button", {
+            name: "Xác nhận phân công vai trò",
+            exact: true,
+          })
           .count(),
         0,
       );

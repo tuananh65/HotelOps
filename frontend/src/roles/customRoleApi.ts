@@ -53,13 +53,23 @@ export function createCustomRoleApi(
         return response;
       });
       if (!id(roleId)) return { ok: false as const, status: 400 };
-      const result = await client({ method: "GET", url: `/api/roles/${roleId}/metadata`, expectedStatus: 200, signal,
+      const result = await client({
+        method: "GET",
+        url: `/api/roles/${roleId}/metadata`,
+        expectedStatus: 200,
+        signal,
         decode(value) {
           const data = role(value);
-          return data?.roleId === roleId && etag && /^"[0-9A-F]{16}"$/.test(etag) ? { role: data, etag } : undefined;
+          return data?.roleId === roleId &&
+            etag &&
+            /^"[0-9A-F]{16}"$/.test(etag)
+            ? { role: data, etag }
+            : undefined;
         },
       });
-      return result.ok ? { ok: true as const, data: result.data } : { ok: false as const, status };
+      return result.ok
+        ? { ok: true as const, data: result.data }
+        : { ok: false as const, status };
     },
     async create(
       input: CustomRoleInput,
@@ -132,10 +142,18 @@ export function createCustomRoleApi(
           let reason = "HTTP";
           try {
             const problem: unknown = await r.json();
-            if (problem && typeof problem === "object" && "title" in problem
-              && (problem.title === "ROLE_CODE_EXISTS" || problem.title === "ROLE_VALIDATION_FAILED"
-                || problem.title === "ROLE_CODE_STORAGE_INVALID")) reason = problem.title;
-          } catch { /* No raw error body is exposed. */ }
+            if (
+              problem &&
+              typeof problem === "object" &&
+              "title" in problem &&
+              (problem.title === "ROLE_CODE_EXISTS" ||
+                problem.title === "ROLE_VALIDATION_FAILED" ||
+                problem.title === "ROLE_CODE_STORAGE_INVALID")
+            )
+              reason = problem.title;
+          } catch {
+            /* No raw error body is exposed. */
+          }
           return {
             outcome: [400, 401, 403, 409, 412].includes(r.status)
               ? "REJECTED"
@@ -176,10 +194,22 @@ export function createCustomRoleApi(
         };
       }
     },
-    async update(roleId: number, input: Pick<CustomRoleInput, "roleName" | "description">,
-      etag: string, current: () => boolean, signal?: AbortSignal, deactivate = false): Promise<CustomRoleResult> {
-      if (!enabled || !id(roleId) || (!deactivate && !validMetadata(input.roleName, input.description))
-        || !/^"[0-9A-F]{16}"$/.test(etag) || !current() || signal?.aborted)
+    async update(
+      roleId: number,
+      input: Pick<CustomRoleInput, "roleName" | "description">,
+      etag: string,
+      current: () => boolean,
+      signal?: AbortSignal,
+      deactivate = false,
+    ): Promise<CustomRoleResult> {
+      if (
+        !enabled ||
+        !id(roleId) ||
+        (!deactivate && !validMetadata(input.roleName, input.description)) ||
+        !/^"[0-9A-F]{16}"$/.test(etag) ||
+        !current() ||
+        signal?.aborted
+      )
         return { outcome: "NOT_DISPATCHED", reason: "INVALID_REQUEST" };
       let status: number | undefined;
       const bootstrap = createHttpClient(async (url, init) => {
@@ -187,14 +217,28 @@ export function createCustomRoleApi(
         status = response.status;
         return response;
       });
-      const token = await bootstrap({ method: "GET", url: "/api/auth/csrf", expectedStatus: 200, signal,
+      const token = await bootstrap({
+        method: "GET",
+        url: "/api/auth/csrf",
+        expectedStatus: 200,
+        signal,
         decode(value) {
-          if (value && typeof value === "object" && "headerName" in value && value.headerName === "X-CSRF-TOKEN"
-            && "csrfToken" in value && typeof value.csrfToken === "string" && /^[\x21-\x7e]{1,8192}$/.test(value.csrfToken)) return value.csrfToken;
+          if (
+            value &&
+            typeof value === "object" &&
+            "headerName" in value &&
+            value.headerName === "X-CSRF-TOKEN" &&
+            "csrfToken" in value &&
+            typeof value.csrfToken === "string" &&
+            /^[\x21-\x7e]{1,8192}$/.test(value.csrfToken)
+          )
+            return value.csrfToken;
         },
       });
-      if (!token.ok) return { outcome: "NOT_DISPATCHED", reason: "CSRF", status };
-      if (!current() || signal?.aborted) return { outcome: "NOT_DISPATCHED", reason: "STALE" };
+      if (!token.ok)
+        return { outcome: "NOT_DISPATCHED", reason: "CSRF", status };
+      if (!current() || signal?.aborted)
+        return { outcome: "NOT_DISPATCHED", reason: "STALE" };
       status = undefined;
       let nextVersion: string | null = null;
       const client = createHttpClient(async (url, init) => {
@@ -205,20 +249,39 @@ export function createCustomRoleApi(
         nextVersion = response.headers.get("ETag");
         return response;
       });
-      const result = await client({ method: deactivate ? "POST" : "PATCH",
-        url: `/api/roles/${roleId}${deactivate ? "/deactivate" : ""}`, expectedStatus: 200,
-        body: deactivate ? undefined : input, csrfToken: token.data, signal,
+      const result = await client({
+        method: deactivate ? "POST" : "PATCH",
+        url: `/api/roles/${roleId}${deactivate ? "/deactivate" : ""}`,
+        expectedStatus: 200,
+        body: deactivate ? undefined : input,
+        csrfToken: token.data,
+        signal,
         decode(value) {
           const data = role(value);
-          return data?.roleId === roleId && !data.isSystemRole
-            && (deactivate ? !data.isActive : data.roleName === input.roleName.trim() && data.description === (input.description?.trim() || null))
-            && nextVersion && /^"[0-9A-F]{16}"$/.test(nextVersion) && nextVersion !== etag ? data : undefined;
+          return data?.roleId === roleId &&
+            !data.isSystemRole &&
+            (deactivate
+              ? !data.isActive
+              : data.roleName === input.roleName.trim() &&
+                data.description === (input.description?.trim() || null)) &&
+            nextVersion &&
+            /^"[0-9A-F]{16}"$/.test(nextVersion) &&
+            nextVersion !== etag
+            ? data
+            : undefined;
         },
       });
-      if (!current() || signal?.aborted) return { outcome: "OUTCOME_UNKNOWN", reason: "STALE" };
+      if (!current() || signal?.aborted)
+        return { outcome: "OUTCOME_UNKNOWN", reason: "STALE" };
       if (result.ok) return { outcome: "CONFIRMED", data: result.data };
-      return { outcome: status && [400, 401, 403, 404, 409, 412, 428].includes(status) ? "REJECTED" : "OUTCOME_UNKNOWN",
-        reason: "HTTP", status };
+      return {
+        outcome:
+          status && [400, 401, 403, 404, 409, 412, 428].includes(status)
+            ? "REJECTED"
+            : "OUTCOME_UNKNOWN",
+        reason: "HTTP",
+        status,
+      };
     },
   };
 }
@@ -229,13 +292,13 @@ export function customRoleMessage(
     ? "Chưa xác định kết quả. Không gửi lại; xác minh với người có trách nhiệm."
     : r.reason === "ROLE_CODE_EXISTS"
       ? "MSG35: Mã vai trò đã tồn tại. Chọn mã khác."
-    : r.status === 409
-      ? "Xung đột mã vai trò hoặc bảo vệ quản trị viên."
-      : r.status === 401
-        ? "Phiên đăng nhập không hợp lệ. Vui lòng xác minh lại."
-        : r.status === 403
-          ? "Không có quyền quản trị toàn hệ thống."
-          : r.status === 412
-            ? "Xung đột phiên bản. Không gửi lại yêu cầu cũ."
-            : "Chưa xác nhận thao tác. Kiểm tra dữ liệu nhập và kết nối máy chủ.";
+      : r.status === 409
+        ? "Xung đột mã vai trò hoặc bảo vệ quản trị viên."
+        : r.status === 401
+          ? "Phiên đăng nhập không hợp lệ. Vui lòng xác minh lại."
+          : r.status === 403
+            ? "Không có quyền quản trị toàn hệ thống."
+            : r.status === 412
+              ? "Xung đột phiên bản. Không gửi lại yêu cầu cũ."
+              : "Chưa xác nhận thao tác. Kiểm tra dữ liệu nhập và kết nối máy chủ.";
 }

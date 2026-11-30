@@ -74,12 +74,8 @@ async function run(s, fn) {
 }
 async function review(p) {
   await p.getByLabel("ROOM_VIEW", { exact: true }).check();
-  await p
-    .getByRole("button", { name: "Review permissions", exact: true })
-    .click();
-  await p
-    .getByRole("region", { name: "Review permissions", exact: true })
-    .waitFor();
+  await p.getByRole("button", { name: "Xem lại quyền", exact: true }).click();
+  await p.getByRole("region", { name: "Xem lại quyền", exact: true }).waitFor();
 }
 const posts = (p) =>
   p.evaluate(() => window.fixture.calls.filter((c) => c.method === "POST"));
@@ -100,7 +96,11 @@ for (const s of [{ anonymous: true }, { restricted: true }])
       JSON.stringify(s),
     () =>
       run(s, async (p) => {
-        await p.getByText(/Checking session|Confirmed unrestricted/).waitFor();
+        await p
+          .getByText(
+            /Checking session|Cần phiên đăng nhập đã xác minh và không bị hạn chế/,
+          )
+          .waitFor();
         assert.equal((await posts(p)).length, 0);
         assert.equal(
           (await p.evaluate(() => window.fixture.calls)).some((c) =>
@@ -119,9 +119,9 @@ test("review confirm success refreshes authoritative grants, unsupported admin s
       true,
     );
     await p.getByRole("button", { name: "Xác nhận và lưu" }).click();
-    await p.getByText("Existing grants: 1", { exact: true }).waitFor();
+    await p.getByText("Quyền hiện có: 1", { exact: true }).waitFor();
     assert.equal((await posts(p)).length, 1);
-    await p.getByText("ROOM_VIEW: BRANCH", { exact: true }).waitFor();
+    await p.getByText("ROOM_VIEW: Trong chi nhánh", { exact: true }).waitFor();
   }));
 test("synchronous double confirmation sends one POST", () =>
   run({ enabled: true }, async (p) => {
@@ -130,7 +130,7 @@ test("synchronous double confirmation sends one POST", () =>
       b.click();
       b.click();
     });
-    await p.getByText("Existing grants: 1", { exact: true }).waitFor();
+    await p.getByText("Quyền hiện có: 1", { exact: true }).waitFor();
     assert.equal((await posts(p)).length, 1);
   }));
 for (const status of [403, 409])
@@ -149,7 +149,7 @@ for (const status of [403, 409])
       assert.equal((await posts(p)).length, 1);
       assert.equal(
         await p
-          .getByRole("region", { name: "Review permissions", exact: true })
+          .getByRole("region", { name: "Xem lại quyền", exact: true })
           .count(),
         0,
       );
@@ -160,10 +160,10 @@ for (const s of [{ network: true }, { status: 503 }, { malformed: true }])
     run({ enabled: true, ...s }, async (p) => {
       await review(p);
       await p.getByRole("button", { name: "Xác nhận và lưu" }).click();
-      await p.getByText(/Outcome unknown/).waitFor();
+      await p.getByText(/Chưa xác định kết quả/).waitFor();
       assert.equal(
         await p
-          .getByRole("button", { name: "Review permissions", exact: true })
+          .getByRole("button", { name: "Xem lại quyền", exact: true })
           .isDisabled(),
         true,
       );
@@ -174,7 +174,9 @@ test("401 clears role snapshot and changing target cannot bypass recovery", () =
   run({ enabled: true, status: 401 }, async (p) => {
     await review(p);
     await p.getByRole("button", { name: "Xác nhận và lưu" }).click();
-    await p.getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.").waitFor();
+    await p
+      .getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.")
+      .waitFor();
     await p.getByRole("button", { name: "Change role" }).click();
     assert.equal(await p.getByText("Custom 8", { exact: true }).count(), 0);
     assert.equal((await posts(p)).length, 1);
@@ -191,13 +193,17 @@ for (const operation of ["Change role", "replace"])
         await p.evaluate(() => window.fixture.replace());
       else await p.getByRole("button", { name: "Change role" }).click();
       await p
-        .getByText("Tùy chỉnh" + (operation === "replace" ? 7 : 8), {
+        .getByText("Custom " + (operation === "replace" ? 7 : 8), {
           exact: true,
         })
         .waitFor();
       await p.evaluate(() => window.fixture.finish());
       assert.equal(
-        await p.getByText(/Đã xác nhận quyền ban đầu\. Đang tải lại quyền từ máy chủ\./).count(),
+        await p
+          .getByText(
+            /Đã xác nhận quyền ban đầu\. Đang tải lại quyền từ máy chủ\./,
+          )
+          .count(),
         0,
       );
       assert.equal((await posts(p)).length, 1);
@@ -210,7 +216,9 @@ for (const csrfStatus of [401, 403])
       await review(p);
       await p.getByRole("button", { name: "Xác nhận và lưu" }).click();
       if (csrfStatus === 401)
-        await p.getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.").waitFor();
+        await p
+          .getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.")
+          .waitFor();
       else await p.getByText("Máy chủ từ chối quyền truy cập.").waitFor();
       assert.equal((await posts(p)).length, 0);
     }),
@@ -221,7 +229,9 @@ for (const readStatus of [403, 503])
     "read denial/unavailable " + readStatus + " is not empty editable role",
     () =>
       run({ enabled: true, readStatus }, async (p) => {
-        await p.getByText("Chưa có thông tin vai trò có thể chỉnh sửa.").waitFor();
+        await p
+          .getByText("Chưa có thông tin vai trò có thể chỉnh sửa.")
+          .waitFor();
         assert.equal(await p.getByRole("checkbox").count(), 0);
         assert.equal(
           await p.getByText("Loading role and catalog...").count(),
@@ -237,7 +247,9 @@ for (const unreadable of [false, true])
       async (p) => {
         await review(p);
         await p.getByRole("button", { name: "Xác nhận và lưu" }).click();
-        await p.getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.").waitFor();
+        await p
+          .getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.")
+          .waitFor();
         assert.equal(
           await p.getByLabel("ROOM_VIEW", { exact: true }).count(),
           0,
@@ -256,7 +268,9 @@ test("unreadable POST 401 preserves uncertainty across recovery", () =>
   run({ enabled: true, status: 401, postUnreadable: true }, async (p) => {
     await review(p);
     await p.getByRole("button", { name: "Xác nhận và lưu" }).click();
-    await p.getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.").waitFor();
+    await p
+      .getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.")
+      .waitFor();
     assert.equal((await posts(p)).length, 1);
     await p.getByRole("button", { name: "Xác minh lại phiên" }).click();
     await p
@@ -293,7 +307,7 @@ for (const replacement of ["session", "role"])
             await p.evaluate(() => window.fixture.replace());
           else await p.getByRole("button", { name: "Change role" }).click();
           await p
-            .getByText("Tùy chỉnh" + (replacement === "session" ? 7 : 8), {
+            .getByText("Custom " + (replacement === "session" ? 7 : 8), {
               exact: true,
             })
             .waitFor();
@@ -345,7 +359,7 @@ async function noReplay080(p) {
   const c = p.getByLabel("ROOM_VIEW", { exact: true });
   if ((await c.count()) && (await c.isEnabled())) {
     const reviewButton = p.getByRole("button", {
-      name: "Review permissions",
+      name: "Xem lại quyền",
       exact: true,
     });
     if (await reviewButton.isDisabled()) {
@@ -403,7 +417,9 @@ for (const mode of ["unmount", "provider", "role"])
           await p.getByRole("button", { name: "Change role" }).click();
         await p.getByText("Custom 7", { exact: true }).waitFor();
         assert.equal(
-          await p.getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.").count(),
+          await p
+            .getByText("Cần phiên đăng nhập đã xác minh và không bị hạn chế.")
+            .count(),
           0,
         );
         await noReplay080(p);
@@ -518,7 +534,7 @@ for (const mode of ["unmount", "provider", "session", "role"])
         if (await select.isEnabled()) await select.check();
         assert.equal(
           await p
-            .getByRole("button", { name: "Review permissions", exact: true })
+            .getByRole("button", { name: "Xem lại quyền", exact: true })
             .isDisabled(),
           true,
         );
@@ -542,21 +558,21 @@ for (const profile of [
         await start080(p);
         await settled080(p, "OUTCOME_UNKNOWN");
         await p.evaluate(() => window.fixture.replaceProvider());
-        await p.getByText(/Outcome unknown/).waitFor();
+        await p.getByText(/Chưa xác định kết quả/).waitFor();
         await noReplay080(p);
         await p.evaluate(() => {
           window.scenario.actorId = "8";
           window.fixture.replaceProvider();
         });
         await p.getByText("Custom 7", { exact: true }).waitFor();
-        assert.equal(await p.getByText(/Outcome unknown/).count(), 0);
+        assert.equal(await p.getByText(/Chưa xác định kết quả/).count(), 0);
         if (profile.malformed) {
           // This fixture committed the grants but returned malformed success.
           // Another principal sees the server's configured role, not an uncertainty lock.
-          await p.getByText("Existing grants: 1", { exact: true }).waitFor();
+          await p.getByText("Quyền hiện có: 1", { exact: true }).waitFor();
           assert.equal(
             await p
-              .getByRole("button", { name: "Review permissions", exact: true })
+              .getByRole("button", { name: "Xem lại quyền", exact: true })
               .count(),
             0,
           );
@@ -573,7 +589,7 @@ for (const profile of [
           window.scenario.actorId = "7";
           window.fixture.replaceProvider();
         });
-        await p.getByText(/Outcome unknown/).waitFor();
+        await p.getByText(/Chưa xác định kết quả/).waitFor();
         assert.equal(
           await p.getByRole("button", { name: "Xác nhận và lưu" }).count(),
           0,

@@ -310,7 +310,8 @@ function BoundIncidentEvidencePanel({
                   {item.name}
                 </a>
                 <p>
-                  Người tải lên {referenceLabel(item, "authorId")} lúc {staffDate(item.uploadedAt)}
+                  Người tải lên {referenceLabel(item, "authorId")} lúc{" "}
+                  {staffDate(item.uploadedAt)}
                 </p>
                 {item.note && <p>{item.note}</p>}
               </li>
@@ -319,7 +320,8 @@ function BoundIncidentEvidencePanel({
           <ul>
             {current.data.notes.map((n) => (
               <li key={n.id}>
-                 {n.note ?? "Tệp đã thêm"} — {referenceLabel(n, "authorId")}, {staffDate(n.at)}
+                {n.note ?? "Tệp đã thêm"} — {referenceLabel(n, "authorId")},{" "}
+                {staffDate(n.at)}
               </li>
             ))}
           </ul>

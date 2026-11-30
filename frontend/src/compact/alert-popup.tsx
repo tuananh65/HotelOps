@@ -1,4 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { X, CircleAlert, CircleCheck, Info } from "lucide-react";
 import "./alert-popup.css";
 
@@ -6,17 +13,22 @@ import "./alert-popup.css";
 // Each dialog has its own stack; the native modal layer covers background alerts.
 function arrangeAlerts() {
   const groups = new Map<Element | null, HTMLElement[]>();
-  document.querySelectorAll<HTMLElement>(".alert-popup:not([hidden])").forEach((element) => {
-    const owner = element.closest("dialog");
-    const items = groups.get(owner) || [];
-    items.push(element);
-    groups.set(owner, items);
-  });
+  document
+    .querySelectorAll<HTMLElement>(".alert-popup:not([hidden])")
+    .forEach((element) => {
+      const owner = element.closest("dialog");
+      const items = groups.get(owner) || [];
+      items.push(element);
+      groups.set(owner, items);
+    });
   const viewport = window.visualViewport;
   const available = (viewport?.height || window.innerHeight) - 24;
   for (const items of groups.values()) {
     const gap = Math.min(8, Math.max(0, available / (items.length * 4)));
-    const limit = Math.max(1, (available - (items.length - 1) * gap) / items.length);
+    const limit = Math.max(
+      1,
+      (available - (items.length - 1) * gap) / items.length,
+    );
     let top = (viewport?.offsetTop || 0) + 12;
     for (const element of items) {
       element.style.maxHeight = `${limit}px`;
@@ -47,13 +59,23 @@ export function AlertPopup({
     if (text !== previousText.current) {
       previousText.current = text;
       clearTimeout(timer.current);
-      const owner=ref.current?.closest("dialog");
-      const first=Array.from(document.querySelectorAll<HTMLElement>(".alert-popup:not([hidden])"))
-        .find(element=>element.closest("dialog")===owner&&element.classList.contains(tone)
-          &&element.querySelector(".alert-popup-body")?.textContent===text);
+      const owner = ref.current?.closest("dialog");
+      const first = Array.from(
+        document.querySelectorAll<HTMLElement>(".alert-popup:not([hidden])"),
+      ).find(
+        (element) =>
+          element.closest("dialog") === owner &&
+          element.classList.contains(tone) &&
+          element.querySelector(".alert-popup-body")?.textContent === text,
+      );
       // Deduplicate within the same modal layer; never hide a distinct actionable panel.
-      if(first&&first!==ref.current&&!body.current?.querySelector("button,input,select,textarea,a")){
-        setDismissed(true);return;
+      if (
+        first &&
+        first !== ref.current &&
+        !body.current?.querySelector("button,input,select,textarea,a")
+      ) {
+        setDismissed(true);
+        return;
       }
       setDismissed(false);
       // Interactive validation/retry panels remain actionable; only passive toasts expire.
@@ -78,17 +100,45 @@ export function AlertPopup({
       queueMicrotask(arrangeAlerts);
     };
   }, []);
-  const heading = title || ({ info: "Thông báo", success: "Thành công", warning: "Cần lưu ý", error: "Không thể thực hiện" }[tone]);
+  const heading =
+    title ||
+    {
+      info: "Thông báo",
+      success: "Thành công",
+      warning: "Cần lưu ý",
+      error: "Không thể thực hiện",
+    }[tone];
   return (
-    <section ref={ref} hidden={dismissed} className={`alert-popup ${tone}`} aria-label={heading}>
+    <section
+      ref={ref}
+      hidden={dismissed}
+      className={`alert-popup ${tone}`}
+      aria-label={heading}
+    >
       <div className="alert-popup-heading">
-        {tone === "success" ? <CircleCheck size={18} aria-hidden="true" /> : tone === "info" ? <Info size={18} aria-hidden="true" /> : <CircleAlert size={18} aria-hidden="true" />}
+        {tone === "success" ? (
+          <CircleCheck size={18} aria-hidden="true" />
+        ) : tone === "info" ? (
+          <Info size={18} aria-hidden="true" />
+        ) : (
+          <CircleAlert size={18} aria-hidden="true" />
+        )}
         <strong>{heading}</strong>
-        <button type="button" aria-label="Đóng thông báo" aria-controls={id} onClick={() => setDismissed(true)}>
+        <button
+          type="button"
+          aria-label="Đóng thông báo"
+          aria-controls={id}
+          onClick={() => setDismissed(true)}
+        >
           <X size={18} aria-hidden="true" />
         </button>
       </div>
-      <div ref={body} id={id} className="alert-popup-body" role={tone === "success" || tone === "info" ? "status" : "alert"}>
+      <div
+        ref={body}
+        id={id}
+        className="alert-popup-body"
+        role={tone === "success" || tone === "info" ? "status" : "alert"}
+      >
         {children}
       </div>
     </section>

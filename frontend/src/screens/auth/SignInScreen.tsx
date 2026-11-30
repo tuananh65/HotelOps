@@ -112,10 +112,15 @@ export default function SignInScreen() {
                 maxLength={150}
                 required
                 value={username}
-                onChange={(event) => { setUsername(event.target.value); setMissing(value => ({ ...value, username: false })); }}
+                onChange={(event) => {
+                  setUsername(event.target.value);
+                  setMissing((value) => ({ ...value, username: false }));
+                }}
                 disabled={pending}
               />
-              {missing.username && <span>Vui lòng nhập tên đăng nhập hoặc email.</span>}
+              {missing.username && (
+                <span>Vui lòng nhập tên đăng nhập hoặc email.</span>
+              )}
             </label>
             <label htmlFor="login-password">
               Mật khẩu
@@ -129,7 +134,10 @@ export default function SignInScreen() {
                 maxLength={256}
                 required
                 value={password}
-                onChange={(event) => { setPassword(event.target.value); setMissing(value => ({ ...value, password: false })); }}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  setMissing((value) => ({ ...value, password: false }));
+                }}
                 disabled={pending}
               />
               {missing.password && <span>Vui lòng nhập mật khẩu.</span>}

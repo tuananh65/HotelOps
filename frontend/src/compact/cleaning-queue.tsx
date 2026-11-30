@@ -7,7 +7,11 @@ const groups = [
   ["rooms", "Phòng cần dọn", ["PENDING_CLEANING"]],
   ["assigned", "Đã giao", ["ASSIGNED"]],
   ["doing", "Đang dọn", ["IN_PROGRESS", "ON_HOLD"]],
-  ["inspect", "Chờ kiểm tra", ["PENDING_INSPECTION", "PENDING_INSPECTION_SC", "PENDING_INSPECTION_DL"]],
+  [
+    "inspect",
+    "Chờ kiểm tra",
+    ["PENDING_INSPECTION", "PENDING_INSPECTION_SC", "PENDING_INSPECTION_DL"],
+  ],
   ["incidents", "Kiểm tra phòng gặp sự cố", ["INCIDENT_INSPECTION"]],
   ["rework", "Cần dọn lại", ["REWORK_REQUIRED"]],
 ] as const;
@@ -41,7 +45,11 @@ export default function CleaningQueue({
   useEffect(() => setPage(1), [search, sort, branch]);
   return (
     <section aria-label="Điều phối buồng phòng">
-      <div className="tabs housekeeping-tabs" role="group" aria-label="Lọc hàng đợi">
+      <div
+        className="tabs housekeeping-tabs"
+        role="group"
+        aria-label="Lọc hàng đợi"
+      >
         {groups.map(([key, name, statuses]) => (
           <button
             key={key}
@@ -65,20 +73,28 @@ export default function CleaningQueue({
         ))}
       </div>
       <div className="housekeeping-filter-panel">
-      <label>Tìm phòng / công việc<input type="search" value={search} placeholder="Số phòng hoặc tên công việc…" onChange={e=>onSearch?.(e.target.value)}/></label>
-      {onSort && (
         <label>
-          Sắp xếp công việc
-          <select value={sort} onChange={(e) => onSort(e.target.value)}>
-            <option value="latest">Mới nhất</option>
-            <option value="due">Hạn gần nhất</option>
-            <option value="title">Tên công việc</option>
-          </select>
+          Tìm phòng / công việc
+          <input
+            type="search"
+            value={search}
+            placeholder="Số phòng hoặc tên công việc…"
+            onChange={(e) => onSearch?.(e.target.value)}
+          />
         </label>
-      )}
-      {actions}
+        {onSort && (
+          <label>
+            Sắp xếp công việc
+            <select value={sort} onChange={(e) => onSort(e.target.value)}>
+              <option value="latest">Mới nhất</option>
+              <option value="due">Hạn gần nhất</option>
+              <option value="title">Tên công việc</option>
+            </select>
+          </label>
+        )}
+        {actions}
       </div>
-      {(
+      {
         <State {...query} retry={() => bump((n) => n + 1)}>
           <div className="table-scroll">
             <table>
@@ -92,16 +108,30 @@ export default function CleaningQueue({
               </thead>
               <tbody>
                 {query.data?.items?.map((r: Row) => (
-                  <tr key={r.isRoom?`room-${r.roomId}`:`work-${r.workId}`}>
+                  <tr key={r.isRoom ? `room-${r.roomId}` : `work-${r.workId}`}>
                     <td>
                       <strong>Phòng {r.room}</strong>
                       <small>
-                        {r.isRoom?`${r.roomType} · ${r.capacity} người`: `${r.title} · hạn ${timestamp(r.dueAt)}`}
+                        {r.isRoom
+                          ? `${r.roomType} · ${r.capacity} người`
+                          : `${r.title} · hạn ${timestamp(r.dueAt)}`}
                       </small>
                     </td>
                     <td>{r.assignee || "Chưa giao"}</td>
                     <td>
-                      <Badge value={r.inspectionVariant?`Chờ kiểm tra - ${r.inspectionVariant.toLowerCase()}`:r.hasRoomIssue&&["PENDING_INSPECTION","REWORK_REQUIRED"].includes(r.status)?"Kiểm tra phòng gặp sự cố":r.status} />
+                      <Badge
+                        value={
+                          r.inspectionVariant
+                            ? `Chờ kiểm tra - ${r.inspectionVariant.toLowerCase()}`
+                            : r.hasRoomIssue &&
+                                [
+                                  "PENDING_INSPECTION",
+                                  "REWORK_REQUIRED",
+                                ].includes(r.status)
+                              ? "Kiểm tra phòng gặp sự cố"
+                              : r.status
+                        }
+                      />
                     </td>
                     <td>
                       <button
@@ -115,16 +145,24 @@ export default function CleaningQueue({
                             ? "primary"
                             : ""
                         }
-                        disabled={r.isRoom&&!can("CLEANING_ASSIGN")}
-                        onClick={() => r.isRoom?create({...r,code:r.room}):open(r)}
+                        disabled={r.isRoom && !can("CLEANING_ASSIGN")}
+                        onClick={() =>
+                          r.isRoom ? create({ ...r, code: r.room }) : open(r)
+                        }
                       >
-                        {r.isRoom ? "Tạo yêu cầu" : r.inspectionVariant ? "Kiểm tra" : r.status === "PENDING_ASSIGNMENT"
-                          ? "Phân công"
-                          : r.status === "PENDING_INSPECTION"
+                        {r.isRoom
+                          ? "Tạo yêu cầu"
+                          : r.inspectionVariant
                             ? "Kiểm tra"
-                            : r.status === "REWORK_REQUIRED"
-                              ? "Xử lý dọn lại"
-                              : r.status === "ASSIGNED" ? "Phân công lại" : "Xem chi tiết"}
+                            : r.status === "PENDING_ASSIGNMENT"
+                              ? "Phân công"
+                              : r.status === "PENDING_INSPECTION"
+                                ? "Kiểm tra"
+                                : r.status === "REWORK_REQUIRED"
+                                  ? "Xử lý dọn lại"
+                                  : r.status === "ASSIGNED"
+                                    ? "Phân công lại"
+                                    : "Xem chi tiết"}
                       </button>
                     </td>
                   </tr>
@@ -137,7 +175,7 @@ export default function CleaningQueue({
           )}
           <Pager page={page} total={query.data?.total || 0} onPage={setPage} />
         </State>
-      )}
+      }
     </section>
   );
 }

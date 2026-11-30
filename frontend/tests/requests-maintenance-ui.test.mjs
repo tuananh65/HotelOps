@@ -94,7 +94,12 @@ async function fixture(
     if (p === "/api/auth/navigation/operation-grants")
       return json({
         grants: branches.flatMap((branchId) =>
-          ["MAINTENANCE_VIEW", "MR_VIEW", "IR_VIEW", ...(materialCreate ? ["MR_CREATE"] : [])].map((permission) => ({
+          [
+            "MAINTENANCE_VIEW",
+            "MR_VIEW",
+            "IR_VIEW",
+            ...(materialCreate ? ["MR_CREATE"] : []),
+          ].map((permission) => ({
             branchId,
             permission,
             scope: "BRANCH",
@@ -204,7 +209,8 @@ async function fixture(
         deadline: { dueAt: "2026-11-20T08:00:00Z", isOverdue: false },
         materialUsageAvailable: false,
       });
-    if (p === "/api/material-requests/creation-branches") return json([{branchId:7,name:"Bùi Viện"}]);
+    if (p === "/api/material-requests/creation-branches")
+      return json([{ branchId: 7, name: "Bùi Viện" }]);
     if (p === "/api/material-requests")
       return json(
         {
@@ -336,7 +342,10 @@ test("materials: auto branch, quantities remain separate, readable detail and hi
     await p.getByRole("link", { name: "MR-004", exact: true }).click();
     await p.getByRole("heading", { name: "MR-004", exact: true }).waitFor();
     assert.equal(await p.locator('a[href*="action=A004A-040"]').count(), 0);
-    assert.equal(await p.locator('a[href="/inventory/return-requests"]').count(), 0);
+    assert.equal(
+      await p.locator('a[href="/inventory/return-requests"]').count(),
+      0,
+    );
     await p.getByRole("cell", { name: "Xà phòng", exact: true }).waitFor();
     assert.equal(
       await p.getByRole("button", { name: /Duyệt yêu cầu/ }).count(),
@@ -433,8 +442,32 @@ test("an ungranted branch never dispatches a business list read", () =>
     );
   }));
 
-for(const dirty of [false,true])test('material create close restores list without posting; dirty='+dirty,()=>fixture('/operations/material-requests?branchId=7',async(p,calls)=>{
- await p.getByRole('link',{name:'MR-004',exact:true}).waitFor();await p.getByRole('link',{name:'Tạo mới',exact:true}).click();const d=p.getByRole('dialog');await d.waitFor();
- if(dirty){const input=d.locator('textarea:not([disabled]),input[type="text"]:not([disabled])').first();await input.fill('Nội dung đang nhập');p.once('dialog',dialog=>dialog.accept());}
- await d.getByRole('button',{name:'Đóng',exact:true}).click();await p.getByRole('link',{name:'MR-004',exact:true}).waitFor();assert.equal(await p.getByRole('dialog').count(),0);assert.equal(calls.filter(c=>c.method==='POST').length,0);assert.equal(new URL(p.url()).searchParams.get('branchId'),'7');
-},{materialCreate:true}));
+for (const dirty of [false, true])
+  test(
+    "material create close restores list without posting; dirty=" + dirty,
+    () =>
+      fixture(
+        "/operations/material-requests?branchId=7",
+        async (p, calls) => {
+          await p.getByRole("link", { name: "MR-004", exact: true }).waitFor();
+          await p.getByRole("link", { name: "Tạo mới", exact: true }).click();
+          const d = p.getByRole("dialog");
+          await d.waitFor();
+          if (dirty) {
+            const input = d
+              .locator(
+                'textarea:not([disabled]),input[type="text"]:not([disabled])',
+              )
+              .first();
+            await input.fill("Nội dung đang nhập");
+            p.once("dialog", (dialog) => dialog.accept());
+          }
+          await d.getByRole("button", { name: "Đóng", exact: true }).click();
+          await p.getByRole("link", { name: "MR-004", exact: true }).waitFor();
+          assert.equal(await p.getByRole("dialog").count(), 0);
+          assert.equal(calls.filter((c) => c.method === "POST").length, 0);
+          assert.equal(new URL(p.url()).searchParams.get("branchId"), "7");
+        },
+        { materialCreate: true },
+      ),
+  );

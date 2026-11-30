@@ -357,11 +357,7 @@ export default function MaintenancePlans() {
                   defaultValue={localDate(editing.nextDueAt)}
                 />
               </label>
-              {error && (
-                <AlertPopup>
-                  {error}
-                </AlertPopup>
-              )}
+              {error && <AlertPopup>{error}</AlertPopup>}
               <button disabled={pending} className="primary">
                 Lưu kế hoạch
               </button>
@@ -380,11 +376,7 @@ export default function MaintenancePlans() {
             Dừng phát sinh các lần bảo trì tiếp theo cho {disabling.title}. Lịch
             sử công việc được giữ lại.
           </p>
-          {error && (
-            <AlertPopup>
-              {error}
-            </AlertPopup>
-          )}
+          {error && <AlertPopup>{error}</AlertPopup>}
           <button
             disabled={pending}
             onClick={() =>

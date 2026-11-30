@@ -151,7 +151,7 @@ test("identity changes during response body read are unknown", async () => {
 });
 test("production graph excludes candidate", async () => {
   const app = await build({
-    entryPoints: ["src/hotel/main.tsx"],
+    entryPoints: ["src/main.tsx"],
     bundle: true,
     write: false,
     metafile: true,

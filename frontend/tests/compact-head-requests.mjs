@@ -10,8 +10,8 @@ const browser = await chromium.launch({
   headless: true,
 });
 const errors = [];
-const out='../artifacts/production-261124-dashboard-requests';
-fs.mkdirSync(out,{recursive:true});
+const out = "../artifacts/production-261124-dashboard-requests";
+fs.mkdirSync(out, { recursive: true });
 let debugPage;
 const permissions = ["TASK_VIEW", "IR_VIEW", "MR_VIEW"];
 try {
@@ -103,7 +103,10 @@ try {
       await expect(
         tabs.getByRole("link", { name: "Yêu cầu nội bộ", exact: true }),
       ).toHaveAttribute("aria-current", "page");
-      await page.screenshot({path:`${out}/head-requests-desktop.png`,animations:'disabled'});
+      await page.screenshot({
+        path: `${out}/head-requests-desktop.png`,
+        animations: "disabled",
+      });
       await page.setViewportSize({ width: 375, height: 812 });
       assert(
         await page.evaluate(
@@ -111,7 +114,10 @@ try {
         ),
         "No horizontal overflow",
       );
-      await page.screenshot({path:`${out}/head-requests-mobile.png`,animations:'disabled'});
+      await page.screenshot({
+        path: `${out}/head-requests-mobile.png`,
+        animations: "disabled",
+      });
     } else {
       assert(
         !reads.some((r) => r.path === "work" && !allowed.includes("TASK_VIEW")),
@@ -127,12 +133,22 @@ try {
     await context.close();
   }
   assert.deepEqual(errors, []);
-  fs.writeFileSync(`${out}/head-requests-verification.json`,JSON.stringify({passed:true,fixtureOnly:true,permissions,errors},null,2));
+  fs.writeFileSync(
+    `${out}/head-requests-verification.json`,
+    JSON.stringify(
+      { passed: true, fixtureOnly: true, permissions, errors },
+      null,
+      2,
+    ),
+  );
   console.log(
     "PASS: grouped Head navigation, legacy routes, permission-filtered tabs, branch scope and mobile overflow",
   );
 } catch (error) {
-  console.error(errors, debugPage && await debugPage.locator('body').innerText());
+  console.error(
+    errors,
+    debugPage && (await debugPage.locator("body").innerText()),
+  );
   throw error;
 } finally {
   await browser.close();

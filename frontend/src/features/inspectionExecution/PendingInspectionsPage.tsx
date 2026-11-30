@@ -105,7 +105,8 @@ function Queue({ branch, room }: { branch: string; room: string | null }) {
           <ul>
             {visible.data.items.map((row) => (
               <li key={row.taskId}>
-                Phòng {row.roomNumber} · Chu kỳ vệ sinh {referenceLabel(row, "taskId")}{" "}
+                Phòng {row.roomNumber} · Chu kỳ vệ sinh{" "}
+                {referenceLabel(row, "taskId")}{" "}
                 <button
                   type="button"
                   onClick={() => setSelectedTask(String(row.taskId))}

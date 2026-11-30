@@ -139,7 +139,8 @@ function Assignment({
       {!busy && !queue.pending.length && <p>Không có công việc đang chờ.</p>}
       {queue.pending.map((t) => (
         <button disabled={busy} key={t.taskId} onClick={() => open(t.taskId)}>
-          Phòng {referenceLabel(t, "roomId")} · Công việc {referenceLabel(t, "taskId")}
+          Phòng {referenceLabel(t, "roomId")} · Công việc{" "}
+          {referenceLabel(t, "taskId")}
         </button>
       ))}
       <h3>Giao cho tôi</h3>
@@ -160,8 +161,8 @@ function Assignment({
         >
           <div>
             <p>
-              Phòng {referenceLabel(source, "roomId")}; phiên bản danh sách kiểm tra{" "}
-              {referenceLabel(source, "checklistVersionId")}
+              Phòng {referenceLabel(source, "roomId")}; phiên bản danh sách kiểm
+              tra {referenceLabel(source, "checklistVersionId")}
             </p>
             <fieldset disabled={busy || blocked || review}>
               <label>

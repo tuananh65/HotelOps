@@ -65,9 +65,7 @@ function AuthorizedExecution({
     );
   if (id === undefined)
     return (
-      <p role="alert">
-        Cần mã kiểm tra hợp lệ; danh mục chưa được tích hợp.
-      </p>
+      <p role="alert">Cần mã kiểm tra hợp lệ; danh mục chưa được tích hợp.</p>
     );
   return (
     <InspectionWorkspace

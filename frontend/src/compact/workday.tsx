@@ -7,14 +7,24 @@ import WorkdaySettings from "./workday-settings";
 import type { WorkdayCalendar } from "./workday-scheduling";
 import { api, action, dateKey, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
-import { Badge, ConfirmPopup, Dialog, Empty, History, State, useQuery } from "./ui";
+import {
+  Badge,
+  ConfirmPopup,
+  Dialog,
+  Empty,
+  History,
+  State,
+  useQuery,
+} from "./ui";
 const time = (n: number) =>
   `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
 const audienceKey = (shift: Row) => `${shift.departmentId}:${shift.roleId}`;
-const visibleAssignment = (assignment: Row) => assignment.status !== "CANCELLED" || assignment.expiredWithoutStart === true;
-const assignmentStatus = (assignment: Row) => assignment.expiredWithoutStart === true
-  ? "Đã kết thúc · chưa vào ca"
-  : assignment.status;
+const visibleAssignment = (assignment: Row) =>
+  assignment.status !== "CANCELLED" || assignment.expiredWithoutStart === true;
+const assignmentStatus = (assignment: Row) =>
+  assignment.expiredWithoutStart === true
+    ? "Đã kết thúc · chưa vào ca"
+    : assignment.status;
 function days(start: string) {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(`${start}T12:00:00`);
@@ -24,8 +34,12 @@ function days(start: string) {
 }
 export default function Workday() {
   const { branch, profile, can } = useAuth();
-  const branchRoles = profile.roles.filter(r => r.branchId == null || r.branchId === branch);
-  const operationsManager = branchRoles.length > 0 && branchRoles.every(r => r.code === "OPERATION_MANAGER");
+  const branchRoles = profile.roles.filter(
+    (r) => r.branchId == null || r.branchId === branch,
+  );
+  const operationsManager =
+    branchRoles.length > 0 &&
+    branchRoles.every((r) => r.code === "OPERATION_MANAGER");
   const [date, setDate] = useState(dateKey()),
     [audience, setAudience] = useState(""),
     [revision, bump] = useState(0),
@@ -39,7 +53,13 @@ export default function Workday() {
   const [ending, setEnding] = useState<Row | null>(null);
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (!pending && !slot && !detail && document.visibilityState === "visible") bump((n) => n + 1);
+      if (
+        !pending &&
+        !slot &&
+        !detail &&
+        document.visibilityState === "visible"
+      )
+        bump((n) => n + 1);
     }, 30000);
     return () => window.clearInterval(timer);
   }, [pending, slot, detail]);
@@ -58,17 +78,18 @@ export default function Workday() {
   );
   const audiences = [
     ...new Map<string, string>(
-      (data?.shifts ?? []).filter((s: Row) => !data?.canManage || s.isActive || showHistorical).map((s: Row) => [
-        audienceKey(s),
-        `${s.role} · ${s.department}`,
-      ]),
+      (data?.shifts ?? [])
+        .filter((s: Row) => !data?.canManage || s.isActive || showHistorical)
+        .map((s: Row) => [audienceKey(s), `${s.role} · ${s.department}`]),
     ),
   ].sort((a, b) => a[1].localeCompare(b[1], "vi"));
   const selectedAudience = audiences.some(([key]) => key === audience)
     ? audience
     : audiences[0]?.[0] || "";
   const visibleShifts = (data?.shifts ?? []).filter(
-    (s: Row) => audienceKey(s) === selectedAudience && (!data?.canManage || s.isActive || showHistorical),
+    (s: Row) =>
+      audienceKey(s) === selectedAudience &&
+      (!data?.canManage || s.isActive || showHistorical),
   );
   const history = useQuery<Row[]>(
     detail ? `workday/assignments/${detail.assignmentId}/history` : null,
@@ -115,7 +136,10 @@ export default function Workday() {
       <div className="page-heading workday-controls">
         <PageTitle>
           <h1>Lịch làm việc</h1>
-          <p>Ca tự có hiệu lực trong giờ được phân · Nhân viên buồng phòng chủ động kết thúc ca; vật tư tự hoàn trả sau 5 phút</p>
+          <p>
+            Ca tự có hiệu lực trong giờ được phân · Nhân viên buồng phòng chủ
+            động kết thúc ca; vật tư tự hoàn trả sau 5 phút
+          </p>
         </PageTitle>
         {data?.canManage && (
           <label className="workday-audience">
@@ -140,9 +164,21 @@ export default function Workday() {
         )}
         <div className="toolbar">
           {data?.canManage && (
-            <button onClick={() => { if (operationsManager) location.hash = "configuration?tab=shifts"; else setSettings(true); }}>Cấu hình ca</button>
+            <button
+              onClick={() => {
+                if (operationsManager)
+                  location.hash = "configuration?tab=shifts";
+                else setSettings(true);
+              }}
+            >
+              Cấu hình ca
+            </button>
           )}
-          <button disabled={query.loading} onClick={() => jump(data?.canManage ? -7 : -1)} aria-label={data?.canManage ? "Tuần trước" : "Ngày trước"}>
+          <button
+            disabled={query.loading}
+            onClick={() => jump(data?.canManage ? -7 : -1)}
+            aria-label={data?.canManage ? "Tuần trước" : "Ngày trước"}
+          >
             ← {data?.canManage ? "Tuần trước" : "Ngày trước"}
           </button>
           <input
@@ -152,7 +188,11 @@ export default function Workday() {
             value={date}
             onChange={(e) => setDate(e.target.value || dateKey())}
           />
-          <button disabled={query.loading} onClick={() => jump(data?.canManage ? 7 : 1)} aria-label={data?.canManage ? "Tuần sau" : "Ngày sau"}>
+          <button
+            disabled={query.loading}
+            onClick={() => jump(data?.canManage ? 7 : 1)}
+            aria-label={data?.canManage ? "Tuần sau" : "Ngày sau"}
+          >
             {data?.canManage ? "Tuần sau" : "Ngày sau"} →
           </button>
           <button onClick={() => setDate(data?.today || dateKey())}>
@@ -160,64 +200,111 @@ export default function Workday() {
           </button>
         </div>
       </div>
-      {error && (
-        <AlertPopup>
-          {error}
-        </AlertPopup>
-      )}
-      {notice && (
-        <AlertPopup tone="success">
-          {notice}
-        </AlertPopup>
-      )}
+      {error && <AlertPopup>{error}</AlertPopup>}
+      {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       {calendar.error && (
-        <AlertPopup>
-          Chưa tải được mốc lễ. {message(calendar.error)}
-        </AlertPopup>
+        <AlertPopup>Chưa tải được mốc lễ. {message(calendar.error)}</AlertPopup>
       )}
-      {data?.canManage && calendar.data?.notice && <p className="muted">{calendar.data.notice}</p>}
-      {data?.canManage && <label className="checkbox-label"><input type="checkbox" checked={showHistorical} onChange={e=>setShowHistorical(e.target.checked)}/>Hiện lịch sử ca đã ngừng sử dụng</label>}
+      {data?.canManage && calendar.data?.notice && (
+        <p className="muted">{calendar.data.notice}</p>
+      )}
+      {data?.canManage && (
+        <label className="checkbox-label">
+          <input
+            type="checkbox"
+            checked={showHistorical}
+            onChange={(e) => setShowHistorical(e.target.checked)}
+          />
+          Hiện lịch sử ca đã ngừng sử dụng
+        </label>
+      )}
       <State {...query} retry={() => bump((x) => x + 1)}>
         {data && (
           <>
             {(data.active ? [data.active] : []).map((shift: Row) => (
-              <section key={shift.assignmentId} className="active-shift shift-working">
+              <section
+                key={shift.assignmentId}
+                className="active-shift shift-working"
+              >
                 <div>
                   <strong>Ca đang hoạt động: {shift.name}</strong>
                   <p>
-                    Từ {timestamp(shift.startedAt)} · Thời gian công việc
-                    được quản lý riêng.
+                    Từ {timestamp(shift.startedAt)} · Thời gian công việc được
+                    quản lý riêng.
                   </p>
                 </div>
-                {shift.canEnd && <button
-                  className="primary"
-                  disabled={pending}
-                  onClick={() => setEnding(shift)}
-                >
-                  Kết thúc ca
-                </button>}
-                {!shift.canEnd && <p role="status">Hoàn tất hoặc bàn giao công việc trước khi kết thúc ca.</p>}
+                {shift.canEnd && (
+                  <button
+                    className="primary"
+                    disabled={pending}
+                    onClick={() => setEnding(shift)}
+                  >
+                    Kết thúc ca
+                  </button>
+                )}
+                {!shift.canEnd && (
+                  <p role="status">
+                    Hoàn tất hoặc bàn giao công việc trước khi kết thúc ca.
+                  </p>
+                )}
               </section>
             ))}
-            {ending && <ConfirmPopup title="Kết thúc ca" disabled={!ending.canEnd} pending={pending} cancel={()=>setEnding(null)} confirm={()=>{if(ending.canEnd)mutate(`workday/assignments/${ending.assignmentId}/end`,action(ending.rowVersion));}}><p>Ghi nhận giờ kết thúc thực tế khi xác nhận. Toàn bộ vật tư còn giữ sẽ tự hoàn trả sau 5 phút; yêu cầu bổ sung chưa cấp sẽ dừng. Bộ vật tư ca tiếp theo chỉ được cấp sau khi hoàn trả xong ca này.</p>{error&&<AlertPopup>{error}</AlertPopup>}</ConfirmPopup>}
-            {(data.pendingReconciliations ?? []).map((shift: Row) => <section key={shift.assignmentId} className="panel" role="status">
-              <h3>{shift.name} · Chờ tự động hoàn trả vật tư</h3>
-              <p>Đã kết thúc: {timestamp(shift.endedAt)}. Hệ thống hoàn trả sau 5 phút; bộ vật tư ca tiếp theo chỉ được cấp khi hoàn trả hoàn tất.</p>
-            </section>)}
-            {can("STAFF_SUPPLY_VIEW", true) && <ShiftSupplyBalances branch={branch} userId={profile.user.fields.userId}
-              assignmentIds={dailyAssignments.filter((item: Row) => item.userId === profile.user.fields.userId).map((item: Row) => item.assignmentId)}
-              activeId={data.active?.assignmentId} pendingReturnIds={(data.pendingReconciliations ?? []).map((item: Row) => item.assignmentId)} revision={revision} />}
+            {ending && (
+              <ConfirmPopup
+                title="Kết thúc ca"
+                disabled={!ending.canEnd}
+                pending={pending}
+                cancel={() => setEnding(null)}
+                confirm={() => {
+                  if (ending.canEnd)
+                    mutate(
+                      `workday/assignments/${ending.assignmentId}/end`,
+                      action(ending.rowVersion),
+                    );
+                }}
+              >
+                <p>
+                  Ghi nhận giờ kết thúc thực tế khi xác nhận. Toàn bộ vật tư còn
+                  giữ sẽ tự hoàn trả sau 5 phút; yêu cầu bổ sung chưa cấp sẽ
+                  dừng. Bộ vật tư ca tiếp theo chỉ được cấp sau khi hoàn trả
+                  xong ca này.
+                </p>
+                {error && <AlertPopup>{error}</AlertPopup>}
+              </ConfirmPopup>
+            )}
+            {(data.pendingReconciliations ?? []).map((shift: Row) => (
+              <section key={shift.assignmentId} className="panel" role="status">
+                <h3>{shift.name} · Chờ tự động hoàn trả vật tư</h3>
+                <p>
+                  Đã kết thúc: {timestamp(shift.endedAt)}. Hệ thống hoàn trả sau
+                  5 phút; bộ vật tư ca tiếp theo chỉ được cấp khi hoàn trả hoàn
+                  tất.
+                </p>
+              </section>
+            ))}
+            {can("STAFF_SUPPLY_VIEW", true) && (
+              <ShiftSupplyBalances
+                branch={branch}
+                userId={profile.user.fields.userId}
+                assignmentIds={dailyAssignments
+                  .filter(
+                    (item: Row) => item.userId === profile.user.fields.userId,
+                  )
+                  .map((item: Row) => item.assignmentId)}
+                activeId={data.active?.assignmentId}
+                pendingReturnIds={(data.pendingReconciliations ?? []).map(
+                  (item: Row) => item.assignmentId,
+                )}
+                revision={revision}
+              />
+            )}
             <div className="section-title">
-              <h2>
-                {data.canManage
-                  ? "Lịch theo đối tượng"
-                  : "Công việc"}
-              </h2>
+              <h2>{data.canManage ? "Lịch theo đối tượng" : "Công việc"}</h2>
               <span>
                 {data.canManage ? "Tuần bắt đầu " : "Ngày "}
-                {new Date((data.canManage ? data.weekStart : date) + "T12:00:00").toLocaleDateString(
-                  "vi-VN",
-                )}
+                {new Date(
+                  (data.canManage ? data.weekStart : date) + "T12:00:00",
+                ).toLocaleDateString("vi-VN")}
               </span>
             </div>
             {data.canManage && !visibleShifts.length ? (
@@ -257,7 +344,9 @@ export default function Workday() {
                       <tr key={s.shiftId}>
                         <th>
                           <strong>{s.name}</strong>
-                          {!s.isActive && <small>Đã ngừng sử dụng · chỉ xem lịch sử</small>}
+                          {!s.isActive && (
+                            <small>Đã ngừng sử dụng · chỉ xem lịch sử</small>
+                          )}
                           <small>
                             {time(s.startMinute)}–{time(s.endMinute)} ·{" "}
                             {s.capacity} người
@@ -270,11 +359,19 @@ export default function Workday() {
                               a.workDate === d &&
                               visibleAssignment(a),
                           );
-                          const occupied = rows.filter((a: Row) => a.status !== "CANCELLED").length;
+                          const occupied = rows.filter(
+                            (a: Row) => a.status !== "CANCELLED",
+                          ).length;
                           return (
                             <td
                               key={d}
-                              data-label={new Date(d + "T12:00:00").toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit" })}
+                              data-label={new Date(
+                                d + "T12:00:00",
+                              ).toLocaleDateString("vi-VN", {
+                                weekday: "long",
+                                day: "2-digit",
+                                month: "2-digit",
+                              })}
                               className={d === data.today ? "today" : ""}
                             >
                               <span className="capacity">
@@ -293,8 +390,14 @@ export default function Workday() {
                                   <Badge value={assignmentStatus(a)} />
                                 </button>
                               ))}
-                              {s.isActive && d === data.today && s.endMinute <= data.currentMinute && <small>Ca đã hết giờ</small>}
-                              {(d > data.today || (d === data.today && s.endMinute > data.currentMinute)) &&
+                              {s.isActive &&
+                                d === data.today &&
+                                s.endMinute <= data.currentMinute && (
+                                  <small>Ca đã hết giờ</small>
+                                )}
+                              {(d > data.today ||
+                                (d === data.today &&
+                                  s.endMinute > data.currentMinute)) &&
                                 s.isActive &&
                                 occupied < s.capacity && (
                                   <button
@@ -302,7 +405,11 @@ export default function Workday() {
                                     aria-label={`Phân ${s.name} ngày ${d}`}
                                     onClick={() => {
                                       setError("");
-                                      setSlot({ ...s, date: d, currentMinute: data.currentMinute });
+                                      setSlot({
+                                        ...s,
+                                        date: d,
+                                        currentMinute: data.currentMinute,
+                                      });
                                     }}
                                   >
                                     + Phân ca
@@ -318,45 +425,44 @@ export default function Workday() {
               </div>
             ) : (
               <div className="shift-list">
-                {dailyAssignments
-                  .map((a: Row) => {
-                    const s = data.shifts.find(
-                      (s: Row) => s.shiftId === a.shiftId,
-                    );
-                    return (
-                      <article className="panel" key={a.assignmentId}>
-                        <div>
-                          <span className="eyebrow">
-                            {new Date(
-                              a.workDate + "T12:00:00",
-                            ).toLocaleDateString("vi-VN", {
-                              weekday: "long",
-                              day: "2-digit",
-                              month: "2-digit",
-                            })}
-                          </span>
-                          <h3>{s?.name}</h3>
-                          <p>
-                            {time(s.startMinute)}–{time(s.endMinute)}
-                          </p>
-                          <Badge value={assignmentStatus(a)} />
-                          {calendar.data?.markers
-                            .filter((m) => m.date === a.workDate)
-                            .map((m) => (
-                              <small
-                                key={m.name}
-                                className="workday-calendar-marker"
-                              >
-                                {m.name}
-                              </small>
-                            ))}
-                        </div>
-                        <div className="toolbar">
-                          <button onClick={() => setDetail(a)}>Chi tiết</button>
-                        </div>
-                      </article>
-                    );
-                  })}
+                {dailyAssignments.map((a: Row) => {
+                  const s = data.shifts.find(
+                    (s: Row) => s.shiftId === a.shiftId,
+                  );
+                  return (
+                    <article className="panel" key={a.assignmentId}>
+                      <div>
+                        <span className="eyebrow">
+                          {new Date(
+                            a.workDate + "T12:00:00",
+                          ).toLocaleDateString("vi-VN", {
+                            weekday: "long",
+                            day: "2-digit",
+                            month: "2-digit",
+                          })}
+                        </span>
+                        <h3>{s?.name}</h3>
+                        <p>
+                          {time(s.startMinute)}–{time(s.endMinute)}
+                        </p>
+                        <Badge value={assignmentStatus(a)} />
+                        {calendar.data?.markers
+                          .filter((m) => m.date === a.workDate)
+                          .map((m) => (
+                            <small
+                              key={m.name}
+                              className="workday-calendar-marker"
+                            >
+                              {m.name}
+                            </small>
+                          ))}
+                      </div>
+                      <div className="toolbar">
+                        <button onClick={() => setDetail(a)}>Chi tiết</button>
+                      </div>
+                    </article>
+                  );
+                })}
                 {!dailyAssignments.length && (
                   <Empty>Bạn chưa được phân ca trong ngày này.</Empty>
                 )}
@@ -391,7 +497,12 @@ export default function Workday() {
           <p>
             {detail.workDate} · <Badge value={assignmentStatus(detail)} />
           </p>
-          {detail.expiredWithoutStart === true && <p>Ca đã quá giờ kết thúc 1 giờ và được hệ thống đóng tự động. Nhân viên chưa vào ca; không ghi nhận thời gian làm việc.</p>}
+          {detail.expiredWithoutStart === true && (
+            <p>
+              Ca đã quá giờ kết thúc 1 giờ và được hệ thống đóng tự động. Nhân
+              viên chưa vào ca; không ghi nhận thời gian làm việc.
+            </p>
+          )}
           <p>
             Bắt đầu: {timestamp(detail.startedAt)}
             <br />
@@ -422,15 +533,15 @@ export default function Workday() {
           )}
           <h3>Lịch sử</h3>
           <State {...history}>
-            <History rows={(history.data || []).map((row: Row) => row.action === "AUTO_CANCEL_EXPIRED"
-              ? { ...row, action: "Tự động kết thúc ca chưa bắt đầu" }
-              : row)} />
+            <History
+              rows={(history.data || []).map((row: Row) =>
+                row.action === "AUTO_CANCEL_EXPIRED"
+                  ? { ...row, action: "Tự động kết thúc ca chưa bắt đầu" }
+                  : row,
+              )}
+            />
           </State>
-          {error && (
-            <AlertPopup>
-              {error}
-            </AlertPopup>
-          )}
+          {error && <AlertPopup>{error}</AlertPopup>}
         </Dialog>
       )}
     </>

@@ -197,7 +197,8 @@ function Bound({
     <main>
       <h1>Xem xét vô hiệu hóa bộ phận</h1>
       <p>
-        Kích hoạt nghiệp vụ vẫn bị khóa. Dữ liệu đọc không thay thế quyền hoặc xác nhận đã hết ràng buộc.
+        Kích hoạt nghiệp vụ vẫn bị khóa. Dữ liệu đọc không thay thế quyền hoặc
+        xác nhận đã hết ràng buộc.
       </p>
       {data && (
         <>
@@ -205,7 +206,8 @@ function Bound({
             <h2>{data.department.name}</h2>
             <p>
               Chi nhánh {data.department.branchId}; Bộ phận {data.department.id}
-              ; {data.department.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
+              ;{" "}
+              {data.department.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
             </p>
           </section>
           <section aria-label="Thông tin tài khoản đang hoạt động">
@@ -234,14 +236,16 @@ function Bound({
                   </ul>
                 ) : (
                   <p>
-                    Không thấy tài khoản đang hoạt động. Điều này không xác nhận đã hết mọi ràng buộc.
+                    Không thấy tài khoản đang hoạt động. Điều này không xác nhận
+                    đã hết mọi ràng buộc.
                   </p>
                 )}
               </>
             )}
             {observedUsers && (
               <p role="alert">
-                Xử lý các tài khoản hoạt động đã ghi nhận trước khi xác nhận vô hiệu hóa.
+                Xử lý các tài khoản hoạt động đã ghi nhận trước khi xác nhận vô
+                hiệu hóa.
               </p>
             )}
           </section>
@@ -261,9 +265,7 @@ function Bound({
             </ul>
           </section>
           {!data.department.isActive && (
-            <p>
-              Bộ phận đã ngừng hoạt động; không có thao tác vô hiệu hóa.
-            </p>
+            <p>Bộ phận đã ngừng hoạt động; không có thao tác vô hiệu hóa.</p>
           )}
           {phase === "ready" && data.department.isActive && (
             <>
@@ -287,7 +289,8 @@ function Bound({
               ) : (
                 <>
                   <p>
-                    Xác nhận bộ phận và lý do. Máy chủ kiểm tra lại mọi ràng buộc trong giao dịch.
+                    Xác nhận bộ phận và lý do. Máy chủ kiểm tra lại mọi ràng
+                    buộc trong giao dịch.
                   </p>
                   <button
                     disabled={!enabled || observedUsers}
@@ -295,7 +298,9 @@ function Bound({
                   >
                     Xác nhận vô hiệu hóa bộ phận
                   </button>
-                  <button onClick={() => setReview(false)}>Chỉnh sửa lý do</button>
+                  <button onClick={() => setReview(false)}>
+                    Chỉnh sửa lý do
+                  </button>
                 </>
               )}
             </>
@@ -320,7 +325,9 @@ function Bound({
                   : "Chưa thể xét duyệt hoặc vô hiệu hóa bộ phận. Không tự gửi lại."}
         </p>
       )}
-      {status === 401 && <button onClick={recover}>Kiểm tra phiên đăng nhập</button>}
+      {status === 401 && (
+        <button onClick={recover}>Kiểm tra phiên đăng nhập</button>
+      )}
     </main>
   );
 }

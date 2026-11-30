@@ -72,8 +72,7 @@ function LoginNavigation({
         setTarget({
           path: result.data.mustChangePassword
             ? "/change-password"
-            : (approvedReturnDestination(requested.current, true) ??
-              "/home"),
+            : (approvedReturnDestination(requested.current, true) ?? "/home"),
           session: result.data,
         });
       })
@@ -98,9 +97,7 @@ function LoginNavigation({
   if (failed || state.status === "ERROR_UNAVAILABLE")
     return (
       <section aria-label="Khôi phục phiên đăng nhập">
-        <p role="alert">
-          Chưa xác minh được phiên. Chưa khôi phục trang đích.
-        </p>
+        <p role="alert">Chưa xác minh được phiên. Chưa khôi phục trang đích.</p>
         <button type="button" onClick={restore}>
           Kiểm tra phiên đăng nhập
         </button>

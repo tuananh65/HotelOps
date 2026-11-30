@@ -6,7 +6,7 @@ import { chromium, expect } from "@playwright/test";
 
 const bundle = await build({
   stdin: {
-    contents: 'import "./src/main.tsx";',
+    contents: 'import "./tests/legacy-app-entry.tsx";',
     loader: "tsx",
     resolveDir: process.cwd(),
   },
@@ -231,7 +231,12 @@ test("directory: named filters, search, pagination, quick view and reset", async
     await page.getByLabel("Chi nhánh chính", { exact: true }).selectOption("1");
     await page.getByLabel("Bộ phận", { exact: true }).selectOption("11");
     await page.getByLabel("Vai trò", { exact: true }).selectOption("1");
-    await page.getByRole("searchbox").fill("An");
+    await page
+      .getByRole("searchbox", {
+        name: "Tìm theo tên, tài khoản hoặc email",
+        exact: true,
+      })
+      .fill("An");
     await page.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
     await expect
       .poll(() => calls.filter((c) => c.path === "/api/users").at(-1)?.query)
@@ -264,7 +269,12 @@ test("directory: named filters, search, pagination, quick view and reset", async
         ?.query.includes("search=An"),
     );
     await page.getByRole("button", { name: "Xóa bộ lọc" }).click();
-    await expect(page.getByRole("searchbox")).toHaveValue("");
+    await expect(
+      page.getByRole("searchbox", {
+        name: "Tìm theo tên, tài khoản hoặc email",
+        exact: true,
+      }),
+    ).toHaveValue("");
     mkdirSync("../artifacts/user-management-ui", { recursive: true });
     await page.screenshot({
       path: "../artifacts/user-management-ui/directory-desktop.png",

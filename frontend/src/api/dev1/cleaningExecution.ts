@@ -9,7 +9,19 @@ export interface CleaningExecution {
   assignmentId: number | null;
   assigneeId: number | null;
   assigneeName?: string | null;
-  startDetails?: { roomId: number; roomNumber: string; cleaningType: string; instructions: string | null; dueAtUtc: string | null; items: {id: number; label: string; isRequired: boolean; sortOrder: number}[] };
+  startDetails?: {
+    roomId: number;
+    roomNumber: string;
+    cleaningType: string;
+    instructions: string | null;
+    dueAtUtc: string | null;
+    items: {
+      id: number;
+      label: string;
+      isRequired: boolean;
+      sortOrder: number;
+    }[];
+  };
   actualStartAtUtc: string | null;
   sourceETag: string;
   startCapability: string;
@@ -21,7 +33,14 @@ export interface CleaningExecution {
   items?: CleaningProgressItem[];
   progressETag?: string | null;
   holdReason?: "END_OF_SHIFT" | null;
-  blockers?: { progressId: number; incidentId: number | null; materialRequestId: number | null; confirmed: boolean; sourceResolved: boolean; failure: string | null }[];
+  blockers?: {
+    progressId: number;
+    incidentId: number | null;
+    materialRequestId: number | null;
+    confirmed: boolean;
+    sourceResolved: boolean;
+    failure: string | null;
+  }[];
 }
 const tag = (v: unknown): v is string =>
   typeof v === "string" && /^"[0-9A-F]{16}"$/.test(v);
@@ -64,12 +83,30 @@ export async function readCleaningExecution(
         Number.isFinite(Date.parse(d.actualStartAtUtc)))
     ) ||
     !(d.assigneeName == null || typeof d.assigneeName === "string") ||
-    !(d.startDetails && typeof d.startDetails.roomNumber === "string" && typeof d.startDetails.cleaningType === "string"
-      && Number.isSafeInteger(d.startDetails.roomId) && d.startDetails.roomId > 0
-      && (d.startDetails.instructions === null || typeof d.startDetails.instructions === "string")
-      && (d.startDetails.dueAtUtc === null || typeof d.startDetails.dueAtUtc === "string" && /Z$/.test(d.startDetails.dueAtUtc) && Number.isFinite(Date.parse(d.startDetails.dueAtUtc)))
-      && Array.isArray(d.startDetails.items) && d.startDetails.items.length > 0 && d.startDetails.items.length <= 100
-      && d.startDetails.items.every((i: any) => Number.isSafeInteger(i.id) && i.id > 0 && typeof i.label === "string" && typeof i.isRequired === "boolean" && Number.isInteger(i.sortOrder))) ||
+    !(
+      d.startDetails &&
+      typeof d.startDetails.roomNumber === "string" &&
+      typeof d.startDetails.cleaningType === "string" &&
+      Number.isSafeInteger(d.startDetails.roomId) &&
+      d.startDetails.roomId > 0 &&
+      (d.startDetails.instructions === null ||
+        typeof d.startDetails.instructions === "string") &&
+      (d.startDetails.dueAtUtc === null ||
+        (typeof d.startDetails.dueAtUtc === "string" &&
+          /Z$/.test(d.startDetails.dueAtUtc) &&
+          Number.isFinite(Date.parse(d.startDetails.dueAtUtc)))) &&
+      Array.isArray(d.startDetails.items) &&
+      d.startDetails.items.length > 0 &&
+      d.startDetails.items.length <= 100 &&
+      d.startDetails.items.every(
+        (i: any) =>
+          Number.isSafeInteger(i.id) &&
+          i.id > 0 &&
+          typeof i.label === "string" &&
+          typeof i.isRequired === "boolean" &&
+          Number.isInteger(i.sortOrder),
+      )
+    ) ||
     !tag(d.sourceETag) ||
     r.etag !== d.sourceETag ||
     ![
@@ -87,7 +124,9 @@ export async function readCleaningExecution(
     ![undefined, "UNAVAILABLE", "PROVISIONAL_V1"].includes(
       d.completeCapability,
     ) ||
-    ![undefined, "UNAVAILABLE", "PROVISIONAL_V1"].includes(d.resumeCapability) ||
+    ![undefined, "UNAVAILABLE", "PROVISIONAL_V1"].includes(
+      d.resumeCapability,
+    ) ||
     ![undefined, null, "END_OF_SHIFT"].includes(d.holdReason)
   )
     throw new ApiError(502, "INVALID_CLEANING_EXECUTION");
@@ -116,9 +155,20 @@ export async function readCleaningExecution(
       ))
   )
     throw new ApiError(502, "INVALID_CLOSURE_METADATA");
-  if (!Array.isArray(d.blockers) || d.blockers.some((b: any) => !Number.isSafeInteger(b.progressId) || b.progressId <= 0
-    || ![b.incidentId,b.materialRequestId].every(id => id === null || Number.isSafeInteger(id) && id > 0)
-    || typeof b.confirmed !== "boolean" || typeof b.sourceResolved !== "boolean" || !(b.failure === null || typeof b.failure === "string")))
+  if (
+    !Array.isArray(d.blockers) ||
+    d.blockers.some(
+      (b: any) =>
+        !Number.isSafeInteger(b.progressId) ||
+        b.progressId <= 0 ||
+        ![b.incidentId, b.materialRequestId].every(
+          (id) => id === null || (Number.isSafeInteger(id) && id > 0),
+        ) ||
+        typeof b.confirmed !== "boolean" ||
+        typeof b.sourceResolved !== "boolean" ||
+        !(b.failure === null || typeof b.failure === "string"),
+    )
+  )
     throw new ApiError(502, "INVALID_BLOCKER_METADATA");
   return {
     ...d,
@@ -225,7 +275,8 @@ export async function mutateCleaningExecution(
       !/Z$/.test(d.actualStartAtUtc) ||
       !Number.isFinite(Date.parse(d.actualStartAtUtc)) ||
       typeof d.hasEffectiveBlock !== "boolean" ||
-      d.readiness !== (d.hasEffectiveBlock ? "BLOCKED" : "CLEANING_IN_PROGRESS"))
+      d.readiness !==
+        (d.hasEffectiveBlock ? "BLOCKED" : "CLEANING_IN_PROGRESS"))
   )
     throw new ApiError(502, "INVALID_START_RESULT_RELOAD_SOURCE");
   if (
@@ -249,8 +300,11 @@ export async function mutateCleaningExecution(
       (d.effectiveReadiness != null &&
         (d.hasEffectiveBlock
           ? d.effectiveReadiness !== "BLOCKED"
-          : !["PENDING_CLEANING", "UNKNOWN",
-              ...(action === "complete" ? ["PENDING_INSPECTION"] : [])].includes(d.effectiveReadiness))))
+          : ![
+              "PENDING_CLEANING",
+              "UNKNOWN",
+              ...(action === "complete" ? ["PENDING_INSPECTION"] : []),
+            ].includes(d.effectiveReadiness))))
   )
     throw new ApiError(502, "INVALID_CLOSURE_RESULT_RELOAD_SOURCE");
   if (

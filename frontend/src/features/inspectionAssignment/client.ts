@@ -42,17 +42,28 @@ export class InspectionAssignmentClient {
     return `/branches/${branch}/inspection-assignment-candidate`;
   }
   private roomQuery(room?: number) {
-    if (room !== undefined && !id(room)) throw new ApiError(400, "ROOM_REQUIRED");
+    if (room !== undefined && !id(room))
+      throw new ApiError(400, "ROOM_REQUIRED");
     return room === undefined ? "" : `?roomId=${room}`;
   }
-  async queue(branch: number, signal?: AbortSignal, room?: number): Promise<AssignmentQueue> {
-    const q = object(await getJson(this.path(branch) + this.roomQuery(room), signal));
+  async queue(
+    branch: number,
+    signal?: AbortSignal,
+    room?: number,
+  ): Promise<AssignmentQueue> {
+    const q = object(
+      await getJson(this.path(branch) + this.roomQuery(room), signal),
+    );
     if (
       !Array.isArray(q.pending) ||
       !Array.isArray(q.assigned) ||
       q.pending.some((p) => {
         const x = object(p);
-        return !id(x.taskId) || !id(x.roomId) || (room !== undefined && x.roomId !== room);
+        return (
+          !id(x.taskId) ||
+          !id(x.roomId) ||
+          (room !== undefined && x.roomId !== room)
+        );
       }) ||
       q.assigned.some((p) => {
         const x = object(p);
@@ -75,7 +86,12 @@ export class InspectionAssignmentClient {
     room?: number,
   ): Promise<AssignmentOptions> {
     if (!id(task)) throw new ApiError(400, "TASK_REQUIRED");
-    const x = object(await getJson(this.path(branch) + `/${task}` + this.roomQuery(room), signal));
+    const x = object(
+      await getJson(
+        this.path(branch) + `/${task}` + this.roomQuery(room),
+        signal,
+      ),
+    );
     if (
       x.taskId !== task ||
       (room !== undefined && x.roomId !== room) ||
@@ -124,25 +140,29 @@ export class InspectionAssignmentClient {
       /[\r\n]/.test(csrf.csrfToken)
     )
       throw new ApiError(502, "INVALID_CSRF_RESPONSE");
-    await send(this.path(branch) + `/${source.taskId}` + this.roomQuery(source.roomId), signal, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-TOKEN": csrf.csrfToken,
-        "If-Match": source.taskRevision,
+    await send(
+      this.path(branch) + `/${source.taskId}` + this.roomQuery(source.roomId),
+      signal,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-TOKEN": csrf.csrfToken,
+          "If-Match": source.taskRevision,
+        },
+        body: JSON.stringify({
+          // Existing UUID operation-key convention; no reservation or replay authority.
+          operationId,
+          inspectorId,
+          responsibleSupervisorId: supervisorId,
+          dueAt,
+          reason: reason.trim(),
+          cycleRevision: source.cycleRevision,
+          checklistVersionId: source.checklistVersionId,
+          confirmed: true,
+        }),
       },
-      body: JSON.stringify({
-        // Existing UUID operation-key convention; no reservation or replay authority.
-        operationId,
-        inspectorId,
-        responsibleSupervisorId: supervisorId,
-        dueAt,
-        reason: reason.trim(),
-        cycleRevision: source.cycleRevision,
-        checklistVersionId: source.checklistVersionId,
-        confirmed: true,
-      }),
-    });
+    );
     // No accepted successful mutation contract exists. Never display success from an unexpected 2xx.
     throw new ApiError(502, "UC041_UNEXPECTED_MUTATION_SUCCESS");
   }
@@ -152,7 +172,8 @@ export function assignmentError(e: unknown) {
     if (e.status === 401) return "Phiên đã hết hạn. Đăng nhập lại.";
     if (e.status === 403)
       return "Bạn không được phân công kiểm tra trong chi nhánh này.";
-    if (e.status === 404) return "Phòng hoặc công việc không còn khả dụng trong chi nhánh này.";
+    if (e.status === 404)
+      return "Phòng hoặc công việc không còn khả dụng trong chi nhánh này.";
     if (e.status === 503)
       return "Chưa thể phân công cho đến khi thông báo bắt buộc được chấp nhận.";
     if (e.status === 412 || e.status === 409)

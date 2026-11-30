@@ -1,82 +1,152 @@
 /** Business errors shared by work, supply, shift and typed request screens. */
 export const p0Errors: Record<string, string> = {
-  MAINTENANCE_ASSIGNEE_NOT_ON_SHIFT: "Nhân viên bảo trì không còn trong ca làm việc. Tải lại danh sách và chọn người đang trong ca.",
-  MAINTENANCE_HANDOVER_BEFORE_ACCEPT_ONLY: "Chỉ được đề nghị bàn giao trước khi nhận việc. Công việc đã nhận hoặc bắt đầu không thể bàn giao.",
+  MAINTENANCE_ASSIGNEE_NOT_ON_SHIFT:
+    "Nhân viên bảo trì không còn trong ca làm việc. Tải lại danh sách và chọn người đang trong ca.",
+  MAINTENANCE_HANDOVER_BEFORE_ACCEPT_ONLY:
+    "Chỉ được đề nghị bàn giao trước khi nhận việc. Công việc đã nhận hoặc bắt đầu không thể bàn giao.",
   ROOM_ISSUE_BATCH_SIZE_INVALID: "Chọn từ 1 đến 50 đồ vật để gửi báo cáo.",
-  ROOM_ISSUE_DUPLICATE_OBJECT: "Mỗi đồ vật chỉ được xuất hiện một lần trong báo cáo.",
-  MISSING_ASSET_STILL_ASSIGNED_TO_ROOM: "Tài sản bị thiếu vẫn được ghi nhận trong phòng. Cập nhật vị trí của tài sản cũ trước khi xác nhận đã bổ sung.",
+  ROOM_ISSUE_DUPLICATE_OBJECT:
+    "Mỗi đồ vật chỉ được xuất hiện một lần trong báo cáo.",
+  MISSING_ASSET_STILL_ASSIGNED_TO_ROOM:
+    "Tài sản bị thiếu vẫn được ghi nhận trong phòng. Cập nhật vị trí của tài sản cũ trước khi xác nhận đã bổ sung.",
   REPLACEMENT_ASSET_REQUIRED: "Chọn tài sản đã bổ sung thực tế vào phòng.",
-  INVALID_REPLACEMENT_ASSET: "Tài sản thay thế phải đúng loại, thuộc cùng chi nhánh và phòng, còn hoạt động và đủ điều kiện sử dụng.",
-  REPLACEMENT_ASSET_ALREADY_USED: "Tài sản này đã được ghi nhận thay thế cho một báo cáo khác.",
-  REPLACEMENT_ASSET_HAS_OPEN_INCIDENT: "Tài sản thay thế còn sự cố chưa xử lý. Hãy chọn tài sản đủ điều kiện sử dụng.",
-  REUSABLE_ROOM_DISCREPANCY: "Phòng còn báo thiếu hoặc hỏng đồ cũ chưa được ghi nhận xử lý đầy đủ. Liên hệ giám sát kiểm tra trước khi nhận công việc; vật tư chưa bị trừ.",
-  PREVIOUS_MISSING_VERIFICATION_PENDING: "Đồ cũ của ca trước đang chờ giám sát xác minh báo thiếu. Cần xử lý và hoàn trả phần này trước khi cấp bộ ca mới.",
-  MISSING_USED_CUSTODY_NOT_AVAILABLE: "Không còn đủ đồ cũ có nguồn gốc từ công việc này để ghi nhận thiếu. Đồ có thể đã được xử lý hoặc đã có báo cáo khác; liên hệ giám sát kiểm tra lịch sử.",
-  MISSING_ASSET_ALREADY_REPORTED: "Tài sản này đã có báo cáo thiếu đang xử lý. Hãy theo dõi báo cáo hiện có.",
-  MISSING_SOURCE_CLEANING_REQUIRED: "Báo thiếu đồ thay thế phải gắn với công việc dọn phòng đã thực hiện thay đồ.",
-  MISSING_USED_VERIFICATION_PENDING: "Đồ cũ đang chờ giám sát xác minh báo cáo thiếu; chưa thể luân chuyển phần đang chờ xác minh.",
-  PREVIOUS_SUPPLIES_RETURN_PENDING: "Vật tư ca trước chưa hoàn trả xong. Hệ thống tự hoàn trả sau 5 phút kể từ khi kết thúc ca; chưa thể cấp bộ vật tư ca tiếp theo.",
-  SUPPLY_RETURN_PENDING: "Ca đã kết thúc và vật tư đang chờ tự động hoàn trả; không thể cấp thêm hoặc sử dụng vật tư ca này.",
-  REFILL_ALREADY_ISSUED: "Yêu cầu này đã có cấp phát. Tải lại lịch sử; không thể cấp trùng hoặc cấp tiếp phần còn lại của yêu cầu cũ.",
-  ROOM_ASSESSMENT_RETIRED: "Vật tư tự động được ghi nhận khi nhận hoặc bắt đầu nhận việc. Tải lại trang để dùng luồng mới.",
-  CLEANING_SUPPLY_RECONCILIATION_RETIRED: "Nhận hoặc bắt đầu nhận phòng tự động ghi nhận tiêu hao. Hoàn thành không trừ thêm.",
-  ROOM_SUPPLY_ASSESSMENT_REQUIRED: "Luồng kiểm đếm thủ công đã dừng. Tải lại công việc để xem định mức.",
-  BATCH_NOT_SAFE_TO_ISSUE: "Lô chưa đủ thông tin hạn dùng hoặc không còn đủ điều kiện cấp phát.",
-  BATCH_AVAILABLE_INSUFFICIENT: "Không đủ vật tư thuộc các lô còn hạn và được phép cấp.",
-  ISSUED_BATCH_IDENTITY_IMMUTABLE: "Lô đã có xuất kho; không được đổi mã lô, ngày nhập hoặc hạn dùng.",
-  USE_REUSABLE_CUSTODY_WORKFLOW: "Vật tư này cần dùng luồng bàn giao hoặc luân chuyển tái sử dụng.",
-  REUSABLE_AVAILABLE_INSUFFICIENT: "Không đủ số lượng tại vị trí nguồn; phần chờ ghi giảm đã được giữ lại.",
-  PHYSICAL_RECONCILIATION_REQUIRED: "Cần đối soát số lượng thực tế tại đúng phòng trước khi xác nhận.",
-  DURABLE_RECEIVING_ROOM_REQUIRED: "Chọn phòng nhận đồ dùng bền trước khi cấp phát.",
-  INSPECTION_NOTE_REQUIRED: "Vui lòng ghi lý do không đạt (tối đa 2.000 ký tự).",
-  CLEANING_RECONCILIATION_NOT_ALLOWED: "Chỉ đối soát công việc dọn phòng đã bắt đầu và còn đang thực hiện hoặc tạm dừng.",
-  CLEANING_SUPPLIES_ALREADY_RECONCILED: "Công việc đã có vật tư giữ chỗ hoặc đã sử dụng. Tải lại để xem kết quả mới nhất.",
-  LEGACY_SUPPLY_INITIALIZATION_NOT_ALLOWED: "Chỉ khởi tạo vật tư còn thiếu cho ca và công việc đã bắt đầu trước khi chuyển đổi hệ thống. Không thể cấp lại cho ca mới hoặc lượt cấp đã đóng.",
-  STAFF_SUPPLIES_INSUFFICIENT: "Vật tư đang giữ chưa đủ cho công việc này. Hãy yêu cầu bổ sung và chờ kho cấp trước khi nhận phòng.",
-  STAFF_SUPPLY_ALLOCATION_REQUIRED: "Chưa có hồ sơ vật tư cho ca đang làm. Kiểm tra ca làm việc trước khi nhận công việc.",
-  SUPPLY_CONFIGURATION_REQUIRED: "Chi nhánh chưa cấu hình định mức vật tư cho phòng. Liên hệ quản lý vận hành.",
-  CLEANING_SUPPLY_RESERVATION_REQUIRED: "Công việc chưa có vật tư giữ chỗ hợp lệ. Liên hệ giám sát để kiểm tra phân công.",
-  SUPPLY_ALREADY_CONSUMED: "Vật tư của lượt dọn này đã được ghi nhận sử dụng; không thể cấp hoặc phân công lại lượt này.",
-  SUPPLY_RESERVATIONS_OPEN: "Còn vật tư giữ chỗ cho công việc. Hoàn tất hoặc xử lý phân công trước khi kết thúc ca.",
-  SUPPLY_BALANCE_INCONSISTENT: "Số dư vật tư cần được đối soát. Thao tác chưa được ghi nhận; liên hệ giám sát.",
-  SUPPLY_ALLOCATION_CLOSED: "Lượt cấp vật tư đã đóng; không thể cấp thêm hoặc ghi nhận sử dụng.",
-  SUPPLY_ITEM_NOT_IN_SHIFT_SNAPSHOT: "Vật tư không thuộc định mức đã lưu của lượt theo dõi vật tư này.",
+  INVALID_REPLACEMENT_ASSET:
+    "Tài sản thay thế phải đúng loại, thuộc cùng chi nhánh và phòng, còn hoạt động và đủ điều kiện sử dụng.",
+  REPLACEMENT_ASSET_ALREADY_USED:
+    "Tài sản này đã được ghi nhận thay thế cho một báo cáo khác.",
+  REPLACEMENT_ASSET_HAS_OPEN_INCIDENT:
+    "Tài sản thay thế còn sự cố chưa xử lý. Hãy chọn tài sản đủ điều kiện sử dụng.",
+  REUSABLE_ROOM_DISCREPANCY:
+    "Phòng còn báo thiếu hoặc hỏng đồ cũ chưa được ghi nhận xử lý đầy đủ. Liên hệ giám sát kiểm tra trước khi nhận công việc; vật tư chưa bị trừ.",
+  PREVIOUS_MISSING_VERIFICATION_PENDING:
+    "Đồ cũ của ca trước đang chờ giám sát xác minh báo thiếu. Cần xử lý và hoàn trả phần này trước khi cấp bộ ca mới.",
+  MISSING_USED_CUSTODY_NOT_AVAILABLE:
+    "Không còn đủ đồ cũ có nguồn gốc từ công việc này để ghi nhận thiếu. Đồ có thể đã được xử lý hoặc đã có báo cáo khác; liên hệ giám sát kiểm tra lịch sử.",
+  MISSING_ASSET_ALREADY_REPORTED:
+    "Tài sản này đã có báo cáo thiếu đang xử lý. Hãy theo dõi báo cáo hiện có.",
+  MISSING_SOURCE_CLEANING_REQUIRED:
+    "Báo thiếu đồ thay thế phải gắn với công việc dọn phòng đã thực hiện thay đồ.",
+  MISSING_USED_VERIFICATION_PENDING:
+    "Đồ cũ đang chờ giám sát xác minh báo cáo thiếu; chưa thể luân chuyển phần đang chờ xác minh.",
+  PREVIOUS_SUPPLIES_RETURN_PENDING:
+    "Vật tư ca trước chưa hoàn trả xong. Hệ thống tự hoàn trả sau 5 phút kể từ khi kết thúc ca; chưa thể cấp bộ vật tư ca tiếp theo.",
+  SUPPLY_RETURN_PENDING:
+    "Ca đã kết thúc và vật tư đang chờ tự động hoàn trả; không thể cấp thêm hoặc sử dụng vật tư ca này.",
+  REFILL_ALREADY_ISSUED:
+    "Yêu cầu này đã có cấp phát. Tải lại lịch sử; không thể cấp trùng hoặc cấp tiếp phần còn lại của yêu cầu cũ.",
+  ROOM_ASSESSMENT_RETIRED:
+    "Vật tư tự động được ghi nhận khi nhận hoặc bắt đầu nhận việc. Tải lại trang để dùng luồng mới.",
+  CLEANING_SUPPLY_RECONCILIATION_RETIRED:
+    "Nhận hoặc bắt đầu nhận phòng tự động ghi nhận tiêu hao. Hoàn thành không trừ thêm.",
+  ROOM_SUPPLY_ASSESSMENT_REQUIRED:
+    "Luồng kiểm đếm thủ công đã dừng. Tải lại công việc để xem định mức.",
+  BATCH_NOT_SAFE_TO_ISSUE:
+    "Lô chưa đủ thông tin hạn dùng hoặc không còn đủ điều kiện cấp phát.",
+  BATCH_AVAILABLE_INSUFFICIENT:
+    "Không đủ vật tư thuộc các lô còn hạn và được phép cấp.",
+  ISSUED_BATCH_IDENTITY_IMMUTABLE:
+    "Lô đã có xuất kho; không được đổi mã lô, ngày nhập hoặc hạn dùng.",
+  USE_REUSABLE_CUSTODY_WORKFLOW:
+    "Vật tư này cần dùng luồng bàn giao hoặc luân chuyển tái sử dụng.",
+  REUSABLE_AVAILABLE_INSUFFICIENT:
+    "Không đủ số lượng tại vị trí nguồn; phần chờ ghi giảm đã được giữ lại.",
+  PHYSICAL_RECONCILIATION_REQUIRED:
+    "Cần đối soát số lượng thực tế tại đúng phòng trước khi xác nhận.",
+  DURABLE_RECEIVING_ROOM_REQUIRED:
+    "Chọn phòng nhận đồ dùng bền trước khi cấp phát.",
+  INSPECTION_NOTE_REQUIRED:
+    "Vui lòng ghi lý do không đạt (tối đa 2.000 ký tự).",
+  CLEANING_RECONCILIATION_NOT_ALLOWED:
+    "Chỉ đối soát công việc dọn phòng đã bắt đầu và còn đang thực hiện hoặc tạm dừng.",
+  CLEANING_SUPPLIES_ALREADY_RECONCILED:
+    "Công việc đã có vật tư giữ chỗ hoặc đã sử dụng. Tải lại để xem kết quả mới nhất.",
+  LEGACY_SUPPLY_INITIALIZATION_NOT_ALLOWED:
+    "Chỉ khởi tạo vật tư còn thiếu cho ca và công việc đã bắt đầu trước khi chuyển đổi hệ thống. Không thể cấp lại cho ca mới hoặc lượt cấp đã đóng.",
+  STAFF_SUPPLIES_INSUFFICIENT:
+    "Vật tư đang giữ chưa đủ cho công việc này. Hãy yêu cầu bổ sung và chờ kho cấp trước khi nhận phòng.",
+  STAFF_SUPPLY_ALLOCATION_REQUIRED:
+    "Chưa có hồ sơ vật tư cho ca đang làm. Kiểm tra ca làm việc trước khi nhận công việc.",
+  SUPPLY_CONFIGURATION_REQUIRED:
+    "Chi nhánh chưa cấu hình định mức vật tư cho phòng. Liên hệ quản lý vận hành.",
+  CLEANING_SUPPLY_RESERVATION_REQUIRED:
+    "Công việc chưa có vật tư giữ chỗ hợp lệ. Liên hệ giám sát để kiểm tra phân công.",
+  SUPPLY_ALREADY_CONSUMED:
+    "Vật tư của lượt dọn này đã được ghi nhận sử dụng; không thể cấp hoặc phân công lại lượt này.",
+  SUPPLY_RESERVATIONS_OPEN:
+    "Còn vật tư giữ chỗ cho công việc. Hoàn tất hoặc xử lý phân công trước khi kết thúc ca.",
+  SUPPLY_BALANCE_INCONSISTENT:
+    "Số dư vật tư cần được đối soát. Thao tác chưa được ghi nhận; liên hệ giám sát.",
+  SUPPLY_ALLOCATION_CLOSED:
+    "Lượt cấp vật tư đã đóng; không thể cấp thêm hoặc ghi nhận sử dụng.",
+  SUPPLY_ITEM_NOT_IN_SHIFT_SNAPSHOT:
+    "Vật tư không thuộc định mức đã lưu của lượt theo dõi vật tư này.",
   SUPPLY_OWNER_REQUIRED: "Bạn chỉ được thao tác vật tư của mình.",
-  SHIFT_WORK_OPEN: "Còn công việc chưa hoàn tất. Hoàn tất công việc trước khi kết thúc ca.",
-  CLEANING_WORK_OPEN: "Còn công việc dọn phòng hoặc làm lại chưa hoàn tất. Gửi hoàn thành trước khi kết thúc ca.",
-  REFILL_REQUEST_OPEN: "Còn yêu cầu bổ sung vật tư đang xử lý. Giải quyết hoặc hủy yêu cầu trước khi kết thúc ca.",
-  REFILL_REQUEST_ALREADY_OPEN: "Ca này đã có yêu cầu bổ sung đang xử lý. Mở yêu cầu hiện tại để theo dõi.",
-  ACTIVE_SHIFT_REQUIRED: "Bạn cần được phân ca và đang trong giờ ca tại chi nhánh này để thực hiện thao tác.",
-  MAINTENANCE_STAFF_EXECUTION_REQUIRED: "Chỉ nhân viên bảo trì được phân công và đang trong ca mới được thực hiện sửa chữa.",
-  MAINTENANCE_STAFF_RESULT_REQUIRED: "Kết quả sửa chữa phải do nhân viên bảo trì được phân công gửi lên.",
-  UNREPAIRABLE_RESULT_REQUIRED: "Chỉ đề nghị thay thế sau khi nhân viên kết luận tài sản không thể sửa chữa.",
+  SHIFT_WORK_OPEN:
+    "Còn công việc chưa hoàn tất. Hoàn tất công việc trước khi kết thúc ca.",
+  CLEANING_WORK_OPEN:
+    "Còn công việc dọn phòng hoặc làm lại chưa hoàn tất. Gửi hoàn thành trước khi kết thúc ca.",
+  REFILL_REQUEST_OPEN:
+    "Còn yêu cầu bổ sung vật tư đang xử lý. Giải quyết hoặc hủy yêu cầu trước khi kết thúc ca.",
+  REFILL_REQUEST_ALREADY_OPEN:
+    "Ca này đã có yêu cầu bổ sung đang xử lý. Mở yêu cầu hiện tại để theo dõi.",
+  ACTIVE_SHIFT_REQUIRED:
+    "Bạn cần được phân ca và đang trong giờ ca tại chi nhánh này để thực hiện thao tác.",
+  MAINTENANCE_STAFF_EXECUTION_REQUIRED:
+    "Chỉ nhân viên bảo trì được phân công và đang trong ca mới được thực hiện sửa chữa.",
+  MAINTENANCE_STAFF_RESULT_REQUIRED:
+    "Kết quả sửa chữa phải do nhân viên bảo trì được phân công gửi lên.",
+  UNREPAIRABLE_RESULT_REQUIRED:
+    "Chỉ đề nghị thay thế sau khi nhân viên kết luận tài sản không thể sửa chữa.",
   HOUSEKEEPING_SHIFT_REQUIRED: "Thao tác này yêu cầu ca buồng phòng hợp lệ.",
-  STOCK_INSUFFICIENT: "Kho không đủ số lượng để cấp phát. Chưa có giao dịch xuất kho được ghi nhận.",
-  INVALID_SUPPLY_QUANTITY: "Số lượng phải hợp lệ và có tối đa bốn chữ số thập phân.",
-  INVALID_SUPPLY_QUANTITIES: "Chọn ít nhất một vật tư với số lượng lớn hơn 0, không lặp mặt hàng.",
-  INVALID_REQUEST_QUANTITIES: "Chọn ít nhất một vật tư với số lượng lớn hơn 0, không lặp mặt hàng.",
-  ROOM_SUPPLY_CAPACITY_INVALID: "Hạng phòng chưa có sức chứa hợp lệ để tính vật tư dọn phòng.",
-  ROOM_OBJECT_CLASSIFICATION_REQUIRED: "Đồ vật chưa được cấu hình đúng nhóm cho loại báo cáo này. Đồ thiếu dùng nhóm B; thiết bị hỏng dùng nhóm C. Liên hệ quản lý vận hành.",
-  ROOM_REPORT_REQUIRES_ASSIGNED_WORK: "Chỉ báo sự cố từ công việc dọn phòng hoặc làm lại được giao cho bạn tại phòng này.",
+  STOCK_INSUFFICIENT:
+    "Kho không đủ số lượng để cấp phát. Chưa có giao dịch xuất kho được ghi nhận.",
+  INVALID_SUPPLY_QUANTITY:
+    "Số lượng phải hợp lệ và có tối đa bốn chữ số thập phân.",
+  INVALID_SUPPLY_QUANTITIES:
+    "Chọn ít nhất một vật tư với số lượng lớn hơn 0, không lặp mặt hàng.",
+  INVALID_REQUEST_QUANTITIES:
+    "Chọn ít nhất một vật tư với số lượng lớn hơn 0, không lặp mặt hàng.",
+  ROOM_SUPPLY_CAPACITY_INVALID:
+    "Hạng phòng chưa có sức chứa hợp lệ để tính vật tư dọn phòng.",
+  ROOM_OBJECT_CLASSIFICATION_REQUIRED:
+    "Đồ vật chưa được cấu hình đúng nhóm cho loại báo cáo này. Đồ thiếu dùng nhóm B; thiết bị hỏng dùng nhóm C. Liên hệ quản lý vận hành.",
+  ROOM_REPORT_REQUIRES_ASSIGNED_WORK:
+    "Chỉ báo sự cố từ công việc dọn phòng hoặc làm lại được giao cho bạn tại phòng này.",
   RECEPTION_DAMAGE_REPORT_ONLY: "Lễ tân chỉ gửi báo cáo thiết bị hỏng.",
-  ROOM_ISSUE_DETAILS_REQUIRED: "Nhập số lượng lớn hơn 0 và chọn mức ảnh hưởng của sự cố.",
-  ROOM_ISSUE_WRONG_STAGE: "Sự cố đã chuyển sang bước khác. Tải lại trước khi xử lý.",
-  REPAIR_COMPLETION_REQUIRED: "Cần hoàn tất công việc khắc phục được giao trước khi gửi kiểm tra.",
+  ROOM_ISSUE_DETAILS_REQUIRED:
+    "Nhập số lượng lớn hơn 0 và chọn mức ảnh hưởng của sự cố.",
+  ROOM_ISSUE_WRONG_STAGE:
+    "Sự cố đã chuyển sang bước khác. Tải lại trước khi xử lý.",
+  REPAIR_COMPLETION_REQUIRED:
+    "Cần hoàn tất công việc khắc phục được giao trước khi gửi kiểm tra.",
   REQUEST_READ_ONLY: "Bạn chỉ được theo dõi yêu cầu này.",
-  REQUEST_ALREADY_CLAIMED: "Yêu cầu đã được người khác tiếp nhận. Tải lại để xem người đang xử lý.",
-  REQUEST_HANDLER_REQUIRED: "Chỉ người đang nhận xử lý yêu cầu được thực hiện thao tác này.",
+  REQUEST_ALREADY_CLAIMED:
+    "Yêu cầu đã được người khác tiếp nhận. Tải lại để xem người đang xử lý.",
+  REQUEST_HANDLER_REQUIRED:
+    "Chỉ người đang nhận xử lý yêu cầu được thực hiện thao tác này.",
   REQUEST_QUEUE_ROLE_REQUIRED: "Yêu cầu đang chờ bộ phận khác xử lý.",
-  REQUEST_NOT_ACTIONABLE: "Yêu cầu đã chuyển bước hoặc kết thúc. Tải lại để xem thao tác hiện tại.",
+  REQUEST_NOT_ACTIONABLE:
+    "Yêu cầu đã chuyển bước hoặc kết thúc. Tải lại để xem thao tác hiện tại.",
   REQUEST_NOT_APPROVABLE: "Yêu cầu không còn ở bước chờ xác nhận.",
-  REQUEST_NOT_ISSUABLE: "Yêu cầu chưa đủ điều kiện cấp phát hoặc đã được xử lý.",
-  OM_REQUEST_READ_ONLY: "Quản lý vận hành chỉ theo dõi yêu cầu liên bộ phận này.",
-  DOMAIN_WORKFLOW_ACTION_REQUIRED: "Mở quy trình khắc phục và kiểm tra phòng để xử lý yêu cầu này.",
+  REQUEST_NOT_ISSUABLE:
+    "Yêu cầu chưa đủ điều kiện cấp phát hoặc đã được xử lý.",
+  OM_REQUEST_READ_ONLY:
+    "Quản lý vận hành chỉ theo dõi yêu cầu liên bộ phận này.",
+  DOMAIN_WORKFLOW_ACTION_REQUIRED:
+    "Mở quy trình khắc phục và kiểm tra phòng để xử lý yêu cầu này.",
   USE_REQUEST_WORKFLOW: "Mở hộp yêu cầu nội bộ để xử lý đúng quy trình.",
-  APPROVED_LINES_MISMATCH: "Số lượng xác nhận phải khớp các mặt hàng và không vượt số lượng đề nghị.",
-  APPROVED_LINES_REQUIRED: "Yêu cầu chưa có số lượng được xác nhận để cấp phát.",
-  APPROVED_REPLENISHMENT_REQUIRED: "Yêu cầu bổ sung kho phải được xác nhận trước khi nhận hàng thực tế.",
-  APPROVED_REPLENISHMENT_CANNOT_REJECT: "Yêu cầu đã được xác nhận và đang chờ nhận hàng; không thể từ chối tại bước này.",
-  IDEMPOTENCY_KEY_REUSED: "Nội dung lần gửi lại đã thay đổi. Đóng và mở lại biểu mẫu trước khi gửi.",
-  SINGLE_BRANCH_WAREHOUSE_REQUIRED: "Chi nhánh phải có đúng một kho hoạt động. Liên hệ quản trị để kiểm tra cấu hình.",
-  REUSABLE_SHELF_REVIEW_REQUIRED: "Vật tư đã quá hạn kiểm tra tồn kho nội bộ. Cần đối soát trước khi tiếp tục cấp hoặc đưa vào sử dụng.",
+  APPROVED_LINES_MISMATCH:
+    "Số lượng xác nhận phải khớp các mặt hàng và không vượt số lượng đề nghị.",
+  APPROVED_LINES_REQUIRED:
+    "Yêu cầu chưa có số lượng được xác nhận để cấp phát.",
+  APPROVED_REPLENISHMENT_REQUIRED:
+    "Yêu cầu bổ sung kho phải được xác nhận trước khi nhận hàng thực tế.",
+  APPROVED_REPLENISHMENT_CANNOT_REJECT:
+    "Yêu cầu đã được xác nhận và đang chờ nhận hàng; không thể từ chối tại bước này.",
+  IDEMPOTENCY_KEY_REUSED:
+    "Nội dung lần gửi lại đã thay đổi. Đóng và mở lại biểu mẫu trước khi gửi.",
+  SINGLE_BRANCH_WAREHOUSE_REQUIRED:
+    "Chi nhánh phải có đúng một kho hoạt động. Liên hệ quản trị để kiểm tra cấu hình.",
+  REUSABLE_SHELF_REVIEW_REQUIRED:
+    "Vật tư đã quá hạn kiểm tra tồn kho nội bộ. Cần đối soát trước khi tiếp tục cấp hoặc đưa vào sử dụng.",
 };

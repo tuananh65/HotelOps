@@ -396,7 +396,8 @@ function BoundWorkCategoriesPage() {
             <div className="work-categories__filters">
               <label>
                 Tìm trong danh sách đã tải
-                <SearchInput suggestions={searchSuggestions(rows)}
+                <SearchInput
+                  suggestions={searchSuggestions(rows)}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Nhập mã hoặc tên nhóm"

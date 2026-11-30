@@ -86,14 +86,22 @@ try {
   await check("Admin: real dashboard totals and clean navigation", async () => {
     await open("NamNH1");
     await route("dashboard");
-    await expect(page.locator(".stat-chart")).toHaveCount(2, { timeout: 30000 });
-    assert.deepEqual(await page.locator(".dashboard-metrics h2").allTextContents(), [
-      "Chi nhánh hoạt động", "Tài khoản hoạt động", "Phòng",
-    ]);
-    assert.deepEqual(await page.locator(".chart-heading h2").allTextContents(), [
-      "Số phòng theo khách sạn", "Trạng thái tài khoản",
-    ]);
-    assert(!dashboardRequests.some(path => /catalog\/(roles|permissions|departments)|users\/roles/.test(path)));
+    await expect(page.locator(".stat-chart")).toHaveCount(2, {
+      timeout: 30000,
+    });
+    assert.deepEqual(
+      await page.locator(".dashboard-metrics h2").allTextContents(),
+      ["Chi nhánh hoạt động", "Tài khoản hoạt động", "Phòng"],
+    );
+    assert.deepEqual(
+      await page.locator(".chart-heading h2").allTextContents(),
+      ["Số phòng theo khách sạn", "Trạng thái tài khoản"],
+    );
+    assert(
+      !dashboardRequests.some((path) =>
+        /catalog\/(roles|permissions|departments)|users\/roles/.test(path),
+      ),
+    );
     const response = await fetch(base + "/api/v2/insights/administration", {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -155,7 +163,9 @@ try {
       await expect(page.locator("tbody")).toContainText("NamNH1");
       await page.getByLabel("Tìm tài khoản").fill("EMP050");
       await expect(page.locator("tbody")).toContainText("KhangTD1");
-      await expect(page.getByLabel("Trạng thái", { exact: true })).toHaveCount(0);
+      await expect(page.getByLabel("Trạng thái", { exact: true })).toHaveCount(
+        0,
+      );
       await page.getByLabel("Tìm tài khoản").fill("no-such-account-xyz");
       await expect(page.locator("tbody")).toContainText("Không tìm thấy");
       await page.getByRole("button", { name: "Xóa lọc", exact: true }).click();
@@ -231,7 +241,10 @@ try {
             ).toBeVisible({ timeout: 20000 });
           else if (hash === "users")
             await expect(page.locator("table")).toBeVisible();
-          else await expect(page.locator(".stat-chart")).toHaveCount(2, { timeout: 30000 });
+          else
+            await expect(page.locator(".stat-chart")).toHaveCount(2, {
+              timeout: 30000,
+            });
           await page.waitForTimeout(300);
           await fit();
           await page.screenshot({

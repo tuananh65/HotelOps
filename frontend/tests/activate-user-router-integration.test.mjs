@@ -30,7 +30,7 @@ const session = (restricted = false, id = "7") => ({
   csrfToken: token,
 });
 const unknown =
-  "Account activation outcome could not be confirmed. The account may already have been activated. Do not retry automatically. Ask an authorized administrator to verify the current account status before making another change.";
+  "Chưa xác nhận kết quả kích hoạt; tài khoản có thể đã được kích hoạt. Không tự gửi lại. Nhờ quản trị viên có quyền kiểm tra trạng thái trước khi thay đổi tiếp.";
 
 const bundle = await build({
   loader: { ".css": "empty" },
@@ -52,6 +52,7 @@ const bundle = await build({
     "/api/users/42/profile":[...(s.reads??[${JSON.stringify(ok())}])],
     "/api/users/42/activate":[...(s.patches??[{body:{userId:42,accountStatus:"ACTIVE"},headers:{ETag:${JSON.stringify(nextTag)}}}])],
     "/api/auth/login":[{body:${JSON.stringify(session(false, "8"))}}],
+    "/api/auth/profile":[{status:403,body:{status:403,title:"PERMISSION_DENIED"}},{status:403,body:{status:403,title:"PERMISSION_DENIED"}}],
     ...s.responses
   };
   function respond(r){if(r.bodyReadFailure)return{status:r.status,headers:new Headers({"Content-Type":"application/json"}),text:async()=>{throw new Error(${JSON.stringify(secret)});}};if(r.network)throw new Error(${JSON.stringify(secret)});if(r.timeout)throw new DOMException(${JSON.stringify(secret)},"TimeoutError");if(r.cancelled)throw new DOMException(${JSON.stringify(secret)},"AbortError");return new Response(r.raw??JSON.stringify(r.body),{status:r.status??200,headers:{"Content-Type":r.type??"application/json",...r.headers}});}
@@ -109,13 +110,7 @@ test("canonical activation graph includes the actual host and accepted clients",
     "users/ActivateUserFlowBoundary.tsx",
   ])
     assert.ok(paths.some((p) => p.endsWith(path)));
-  assert.ok(
-    !paths.some((p) =>
-      /src\/(mocks\/|screens\/users\/)/.test(
-        p,
-      ),
-    ),
-  );
+  assert.ok(!paths.some((p) => /src\/(mocks\/|screens\/users\/)/.test(p)));
 });
 
 for (const [restricted, destination] of [
@@ -153,7 +148,10 @@ for (const id of ["0", "-1", "1.5", "9007199254740992", "bad"])
       {},
       async (p) => {
         await p
-          .getByRole("heading", { name: "Invalid user ID", exact: true })
+          .getByRole("heading", {
+            name: "Mã người dùng không hợp lệ",
+            exact: true,
+          })
           .waitFor();
         assert.equal(
           (await calls(p)).filter((c) => c.url.startsWith("/api/users")).length,
@@ -196,9 +194,7 @@ test("server snapshot requires no USER_VIEW; explicit confirmation and exact CSR
     const text = await body(p);
     assert.ok(text.includes("Server Employee"));
     assert.ok(text.includes("server@example.test"));
-    assert.ok(
-      text.includes("Loading a profile does not grant activation permission"),
-    );
+    assert.ok(text.includes("hồ sơ không cấp quyền kích hoạt"));
     assert.ok(!text.includes("INACTIVE"));
     assert.equal(
       (await calls(p)).filter(
@@ -212,7 +208,9 @@ test("server snapshot requires no USER_VIEW; explicit confirmation and exact CSR
       0,
     );
     await confirm(p);
-    await p.getByText(/Máy chủ đã xác nhận kích hoạt\. Mã tài khoản:/).waitFor();
+    await p
+      .getByText(/Máy chủ đã xác nhận kích hoạt\. Mã tài khoản:/)
+      .waitFor();
     const mutations = (await calls(p)).filter((c) => c.method === "PATCH");
     assert.equal(mutations.length, 1);
     assert.equal(mutations[0].url, "/api/users/42/activate");
@@ -241,7 +239,7 @@ for (const reason of [
       await p.getByRole("alert").waitFor();
       assert.equal(
         await p
-          .getByRole("button", { name: "Confirm activation", exact: true })
+          .getByRole("button", { name: "Xác nhận kích hoạt", exact: true })
           .count(),
         0,
       );
@@ -257,7 +255,9 @@ for (const reason of ["😀😀😀😀😀", "a".repeat(16371)])
       await ready(p);
       await review(p, reason);
       await confirm(p);
-      await p.getByText(/Máy chủ đã xác nhận kích hoạt\. Mã tài khoản:/).waitFor();
+      await p
+        .getByText(/Máy chủ đã xác nhận kích hoạt\. Mã tài khoản:/)
+        .waitFor();
       assert.equal(
         (await calls(p)).filter((c) => c.method === "PATCH")[0].body,
         JSON.stringify({ reason }),
@@ -271,16 +271,14 @@ test("StrictMode, Enter and double confirmation send at most one PATCH", async (
     await p
       .getByRole("textbox", { name: "Lý do", exact: true })
       .fill("Account approved");
-    await p
-      .getByRole("textbox", { name: "Lý do", exact: true })
-      .press("Enter");
+    await p.getByRole("textbox", { name: "Lý do", exact: true }).press("Enter");
     assert.equal(
       (await calls(p)).filter((c) => c.method === "PATCH").length,
       0,
     );
     await review(p);
     await p
-      .getByRole("button", { name: "Confirm activation", exact: true })
+      .getByRole("button", { name: "Xác nhận kích hoạt", exact: true })
       .evaluate((b) => {
         b.click();
         b.click();
@@ -294,7 +292,9 @@ test("StrictMode, Enter and double confirmation send at most one PATCH", async (
       body: { userId: 42, accountStatus: "ACTIVE" },
       headers: { ETag: nextTag },
     });
-    await p.getByText(/Máy chủ đã xác nhận kích hoạt\. Mã tài khoản:/).waitFor();
+    await p
+      .getByText(/Máy chủ đã xác nhận kích hoạt\. Mã tài khoản:/)
+      .waitFor();
     assert.equal(
       (await calls(p)).filter((c) => c.method === "PATCH").length,
       1,
@@ -305,12 +305,20 @@ test("editing after review invalidates confirmation", async () => {
   await withActivation({}, async (p) => {
     await ready(p);
     await review(p);
+    await p.keyboard.press("Escape");
     await p
       .getByRole("textbox", { name: "Lý do", exact: true })
       .fill("Changed reason");
     assert.equal(
+      await p.getByRole("textbox", { name: "Lý do", exact: true }).inputValue(),
+      "Changed reason",
+    );
+    await p
+      .getByRole("button", { name: "Xác nhận kích hoạt", exact: true })
+      .waitFor({ state: "detached" });
+    assert.equal(
       await p
-        .getByRole("button", { name: "Confirm activation", exact: true })
+        .getByRole("button", { name: "Xác nhận kích hoạt", exact: true })
         .count(),
       0,
     );
@@ -350,14 +358,12 @@ for (const [status, code] of [
         if (status === 403)
           assert.ok(
             (await body(p)).includes(
-              "does not confirm whether the account exists",
+              "không xác nhận tài khoản có tồn tại hay không",
             ),
           );
         if (status === 409) {
           assert.ok(
-            (await body(p)).includes(
-              "current account status has not been confirmed",
-            ),
+            (await body(p)).includes("Chưa xác nhận trạng thái hiện tại"),
           );
           assert.ok(!(await body(p)).includes("accountStatus: ACTIVE"));
         }
@@ -388,7 +394,7 @@ test("412 requires explicit Reload, fresh target review and new confirmation", a
       assert.equal((await calls(p, "/api/users/42/profile")).length, 1);
       assert.equal(await p.locator("textarea").count(), 0);
       await p
-        .getByRole("button", { name: "Reload profile", exact: true })
+        .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
         .click();
       await ready(p);
       assert.ok((await body(p)).includes("Changed Server Name"));
@@ -404,7 +410,9 @@ test("412 requires explicit Reload, fresh target review and new confirmation", a
       );
       await review(p, "Reviewed fresh target");
       await confirm(p);
-      await p.getByText(/Máy chủ đã xác nhận kích hoạt\. Mã tài khoản:/).waitFor();
+      await p
+        .getByText(/Máy chủ đã xác nhận kích hoạt\. Mã tài khoản:/)
+        .waitFor();
       assert.equal(
         (await calls(p)).filter((c) => c.method === "PATCH")[1].headers[
           "if-match"
@@ -454,7 +462,7 @@ for (const reply of [
         await confirm(p);
         await p.getByText(unknown, { exact: true }).waitFor();
         await p
-          .getByRole("button", { name: "Reload profile", exact: true })
+          .getByRole("button", { name: "Tải lại hồ sơ cá nhân", exact: true })
           .click();
         await p
           .getByText("Email: server@example.test", { exact: true })
@@ -463,7 +471,7 @@ for (const reply of [
         assert.equal(
           await p
             .getByRole("button", {
-              name: /Confirm activation|Retry Activate|Review activation/,
+              name: /Xác nhận kích hoạt|Thử kích hoạt lại|Xem lại kích hoạt/,
             })
             .count(),
           0,
@@ -568,9 +576,7 @@ for (const destination of ["/profile", "/users/43/activate"])
           headers: { ETag: nextTag },
         });
         assert.equal(new URL(p.url()).pathname, destination);
-        assert.ok(
-          !(await body(p)).includes("Activation confirmed by the server"),
-        );
+        assert.ok(!(await body(p)).includes("Máy chủ đã xác nhận kích hoạt"));
         assert.equal(
           (await calls(p)).filter((c) => c.method === "PATCH")[0].aborted,
           true,
@@ -617,24 +623,25 @@ const body = (page) => page.locator("body").innerText();
 const review = async (page, reason = "Account approved") => {
   await page.getByRole("textbox", { name: "Lý do", exact: true }).fill(reason);
   await page
-    .getByRole("button", { name: "Review activation", exact: true })
+    .getByRole("button", { name: "Xem lại kích hoạt", exact: true })
     .click();
 };
 const confirm = async (page) => {
   await page
-    .getByRole("button", { name: "Confirm activation", exact: true })
+    .getByRole("button", { name: "Xác nhận kích hoạt", exact: true })
     .click();
   await settle(page);
 };
 const ready = (page) =>
   page
-    .getByRole("form", { name: "Activate user account", exact: true })
+    .getByRole("form", { name: "Kích hoạt tài khoản người dùng", exact: true })
     .waitFor();
 async function withActivation(scenario, run, path = "/users/42/activate") {
   const page = await browser.newPage(),
     errors = [],
     logs = [],
     network = [];
+  page.setDefaultTimeout(6000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => logs.push(m.text()));
   await page.route("**/*", (route) => {
@@ -674,7 +681,10 @@ async function withActivation(scenario, run, path = "/users/42/activate") {
     assert.ok(!(await body(page)).includes(secret));
     assert.ok(!(await body(page)).includes(token));
     for (const c of await calls(page)) {
-      assert.equal(c.credentials, "include");
+      assert.equal(
+        c.credentials,
+        c.url === "/api/auth/profile" ? "same-origin" : "include",
+      );
       assert.equal(c.cache, "no-store");
       assert.equal(c.redirect, "error");
       assert.equal(c.headers.authorization, undefined);

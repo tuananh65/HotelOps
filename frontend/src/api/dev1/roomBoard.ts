@@ -13,8 +13,18 @@ export interface RoomSource {
   availability: string;
 }
 export interface RoomDetail {
-  currentCycle: { cleaningTaskId: number | null; cleaningState: string | null; inspectionId: number | null; inspectionState: string | null; reworkId: number | null } | null;
-  effectiveBlocks: { id: number; incidentId: number | null; blockedAtUtc: string }[];
+  currentCycle: {
+    cleaningTaskId: number | null;
+    cleaningState: string | null;
+    inspectionId: number | null;
+    inspectionState: string | null;
+    reworkId: number | null;
+  } | null;
+  effectiveBlocks: {
+    id: number;
+    incidentId: number | null;
+    blockedAtUtc: string;
+  }[];
   room: RoomDirectoryItem;
   description: string | null;
   currentStatusEvidence: {
@@ -70,7 +80,9 @@ const source = (v: RoomSource) =>
   text(v.type) &&
   (v.availability === "VERIFIED_SAME_ROOM"
     ? id(v.id) &&
-      ["CLEANING_TASK", "INSPECTION", "ROOM_BLOCK", "MAINTENANCE"].includes(v.type || "")
+      ["CLEANING_TASK", "INSPECTION", "ROOM_BLOCK", "MAINTENANCE"].includes(
+        v.type || "",
+      )
     : ["NOT_RECORDED", "UNRESOLVED"].includes(v.availability) && v.id === null);
 function pageFits(
   items: { id: number }[],
@@ -123,8 +135,18 @@ export async function listRoomBoard(
     invalid();
   const status = params.get("readiness");
   const effectiveCounts = result.effectiveReadinessCounts;
-  if (!effectiveCounts || Object.entries(effectiveCounts).some(([s,n]) => !readinessCodes.includes(s as typeof readinessCodes[number]) || !count(n) || (status && s !== status))
-    || Object.values(effectiveCounts).reduce((a,b)=>a+b,0) !== result.totalCount) invalid();
+  if (
+    !effectiveCounts ||
+    Object.entries(effectiveCounts).some(
+      ([s, n]) =>
+        !readinessCodes.includes(s as (typeof readinessCodes)[number]) ||
+        !count(n) ||
+        (status && s !== status),
+    ) ||
+    Object.values(effectiveCounts).reduce((a, b) => a + b, 0) !==
+      result.totalCount
+  )
+    invalid();
   if (
     !pageFits(result.items, result.totalCount, result.page) ||
     result.items.some(
@@ -183,9 +205,27 @@ export async function readRoomDetail(
   )) as RoomDetail;
   const e = data?.currentStatusEvidence;
   const cycle = data?.currentCycle;
-  if (cycle !== null && (!cycle || ![cycle.cleaningTaskId,cycle.inspectionId,cycle.reworkId].every(v=>v===null||id(v))
-    || !text(cycle.cleaningState) || !text(cycle.inspectionState))) invalid();
-  if (!Array.isArray(data?.effectiveBlocks) || data.effectiveBlocks.some(b=>!b || !id(b.id) || (b.incidentId!==null&&!id(b.incidentId)) || !utc(b.blockedAtUtc))) invalid();
+  if (
+    cycle !== null &&
+    (!cycle ||
+      ![cycle.cleaningTaskId, cycle.inspectionId, cycle.reworkId].every(
+        (v) => v === null || id(v),
+      ) ||
+      !text(cycle.cleaningState) ||
+      !text(cycle.inspectionState))
+  )
+    invalid();
+  if (
+    !Array.isArray(data?.effectiveBlocks) ||
+    data.effectiveBlocks.some(
+      (b) =>
+        !b ||
+        !id(b.id) ||
+        (b.incidentId !== null && !id(b.incidentId)) ||
+        !utc(b.blockedAtUtc),
+    )
+  )
+    invalid();
   if (
     !data ||
     !validRoom(data.room, branchId, roomId) ||

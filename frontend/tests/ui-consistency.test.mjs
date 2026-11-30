@@ -86,11 +86,12 @@ test("status colors differ and message codes and secondary IDs stay out of prese
     ]);
   }));
 
-test("uncontrolled select preserves implicit first choice and native selection while searching", () => run(async p => {
-  assert.equal(await p.getByRole("combobox").inputValue(), "laundry");
-  await p.getByRole("searchbox").fill("an ninh");
-  assert.equal(await p.getByRole("combobox").inputValue(), "laundry");
-  await p.getByRole("combobox").selectOption("security");
-  await p.getByRole("searchbox").fill("buong");
-  assert.equal(await p.getByRole("combobox").inputValue(), "security");
-}, "?uncontrolled"));
+test("uncontrolled select preserves implicit first choice and native selection while searching", () =>
+  run(async (p) => {
+    assert.equal(await p.getByRole("combobox").inputValue(), "laundry");
+    await p.getByRole("searchbox").fill("an ninh");
+    assert.equal(await p.getByRole("combobox").inputValue(), "laundry");
+    await p.getByRole("combobox").selectOption("security");
+    await p.getByRole("searchbox").fill("buong");
+    assert.equal(await p.getByRole("combobox").inputValue(), "security");
+  }, "?uncontrolled"));

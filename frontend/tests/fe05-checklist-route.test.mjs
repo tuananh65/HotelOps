@@ -15,7 +15,7 @@ await build({
   bundle: true,
   platform: "node",
   format: "esm",
-  external: ["react", "react-dom", "react-router-dom"],
+  packages: "external",
   loader: { ".css": "empty" },
   outExtension: { ".js": ".mjs" },
 });

@@ -70,8 +70,8 @@ test("browser demo input passes existing A043 transport with warehouse and futur
   );
   assert.ok(
     script.indexOf('"A004A-043 persisted submit prerequisites') > 0 &&
-    script.indexOf('"A004A-043 persisted submit prerequisites') <
-      script.indexOf('"A004A-045"'),
+      script.indexOf('"A004A-043 persisted submit prerequisites') <
+        script.indexOf('"A004A-045"'),
   );
 });
 test("datetime-local future scheduling roundtrips across timezone and DST boundaries", () => {

@@ -70,8 +70,9 @@ export function ReinspectionOriginalPage() {
       {data && (
         <>
           <p>
-            Kiểm tra {referenceLabel(data, "id")} — Không đạt. Người kiểm tra {referenceLabel(data, "inspectorId")}.
-            Checklist version {referenceLabel(data, "versionId")}.
+            Kiểm tra {referenceLabel(data, "id")} — Không đạt. Người kiểm tra{" "}
+            {referenceLabel(data, "inspectorId")}. Checklist version{" "}
+            {referenceLabel(data, "versionId")}.
           </p>
           <p>{data.summary}</p>
           <section aria-label="Kết quả kiểm tra ban đầu">

@@ -99,7 +99,7 @@ test("UC037 binds branch/task, ETag, operation key and validates receipt", async
             { headers: { ETag: next } },
           );
     await assert.rejects(
-      cancelCleaning(options, true, "reason", key),
+      cancelCleaning(options, true, "No longer needed", key),
       /INVALID_CANCELLATION_RECEIPT/,
     );
   } finally {
@@ -119,7 +119,7 @@ test("UC037 rejects metadata ETag mismatch and propagates server denial", async 
       globalThis.fetch = async () =>
         new Response(JSON.stringify({ title: "DENIED" }), { status });
       await assert.rejects(
-        cancelCleaning(options, true, "reason", key),
+        cancelCleaning(options, true, "No longer needed", key),
         (e) => e.status === status,
       );
     }
@@ -128,16 +128,42 @@ test("UC037 rejects metadata ETag mismatch and propagates server denial", async 
   }
 });
 
-for (const readiness of ["READY", "BLOCKED", "PENDING_INSPECTION", "REWORK_REQUIRED"]) {
+for (const readiness of [
+  "READY",
+  "BLOCKED",
+  "PENDING_INSPECTION",
+  "REWORK_REQUIRED",
+]) {
   test("UC037 accepts persisted restored readiness: " + readiness, async () => {
     const original = globalThis.fetch;
     try {
-      globalThis.fetch = async url => url === "/api/auth/csrf"
-        ? new Response(JSON.stringify({ headerName: "X-CSRF-TOKEN", csrfToken: "synthetic" }))
-        : new Response(JSON.stringify({ ...options, sourceETag: next, operationId: key,
-            state: "CANCELLED", readiness, readinessEventId: 9, contract: "PROVISIONAL_NOT_ACCEPTED" }),
-            { headers: { ETag: next } });
-      assert.equal((await cancelCleaning(options, true, "No longer needed", key)).readiness, readiness);
-    } finally { globalThis.fetch = original; }
+      globalThis.fetch = async (url) =>
+        url === "/api/auth/csrf"
+          ? new Response(
+              JSON.stringify({
+                headerName: "X-CSRF-TOKEN",
+                csrfToken: "synthetic",
+              }),
+            )
+          : new Response(
+              JSON.stringify({
+                ...options,
+                sourceETag: next,
+                operationId: key,
+                state: "CANCELLED",
+                readiness,
+                readinessEventId: 9,
+                contract: "PROVISIONAL_NOT_ACCEPTED",
+              }),
+              { headers: { ETag: next } },
+            );
+      assert.equal(
+        (await cancelCleaning(options, true, "No longer needed", key))
+          .readiness,
+        readiness,
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 }

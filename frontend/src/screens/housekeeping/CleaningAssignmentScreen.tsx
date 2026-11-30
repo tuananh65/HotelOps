@@ -17,7 +17,8 @@ import { PageHeader } from "../../ui";
 import CleaningTaskListScreen from "./CleaningTaskListScreen";
 export default function CleaningAssignmentScreen() {
   const [params] = useSearchParams();
-  if (!params.get("taskId") && !params.get("record")) return <CleaningTaskListScreen assignmentMode />;
+  if (!params.get("taskId") && !params.get("record"))
+    return <CleaningTaskListScreen assignmentMode />;
   return <CleaningAssignmentEditor />;
 }
 function CleaningAssignmentEditor() {
@@ -228,7 +229,12 @@ function CleaningAssignmentEditor() {
         </label>
         <label>
           Tìm nhân viên
-          <SearchInput suggestions={searchSuggestions(data?.candidates)} name="search" defaultValue={search} maxLength={150} />
+          <SearchInput
+            suggestions={searchSuggestions(data?.candidates)}
+            name="search"
+            defaultValue={search}
+            maxLength={150}
+          />
         </label>
         <button>Tải phương án</button>
       </form>
@@ -318,7 +324,9 @@ function CleaningAssignmentEditor() {
                 </button>
               </form>
             </ActionDialog>
-            {draft?.key === key && <p role="status">{userMessage(draft.message)}</p>}
+            {draft?.key === key && (
+              <p role="status">{userMessage(draft.message)}</p>
+            )}
             <p>
               Không tự tiếp nhận task legacy, không đổi người phụ trách. Danh
               sách ứng viên và ca ghi nhận chưa phải xác nhận đủ điều kiện phân
@@ -350,8 +358,8 @@ function CleaningAssignmentEditor() {
             <ul>
               {data.recordedShifts.map((s) => (
                 <li key={`${s.id}:${s.userId}`}>
-                  {referenceLabel(s, "userId")} · {s.from} → {s.to} · {s.recordedShiftStatus} /{" "}
-                  {s.recordedAssignmentStatus}
+                  {referenceLabel(s, "userId")} · {s.from} → {s.to} ·{" "}
+                  {s.recordedShiftStatus} / {s.recordedAssignmentStatus}
                 </li>
               ))}
             </ul>

@@ -1,5 +1,8 @@
 import { AlertPopup } from "./alert-popup";
-import CleaningCompletionReport, { CleaningReportHistory, RelatedCleaningReport } from "./cleaning-completion-report";
+import CleaningCompletionReport, {
+  CleaningReportHistory,
+  RelatedCleaningReport,
+} from "./cleaning-completion-report";
 import MaintenanceResultReport from "./maintenance-result-report";
 import { ReplacementPanel } from "./asset-replacement";
 import PageTitle from "./page-title";
@@ -79,22 +82,31 @@ export default function Work({
   onCloseDetail?: () => void;
 }) {
   const { branch, can, profile } = useAuth();
-  const branchRoles = profile.roles.filter(r => r.branchId === null || r.branchId === branch);
-  const housekeepingStaff = branchRoles.some(r => r.code === "HK_STAFF");
-  const receptionOnly = branchRoles.length > 0 && branchRoles.every(r => r.code === "RECEPTION");
-  const operationsManager = branchRoles.some(r => r.code === "OPERATION_MANAGER");
-  const maintenanceSupervisor = branchRoles.some(r => r.code === "MAINTENANCE_SUPERVISOR");
-  const requestCoordinator = branchRoles.some(r => ["OPERATION_MANAGER", "OWNER"].includes(r.code))
-    || profile.memberships.some(m => m.branchId === branch && m.kind === "DEPARTMENT_AUTHORITY");
-  const
-    visible = kinds.filter(
-      (k) =>
-        can(k[2]) &&
-        !(housekeepingStaff && k[0] === "INCIDENT") &&
-        (!receptionOnly || k[0] === "INTERNAL_REQUEST") &&
-        (!onlyKind || k[0] === onlyKind) &&
-        (!allowedKinds || allowedKinds.includes(k[0])),
+  const branchRoles = profile.roles.filter(
+    (r) => r.branchId === null || r.branchId === branch,
+  );
+  const housekeepingStaff = branchRoles.some((r) => r.code === "HK_STAFF");
+  const receptionOnly =
+    branchRoles.length > 0 && branchRoles.every((r) => r.code === "RECEPTION");
+  const operationsManager = branchRoles.some(
+    (r) => r.code === "OPERATION_MANAGER",
+  );
+  const maintenanceSupervisor = branchRoles.some(
+    (r) => r.code === "MAINTENANCE_SUPERVISOR",
+  );
+  const requestCoordinator =
+    branchRoles.some((r) => ["OPERATION_MANAGER", "OWNER"].includes(r.code)) ||
+    profile.memberships.some(
+      (m) => m.branchId === branch && m.kind === "DEPARTMENT_AUTHORITY",
     );
+  const visible = kinds.filter(
+    (k) =>
+      can(k[2]) &&
+      !(housekeepingStaff && k[0] === "INCIDENT") &&
+      (!receptionOnly || k[0] === "INTERNAL_REQUEST") &&
+      (!onlyKind || k[0] === onlyKind) &&
+      (!allowedKinds || allowedKinds.includes(k[0])),
+  );
   const serverFilters = !!onlyKind || !!allowedKinds || personal;
   const reception = profile.roles.some(
     (r) =>
@@ -110,8 +122,12 @@ export default function Work({
             )),
   );
   const [kind, setKind] = useState(
-      (initialKind && visible.some(k => k[0] === initialKind) ? initialKind : null) ||
-        (onlyKind && visible.some(k => k[0] === onlyKind) ? onlyKind : null) ||
+      (initialKind && visible.some((k) => k[0] === initialKind)
+        ? initialKind
+        : null) ||
+        (onlyKind && visible.some((k) => k[0] === onlyKind)
+          ? onlyKind
+          : null) ||
         visible.find(
           (k) =>
             k[0] ===
@@ -145,14 +161,22 @@ export default function Work({
     ),
     [parentDraft, setParentDraft] = useState<Row | null>(null);
   const [cleaningRoom, setCleaningRoom] = useState<Row | null>(null);
-  const requestTypes=useQuery(kind==="INTERNAL_REQUEST"&&creating?`work/internal-request-types?branchId=${branch}`:null,revision);
-  const [requestDescriptionRequired,setRequestDescriptionRequired]=useState(false);
+  const requestTypes = useQuery(
+    kind === "INTERNAL_REQUEST" && creating
+      ? `work/internal-request-types?branchId=${branch}`
+      : null,
+    revision,
+  );
+  const [requestDescriptionRequired, setRequestDescriptionRequired] =
+    useState(false);
   const [requestedRoom, setRequestedRoom] = useState(
     Number(new URLSearchParams(location.hash.split("?")[1]).get("room")) ||
       undefined,
   );
   const [filters, setFilters] = useState(false),
-    [status, setStatus] = useState(initialStatus || (reviewOnly ? "COMPLETED" : "")),
+    [status, setStatus] = useState(
+      initialStatus || (reviewOnly ? "COMPLETED" : ""),
+    ),
     [department, setDepartment] = useState("");
   const [sort, setSort] = useState("latest"),
     [from, setFrom] = useState(""),
@@ -173,18 +197,23 @@ export default function Work({
     new URLSearchParams(location.hash.split("?")[1]).get("queue") || "",
   );
   const commandText = (command: string) =>
-    kind === "MAINTENANCE" && command === "maintenance-report" ? "Báo cáo kết quả" :
-    kind === "MAINTENANCE" && command === "start" ? "Tiếp tục công việc đã nhận" :
-    kind === "MAINTENANCE" && command === "complete" ? "Đã sửa chữa thành công" :
-    ["CLEANING", "REWORK"].includes(kind) && command === "assign" && assignments.some(a => a.assignmentStatus === "ACTIVE")
-      ? "Phân công lại"
-      : coordinator && kind === "MAINTENANCE"
-      ? command === "verify"
-        ? "Chấp nhận"
-        : command === "reopen"
-          ? "Yêu cầu xử lý lại"
-          : commands[command]
-      : commands[command];
+    kind === "MAINTENANCE" && command === "maintenance-report"
+      ? "Báo cáo kết quả"
+      : kind === "MAINTENANCE" && command === "start"
+        ? "Tiếp tục công việc đã nhận"
+        : kind === "MAINTENANCE" && command === "complete"
+          ? "Đã sửa chữa thành công"
+          : ["CLEANING", "REWORK"].includes(kind) &&
+              command === "assign" &&
+              assignments.some((a) => a.assignmentStatus === "ACTIVE")
+            ? "Phân công lại"
+            : coordinator && kind === "MAINTENANCE"
+              ? command === "verify"
+                ? "Chấp nhận"
+                : command === "reopen"
+                  ? "Yêu cầu xử lý lại"
+                  : commands[command]
+              : commands[command];
   const dateFilter = (day: string, offset = 0) => {
     const value = new Date(`${day}T00:00:00`);
     value.setDate(value.getDate() + offset);
@@ -257,7 +286,9 @@ export default function Work({
                     "CANCELLED",
                   ];
   const supervisor =
-    (housekeeping || kind === "CLEANING") && can("CLEANING_ASSIGN", false) && !mine;
+    (housekeeping || kind === "CLEANING") &&
+    can("CLEANING_ASSIGN", false) &&
+    !mine;
   const requestPersonal = kind === "INTERNAL_REQUEST" && !requestCoordinator;
   const technicalQuery = `${cleaningCurrent ? "&cleaningCurrent=true" : ""}${historyMine ? "&historyMine=true" : ""}${priority ? `&priorityId=${priority}` : ""}${queue && kind === "MAINTENANCE" ? `&queue=${queue}` : ""}`;
   const query = useQuery<Page>(
@@ -274,15 +305,22 @@ export default function Work({
     revision,
   );
   const activeTimer = fields(ownTime.data).find((t) => !t.closedAt);
-  const otherActiveWork = !!activeTimer && Number(activeTimer.workId) !== Number(id);
+  const otherActiveWork =
+    !!activeTimer && Number(activeTimer.workId) !== Number(id);
   const actionLocked = useRef(false);
   async function openActiveWork() {
     if (!activeTimer || pending) return;
     try {
       const d = await api(`work/${activeTimer.workId}`);
-      setKind(d.work.fields.kind); setId(activeTimer.workId); setCommand(""); setError("");
-      if (personal) location.hash = `work?kind=${d.work.fields.kind}&id=${activeTimer.workId}`;
-    } catch (failure) { setError(message(failure)); }
+      setKind(d.work.fields.kind);
+      setId(activeTimer.workId);
+      setCommand("");
+      setError("");
+      if (personal)
+        location.hash = `work?kind=${d.work.fields.kind}&id=${activeTimer.workId}`;
+    } catch (failure) {
+      setError(message(failure));
+    }
   }
   const candidates = useQuery<Row[]>(
     id && ["assign", "handover-offer"].includes(command)
@@ -309,7 +347,10 @@ export default function Work({
       : null,
   );
   const creationParent = parentDraft || exactParent.data?.work?.fields;
-  const w = receptionOnly && detail.data?.work?.fields?.kind !== "INTERNAL_REQUEST" ? undefined : detail.data?.work?.fields,
+  const w =
+      receptionOnly && detail.data?.work?.fields?.kind !== "INTERNAL_REQUEST"
+        ? undefined
+        : detail.data?.work?.fields,
     assignments = fields(detail.data?.assignments),
     ownAssignment = assignments.find(
       (a) =>
@@ -317,8 +358,12 @@ export default function Work({
         a.assignmentStatus === "ACTIVE",
     );
   const events = fields(detail.data?.events);
-  const maintenanceReports = events.filter(e => ["COMPLETE", "MAINTENANCE_UNREPAIRABLE"].includes(e.eventType));
-  const hasMaintenanceReport = w?.kind === "MAINTENANCE" && (maintenanceReports.length > 0 || ["PASS", "FAIL"].includes(w.result));
+  const maintenanceReports = events.filter((e) =>
+    ["COMPLETE", "MAINTENANCE_UNREPAIRABLE"].includes(e.eventType),
+  );
+  const hasMaintenanceReport =
+    w?.kind === "MAINTENANCE" &&
+    (maintenanceReports.length > 0 || ["PASS", "FAIL"].includes(w.result));
   const offer = events.find(
     (e) =>
       e.eventType === "HANDOVER_OFFERED" &&
@@ -329,67 +374,122 @@ export default function Work({
           ["HANDOVER_ACCEPTED", "HANDOVER_REJECTED"].includes(x.eventType),
       ),
   );
-  const readOnlyWork = operationsManager && ["INCIDENT", "INTERNAL_REQUEST"].includes(w?.kind || kind);
-  const choices = w && !readOnlyWork
-    ? nextCommands(
-        kind,
-        w.status,
-        !!ownAssignment || (w.kind === "MAINTENANCE" && detail.data?.capabilities?.canClaimMaintenance === true),
-        !!ownAssignment?.acceptedAt,
-        w.createdBy === profile.user.fields.userId,
-      ).map(a => ["CLEANING", "REWORK"].includes(kind) && a === "accept" ? "start" : a).filter(
-        (a) =>
-          !(["accept", "start"].includes(a) && detail.data?.capabilities?.hasPendingHandover) &&
-          !(a === "pause" && ["CLEANING", "REWORK"].includes(w.kind)) &&
-          !(a === "cancel" && ["CLEANING", "REWORK", "INSPECTION"].includes(w.kind)) &&
-          !(w.kind === "INSPECTION" && a !== "cancel") &&
-          !(w.kind === "MAINTENANCE" && a === "verify") &&
-          !(maintenanceSupervisor && w.kind === "MAINTENANCE" && !["assign", "reopen", "cancel"].includes(a)) &&
-          !(w.kind === "MAINTENANCE" && a === "unrepairable" && !w.assetId) &&
-          !(
-            a === "assign" &&
-            ((["CLEANING", "REWORK"].includes(w.kind) &&
-              [
-                "PENDING_INSPECTION",
-                "REWORK_REQUIRED",
-                "PENDING_REINSPECTION",
-              ].includes(w.status)) ||
-              (w.kind === "INSPECTION" && w.status === "PENDING_CONCLUSION"))
-          ) &&
-          !(
-            w.kind === "INCIDENT" &&
-            ["assign", "cancel", "verify", "reopen"].includes(a) &&
-            (!can("INCIDENT_TRIAGE", false) ||
-              detail.data?.capabilities?.canCoordinateIncident === false)
-          ) &&
-          !(
-            w.kind === "INTERNAL_REQUEST" &&
-            ((["route", "assign"].includes(a) &&
-              detail.data?.capabilities?.canCoordinateRequest === false) ||
-              (["cancel", "reject"].includes(a) &&
-                detail.data?.capabilities?.canHandleRequest === false))
-          ) &&
-          can(
-            permission(kind, a),
-            !!ownAssignment || w.createdBy === profile.user.fields.userId,
-          ) &&
-          !(
-            (a === "verify" || (w.kind === "MAINTENANCE" && a === "reopen")) &&
-            !(w.kind === "OPERATIONAL" && detail.data?.capabilities?.canSelfVerifyOperational === true) &&
-            assignments.some(
-              (x) => x.assigneeUserId === profile.user.fields.userId,
-            )
-          ),
-      )
-    : [];
+  const readOnlyWork =
+    operationsManager &&
+    ["INCIDENT", "INTERNAL_REQUEST"].includes(w?.kind || kind);
+  const choices =
+    w && !readOnlyWork
+      ? nextCommands(
+          kind,
+          w.status,
+          !!ownAssignment ||
+            (w.kind === "MAINTENANCE" &&
+              detail.data?.capabilities?.canClaimMaintenance === true),
+          !!ownAssignment?.acceptedAt,
+          w.createdBy === profile.user.fields.userId,
+        )
+          .map((a) =>
+            ["CLEANING", "REWORK"].includes(kind) && a === "accept"
+              ? "start"
+              : a,
+          )
+          .filter(
+            (a) =>
+              !(
+                ["accept", "start"].includes(a) &&
+                detail.data?.capabilities?.hasPendingHandover
+              ) &&
+              !(a === "pause" && ["CLEANING", "REWORK"].includes(w.kind)) &&
+              !(
+                a === "cancel" &&
+                ["CLEANING", "REWORK", "INSPECTION"].includes(w.kind)
+              ) &&
+              !(w.kind === "INSPECTION" && a !== "cancel") &&
+              !(w.kind === "MAINTENANCE" && a === "verify") &&
+              !(
+                maintenanceSupervisor &&
+                w.kind === "MAINTENANCE" &&
+                !["assign", "reopen", "cancel"].includes(a)
+              ) &&
+              !(
+                w.kind === "MAINTENANCE" &&
+                a === "unrepairable" &&
+                !w.assetId
+              ) &&
+              !(
+                a === "assign" &&
+                ((["CLEANING", "REWORK"].includes(w.kind) &&
+                  [
+                    "PENDING_INSPECTION",
+                    "REWORK_REQUIRED",
+                    "PENDING_REINSPECTION",
+                  ].includes(w.status)) ||
+                  (w.kind === "INSPECTION" &&
+                    w.status === "PENDING_CONCLUSION"))
+              ) &&
+              !(
+                w.kind === "INCIDENT" &&
+                ["assign", "cancel", "verify", "reopen"].includes(a) &&
+                (!can("INCIDENT_TRIAGE", false) ||
+                  detail.data?.capabilities?.canCoordinateIncident === false)
+              ) &&
+              !(
+                w.kind === "INTERNAL_REQUEST" &&
+                ((["route", "assign"].includes(a) &&
+                  detail.data?.capabilities?.canCoordinateRequest === false) ||
+                  (["cancel", "reject"].includes(a) &&
+                    detail.data?.capabilities?.canHandleRequest === false))
+              ) &&
+              can(
+                permission(kind, a),
+                !!ownAssignment || w.createdBy === profile.user.fields.userId,
+              ) &&
+              !(
+                (a === "verify" ||
+                  (w.kind === "MAINTENANCE" && a === "reopen")) &&
+                !(
+                  w.kind === "OPERATIONAL" &&
+                  detail.data?.capabilities?.canSelfVerifyOperational === true
+                ) &&
+                assignments.some(
+                  (x) => x.assigneeUserId === profile.user.fields.userId,
+                )
+              ),
+          )
+      : [];
   const paperHousekeeping = ["CLEANING", "REWORK", "INSPECTION"].includes(kind);
-  const reportIncident = w?.roomId && detail.data?.capabilities?.canReportRoomIssue === true
-    ? <a className="button-link incident-action" data-cleaning-continuation={detail.data?.capabilities?.canContinueCleaning ? "true" : undefined} href={`#room-issues?room=${w.roomId}&create=1&work=${w.workId}&workKind=${w.kind}`}>Báo sự cố</a> : null;
+  const reportIncident =
+    w?.roomId && detail.data?.capabilities?.canReportRoomIssue === true ? (
+      <a
+        className="button-link incident-action"
+        data-cleaning-continuation={
+          detail.data?.capabilities?.canContinueCleaning ? "true" : undefined
+        }
+        href={`#room-issues?room=${w.roomId}&create=1&work=${w.workId}&workKind=${w.kind}`}
+      >
+        Báo sự cố
+      </a>
+    ) : null;
   const canExecute =
-    w && !readOnlyWork && !(maintenanceSupervisor && w.kind === "MAINTENANCE") && !!ownAssignment && can(permission(w.kind, "execute"), true);
-  if (canExecute && !paperHousekeeping && w.kind !== "MAINTENANCE" && ["IN_PROGRESS", "INSPECTING"].includes(w.status))
+    w &&
+    !readOnlyWork &&
+    !(maintenanceSupervisor && w.kind === "MAINTENANCE") &&
+    !!ownAssignment &&
+    can(permission(w.kind, "execute"), true);
+  if (
+    canExecute &&
+    !paperHousekeeping &&
+    w.kind !== "MAINTENANCE" &&
+    ["IN_PROGRESS", "INSPECTING"].includes(w.status)
+  )
     choices.push("progress");
-  if (w && !["CLEANING", "REWORK", "MAINTENANCE"].includes(w.kind) && !readOnlyWork && !(maintenanceSupervisor && w.kind === "MAINTENANCE") && !terminal.includes(w.status)) {
+  if (
+    w &&
+    !["CLEANING", "REWORK", "MAINTENANCE"].includes(w.kind) &&
+    !readOnlyWork &&
+    !(maintenanceSupervisor && w.kind === "MAINTENANCE") &&
+    !terminal.includes(w.status)
+  ) {
     if (
       ownAssignment &&
       can(permission(kind, "handover-offer")) &&
@@ -412,10 +512,23 @@ export default function Work({
     )
       choices.push("handover-accept", "handover-reject");
   }
-  const roomIssue = w?.kind === "INCIDENT" && events.some(e=>["ROOM_ISSUE_REPORTED","LEGACY_ROOM_ISSUE_RECOVERED"].includes(e.eventType));
-  if(detail.data?.capabilities?.canRequestHandover && !ownAssignment?.acceptedAt && !w?.actualStartAt && !detail.data?.capabilities?.hasPendingHandover)choices.push("request-handover");
-  if(detail.data?.capabilities?.canAcceptHandover)choices.push("accept-handover-request");
-  if (roomIssue) choices.length=0;
+  const roomIssue =
+    w?.kind === "INCIDENT" &&
+    events.some((e) =>
+      ["ROOM_ISSUE_REPORTED", "LEGACY_ROOM_ISSUE_RECOVERED"].includes(
+        e.eventType,
+      ),
+    );
+  if (
+    detail.data?.capabilities?.canRequestHandover &&
+    !ownAssignment?.acceptedAt &&
+    !w?.actualStartAt &&
+    !detail.data?.capabilities?.hasPendingHandover
+  )
+    choices.push("request-handover");
+  if (detail.data?.capabilities?.canAcceptHandover)
+    choices.push("accept-handover-request");
+  if (roomIssue) choices.length = 0;
   async function mutate(path: string, body: Row, method = "POST") {
     if (pending || actionLocked.current) return;
     actionLocked.current = true;
@@ -427,10 +540,7 @@ export default function Work({
       setCreating(false);
       if (path === "work") {
         setId(result.fields.workId);
-        if (
-          housekeeping && kind === "INSPECTION"
-        )
-          setCommand("assign");
+        if (housekeeping && kind === "INSPECTION") setCommand("assign");
         if (housekeeping && kind === "INSPECTION" && kind !== initialKind)
           location.hash = `work?kind=${kind}&id=${result.fields.workId}&assign=1`;
         else if (housekeeping)
@@ -492,358 +602,427 @@ export default function Work({
   );
   return (
     <>
-      {!detailOnly&&<>
-      <div className="page-heading">
-        <PageTitle>
-          <h1>
-            {title ||
-              (housekeeping
-                ? {
-                    CLEANING: "Phân công dọn phòng",
-                    INSPECTION: "Kiểm tra phòng",
-                    REWORK: "Xử lý làm lại",
-                    INCIDENT: "Sự cố & Thông báo",
-                  }[kind] || "Buồng phòng"
-                : null) ||
-              (onlyKind === "INTERNAL_REQUEST"
-                ? "Yêu cầu nội bộ"
-                : onlyKind
-                  ? "Công việc"
-                  : supervisor
-                    ? "Điều phối buồng phòng"
-                    : "Công việc & yêu cầu")}
-          </h1>
-          <p>{personal && onlyKind === "OPERATIONAL"
-            ? "Công việc vận hành được giao cho bạn, ngoài việc dọn phòng · Hoàn thành để chờ xác nhận"
-            : "Theo dõi từ phân công đến kiểm tra và xác nhận"}</p>
-        </PageTitle>
-      </div>
-      {!hideKindTabs && visible.length > 1 && (
-        <div className="tabs">
-          {visible.map((k) => (
-            <button
-              key={k[0]}
-              aria-pressed={kind === k[0]}
-              onClick={() => {
-                setKind(k[0]);
-                setPage(1);
-                setId(null);
-                setSearch("");
-                setStatus(reviewOnly ? "COMPLETED" : "");
-                setDepartment("");
-                setCommand("");
-                setCreating(false);
-              }}
-            >
-              {k[1]}
-            </button>
-          ))}
-        </div>
-      )}
-      {!supervisor && <PageToolbar actions={createAction}>
-        <label className="search">
-          {supervisor
-            ? "Tìm phòng / công việc"
-            : serverFilters
-              ? "Tìm công việc / yêu cầu"
-              : "Tìm trong trang"}
-          <input
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              if (serverFilters) setPage(1);
-            }}
-            placeholder={
-              supervisor ? "Số phòng hoặc tên công việc…" : "Tên công việc…"
-            }
-          />
-        </label>
-        {serverFilters && !supervisor && (
-          <button aria-expanded={filters} onClick={() => setFilters(!filters)}>
-            <SlidersHorizontal size={18} /> Bộ lọc
-            {status || department ? " •" : ""}
-          </button>
-        )}
-      </PageToolbar>}
-      {serverFilters && !supervisor && filters && (
-        <PageToolbar>
-          <label>
-            Trạng thái
-            <select
-              disabled={reviewOnly}
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="OVERDUE">Quá hạn</option>
-              {statusOptions.map((s) => (
-                <option key={s} value={s}>
-                  {label(s)}
-                </option>
+      {!detailOnly && (
+        <>
+          <div className="page-heading">
+            <PageTitle>
+              <h1>
+                {title ||
+                  (housekeeping
+                    ? {
+                        CLEANING: "Phân công dọn phòng",
+                        INSPECTION: "Kiểm tra phòng",
+                        REWORK: "Xử lý làm lại",
+                        INCIDENT: "Sự cố & Thông báo",
+                      }[kind] || "Buồng phòng"
+                    : null) ||
+                  (onlyKind === "INTERNAL_REQUEST"
+                    ? "Yêu cầu nội bộ"
+                    : onlyKind
+                      ? "Công việc"
+                      : supervisor
+                        ? "Điều phối buồng phòng"
+                        : "Công việc & yêu cầu")}
+              </h1>
+              <p>
+                {personal && onlyKind === "OPERATIONAL"
+                  ? "Công việc vận hành được giao cho bạn, ngoài việc dọn phòng · Hoàn thành để chờ xác nhận"
+                  : "Theo dõi từ phân công đến kiểm tra và xác nhận"}
+              </p>
+            </PageTitle>
+          </div>
+          {!hideKindTabs && visible.length > 1 && (
+            <div className="tabs">
+              {visible.map((k) => (
+                <button
+                  key={k[0]}
+                  aria-pressed={kind === k[0]}
+                  onClick={() => {
+                    setKind(k[0]);
+                    setPage(1);
+                    setId(null);
+                    setSearch("");
+                    setStatus(reviewOnly ? "COMPLETED" : "");
+                    setDepartment("");
+                    setCommand("");
+                    setCreating(false);
+                  }}
+                >
+                  {k[1]}
+                </button>
               ))}
-            </select>
-          </label>
-          {readScope !== 0 && (
-            <label>
-              Bộ phận xử lý
-              <select
-                value={department}
-                onChange={(e) => {
-                  setDepartment(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Tất cả bộ phận</option>
-                {(options.data?.departments || []).map((d: Row) => (
-                  <option key={d.departmentId} value={d.departmentId}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            </div>
           )}
-          {technicalStaff && kind === "MAINTENANCE" && (
-            <>
-              <label>
-                Nhóm công việc
-                <select
-                  value={queue}
+          {!supervisor && (
+            <PageToolbar actions={createAction}>
+              <label className="search">
+                {supervisor
+                  ? "Tìm phòng / công việc"
+                  : serverFilters
+                    ? "Tìm công việc / yêu cầu"
+                    : "Tìm trong trang"}
+                <input
+                  value={search}
                   onChange={(e) => {
-                    setQueue(e.target.value);
-                    setPage(1);
+                    setSearch(e.target.value);
+                    if (serverFilters) setPage(1);
                   }}
-                >
-                  <option value="">Tất cả công việc</option>
-                  <option value="awaiting">Chờ tiếp nhận</option>
-                  <option value="active">Đang xử lý</option>
-                  <option value="review">Chờ nghiệm thu</option>
-                  <option value="rework">Cần xử lý lại</option>
-                  <option value="scheduled">Bảo trì định kỳ</option>
-                </select>
+                  placeholder={
+                    supervisor
+                      ? "Số phòng hoặc tên công việc…"
+                      : "Tên công việc…"
+                  }
+                />
               </label>
+              {serverFilters && !supervisor && (
+                <button
+                  aria-expanded={filters}
+                  onClick={() => setFilters(!filters)}
+                >
+                  <SlidersHorizontal size={18} /> Bộ lọc
+                  {status || department ? " •" : ""}
+                </button>
+              )}
+            </PageToolbar>
+          )}
+          {serverFilters && !supervisor && filters && (
+            <PageToolbar>
               <label>
-                Mức độ ưu tiên
+                Trạng thái
                 <select
-                  value={priority}
+                  disabled={reviewOnly}
+                  value={status}
                   onChange={(e) => {
-                    setPriority(e.target.value);
+                    setStatus(e.target.value);
                     setPage(1);
                   }}
                 >
-                  <option value="">Tất cả mức ưu tiên</option>
-                  {refs("PRIORITY").map((r: Row) => (
-                    <option key={r.referenceId} value={r.referenceId}>
-                      {r.name}
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="OVERDUE">Quá hạn</option>
+                  {statusOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {label(s)}
                     </option>
                   ))}
                 </select>
               </label>
-            </>
-          )}
-          <label>
-            Sắp xếp
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="latest">Mới nhất</option>
-              <option value="due">Hạn gần nhất</option>
-              <option value="title">Tên công việc</option>
-            </select>
-          </label>
-          <label>
-            Tạo từ ngày
-            <input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={(e) => {
-                setFrom(e.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
-          <label>
-            Đến ngày
-            <input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(e) => {
-                setTo(e.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
-          <button
-            onClick={() => {
-              setStatus(reviewOnly ? "COMPLETED" : "");
-              setPriority("");
-              setQueue("");
-              setDepartment("");
-              setSearch("");
-              setSort("latest");
-              setFrom("");
-              setTo("");
-              setPage(1);
-            }}
-          >
-            Đặt lại
-          </button>
-        </PageToolbar>
-      )}
-      {activeTimer && (
-        <section className="active-shift">
-          <div>
-            <strong>Bạn đang thực hiện {paperHousekeeping ? "một công việc" : `công việc #${activeTimer.workId}`}</strong>
-            <p>
-              Hoàn thành công việc đang thực hiện trước khi bắt đầu công việc khác.
-            </p>
-          </div>
-          <button
-            className="primary"
-            disabled={pending}
-            onClick={openActiveWork}
-          >
-            Mở việc đang chạy
-          </button>
-        </section>
-      )}
-      {supervisor ? (
-        <CleaningQueue
-          revision={revision}
-          search={search}
-          onSearch={setSearch}
-          actions={createAction}
-          sort={sort}
-          onSort={setSort}
-          create={(room) => {
-            setKind("CLEANING");
-            setCleaningRoom(room);
-            setParentDraft(null);
-            setId(null);
-            setCommand("");
-            setError("");
-            setCreating(true);
-          }}
-          open={(r) => {
-            setKind("CLEANING");
-            setId(r.workId);
-            setError("");
-            setCommand(
-              [
-                "PENDING_ASSIGNMENT",
-                "ASSIGNED",
-              ].includes(r.status)
-                ? "assign"
-                : "",
-            );
-          }}
-        />
-      ) : (
-        <State {...query} retry={() => bump((x) => x + 1)}>
-          <div className={`table-scroll ${housekeepingStaff ? "staff-work-list" : ""}`}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Công việc</th>
-                  {readScope !== undefined && <th>Chi nhánh</th>}
-                  {technical && <th>Ưu tiên / Phụ trách</th>}
-                  <th>Trạng thái</th>
-                  <th>Hạn xử lý</th>
-                  {!housekeepingStaff && <th>Thao tác</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRows.map((r) => (
-                  <tr key={r.workId} tabIndex={housekeepingStaff ? 0 : undefined}
-                    role={housekeepingStaff ? "button" : undefined}
-                    aria-label={housekeepingStaff ? `Mở ${r.title}` : undefined}
-                    onClick={housekeepingStaff ? () => { setKind(r.kind); setId(r.workId); setError(""); setCommand(""); } : undefined}
-                    onKeyDown={housekeepingStaff ? e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setKind(r.kind); setId(r.workId); setError(""); setCommand(""); } } : undefined}>
-                    <td>
-                      <strong>{r.title}</strong>
-                      <small>
-                        {r.roomId
-                          ? "Phòng " +
-                            (r.roomCode ||
-                              options.data?.rooms?.find(
-                                (x: Row) => x.roomId === r.roomId,
-                              )?.code ||
-                              r.roomId)
-                          : ""}
-                      </small>
-                      {technical && r.assetName && <small>{r.assetName}</small>}
-                    </td>
-                    {readScope !== undefined && (
-                      <td>
-                        {profile.branches.find((b) => b.branchId === r.branchId)
-                          ?.name || "—"}
-                      </td>
-                    )}
-                    {technical && (
-                      <td>
-                        {r.priorityName || "—"}
-                        <small>{r.assigneeName || "Chưa phân công"}</small>
-                      </td>
-                    )}
-                    <td>
-                      <Badge
-                        value={
-                          r.kind === "MAINTENANCE" && r.status === "COMPLETED"
-                            ? r.result === "FAIL" ? "Không thể sửa chữa — Cần thay thế" : "Đã sửa chữa thành công"
-                            : housekeepingStaff && ["ASSIGNED", "PENDING_ACCEPTANCE"].includes(r.status) ? "Chờ nhận" : r.completedWithIncident?"Đã dọn xong — phòng gặp sự cố":r.status
-                        }
-                      />
-                    </td>
-                    <td>{timestamp(r.dueAt)}</td>
-                    {!housekeepingStaff && <td>
-                      <button
-                        onClick={() => {
-                          setId(r.workId);
-                          setError("");
-                          setCommand("");
-                        }}
-                      >
-                        {allowedKinds || personal || coordinator
-                          ? "Chi tiết"
-                          : "Xử lý"}
-                      </button>
-                    </td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!visibleRows.length && (
-            <Empty>
-              {search.trim() ? (
-                <>
-                  {serverFilters
-                    ? "Không có công việc khớp tìm kiếm."
-                    : "Không có công việc khớp tìm kiếm trong trang này."}{" "}
-                  <button onClick={() => setSearch("")}>Xóa tìm kiếm</button>
-                </>
-              ) : (
-                "Chưa có công việc trong phạm vi đã chọn."
+              {readScope !== 0 && (
+                <label>
+                  Bộ phận xử lý
+                  <select
+                    value={department}
+                    onChange={(e) => {
+                      setDepartment(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">Tất cả bộ phận</option>
+                    {(options.data?.departments || []).map((d: Row) => (
+                      <option key={d.departmentId} value={d.departmentId}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
-            </Empty>
+              {technicalStaff && kind === "MAINTENANCE" && (
+                <>
+                  <label>
+                    Nhóm công việc
+                    <select
+                      value={queue}
+                      onChange={(e) => {
+                        setQueue(e.target.value);
+                        setPage(1);
+                      }}
+                    >
+                      <option value="">Tất cả công việc</option>
+                      <option value="awaiting">Chờ tiếp nhận</option>
+                      <option value="active">Đang xử lý</option>
+                      <option value="review">Chờ nghiệm thu</option>
+                      <option value="rework">Cần xử lý lại</option>
+                      <option value="scheduled">Bảo trì định kỳ</option>
+                    </select>
+                  </label>
+                  <label>
+                    Mức độ ưu tiên
+                    <select
+                      value={priority}
+                      onChange={(e) => {
+                        setPriority(e.target.value);
+                        setPage(1);
+                      }}
+                    >
+                      <option value="">Tất cả mức ưu tiên</option>
+                      {refs("PRIORITY").map((r: Row) => (
+                        <option key={r.referenceId} value={r.referenceId}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+              <label>
+                Sắp xếp
+                <select
+                  value={sort}
+                  onChange={(e) => {
+                    setSort(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="latest">Mới nhất</option>
+                  <option value="due">Hạn gần nhất</option>
+                  <option value="title">Tên công việc</option>
+                </select>
+              </label>
+              <label>
+                Tạo từ ngày
+                <input
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onChange={(e) => {
+                    setFrom(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              <label>
+                Đến ngày
+                <input
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              <button
+                onClick={() => {
+                  setStatus(reviewOnly ? "COMPLETED" : "");
+                  setPriority("");
+                  setQueue("");
+                  setDepartment("");
+                  setSearch("");
+                  setSort("latest");
+                  setFrom("");
+                  setTo("");
+                  setPage(1);
+                }}
+              >
+                Đặt lại
+              </button>
+            </PageToolbar>
           )}
-          <Pager page={page} total={query.data?.total || 0} onPage={setPage} />
-        </State>
+          {activeTimer && (
+            <section className="active-shift">
+              <div>
+                <strong>
+                  Bạn đang thực hiện{" "}
+                  {paperHousekeeping
+                    ? "một công việc"
+                    : `công việc #${activeTimer.workId}`}
+                </strong>
+                <p>
+                  Hoàn thành công việc đang thực hiện trước khi bắt đầu công
+                  việc khác.
+                </p>
+              </div>
+              <button
+                className="primary"
+                disabled={pending}
+                onClick={openActiveWork}
+              >
+                Mở việc đang chạy
+              </button>
+            </section>
+          )}
+          {supervisor ? (
+            <CleaningQueue
+              revision={revision}
+              search={search}
+              onSearch={setSearch}
+              actions={createAction}
+              sort={sort}
+              onSort={setSort}
+              create={(room) => {
+                setKind("CLEANING");
+                setCleaningRoom(room);
+                setParentDraft(null);
+                setId(null);
+                setCommand("");
+                setError("");
+                setCreating(true);
+              }}
+              open={(r) => {
+                setKind("CLEANING");
+                setId(r.workId);
+                setError("");
+                setCommand(
+                  ["PENDING_ASSIGNMENT", "ASSIGNED"].includes(r.status)
+                    ? "assign"
+                    : "",
+                );
+              }}
+            />
+          ) : (
+            <State {...query} retry={() => bump((x) => x + 1)}>
+              <div
+                className={`table-scroll ${housekeepingStaff ? "staff-work-list" : ""}`}
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Công việc</th>
+                      {readScope !== undefined && <th>Chi nhánh</th>}
+                      {technical && <th>Ưu tiên / Phụ trách</th>}
+                      <th>Trạng thái</th>
+                      <th>Hạn xử lý</th>
+                      {!housekeepingStaff && <th>Thao tác</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRows.map((r) => (
+                      <tr
+                        key={r.workId}
+                        tabIndex={housekeepingStaff ? 0 : undefined}
+                        role={housekeepingStaff ? "button" : undefined}
+                        aria-label={
+                          housekeepingStaff ? `Mở ${r.title}` : undefined
+                        }
+                        onClick={
+                          housekeepingStaff
+                            ? () => {
+                                setKind(r.kind);
+                                setId(r.workId);
+                                setError("");
+                                setCommand("");
+                              }
+                            : undefined
+                        }
+                        onKeyDown={
+                          housekeepingStaff
+                            ? (e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  setKind(r.kind);
+                                  setId(r.workId);
+                                  setError("");
+                                  setCommand("");
+                                }
+                              }
+                            : undefined
+                        }
+                      >
+                        <td>
+                          <strong>{r.title}</strong>
+                          <small>
+                            {r.roomId
+                              ? "Phòng " +
+                                (r.roomCode ||
+                                  options.data?.rooms?.find(
+                                    (x: Row) => x.roomId === r.roomId,
+                                  )?.code ||
+                                  r.roomId)
+                              : ""}
+                          </small>
+                          {technical && r.assetName && (
+                            <small>{r.assetName}</small>
+                          )}
+                        </td>
+                        {readScope !== undefined && (
+                          <td>
+                            {profile.branches.find(
+                              (b) => b.branchId === r.branchId,
+                            )?.name || "—"}
+                          </td>
+                        )}
+                        {technical && (
+                          <td>
+                            {r.priorityName || "—"}
+                            <small>{r.assigneeName || "Chưa phân công"}</small>
+                          </td>
+                        )}
+                        <td>
+                          <Badge
+                            value={
+                              r.kind === "MAINTENANCE" &&
+                              r.status === "COMPLETED"
+                                ? r.result === "FAIL"
+                                  ? "Không thể sửa chữa — Cần thay thế"
+                                  : "Đã sửa chữa thành công"
+                                : housekeepingStaff &&
+                                    ["ASSIGNED", "PENDING_ACCEPTANCE"].includes(
+                                      r.status,
+                                    )
+                                  ? "Chờ nhận"
+                                  : r.completedWithIncident
+                                    ? "Đã dọn xong — phòng gặp sự cố"
+                                    : r.status
+                            }
+                          />
+                        </td>
+                        <td>{timestamp(r.dueAt)}</td>
+                        {!housekeepingStaff && (
+                          <td>
+                            <button
+                              onClick={() => {
+                                setId(r.workId);
+                                setError("");
+                                setCommand("");
+                              }}
+                            >
+                              {allowedKinds || personal || coordinator
+                                ? "Chi tiết"
+                                : "Xử lý"}
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!visibleRows.length && (
+                <Empty>
+                  {search.trim() ? (
+                    <>
+                      {serverFilters
+                        ? "Không có công việc khớp tìm kiếm."
+                        : "Không có công việc khớp tìm kiếm trong trang này."}{" "}
+                      <button onClick={() => setSearch("")}>
+                        Xóa tìm kiếm
+                      </button>
+                    </>
+                  ) : (
+                    "Chưa có công việc trong phạm vi đã chọn."
+                  )}
+                </Empty>
+              )}
+              <Pager
+                page={page}
+                total={query.data?.total || 0}
+                onPage={setPage}
+              />
+            </State>
+          )}
+        </>
       )}
-      </>}
       {creating && mayCreate && (
         <Dialog
           title={`Tạo ${visible.find((k) => k[0] === kind)?.[1].toLowerCase()}`}
           close={() => {
-            if (!pending) { setCreating(false); if (housekeeping && parentDraft) { setKind("CLEANING"); setId(parentDraft.workId); } }
+            if (!pending) {
+              setCreating(false);
+              if (housekeeping && parentDraft) {
+                setKind("CLEANING");
+                setId(parentDraft.workId);
+              }
+            }
           }}
         >
           <State {...options}>
@@ -857,9 +1036,18 @@ export default function Work({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (["CLEANING", "REWORK"].includes(kind) &&
-                      (cleaningOptions.loading || cleaningOptions.error || !cleaningOptions.data?.canCreate)) return;
-                  if(kind==="INTERNAL_REQUEST"&&(requestTypes.loading||requestTypes.error))return;
+                  if (
+                    ["CLEANING", "REWORK"].includes(kind) &&
+                    (cleaningOptions.loading ||
+                      cleaningOptions.error ||
+                      !cleaningOptions.data?.canCreate)
+                  )
+                    return;
+                  if (
+                    kind === "INTERNAL_REQUEST" &&
+                    (requestTypes.loading || requestTypes.error)
+                  )
+                    return;
                   const f = new FormData(e.currentTarget);
                   const num = (k: string) =>
                     f.get(k) ? Number(f.get(k)) : null;
@@ -879,10 +1067,29 @@ export default function Work({
                         ? cleaningRoom?.rowVersion
                         : undefined,
                     parentWorkId: parent?.workId || num("parentWorkId"),
-                    departmentId: kind==="INTERNAL_REQUEST" ? (String(f.get("requestRecipient")).startsWith("department:")?Number(String(f.get("requestRecipient")).split(":")[1]):null) : num("departmentId"),
-                    categoryId: kind==="INTERNAL_REQUEST"?num("categoryId"):null,
-                    assigneeUserId: ["CLEANING", "REWORK"].includes(kind) ? num("assigneeUserId") : kind==="INTERNAL_REQUEST"&&String(f.get("requestRecipient")).startsWith("user:")?Number(String(f.get("requestRecipient")).split(":")[1]):undefined,
-                    durationMinutes: ["CLEANING", "REWORK"].includes(kind) ? num("durationMinutes") : undefined,
+                    departmentId:
+                      kind === "INTERNAL_REQUEST"
+                        ? String(f.get("requestRecipient")).startsWith(
+                            "department:",
+                          )
+                          ? Number(
+                              String(f.get("requestRecipient")).split(":")[1],
+                            )
+                          : null
+                        : num("departmentId"),
+                    categoryId:
+                      kind === "INTERNAL_REQUEST" ? num("categoryId") : null,
+                    assigneeUserId: ["CLEANING", "REWORK"].includes(kind)
+                      ? num("assigneeUserId")
+                      : kind === "INTERNAL_REQUEST" &&
+                          String(f.get("requestRecipient")).startsWith("user:")
+                        ? Number(
+                            String(f.get("requestRecipient")).split(":")[1],
+                          )
+                        : undefined,
+                    durationMinutes: ["CLEANING", "REWORK"].includes(kind)
+                      ? num("durationMinutes")
+                      : undefined,
                     requesterDepartmentId:
                       kind === "INTERNAL_REQUEST"
                         ? num("requesterDepartmentId")
@@ -897,7 +1104,21 @@ export default function Work({
                   });
                 }}
               >
-                {kind==="INTERNAL_REQUEST"&&<State {...requestTypes} retry={()=>bump(n=>n+1)}>{requestTypes.data&&<RequestRecipientFields catalog={requestTypes.data} departments={options.data?.departments||[]} onTypeChange={type=>setRequestDescriptionRequired(!!type?.requireDescription)}/>}</State>}
+                {kind === "INTERNAL_REQUEST" && (
+                  <State {...requestTypes} retry={() => bump((n) => n + 1)}>
+                    {requestTypes.data && (
+                      <RequestRecipientFields
+                        catalog={requestTypes.data}
+                        departments={options.data?.departments || []}
+                        onTypeChange={(type) =>
+                          setRequestDescriptionRequired(
+                            !!type?.requireDescription,
+                          )
+                        }
+                      />
+                    )}
+                  </State>
+                )}
                 <label>
                   Tiêu đề
                   <input
@@ -915,7 +1136,13 @@ export default function Work({
                 </label>
                 <label>
                   Mô tả
-                  <textarea name="description" maxLength={4000} required={kind==="INTERNAL_REQUEST"&&requestDescriptionRequired} />
+                  <textarea
+                    name="description"
+                    maxLength={4000}
+                    required={
+                      kind === "INTERNAL_REQUEST" && requestDescriptionRequired
+                    }
+                  />
                 </label>
                 {kind === "CLEANING" && cleaningRoom ? (
                   <section className="panel">
@@ -929,7 +1156,6 @@ export default function Work({
                       name="roomId"
                       value={cleaningRoom.roomId}
                     />
-
                   </section>
                 ) : ["INSPECTION", "REWORK"].includes(kind) ? (
                   <label>
@@ -941,9 +1167,7 @@ export default function Work({
                           name="parentWorkId"
                           value={creationParent.workId}
                         />
-                        <p>
-                          {creationParent.title}
-                        </p>
+                        <p>{creationParent.title}</p>
                       </>
                     ) : (
                       <select name="parentWorkId" required defaultValue="">
@@ -1013,36 +1237,50 @@ export default function Work({
                   <State {...cleaningOptions} retry={() => bump((x) => x + 1)}>
                     {!cleaningOptions.data?.canCreate && (
                       <AlertPopup>
-                        Bạn cần được phân ca và đang trong giờ làm việc tại chi nhánh này để tạo yêu cầu dọn phòng.
+                        Bạn cần được phân ca và đang trong giờ làm việc tại chi
+                        nhánh này để tạo yêu cầu dọn phòng.
                       </AlertPopup>
                     )}
                     <label>
                       Nhân viên dọn phòng
-                      <select name="assigneeUserId" required defaultValue=""
-                        disabled={pending || !cleaningOptions.data?.canCreate}>
+                      <select
+                        name="assigneeUserId"
+                        required
+                        defaultValue=""
+                        disabled={pending || !cleaningOptions.data?.canCreate}
+                      >
                         <option value="">Chọn nhân viên đang trong ca</option>
-                        {(cleaningOptions.data?.candidates || []).map((person) => (
-                          <option key={person.userId} value={person.userId}>
-                            {person.fullName} · {person.employeeCode}
-                          </option>
-                        ))}
+                        {(cleaningOptions.data?.candidates || []).map(
+                          (person) => (
+                            <option key={person.userId} value={person.userId}>
+                              {person.fullName} · {person.employeeCode}
+                            </option>
+                          ),
+                        )}
                       </select>
                     </label>
                     {cleaningOptions.data?.candidates.length === 0 && (
-                      <Empty>Chưa có nhân viên dọn phòng đang trong ca tại chi nhánh này.</Empty>
+                      <Empty>
+                        Chưa có nhân viên dọn phòng đang trong ca tại chi nhánh
+                        này.
+                      </Empty>
                     )}
                   </State>
                 ) : (
                   <label>
-                    {kind!=="INTERNAL_REQUEST"&&<>Bộ phận xử lý
-                    <select name="departmentId" defaultValue="">
-                      <option value="">Chưa chọn</option>
-                      {options.data?.departments.map((r: Row) => (
-                        <option key={r.departmentId} value={r.departmentId}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </select></>}
+                    {kind !== "INTERNAL_REQUEST" && (
+                      <>
+                        Bộ phận xử lý
+                        <select name="departmentId" defaultValue="">
+                          <option value="">Chưa chọn</option>
+                          {options.data?.departments.map((r: Row) => (
+                            <option key={r.departmentId} value={r.departmentId}>
+                              {r.name}
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    )}
                   </label>
                 )}
                 {kind === "INTERNAL_REQUEST" && (
@@ -1059,9 +1297,8 @@ export default function Work({
                           (d: Row) =>
                             profile.roles.some(
                               (r) =>
-                                ["OPERATION_MANAGER"].includes(
-                                  r.code,
-                                ) && r.branchId === branch,
+                                ["OPERATION_MANAGER"].includes(r.code) &&
+                                r.branchId === branch,
                             ) ||
                             profile.memberships.some(
                               (m) =>
@@ -1103,26 +1340,32 @@ export default function Work({
                     </select>
                   </label>
                 )}
-                {["CLEANING", "REWORK"].includes(kind) ? <CleaningDuration /> : <label>
-                  Hạn hoàn thành
-                  <input type="datetime-local" name="dueAt" />
-                </label>}
+                {["CLEANING", "REWORK"].includes(kind) ? (
+                  <CleaningDuration />
+                ) : (
+                  <label>
+                    Hạn hoàn thành
+                    <input type="datetime-local" name="dueAt" />
+                  </label>
+                )}
                 <button
                   className="primary"
-                  disabled={pending || !!(parentId && exactParent.loading) ||
-                    (["CLEANING", "REWORK"].includes(kind) && (cleaningOptions.loading || !!cleaningOptions.error ||
-                      !cleaningOptions.data?.canCreate || !cleaningOptions.data?.candidates.length))}
+                  disabled={
+                    pending ||
+                    !!(parentId && exactParent.loading) ||
+                    (["CLEANING", "REWORK"].includes(kind) &&
+                      (cleaningOptions.loading ||
+                        !!cleaningOptions.error ||
+                        !cleaningOptions.data?.canCreate ||
+                        !cleaningOptions.data?.candidates.length))
+                  }
                 >
                   Tạo công việc
                 </button>
               </form>
             )}
           </State>
-          {error && (
-            <AlertPopup tone="error">
-              {error}
-            </AlertPopup>
-          )}
+          {error && <AlertPopup tone="error">{error}</AlertPopup>}
         </Dialog>
       )}
       {deriving && w && (
@@ -1164,11 +1407,7 @@ export default function Work({
               Lý do
               <textarea name="reason" minLength={10} required />
             </label>
-            {error && (
-              <AlertPopup tone="error">
-                {error}
-              </AlertPopup>
-            )}
+            {error && <AlertPopup tone="error">{error}</AlertPopup>}
             <button disabled={pending} className="primary">
               Tạo công việc
             </button>
@@ -1188,17 +1427,36 @@ export default function Work({
                   <Badge
                     value={
                       w.kind === "MAINTENANCE" && w.status === "COMPLETED"
-                        ? (w.result === "FAIL" ? "Không thể sửa chữa · Cần thay thế" : "Đã sửa chữa thành công")
-                        : housekeepingStaff && ["ASSIGNED", "PENDING_ACCEPTANCE"].includes(w.status) ? "Chờ nhận" : detail.data?.inspectionVariant ? `Chờ kiểm tra - ${detail.data.inspectionVariant.toLowerCase()}` : detail.data?.hasOpenRoomIssues&&["PENDING_INSPECTION","PENDING_REINSPECTION","REWORK_REQUIRED"].includes(w.status)?"Kiểm tra phòng gặp sự cố":w.status
+                        ? w.result === "FAIL"
+                          ? "Không thể sửa chữa · Cần thay thế"
+                          : "Đã sửa chữa thành công"
+                        : housekeepingStaff &&
+                            ["ASSIGNED", "PENDING_ACCEPTANCE"].includes(
+                              w.status,
+                            )
+                          ? "Chờ nhận"
+                          : detail.data?.inspectionVariant
+                            ? `Chờ kiểm tra - ${detail.data.inspectionVariant.toLowerCase()}`
+                            : detail.data?.hasOpenRoomIssues &&
+                                [
+                                  "PENDING_INSPECTION",
+                                  "PENDING_REINSPECTION",
+                                  "REWORK_REQUIRED",
+                                ].includes(w.status)
+                              ? "Kiểm tra phòng gặp sự cố"
+                              : w.status
                     }
                   />
-                  {!paperHousekeeping && w.kind !== "MAINTENANCE" && <span>#{w.workId}</span>}
+                  {!paperHousekeeping && w.kind !== "MAINTENANCE" && (
+                    <span>#{w.workId}</span>
+                  )}
                 </div>
                 <p>{w.description}</p>
                 {(personal ||
                   coordinator ||
                   housekeeping ||
-                  readScope !== undefined || w.kind === "MAINTENANCE") && (
+                  readScope !== undefined ||
+                  w.kind === "MAINTENANCE") && (
                   <>
                     <p>
                       {detail.data?.context?.branch} ·{" "}
@@ -1207,43 +1465,107 @@ export default function Work({
                         `· Phòng ${detail.data.context.room}`}
                     </p>
                     <p>
-                      {!paperHousekeeping && w.kind !== "MAINTENANCE" && <>Số công việc: {w.workNo} · Tiến độ: {w.progressPercent}% · </>}
+                      {!paperHousekeeping && w.kind !== "MAINTENANCE" && (
+                        <>
+                          Số công việc: {w.workNo} · Tiến độ:{" "}
+                          {w.progressPercent}% ·{" "}
+                        </>
+                      )}
                       Hạn: {timestamp(w.dueAt)}
                     </p>
                     {(detail.data?.assignmentDetails || []).map((a: Row) => (
                       <div className="assignment-summary" key={a.assignmentId}>
-                        <p>Người giao: {a.assignedBy} · {timestamp(a.assignedAt)}</p>
-                        <p>Người nhận: {a.assignee || "—"} · {a.acceptedAt ? `Giờ nhận: ${timestamp(a.acceptedAt)}` : "Chưa nhận việc"}</p>
-                        {!paperHousekeeping && w.kind !== "MAINTENANCE" && <p>{label(a.assignmentStatus)}</p>}
+                        <p>
+                          Người giao: {a.assignedBy} · {timestamp(a.assignedAt)}
+                        </p>
+                        <p>
+                          Người nhận: {a.assignee || "—"} ·{" "}
+                          {a.acceptedAt
+                            ? `Giờ nhận: ${timestamp(a.acceptedAt)}`
+                            : "Chưa nhận việc"}
+                        </p>
+                        {!paperHousekeeping && w.kind !== "MAINTENANCE" && (
+                          <p>{label(a.assignmentStatus)}</p>
+                        )}
                       </div>
                     ))}
                   </>
                 )}
                 <section className="workflow-next" aria-label="Bước tiếp theo">
-                  {w.kind === "MAINTENANCE" && !hasMaintenanceReport && <p className="maintenance-outcome-help">Nhận việc để bắt đầu sửa chữa. Khi xong, chọn Báo cáo kết quả, chụp ảnh và xác nhận hoàn thành. Nếu không thể sửa chữa, ghi lý do để trưởng đội xác nhận yêu cầu mua mới.</p>}
-                  {detail.data?.hasOpenRoomIssues&&["CLEANING","REWORK"].includes(w.kind)&&w.status==="IN_PROGRESS"&&<p>Sự cố đã phát hiện. Bạn có thể hoàn thành phần vệ sinh để gửi giám sát kiểm tra.</p>}
-                  {detail.data?.roomIssues?.length>0&&<CleaningIncidents work={w} issues={detail.data.roomIssues} canConfirm={detail.data.capabilities?.canConfirmRoomIssue===true} saved={()=>bump(n=>n+1)}/>}
-                  {roomIssue&&<a className="button-link" href={`#room-issues?id=${w.workId}`}>Mở quy trình khắc phục sự cố phòng</a>}
-                  {w.kind === "INSPECTION" && !terminal.includes(w.status) && can("INSPECTION_PERFORM") && <a className="button-link" href={`#work?kind=CLEANING&id=${w.parentWorkId}`}>Mở công việc để ghi kết quả kiểm tra</a>}
+                  {w.kind === "MAINTENANCE" && !hasMaintenanceReport && (
+                    <p className="maintenance-outcome-help">
+                      Nhận việc để bắt đầu sửa chữa. Khi xong, chọn Báo cáo kết
+                      quả, chụp ảnh và xác nhận hoàn thành. Nếu không thể sửa
+                      chữa, ghi lý do để trưởng đội xác nhận yêu cầu mua mới.
+                    </p>
+                  )}
+                  {detail.data?.hasOpenRoomIssues &&
+                    ["CLEANING", "REWORK"].includes(w.kind) &&
+                    w.status === "IN_PROGRESS" && (
+                      <p>
+                        Sự cố đã phát hiện. Bạn có thể hoàn thành phần vệ sinh
+                        để gửi giám sát kiểm tra.
+                      </p>
+                    )}
+                  {detail.data?.roomIssues?.length > 0 && (
+                    <CleaningIncidents
+                      work={w}
+                      issues={detail.data.roomIssues}
+                      canConfirm={
+                        detail.data.capabilities?.canConfirmRoomIssue === true
+                      }
+                      saved={() => bump((n) => n + 1)}
+                    />
+                  )}
+                  {roomIssue && (
+                    <a
+                      className="button-link"
+                      href={`#room-issues?id=${w.workId}`}
+                    >
+                      Mở quy trình khắc phục sự cố phòng
+                    </a>
+                  )}
+                  {w.kind === "INSPECTION" &&
+                    !terminal.includes(w.status) &&
+                    can("INSPECTION_PERFORM") && (
+                      <a
+                        className="button-link"
+                        href={`#work?kind=CLEANING&id=${w.parentWorkId}`}
+                      >
+                        Mở công việc để ghi kết quả kiểm tra
+                      </a>
+                    )}
                   {w.kind === "CLEANING" &&
                     ["PENDING_INSPECTION", "REWORK_REQUIRED"].includes(
                       w.status,
                     ) && (
                       <>
                         <h3>
-                          {detail.data?.hasOpenRoomIssues?"Kiểm tra phòng gặp sự cố":w.status === "REWORK_REQUIRED"
-                            ? "Dọn lại và kiểm tra lại"
-                            : "Kiểm tra phòng"}
+                          {detail.data?.hasOpenRoomIssues
+                            ? "Kiểm tra phòng gặp sự cố"
+                            : w.status === "REWORK_REQUIRED"
+                              ? "Dọn lại và kiểm tra lại"
+                              : "Kiểm tra phòng"}
                         </h3>
                         <p>
                           {personal
                             ? "Công việc đã được gửi kiểm tra. Xem kết quả và việc làm lại được giao bên dưới."
                             : "Kiểm tra thực tế theo checklist giấy và ghi kết quả Đạt/Không đạt."}
                         </p>
-                        <div className="inspection-actions">{related.data && detail.data?.capabilities?.canRecordPaperInspection === true && <PaperInspection work={w} related={fields(related.data)} reviews={detail.data?.reviews || []} saved={() => bump(n => n + 1)} />}{reportIncident}</div>
-                        {[
-                          ["REWORK", "Tạo việc dọn lại", "CLEANING_ASSIGN"],
-                        ]
+                        <div className="inspection-actions">
+                          {related.data &&
+                            detail.data?.capabilities
+                              ?.canRecordPaperInspection === true && (
+                              <PaperInspection
+                                work={w}
+                                related={fields(related.data)}
+                                reviews={detail.data?.reviews || []}
+                                saved={() => bump((n) => n + 1)}
+                              />
+                            )}
+                          {reportIncident}
+                        </div>
+                        {[["REWORK", "Tạo việc dọn lại", "CLEANING_ASSIGN"]]
                           .filter(
                             ([k, , p]) =>
                               can(p) &&
@@ -1316,7 +1638,9 @@ export default function Work({
                       </>
                     )}
                   {!coordinator &&
-                    w.kind === "INCIDENT" && !readOnlyWork && !maintenanceSupervisor &&
+                    w.kind === "INCIDENT" &&
+                    !readOnlyWork &&
+                    !maintenanceSupervisor &&
                     can("MAINTENANCE_ASSIGN") &&
                     !terminal.includes(w.status) && (
                       <button
@@ -1356,42 +1680,142 @@ export default function Work({
                       ))}
                   </State>
                 </section>
-                {otherActiveWork && <section className="active-shift" role="status">
-                  <div><strong>Bạn đang thực hiện một công việc khác.</strong><p>Hoàn thành việc đang chạy trước khi bắt đầu hoặc tiếp tục công việc này.</p></div>
-                  <button type="button" className="primary" disabled={pending} onClick={openActiveWork}>Mở việc đang chạy</button>
-                </section>}
-                {detail.data?.capabilities?.hasPendingHandover && <p className="panel" role="status">Đang chờ giám sát tiếp nhận bàn giao. Bạn không thể nhận hoặc bắt đầu công việc này.</p>}
+                {otherActiveWork && (
+                  <section className="active-shift" role="status">
+                    <div>
+                      <strong>Bạn đang thực hiện một công việc khác.</strong>
+                      <p>
+                        Hoàn thành việc đang chạy trước khi bắt đầu hoặc tiếp
+                        tục công việc này.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={pending}
+                      onClick={openActiveWork}
+                    >
+                      Mở việc đang chạy
+                    </button>
+                  </section>
+                )}
+                {detail.data?.capabilities?.hasPendingHandover && (
+                  <p className="panel" role="status">
+                    Đang chờ giám sát tiếp nhận bàn giao. Bạn không thể nhận
+                    hoặc bắt đầu công việc này.
+                  </p>
+                )}
                 <div className="work-detail-actions">
                   <div className="work-detail-action-row work-detail-support">
-                  {w.kind !== "CLEANING" || !["PENDING_INSPECTION", "REWORK_REQUIRED"].includes(w.status) ? reportIncident : null}
-                  {["CLEANING", "REWORK"].includes(w.kind) && w.status === "IN_PROGRESS" && choices.includes("complete") && (
-                    <button type="button" className="work-evidence-action" disabled={pending}
-                      data-cleaning-continuation={detail.data?.capabilities?.canContinueCleaning === true ? "true" : undefined}
-                      onClick={() => { setCommand("complete"); setError(""); }}>
-                      Thêm ảnh bằng chứng
-                    </button>
-                  )}
+                    {w.kind !== "CLEANING" ||
+                    !["PENDING_INSPECTION", "REWORK_REQUIRED"].includes(
+                      w.status,
+                    )
+                      ? reportIncident
+                      : null}
+                    {["CLEANING", "REWORK"].includes(w.kind) &&
+                      w.status === "IN_PROGRESS" &&
+                      choices.includes("complete") && (
+                        <button
+                          type="button"
+                          className="work-evidence-action"
+                          disabled={pending}
+                          data-cleaning-continuation={
+                            detail.data?.capabilities?.canContinueCleaning ===
+                            true
+                              ? "true"
+                              : undefined
+                          }
+                          onClick={() => {
+                            setCommand("complete");
+                            setError("");
+                          }}
+                        >
+                          Thêm ảnh bằng chứng
+                        </button>
+                      )}
                   </div>
                   <div className="work-detail-action-row work-detail-decisions">
-                  {w.kind === "MAINTENANCE" && choices.includes("complete") && <button type="button" className="primary" disabled={pending} onClick={() => { setCommand("maintenance-report"); setError(""); }}>Báo cáo kết quả</button>}
-                  {choices.filter(a => w.kind !== "MAINTENANCE" || !["complete", "unrepairable", "pause", "progress"].includes(a)).map((a) => (
-                    <button
-                      key={a}
-                      data-cleaning-continuation={a==="request-handover"&&detail.data?.capabilities?.canRequestHandover||detail.data?.capabilities?.canContinueCleaning === true && ["CLEANING", "REWORK"].includes(w.kind) && ["complete", "resume"].includes(a) ? "true" : undefined}
-                      className={["cancel", "reject", "fail", "handover-reject", "unrepairable"].includes(a) ? "work-action-danger" : ["request-handover", "handover-offer", "pause", "reopen"].includes(a) ? "work-action-warning" : "primary"}
-                      disabled={pending || (otherActiveWork && (["start", "resume"].includes(a) || w.kind === "MAINTENANCE" && a === "accept"))}
-                      onClick={() => {
-                        if (w.kind === "MAINTENANCE" && ["accept", "start", "resume"].includes(a)) {
-                          mutate(`work/${id}/actions/${a}`, action(w.rowVersion, {}));
-                          return;
-                        }
-                        setCommand(a);
-                        setError("");
-                      }}
-                    >
-                      {commandText(a)}
-                    </button>
-                  ))}
+                    {w.kind === "MAINTENANCE" &&
+                      choices.includes("complete") && (
+                        <button
+                          type="button"
+                          className="primary"
+                          disabled={pending}
+                          onClick={() => {
+                            setCommand("maintenance-report");
+                            setError("");
+                          }}
+                        >
+                          Báo cáo kết quả
+                        </button>
+                      )}
+                    {choices
+                      .filter(
+                        (a) =>
+                          w.kind !== "MAINTENANCE" ||
+                          ![
+                            "complete",
+                            "unrepairable",
+                            "pause",
+                            "progress",
+                          ].includes(a),
+                      )
+                      .map((a) => (
+                        <button
+                          key={a}
+                          data-cleaning-continuation={
+                            (a === "request-handover" &&
+                              detail.data?.capabilities?.canRequestHandover) ||
+                            (detail.data?.capabilities?.canContinueCleaning ===
+                              true &&
+                              ["CLEANING", "REWORK"].includes(w.kind) &&
+                              ["complete", "resume"].includes(a))
+                              ? "true"
+                              : undefined
+                          }
+                          className={
+                            [
+                              "cancel",
+                              "reject",
+                              "fail",
+                              "handover-reject",
+                              "unrepairable",
+                            ].includes(a)
+                              ? "work-action-danger"
+                              : [
+                                    "request-handover",
+                                    "handover-offer",
+                                    "pause",
+                                    "reopen",
+                                  ].includes(a)
+                                ? "work-action-warning"
+                                : "primary"
+                          }
+                          disabled={
+                            pending ||
+                            (otherActiveWork &&
+                              (["start", "resume"].includes(a) ||
+                                (w.kind === "MAINTENANCE" && a === "accept")))
+                          }
+                          onClick={() => {
+                            if (
+                              w.kind === "MAINTENANCE" &&
+                              ["accept", "start", "resume"].includes(a)
+                            ) {
+                              mutate(
+                                `work/${id}/actions/${a}`,
+                                action(w.rowVersion, {}),
+                              );
+                              return;
+                            }
+                            setCommand(a);
+                            setError("");
+                          }}
+                        >
+                          {commandText(a)}
+                        </button>
+                      ))}
                   </div>
                 </div>
                 {command && (
@@ -1402,169 +1826,279 @@ export default function Work({
                       if (!pending) setCommand("");
                     }}
                   >
-                    {w.kind === "MAINTENANCE" && command === "maintenance-report" ? <MaintenanceResultReport
-                      key={w.workId} work={w} pending={pending} busy={setPending} canReplace={choices.includes("unrepairable")}
-                      cancel={() => { if (!pending) setCommand(""); }}
-                      saved={() => { setCommand(""); setError(""); bump(value => value + 1); }}
-                    /> : (command === "complete" && ["CLEANING", "REWORK"].includes(w.kind)) ? <CleaningCompletionReport
-                      key={w.workId} work={w} pending={pending} busy={setPending}
-                      canContinueAfterShift={detail.data?.capabilities?.canContinueCleaning === true}
-                      cancel={() => { if (!pending) setCommand(""); }}
-                      saved={() => { setCommand(""); setError(""); bump(value => value + 1); }}
-                    /> : <form
-                      className="action-form"
-                      data-cleaning-continuation={command==="request-handover"&&detail.data?.capabilities?.canRequestHandover||detail.data?.capabilities?.canContinueCleaning === true && ["CLEANING", "REWORK"].includes(w.kind) && command === "resume" ? "true" : undefined}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (pending || actionLocked.current) return;
-                        if (otherActiveWork && ["start", "resume"].includes(command)) {
-                          setError("Hoàn thành việc đang chạy trước khi bắt đầu hoặc tiếp tục công việc này."); return;
+                    {w.kind === "MAINTENANCE" &&
+                    command === "maintenance-report" ? (
+                      <MaintenanceResultReport
+                        key={w.workId}
+                        work={w}
+                        pending={pending}
+                        busy={setPending}
+                        canReplace={choices.includes("unrepairable")}
+                        cancel={() => {
+                          if (!pending) setCommand("");
+                        }}
+                        saved={() => {
+                          setCommand("");
+                          setError("");
+                          bump((value) => value + 1);
+                        }}
+                      />
+                    ) : command === "complete" &&
+                      ["CLEANING", "REWORK"].includes(w.kind) ? (
+                      <CleaningCompletionReport
+                        key={w.workId}
+                        work={w}
+                        pending={pending}
+                        busy={setPending}
+                        canContinueAfterShift={
+                          detail.data?.capabilities?.canContinueCleaning ===
+                          true
                         }
-                        const f = new FormData(e.currentTarget);
-                        mutate(
-                          `work/${id}/actions/${command}`,
-                          action(w.rowVersion, {
-                            reason: f.get("reason") || null,
-                            progress:
-                              command === "progress"
-                                ? Number(f.get("progress"))
+                        cancel={() => {
+                          if (!pending) setCommand("");
+                        }}
+                        saved={() => {
+                          setCommand("");
+                          setError("");
+                          bump((value) => value + 1);
+                        }}
+                      />
+                    ) : (
+                      <form
+                        className="action-form"
+                        data-cleaning-continuation={
+                          (command === "request-handover" &&
+                            detail.data?.capabilities?.canRequestHandover) ||
+                          (detail.data?.capabilities?.canContinueCleaning ===
+                            true &&
+                            ["CLEANING", "REWORK"].includes(w.kind) &&
+                            command === "resume")
+                            ? "true"
+                            : undefined
+                        }
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (pending || actionLocked.current) return;
+                          if (
+                            otherActiveWork &&
+                            ["start", "resume"].includes(command)
+                          ) {
+                            setError(
+                              "Hoàn thành việc đang chạy trước khi bắt đầu hoặc tiếp tục công việc này.",
+                            );
+                            return;
+                          }
+                          const f = new FormData(e.currentTarget);
+                          mutate(
+                            `work/${id}/actions/${command}`,
+                            action(w.rowVersion, {
+                              reason: f.get("reason") || null,
+                              progress:
+                                command === "progress"
+                                  ? Number(f.get("progress"))
+                                  : null,
+                              userId: f.get("userId")
+                                ? Number(f.get("userId"))
                                 : null,
-                            userId: f.get("userId")
-                              ? Number(f.get("userId"))
-                              : null,
-                            durationMinutes: command === "assign" && ["CLEANING", "REWORK"].includes(kind) ? Number(f.get("durationMinutes")) : undefined,
-                            relatedId: command.startsWith("handover-")
-                              ? offer?.workEventId
-                              : f.get("relatedId")
-                                ? Number(f.get("relatedId"))
+                              durationMinutes:
+                                command === "assign" &&
+                                ["CLEANING", "REWORK"].includes(kind)
+                                  ? Number(f.get("durationMinutes"))
+                                  : undefined,
+                              relatedId: command.startsWith("handover-")
+                                ? offer?.workEventId
+                                : f.get("relatedId")
+                                  ? Number(f.get("relatedId"))
+                                  : null,
+                              priorityId: f.get("priorityId")
+                                ? Number(f.get("priorityId"))
                                 : null,
-                            priorityId: f.get("priorityId")
-                              ? Number(f.get("priorityId"))
-                              : null,
-                            dueAt: f.get("dueAt")
-                              ? new Date(String(f.get("dueAt"))).toISOString()
-                              : null,
-                          }),
-                        );
-                      }}
-                    >
-                      <h3>{commandText(command)}</h3>
-                      {command === "assign" && w.kind === "MAINTENANCE" && <section className="maintenance-assignment-context" aria-label="Thông tin công việc phân công">
-                        <label>Tên công việc<input value={w.title || ""} readOnly /></label>
-                        <label>Vị trí<input value={[detail.data?.context?.branch, detail.data?.context?.floor, detail.data?.context?.room ? `Phòng ${detail.data.context.room}` : null].filter(Boolean).join(" · ") || "Chưa có vị trí"} readOnly /></label>
-                        {!detail.data?.context?.room && <p className="hint">Công việc chưa gắn phòng cụ thể.</p>}
-                        {detail.data?.maintenance?.asset && <p>Thiết bị: {detail.data.maintenance.asset.name} · {detail.data.maintenance.asset.assetCode}</p>}
-                      </section>}
-                      {command === "progress" && (
-                        <label>
-                          Tiến độ (%)
-                          <input
-                            type="number"
-                            name="progress"
-                            min={0}
-                            max={100}
-                            required
-                            defaultValue={w.progressPercent}
-                          />
-                        </label>
-                      )}
-                      {["assign", "handover-offer"].includes(command) && (
-                        <State {...candidates}>
+                              dueAt: f.get("dueAt")
+                                ? new Date(String(f.get("dueAt"))).toISOString()
+                                : null,
+                            }),
+                          );
+                        }}
+                      >
+                        <h3>{commandText(command)}</h3>
+                        {command === "assign" && w.kind === "MAINTENANCE" && (
+                          <section
+                            className="maintenance-assignment-context"
+                            aria-label="Thông tin công việc phân công"
+                          >
+                            <label>
+                              Tên công việc
+                              <input value={w.title || ""} readOnly />
+                            </label>
+                            <label>
+                              Vị trí
+                              <input
+                                value={
+                                  [
+                                    detail.data?.context?.branch,
+                                    detail.data?.context?.floor,
+                                    detail.data?.context?.room
+                                      ? `Phòng ${detail.data.context.room}`
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ") || "Chưa có vị trí"
+                                }
+                                readOnly
+                              />
+                            </label>
+                            {!detail.data?.context?.room && (
+                              <p className="hint">
+                                Công việc chưa gắn phòng cụ thể.
+                              </p>
+                            )}
+                            {detail.data?.maintenance?.asset && (
+                              <p>
+                                Thiết bị: {detail.data.maintenance.asset.name} ·{" "}
+                                {detail.data.maintenance.asset.assetCode}
+                              </p>
+                            )}
+                          </section>
+                        )}
+                        {command === "progress" && (
                           <label>
-                            {w.kind === "MAINTENANCE" ? "Phân cho nhân viên bảo trì" : "Nhân viên"}
-                            <select name="userId" required defaultValue="">
-                              <option value="">Chọn nhân viên</option>
-                              {candidates.data?.map((u) => (
-                                <option key={u.userId} value={u.userId}>
-                                  {u.fullName}{w.kind === "MAINTENANCE" ? ` · ${u.busy ? "Đang làm việc" : "Đang rảnh"} · ${u.open ?? 0} việc đang mở` : ""}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        </State>
-                      )}
-                      {command === "assign" && ["CLEANING", "REWORK"].includes(kind) && <CleaningDuration />}
-                      {command === "route" && (
-                        <label>
-                          Bộ phận nhận
-                          <select name="relatedId" required defaultValue="">
-                            <option value="">Chọn bộ phận</option>
-                            {options.data?.departments.map((d: Row) => (
-                              <option
-                                key={d.departmentId}
-                                value={d.departmentId}
-                              >
-                                {d.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
-                      {command === "triage" && (
-                        <>
-                          <label>
-                            Ưu tiên
-                            <select name="priorityId" required defaultValue="">
-                              <option value="">Chọn mức ưu tiên</option>
-                              {refs("PRIORITY").map((r: Row) => (
-                                <option
-                                  key={r.referenceId}
-                                  value={r.referenceId}
-                                >
-                                  {r.name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label>
-                            Hạn xử lý
+                            Tiến độ (%)
                             <input
-                              type="datetime-local"
-                              name="dueAt"
+                              type="number"
+                              name="progress"
+                              min={0}
+                              max={100}
                               required
+                              defaultValue={w.progressPercent}
                             />
                           </label>
-                        </>
-                      )}
-                      {!(paperHousekeeping && ["accept", "start", "complete", "assign"].includes(command)) && <label>
-                        Lý do / ghi chú
-                        <textarea
-                          name="reason"
-                          minLength={10}
-                          maxLength={2000}
-                          required={
-                            (kind === "MAINTENANCE" && ["complete", "unrepairable"].includes(command)) ||
-                            command.startsWith("handover-") ||
-                            ["request-handover", "accept-handover-request"].includes(command) ||
-                            [
-                              "pause",
-                              "cancel",
-                              "reopen",
-                              "reject",
-                              "fail",
-                              "triage",
-                              "escalate",
-                            ].includes(command) ||
-                            (command === "assign" &&
-                              assignments.some(
-                                (a) => a.assignmentStatus === "ACTIVE",
-                              ))
+                        )}
+                        {["assign", "handover-offer"].includes(command) && (
+                          <State {...candidates}>
+                            <label>
+                              {w.kind === "MAINTENANCE"
+                                ? "Phân cho nhân viên bảo trì"
+                                : "Nhân viên"}
+                              <select name="userId" required defaultValue="">
+                                <option value="">Chọn nhân viên</option>
+                                {candidates.data?.map((u) => (
+                                  <option key={u.userId} value={u.userId}>
+                                    {u.fullName}
+                                    {w.kind === "MAINTENANCE"
+                                      ? ` · ${u.busy ? "Đang làm việc" : "Đang rảnh"} · ${u.open ?? 0} việc đang mở`
+                                      : ""}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </State>
+                        )}
+                        {command === "assign" &&
+                          ["CLEANING", "REWORK"].includes(kind) && (
+                            <CleaningDuration />
+                          )}
+                        {command === "route" && (
+                          <label>
+                            Bộ phận nhận
+                            <select name="relatedId" required defaultValue="">
+                              <option value="">Chọn bộ phận</option>
+                              {options.data?.departments.map((d: Row) => (
+                                <option
+                                  key={d.departmentId}
+                                  value={d.departmentId}
+                                >
+                                  {d.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        {command === "triage" && (
+                          <>
+                            <label>
+                              Ưu tiên
+                              <select
+                                name="priorityId"
+                                required
+                                defaultValue=""
+                              >
+                                <option value="">Chọn mức ưu tiên</option>
+                                {refs("PRIORITY").map((r: Row) => (
+                                  <option
+                                    key={r.referenceId}
+                                    value={r.referenceId}
+                                  >
+                                    {r.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label>
+                              Hạn xử lý
+                              <input
+                                type="datetime-local"
+                                name="dueAt"
+                                required
+                              />
+                            </label>
+                          </>
+                        )}
+                        {!(
+                          paperHousekeeping &&
+                          ["accept", "start", "complete", "assign"].includes(
+                            command,
+                          )
+                        ) && (
+                          <label>
+                            Lý do / ghi chú
+                            <textarea
+                              name="reason"
+                              minLength={10}
+                              maxLength={2000}
+                              required={
+                                (kind === "MAINTENANCE" &&
+                                  ["complete", "unrepairable"].includes(
+                                    command,
+                                  )) ||
+                                command.startsWith("handover-") ||
+                                [
+                                  "request-handover",
+                                  "accept-handover-request",
+                                ].includes(command) ||
+                                [
+                                  "pause",
+                                  "cancel",
+                                  "reopen",
+                                  "reject",
+                                  "fail",
+                                  "triage",
+                                  "escalate",
+                                ].includes(command) ||
+                                (command === "assign" &&
+                                  assignments.some(
+                                    (a) => a.assignmentStatus === "ACTIVE",
+                                  ))
+                              }
+                            />
+                          </label>
+                        )}
+                        <ConfirmationActions
+                          pending={pending}
+                          disabled={
+                            otherActiveWork &&
+                            ["start", "resume"].includes(command)
                           }
+                          cancel={() => setCommand("")}
                         />
-                      </label>}
-                      <ConfirmationActions pending={pending} disabled={otherActiveWork && ["start", "resume"].includes(command)} cancel={()=>setCommand("")}/>
-                    </form>}
+                      </form>
+                    )}
                     {modalActions && error && (
-                      <AlertPopup tone="error">
-                        {error}
-                      </AlertPopup>
+                      <AlertPopup tone="error">{error}</AlertPopup>
                     )}
                   </WorkActionModal>
                 )}
                 {error && !(modalActions && command) && (
-                  <AlertPopup tone="error">
-                    {error}
-                  </AlertPopup>
+                  <AlertPopup tone="error">{error}</AlertPopup>
                 )}
                 {technical && detail.data?.maintenance && (
                   <section>
@@ -1581,8 +2115,13 @@ export default function Work({
                     {detail.data.maintenance.assignees.map(
                       (a: Row, i: number) => (
                         <p key={i}>
-                          {a.fullName} · {a.acceptedAt ? "Đã nhận việc" : a.assignmentStatus === "ACTIVE" ? "Đang được phân công" : "Đã kết thúc phân công"} ·{" "}
-                          {timestamp(a.assignedAt)}
+                          {a.fullName} ·{" "}
+                          {a.acceptedAt
+                            ? "Đã nhận việc"
+                            : a.assignmentStatus === "ACTIVE"
+                              ? "Đang được phân công"
+                              : "Đã kết thúc phân công"}{" "}
+                          · {timestamp(a.assignedAt)}
                         </p>
                       ),
                     )}
@@ -1601,19 +2140,39 @@ export default function Work({
                           Yêu cầu vật tư cho công việc
                         </a>
                       )}
-                    {(w.kind !== "MAINTENANCE" || hasMaintenanceReport) && <>
-                    <h3>Kết quả xử lý</h3>
-                    {w.kind === "MAINTENANCE" && <p className={`maintenance-result-status ${w.result === "FAIL" ? "is-failed" : "is-success"}`} role="status">
-                      {w.result === "FAIL" ? "Không thể sửa chữa — Cần mua mới" : w.result === "PASS" ? "Đã sửa chữa thành công" : "Đã gửi báo cáo kết quả"}
-                      {w.completedAt && <small>Thời gian báo cáo: {timestamp(w.completedAt)}</small>}
-                    </p>}
-                    {(w.kind !== "MAINTENANCE" || maintenanceReports.length > 0) && <History
-                      rows={workHistory(
-                        w.kind === "MAINTENANCE" ? maintenanceReports : detail.data.maintenance.reviews,
-                        w.kind,
-                      )}
-                    />}
-                    </>}
+                    {(w.kind !== "MAINTENANCE" || hasMaintenanceReport) && (
+                      <>
+                        <h3>Kết quả xử lý</h3>
+                        {w.kind === "MAINTENANCE" && (
+                          <p
+                            className={`maintenance-result-status ${w.result === "FAIL" ? "is-failed" : "is-success"}`}
+                            role="status"
+                          >
+                            {w.result === "FAIL"
+                              ? "Không thể sửa chữa — Cần mua mới"
+                              : w.result === "PASS"
+                                ? "Đã sửa chữa thành công"
+                                : "Đã gửi báo cáo kết quả"}
+                            {w.completedAt && (
+                              <small>
+                                Thời gian báo cáo: {timestamp(w.completedAt)}
+                              </small>
+                            )}
+                          </p>
+                        )}
+                        {(w.kind !== "MAINTENANCE" ||
+                          maintenanceReports.length > 0) && (
+                          <History
+                            rows={workHistory(
+                              w.kind === "MAINTENANCE"
+                                ? maintenanceReports
+                                : detail.data.maintenance.reviews,
+                              w.kind,
+                            )}
+                          />
+                        )}
+                      </>
+                    )}
                     {detail.data.maintenance.materials?.map((d: Row) => (
                       <a
                         className="overview-task"
@@ -1643,157 +2202,191 @@ export default function Work({
                       )}
                   </section>
                 )}
-                {(["CLEANING", "REWORK"].includes(w.kind) || hasMaintenanceReport) && <CleaningReportHistory detail={detail.data} />}
-                {["CLEANING", "REWORK", "INSPECTION"].includes(w.kind) && fields(related.data)
-                  .filter(item => ["CLEANING", "REWORK"].includes(item.kind) && item.workId !== w.workId)
-                  .map(item => <RelatedCleaningReport key={item.workId} workId={item.workId} />)}
-                {w.kind === "CLEANING" && detail.data?.suppliesConsumed &&
-                  <p className="hint">Vật tư đã được ghi nhận tiêu hao cho công việc này.</p>}
-                {hasMaintenanceReport&&w.result==="FAIL"&&w.assetId&&<ReplacementPanel id={w.workId} onSaved={()=>bump(n=>n+1)}/>}
-                {!["CLEANING", "REWORK", "INSPECTION", "MAINTENANCE"].includes(w.kind) && <><h3>Checklist</h3>
-                {fields(detail.data?.checklist).map((c) => (
-                  <div className="check-item" key={c.workChecklistItemId}>
-                    <div>
-                      {c.descriptionSnapshot}
-                      {c.requiredSnapshot && <small>Bắt buộc</small>}
-                    </div>
-                    <select
-                      aria-label={`Kết quả ${c.descriptionSnapshot}`}
-                      disabled={
-                        pending ||
-                        !canExecute ||
-                        !["IN_PROGRESS", "INSPECTING"].includes(w.status)
-                      }
-                      value={c.outcome || ""}
-                      onChange={(e) =>
-                        mutate(
-                          `work/${id}/checklist/${c.workChecklistItemId}`,
-                          {
-                            rowVersion: c.rowVersion,
-                            outcome: e.target.value,
-                            note: c.note || null,
-                          },
-                          "PUT",
-                        )
-                      }
-                    >
-                      <option value="" disabled>
-                        Chưa đánh giá
-                      </option>
-                      <option value="PASS">Đạt</option>
-                      <option value="FAIL">Không đạt</option>
-                      {!c.requiredSnapshot && (
-                        <option value="NA">Không áp dụng</option>
-                      )}
-                    </select>
-                  </div>
-                ))}
-                {canExecute &&
-                  ["IN_PROGRESS", "INSPECTING"].includes(w.status) &&
-                  fields(detail.data?.checklist)
-                    .filter((c) => c.outcome)
-                    .map((c) => (
-                      <form
-                        key={`note-${c.workChecklistItemId}-${c.rowVersion}`}
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          mutate(
-                            `work/${id}/checklist/${c.workChecklistItemId}`,
-                            {
-                              rowVersion: c.rowVersion,
-                              outcome: c.outcome,
-                              note:
-                                new FormData(e.currentTarget).get("note") ||
-                                null,
-                            },
-                            "PUT",
-                          );
-                        }}
-                      >
-                        <label>
-                          Ghi chú: {c.descriptionSnapshot}
-                          <textarea
-                            name="note"
-                            maxLength={2000}
-                            defaultValue={c.note || ""}
-                          />
-                        </label>
-                        <button disabled={pending}>
-                          Lưu ghi chú checklist
-                        </button>
-                      </form>
+                {(["CLEANING", "REWORK"].includes(w.kind) ||
+                  hasMaintenanceReport) && (
+                  <CleaningReportHistory detail={detail.data} />
+                )}
+                {["CLEANING", "REWORK", "INSPECTION"].includes(w.kind) &&
+                  fields(related.data)
+                    .filter(
+                      (item) =>
+                        ["CLEANING", "REWORK"].includes(item.kind) &&
+                        item.workId !== w.workId,
+                    )
+                    .map((item) => (
+                      <RelatedCleaningReport
+                        key={item.workId}
+                        workId={item.workId}
+                      />
                     ))}
-                {!detail.data?.checklist?.length && (
-                  <p className="hint">Công việc không có checklist đính kèm.</p>
+                {w.kind === "CLEANING" && detail.data?.suppliesConsumed && (
+                  <p className="hint">
+                    Vật tư đã được ghi nhận tiêu hao cho công việc này.
+                  </p>
                 )}
-                </>}
-                {w.kind !== "MAINTENANCE" && !paperHousekeeping && !housekeepingStaff && <><h3>Minh chứng</h3>
-                {(detail.data?.attachments || []).map((file: Row) => (
-                  <button
-                    key={file.attachmentId}
-                    disabled={pending}
-                    onClick={async () => {
-                      setPending(true);
-                      setError("");
-                      try {
-                        await downloadEvidence(
-                          file.attachmentId,
-                          file.originalName,
-                        );
-                      } catch (e) {
-                        setError(message(e));
-                      } finally {
-                        setPending(false);
-                      }
-                    }}
-                  >
-                    {file.originalName}
-                  </button>
-                ))}
-                {!detail.data?.attachments?.length && (
-                  <p className="hint">Chưa có tệp minh chứng.</p>
+                {hasMaintenanceReport && w.result === "FAIL" && w.assetId && (
+                  <ReplacementPanel
+                    id={w.workId}
+                    onSaved={() => bump((n) => n + 1)}
+                  />
                 )}
-                {!readOnlyWork && !terminal.includes(w.status) &&
-                  ((canExecute &&
-                    ["IN_PROGRESS", "INSPECTING"].includes(w.status)) ||
-                    (w.kind === "INCIDENT" &&
-                      w.createdBy === profile.user.fields.userId &&
-                      can("INCIDENT_CREATE"))) && (
-                    <form
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        if (pending) return;
-                        const form = e.currentTarget;
-                        const data = new FormData(form);
-                        data.set("branchId", String(branch));
-                        data.set("workId", String(id));
-                        setPending(true);
-                        setError("");
-                        try {
-                          await api("evidence", data);
-                          form.reset();
-                          bump((n) => n + 1);
-                        } catch (e) {
-                          setError(message(e));
-                        } finally {
-                          setPending(false);
-                        }
-                      }}
-                    >
-                      <label>
-                        Ảnh / tệp minh chứng
-                        <input
-                          name="file"
-                          type="file"
-                          accept="image/png,image/jpeg,application/pdf"
-                          required
-                        />
-                      </label>
-                      <small>PNG, JPEG hoặc PDF; tối đa 10 MB.</small>
-                      <button disabled={pending}>Tải minh chứng</button>
-                    </form>
+                {!["CLEANING", "REWORK", "INSPECTION", "MAINTENANCE"].includes(
+                  w.kind,
+                ) && (
+                  <>
+                    <h3>Checklist</h3>
+                    {fields(detail.data?.checklist).map((c) => (
+                      <div className="check-item" key={c.workChecklistItemId}>
+                        <div>
+                          {c.descriptionSnapshot}
+                          {c.requiredSnapshot && <small>Bắt buộc</small>}
+                        </div>
+                        <select
+                          aria-label={`Kết quả ${c.descriptionSnapshot}`}
+                          disabled={
+                            pending ||
+                            !canExecute ||
+                            !["IN_PROGRESS", "INSPECTING"].includes(w.status)
+                          }
+                          value={c.outcome || ""}
+                          onChange={(e) =>
+                            mutate(
+                              `work/${id}/checklist/${c.workChecklistItemId}`,
+                              {
+                                rowVersion: c.rowVersion,
+                                outcome: e.target.value,
+                                note: c.note || null,
+                              },
+                              "PUT",
+                            )
+                          }
+                        >
+                          <option value="" disabled>
+                            Chưa đánh giá
+                          </option>
+                          <option value="PASS">Đạt</option>
+                          <option value="FAIL">Không đạt</option>
+                          {!c.requiredSnapshot && (
+                            <option value="NA">Không áp dụng</option>
+                          )}
+                        </select>
+                      </div>
+                    ))}
+                    {canExecute &&
+                      ["IN_PROGRESS", "INSPECTING"].includes(w.status) &&
+                      fields(detail.data?.checklist)
+                        .filter((c) => c.outcome)
+                        .map((c) => (
+                          <form
+                            key={`note-${c.workChecklistItemId}-${c.rowVersion}`}
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              mutate(
+                                `work/${id}/checklist/${c.workChecklistItemId}`,
+                                {
+                                  rowVersion: c.rowVersion,
+                                  outcome: c.outcome,
+                                  note:
+                                    new FormData(e.currentTarget).get("note") ||
+                                    null,
+                                },
+                                "PUT",
+                              );
+                            }}
+                          >
+                            <label>
+                              Ghi chú: {c.descriptionSnapshot}
+                              <textarea
+                                name="note"
+                                maxLength={2000}
+                                defaultValue={c.note || ""}
+                              />
+                            </label>
+                            <button disabled={pending}>
+                              Lưu ghi chú checklist
+                            </button>
+                          </form>
+                        ))}
+                    {!detail.data?.checklist?.length && (
+                      <p className="hint">
+                        Công việc không có checklist đính kèm.
+                      </p>
+                    )}
+                  </>
+                )}
+                {w.kind !== "MAINTENANCE" &&
+                  !paperHousekeeping &&
+                  !housekeepingStaff && (
+                    <>
+                      <h3>Minh chứng</h3>
+                      {(detail.data?.attachments || []).map((file: Row) => (
+                        <button
+                          key={file.attachmentId}
+                          disabled={pending}
+                          onClick={async () => {
+                            setPending(true);
+                            setError("");
+                            try {
+                              await downloadEvidence(
+                                file.attachmentId,
+                                file.originalName,
+                              );
+                            } catch (e) {
+                              setError(message(e));
+                            } finally {
+                              setPending(false);
+                            }
+                          }}
+                        >
+                          {file.originalName}
+                        </button>
+                      ))}
+                      {!detail.data?.attachments?.length && (
+                        <p className="hint">Chưa có tệp minh chứng.</p>
+                      )}
+                      {!readOnlyWork &&
+                        !terminal.includes(w.status) &&
+                        ((canExecute &&
+                          ["IN_PROGRESS", "INSPECTING"].includes(w.status)) ||
+                          (w.kind === "INCIDENT" &&
+                            w.createdBy === profile.user.fields.userId &&
+                            can("INCIDENT_CREATE"))) && (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              if (pending) return;
+                              const form = e.currentTarget;
+                              const data = new FormData(form);
+                              data.set("branchId", String(branch));
+                              data.set("workId", String(id));
+                              setPending(true);
+                              setError("");
+                              try {
+                                await api("evidence", data);
+                                form.reset();
+                                bump((n) => n + 1);
+                              } catch (e) {
+                                setError(message(e));
+                              } finally {
+                                setPending(false);
+                              }
+                            }}
+                          >
+                            <label>
+                              Ảnh / tệp minh chứng
+                              <input
+                                name="file"
+                                type="file"
+                                accept="image/png,image/jpeg,application/pdf"
+                                required
+                              />
+                            </label>
+                            <small>PNG, JPEG hoặc PDF; tối đa 10 MB.</small>
+                            <button disabled={pending}>Tải minh chứng</button>
+                          </form>
+                        )}
+                    </>
                   )}
-                </>}
                 {kind === "INSPECTION" &&
                   ownAssignment &&
                   ["INSPECTING", "PENDING_CONCLUSION"].includes(w.status) && (
@@ -1871,30 +2464,35 @@ export default function Work({
                       )}
                   </section>
                 ))}
-                {(w.kind !== "MAINTENANCE" || hasMaintenanceReport) && <><h3>Lịch sử xử lý</h3>
-                {(personal || housekeeping) &&
-                  (detail.data?.reviews || []).map((review: Row) => (
-                    <section className="panel" key={review.workId}>
-                      <h3>Kết quả kiểm tra · {timestamp(review.verifiedAt)}</h3>
-                      <Badge value={review.status} />
-                      <p>{review.completionNote}</p>
-                      {(review.findings || []).map(
-                        (finding: Row, i: number) => (
-                          <p key={i}>
-                            {finding.description} ·{" "}
-                            <Badge value={finding.status} />
-                            {finding.resolutionNote && (
-                              <small>{finding.resolutionNote}</small>
-                            )}
-                          </p>
-                        ),
-                      )}
-                    </section>
-                  ))}
-                <History
-                  rows={workHistory(fields(detail.data?.events), w.kind)}
-                />
-                </>}
+                {(w.kind !== "MAINTENANCE" || hasMaintenanceReport) && (
+                  <>
+                    <h3>Lịch sử xử lý</h3>
+                    {(personal || housekeeping) &&
+                      (detail.data?.reviews || []).map((review: Row) => (
+                        <section className="panel" key={review.workId}>
+                          <h3>
+                            Kết quả kiểm tra · {timestamp(review.verifiedAt)}
+                          </h3>
+                          <Badge value={review.status} />
+                          <p>{review.completionNote}</p>
+                          {(review.findings || []).map(
+                            (finding: Row, i: number) => (
+                              <p key={i}>
+                                {finding.description} ·{" "}
+                                <Badge value={finding.status} />
+                                {finding.resolutionNote && (
+                                  <small>{finding.resolutionNote}</small>
+                                )}
+                              </p>
+                            ),
+                          )}
+                        </section>
+                      ))}
+                    <History
+                      rows={workHistory(fields(detail.data?.events), w.kind)}
+                    />
+                  </>
+                )}
               </>
             )}
           </State>
@@ -1904,7 +2502,8 @@ export default function Work({
   );
 }
 function workHistory(rows: Row[], kind: string) {
-  if (!["MAINTENANCE", "CLEANING", "REWORK", "INSPECTION"].includes(kind)) return rows;
+  if (!["MAINTENANCE", "CLEANING", "REWORK", "INSPECTION"].includes(kind))
+    return rows;
   const labels: Record<string, string> = {
     ASSIGN: "Phân công công việc",
     ACCEPT: "Đã nhận công việc",
@@ -1912,7 +2511,8 @@ function workHistory(rows: Row[], kind: string) {
     PAUSE: "Tạm dừng công việc",
     RESUME: "Tiếp tục công việc",
     PROGRESS: "Cập nhật tiến độ",
-    COMPLETE: kind === "MAINTENANCE" ? "Đã sửa chữa thành công" : "Gửi hoàn thành",
+    COMPLETE:
+      kind === "MAINTENANCE" ? "Đã sửa chữa thành công" : "Gửi hoàn thành",
     UNREPAIRABLE: "Không thể sửa chữa · Cần thay thế",
     MAINTENANCE_UNREPAIRABLE: "Không thể sửa chữa — Cần mua mới",
     HANDOVER_REQUESTED: "Đề nghị giám sát tiếp nhận bàn giao",
@@ -1952,7 +2552,23 @@ function WorkActionModal({
 }
 
 function CleaningDuration() {
-  return <fieldset className="duration-options"><legend>Thời gian hoàn thành tính từ lúc giao việc</legend>
-    <div>{[20,25,30].map(minutes => <label key={minutes}><input type="radio" name="durationMinutes" value={minutes} defaultChecked={minutes===30} required/>{minutes} phút</label>)}</div>
-  </fieldset>;
+  return (
+    <fieldset className="duration-options">
+      <legend>Thời gian hoàn thành tính từ lúc giao việc</legend>
+      <div>
+        {[20, 25, 30].map((minutes) => (
+          <label key={minutes}>
+            <input
+              type="radio"
+              name="durationMinutes"
+              value={minutes}
+              defaultChecked={minutes === 30}
+              required
+            />
+            {minutes} phút
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
 }

@@ -173,8 +173,25 @@ export function decodeSnapshot(
         )))
   )
     throw new Error("Dòng báo cáo không hợp lệ");
-  for (const field of ["housekeeperId", "inspectorId", "employeeId", "type", "floorId", "roomTypeId", "roomId", "areaId", "categoryId", "severityId", "warehouseId", "itemId", "condition"] as const) {
-    if (query[field] !== undefined && result.appliedFilters?.[field] !== String(query[field]))
+  for (const field of [
+    "housekeeperId",
+    "inspectorId",
+    "employeeId",
+    "type",
+    "floorId",
+    "roomTypeId",
+    "roomId",
+    "areaId",
+    "categoryId",
+    "severityId",
+    "warehouseId",
+    "itemId",
+    "condition",
+  ] as const) {
+    if (
+      query[field] !== undefined &&
+      result.appliedFilters?.[field] !== String(query[field])
+    )
       throw new Error("Bộ lọc báo cáo chưa được xác nhận");
   }
   return result;
@@ -226,10 +243,17 @@ export function createReportApi(
         query.from > query.to ||
         (query.branchId !== undefined && !id(query.branchId)) ||
         (query.departmentId !== undefined && !id(query.departmentId)) ||
-        (query.employeeId !== undefined && (!id(query.employeeId) || key !== "tasks")) ||
-        (query.type !== undefined && (key !== "requests" || !query.type.trim() || query.type.length > 40 || /[\u0000-\u001f\u007f]/.test(query.type))) ||
-        (query.housekeeperId !== undefined && (!id(query.housekeeperId) || key !== "inspections")) ||
-        (query.inspectorId !== undefined && (!id(query.inspectorId) || key !== "inspections"))
+        (query.employeeId !== undefined &&
+          (!id(query.employeeId) || key !== "tasks")) ||
+        (query.type !== undefined &&
+          (key !== "requests" ||
+            !query.type.trim() ||
+            query.type.length > 40 ||
+            /[\u0000-\u001f\u007f]/.test(query.type))) ||
+        (query.housekeeperId !== undefined &&
+          (!id(query.housekeeperId) || key !== "inspections")) ||
+        (query.inspectorId !== undefined &&
+          (!id(query.inspectorId) || key !== "inspections"))
       )
         throw new Error("Bộ lọc báo cáo không hợp lệ");
       return decodeSnapshot(
@@ -238,7 +262,10 @@ export function createReportApi(
         query,
       );
     },
-    async export(snapshot: ReportSnapshot, format: "csv" | "xlsx" | "pdf" = "csv") {
+    async export(
+      snapshot: ReportSnapshot,
+      format: "csv" | "xlsx" | "pdf" = "csv",
+    ) {
       if (
         !/^[a-f0-9]{32}$/.test(snapshot.snapshotId) ||
         !reportTypes.includes(snapshot.key) ||
@@ -258,12 +285,15 @@ export function createReportApi(
           .toLowerCase() !==
         (format === "csv"
           ? "text/csv"
-          : format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+          : format === "pdf"
+            ? "application/pdf"
+            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
       )
         throw new Error(`Không hợp lệ ${format.toUpperCase()} Phản hồi`);
       const blob = await response.blob();
       signal.throwIfAborted();
-      if (blob.size > 100 * 1024 * 1024) throw new Error("Dữ liệu xuất vượt giới hạn");
+      if (blob.size > 100 * 1024 * 1024)
+        throw new Error("Dữ liệu xuất vượt giới hạn");
       return { blob, name: `${snapshot.key}-${snapshot.snapshotId}.${format}` };
     },
   };

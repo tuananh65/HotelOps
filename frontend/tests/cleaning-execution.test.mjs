@@ -28,16 +28,41 @@ const plan = {
   sourceETag: tag,
   startCapability: "UNAVAILABLE",
   reassignCapability: "PROVISIONAL_NOT_ACCEPTED",
-  startDetails: { roomId: 3, roomNumber: "203", cleaningType: "Sau trả phòng", instructions: null, dueAtUtc: null,
-    items: [{ id: 11, label: "Clean", isRequired: true, sortOrder: 1 }] },
+  startDetails: {
+    roomId: 3,
+    roomNumber: "203",
+    cleaningType: "Sau trả phòng",
+    instructions: null,
+    dueAtUtc: null,
+    items: [{ id: 11, label: "Clean", isRequired: true, sortOrder: 1 }],
+  },
   blockers: [],
 };
 
 test("End of shift hold metadata is preserved and unknown reasons are rejected", async () => {
-  globalThis.fetch = async () => Response.json({...plan,state:"ON_HOLD",holdReason:"END_OF_SHIFT",resumeCapability:"PROVISIONAL_V1"},{headers:{ETag:tag}});
-  assert.equal((await readCleaningExecution("1","2")).holdReason,"END_OF_SHIFT");
-  globalThis.fetch = async () => Response.json({...plan,holdReason:"CLIENT_OVERRIDE"},{headers:{ETag:tag}});
-  await assert.rejects(readCleaningExecution("1","2"),/INVALID_CLEANING_EXECUTION/);
+  globalThis.fetch = async () =>
+    Response.json(
+      {
+        ...plan,
+        state: "ON_HOLD",
+        holdReason: "END_OF_SHIFT",
+        resumeCapability: "PROVISIONAL_V1",
+      },
+      { headers: { ETag: tag } },
+    );
+  assert.equal(
+    (await readCleaningExecution("1", "2")).holdReason,
+    "END_OF_SHIFT",
+  );
+  globalThis.fetch = async () =>
+    Response.json(
+      { ...plan, holdReason: "CLIENT_OVERRIDE" },
+      { headers: { ETag: tag } },
+    );
+  await assert.rejects(
+    readCleaningExecution("1", "2"),
+    /INVALID_CLEANING_EXECUTION/,
+  );
 });
 test("UC030 accepts only a different assignee, confirmed capability, UTC future deadline and override reason", () => {
   assert.deepEqual(
@@ -127,7 +152,8 @@ test("Start sends no client actor/time and validates server interval result", as
         state: "IN_PROGRESS",
         intervalId: 8,
         actualStartAtUtc: "2026-11-07T00:00:00Z",
-        readiness: "CLEANING_IN_PROGRESS", hasEffectiveBlock: false,
+        readiness: "CLEANING_IN_PROGRESS",
+        hasEffectiveBlock: false,
       },
       { headers: { ETag: tag } },
     );
@@ -184,7 +210,8 @@ test("Resume sends explicit confirmation and note through existing CSRF transpor
         state: "IN_PROGRESS",
         intervalId: 9,
         actualStartAtUtc: "2026-11-07T00:00:00Z",
-        readiness: "CLEANING_IN_PROGRESS", hasEffectiveBlock: false,
+        readiness: "CLEANING_IN_PROGRESS",
+        hasEffectiveBlock: false,
       },
       { headers: { ETag: tag } },
     );
@@ -330,43 +357,100 @@ test("Complete accepts Pending Inspection receipt and rejects invented READY or 
 });
 
 test("Start preserves Blocked readiness and rejects inconsistent server summaries", async () => {
-  const result = { id: 2, branchId: 1, assignmentId: 4, state: "IN_PROGRESS", intervalId: 8,
-    actualStartAtUtc: "2026-11-07T00:00:00Z", readiness: "BLOCKED", hasEffectiveBlock: true };
-  globalThis.fetch = async url => url.endsWith("/auth/csrf")
-    ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
-    : Response.json(result, { headers: { ETag: tag } });
-  assert.equal((await mutateCleaningExecution("1", "2", "start", tag, { resolveBlocker: false })).readiness, "BLOCKED");
-  for (const patch of [{ readiness: "CLEANING_IN_PROGRESS" }, { readiness: "READY" }, { hasEffectiveBlock: false }, { hasEffectiveBlock: undefined }]) {
-    globalThis.fetch = async url => url.endsWith("/auth/csrf")
+  const result = {
+    id: 2,
+    branchId: 1,
+    assignmentId: 4,
+    state: "IN_PROGRESS",
+    intervalId: 8,
+    actualStartAtUtc: "2026-11-07T00:00:00Z",
+    readiness: "BLOCKED",
+    hasEffectiveBlock: true,
+  };
+  globalThis.fetch = async (url) =>
+    url.endsWith("/auth/csrf")
       ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
-      : Response.json({ ...result, ...patch }, { headers: { ETag: tag } });
-    await assert.rejects(mutateCleaningExecution("1", "2", "start", tag, { resolveBlocker: false }), e => e.status === 502);
+      : Response.json(result, { headers: { ETag: tag } });
+  assert.equal(
+    (
+      await mutateCleaningExecution("1", "2", "start", tag, {
+        resolveBlocker: false,
+      })
+    ).readiness,
+    "BLOCKED",
+  );
+  for (const patch of [
+    { readiness: "CLEANING_IN_PROGRESS" },
+    { readiness: "READY" },
+    { hasEffectiveBlock: false },
+    { hasEffectiveBlock: undefined },
+  ]) {
+    globalThis.fetch = async (url) =>
+      url.endsWith("/auth/csrf")
+        ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
+        : Response.json({ ...result, ...patch }, { headers: { ETag: tag } });
+    await assert.rejects(
+      mutateCleaningExecution("1", "2", "start", tag, {
+        resolveBlocker: false,
+      }),
+      (e) => e.status === 502,
+    );
   }
 });
 test("Missing completion writer keeps blocker reporting available without permitting Complete", async () => {
   const metadata = { ...closurePlan, completeCapability: "UNAVAILABLE" };
-  globalThis.fetch = async () => Response.json(metadata, { headers: { ETag: tag } });
+  globalThis.fetch = async () =>
+    Response.json(metadata, { headers: { ETag: tag } });
   const read = await readCleaningExecution("1", "2");
   assert.equal(read.reportBlockerCapability, "PROVISIONAL_V1");
   assert.equal(read.completeCapability, "UNAVAILABLE");
-  assert.equal(closureCommand(read, "blockers", "Guest remains", "7").reasonId, 7);
+  assert.equal(
+    closureCommand(read, "blockers", "Guest remains", "7").reasonId,
+    7,
+  );
   assert.throws(() => closureCommand(read, "complete", "All done"));
 });
 test("Completion retains task Pending Inspection while validating independent effective room readiness", async () => {
   for (const [effectiveReadiness, hasEffectiveBlock, valid] of [
-    ["PENDING_CLEANING", false, true], ["PENDING_INSPECTION", false, true],
-    ["BLOCKED", true, true], ["UNKNOWN", false, true],
-    ["READY", false, false], ["BLOCKED", false, false], ["PENDING_INSPECTION", true, false],
+    ["PENDING_CLEANING", false, true],
+    ["PENDING_INSPECTION", false, true],
+    ["BLOCKED", true, true],
+    ["UNKNOWN", false, true],
+    ["READY", false, false],
+    ["BLOCKED", false, false],
+    ["PENDING_INSPECTION", true, false],
   ]) {
-    const receipt = { id: 2, branchId: 1, assignmentId: 4, state: "PENDING_INSPECTION",
-      operationId: key, publicationId: key, progressId: 12, closedIntervalId: 8,
-      occurredAtUtc: "2026-11-07T00:00:00Z", readiness: "PENDING_INSPECTION", effectiveReadiness,
-      hasEffectiveBlock, sourceETag: tag, notification: "PENDING_DELIVERY", contract: "PROVISIONAL_NOT_ACCEPTED" };
-    globalThis.fetch = async url => url.endsWith("/auth/csrf")
-      ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
-      : Response.json(receipt, { headers: { ETag: tag } });
-    const call = mutateCleaningExecution("1", "2", "complete", tag, closureCommand(closurePlan, "complete", "All done"), key);
-    if (valid) assert.equal((await call).effectiveReadiness, effectiveReadiness);
-    else await assert.rejects(call, e => e.status === 502);
+    const receipt = {
+      id: 2,
+      branchId: 1,
+      assignmentId: 4,
+      state: "PENDING_INSPECTION",
+      operationId: key,
+      publicationId: key,
+      progressId: 12,
+      closedIntervalId: 8,
+      occurredAtUtc: "2026-11-07T00:00:00Z",
+      readiness: "PENDING_INSPECTION",
+      effectiveReadiness,
+      hasEffectiveBlock,
+      sourceETag: tag,
+      notification: "PENDING_DELIVERY",
+      contract: "PROVISIONAL_NOT_ACCEPTED",
+    };
+    globalThis.fetch = async (url) =>
+      url.endsWith("/auth/csrf")
+        ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
+        : Response.json(receipt, { headers: { ETag: tag } });
+    const call = mutateCleaningExecution(
+      "1",
+      "2",
+      "complete",
+      tag,
+      closureCommand(closurePlan, "complete", "All done"),
+      key,
+    );
+    if (valid)
+      assert.equal((await call).effectiveReadiness, effectiveReadiness);
+    else await assert.rejects(call, (e) => e.status === 502);
   }
 });

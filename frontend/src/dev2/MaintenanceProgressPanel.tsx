@@ -364,7 +364,9 @@ export function MaintenanceProgressPanel({
               <button disabled={loading} onClick={() => void load(1)}>
                 Tải vật tư đã cấp
               </button>
-              {materialMessage && <p role="status">{userMessage(materialMessage)}</p>}
+              {materialMessage && (
+                <p role="status">{userMessage(materialMessage)}</p>
+              )}
               {loading && <p>Đang tải dòng cấp phát hợp lệ…</p>}
               {page > 0 && (
                 <>
@@ -377,8 +379,9 @@ export function MaintenanceProgressPanel({
                   {lines.map((line) => (
                     <p key={line.stockDocumentLineId}>
                       {line.documentNo}, Dòng {line.lineNo}, Vật tư{" "}
-                      {referenceLabel(line, "itemId")}: {line.remainingBaseQty} còn lại (đơn vị cơ
-                      sở {referenceLabel(line, "baseUomId")}).
+                      {referenceLabel(line, "itemId")}: {line.remainingBaseQty}{" "}
+                      còn lại (đơn vị cơ sở {referenceLabel(line, "baseUomId")}
+                      ).
                       <button
                         disabled={
                           loading ||
@@ -450,7 +453,8 @@ export function MaintenanceProgressPanel({
                 </SearchableSelect>
               </label>
               <label>
-                Số lượng đã dùng của dòng {referenceLabel(s.line, "stockDocumentLineId")}
+                Số lượng đã dùng của dòng{" "}
+                {referenceLabel(s.line, "stockDocumentLineId")}
                 <input
                   inputMode="decimal"
                   value={s.quantity}

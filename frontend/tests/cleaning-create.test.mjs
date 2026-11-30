@@ -56,16 +56,27 @@ test("create conflicts fail once without unsafe automatic retry", async () => {
   assert.equal(posts, 1);
 });
 test("linked cleaning binds explicit requirement and source version and never retries stale creation", async () => {
-  let posts=0;
-  const linked={...input,internalRequestId:8,requestLink:{version:"AAAAAAAAAAE=",mandatory:false}};
-  globalThis.fetch=async(url,o)=>{
-    if(url.endsWith("/auth/csrf"))return Response.json({headerName:"X-CSRF-TOKEN",csrfToken:"fresh"});
-    posts++;assert.equal(o.headers["If-Match"],'"AAAAAAAAAAE="');assert.deepEqual(JSON.parse(o.body),linked);
-    return Response.json({title:"STALE"},{status:412});
+  let posts = 0;
+  const linked = {
+    ...input,
+    internalRequestId: 8,
+    requestLink: { version: "AAAAAAAAAAE=", mandatory: false },
   };
-  await assert.rejects(createCleaning("7",linked),e=>e.status===412);assert.equal(posts,1);
-  await assert.rejects(createCleaning("7",{...input,internalRequestId:8}),/SOURCE_VERSION_REQUIRED/);
-  assert.equal(posts,1);
+  globalThis.fetch = async (url, o) => {
+    if (url.endsWith("/auth/csrf"))
+      return Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" });
+    posts++;
+    assert.equal(o.headers["If-Match"], '"AAAAAAAAAAE="');
+    assert.deepEqual(JSON.parse(o.body), linked);
+    return Response.json({ title: "STALE" }, { status: 412 });
+  };
+  await assert.rejects(createCleaning("7", linked), (e) => e.status === 412);
+  assert.equal(posts, 1);
+  await assert.rejects(
+    createCleaning("7", { ...input, internalRequestId: 8 }),
+    /SOURCE_VERSION_REQUIRED/,
+  );
+  assert.equal(posts, 1);
 });
 test("create refuses invalid inputs and malformed CSRF before business POST", async () => {
   globalThis.fetch = () => {
@@ -88,28 +99,63 @@ test("options verifies exact room and branch and references", async () => {
   await assert.rejects(cleaningOptions("7", "3"), /INVALID_CREATE_OPTIONS/);
 });
 
-const planningOptions={roomId:3,roomNumber:'101',branchId:7,cleaningTypes:[],priorities:[],cleaningItemCount:0};
-for(const minutes of [null,undefined,30,45]) test('room-type planning default '+minutes+' is read without inventing a deadline',async()=>{
- globalThis.fetch=async()=>Response.json({...planningOptions,standardCleaningMinutes:minutes});
- const result=await cleaningOptions('7','3');
- assert.equal(result.standardCleaningMinutes,minutes);
- assert.equal(result.dueAt,undefined);
-});
-for(const minutes of [0,-1,1.5,'30',2147483648]) test('invalid standard cleaning minutes '+minutes+' rejects options',async()=>{
- globalThis.fetch=async()=>Response.json({...planningOptions,standardCleaningMinutes:minutes});
- await assert.rejects(cleaningOptions('7','3'),/INVALID_CREATE_OPTIONS/);
-});
-test('room-type changes are reread and estimate never overrides the submitted deadline',async()=>{
- let minutes=30;
- globalThis.fetch=async()=>Response.json({...planningOptions,standardCleaningMinutes:minutes});
- assert.equal((await cleaningOptions('7','3')).standardCleaningMinutes,30);
- minutes=45;assert.equal((await cleaningOptions('7','3')).standardCleaningMinutes,45);
- let body;
- globalThis.fetch=async(url,o)=>{
-  if(url.endsWith('/auth/csrf'))return Response.json({headerName:'X-CSRF-TOKEN',csrfToken:'fresh'});
-  body=JSON.parse(o.body);
-  return Response.json({id:6,branchId:7,roomId:3,taskNumber:'CL-6',state:'PENDING_ASSIGNMENT',readiness:'PENDING_CLEANING',hasEffectiveBlock:false,standardCleaningMinutes:45},{status:201});
- };
- await createCleaning('7',{...input,standardCleaningMinutes:999});
- assert.equal(body.dueAt,input.dueAt);assert.equal(body.standardCleaningMinutes,undefined);
+const planningOptions = {
+  roomId: 3,
+  roomNumber: "101",
+  branchId: 7,
+  cleaningTypes: [],
+  priorities: [],
+  cleaningItemCount: 0,
+};
+for (const minutes of [null, undefined, 30, 45])
+  test(
+    "room-type planning default " +
+      minutes +
+      " is read without inventing a deadline",
+    async () => {
+      globalThis.fetch = async () =>
+        Response.json({ ...planningOptions, standardCleaningMinutes: minutes });
+      const result = await cleaningOptions("7", "3");
+      assert.equal(result.standardCleaningMinutes, minutes);
+      assert.equal(result.dueAt, undefined);
+    },
+  );
+for (const minutes of [0, -1, 1.5, "30", 2147483648])
+  test(
+    "invalid standard cleaning minutes " + minutes + " rejects options",
+    async () => {
+      globalThis.fetch = async () =>
+        Response.json({ ...planningOptions, standardCleaningMinutes: minutes });
+      await assert.rejects(cleaningOptions("7", "3"), /INVALID_CREATE_OPTIONS/);
+    },
+  );
+test("room-type changes are reread and estimate never overrides the submitted deadline", async () => {
+  let minutes = 30;
+  globalThis.fetch = async () =>
+    Response.json({ ...planningOptions, standardCleaningMinutes: minutes });
+  assert.equal((await cleaningOptions("7", "3")).standardCleaningMinutes, 30);
+  minutes = 45;
+  assert.equal((await cleaningOptions("7", "3")).standardCleaningMinutes, 45);
+  let body;
+  globalThis.fetch = async (url, o) => {
+    if (url.endsWith("/auth/csrf"))
+      return Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" });
+    body = JSON.parse(o.body);
+    return Response.json(
+      {
+        id: 6,
+        branchId: 7,
+        roomId: 3,
+        taskNumber: "CL-6",
+        state: "PENDING_ASSIGNMENT",
+        readiness: "PENDING_CLEANING",
+        hasEffectiveBlock: false,
+        standardCleaningMinutes: 45,
+      },
+      { status: 201 },
+    );
+  };
+  await createCleaning("7", { ...input, standardCleaningMinutes: 999 });
+  assert.equal(body.dueAt, input.dueAt);
+  assert.equal(body.standardCleaningMinutes, undefined);
 });

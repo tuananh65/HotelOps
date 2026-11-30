@@ -134,7 +134,13 @@ export default function AccountManagement({
       }}
     >
       <State {...detail} retry={() => bump((x) => x + 1)}>
-        <AccountInvitations user={account} changed={() => { bump(x => x + 1); changed(); }} />
+        <AccountInvitations
+          user={account}
+          changed={() => {
+            bump((x) => x + 1);
+            changed();
+          }}
+        />
         <div className="account-detail-grid">
           <div>
             <small>Tài khoản</small>
@@ -154,11 +160,7 @@ export default function AccountManagement({
             <span>{timestamp(account.lastLoginAt)}</span>
           </div>
         </div>
-        {success && (
-          <AlertPopup tone="success">
-            {success}
-          </AlertPopup>
-        )}
+        {success && <AlertPopup tone="success">{success}</AlertPopup>}
         <div className="account-management-actions">
           {can("USER_MANAGE") && (
             <>
@@ -172,22 +174,23 @@ export default function AccountManagement({
               <button disabled={pending} onClick={() => choose("membership")}>
                 Thêm phạm vi
               </button>
-              {!self && !profile.roles.some(role=>role.code==="SYS_ADMIN") && (
-                <button
-                  disabled={pending}
-                  onClick={() =>
-                    choose(
-                      account.accountStatus === "ACTIVE"
-                        ? "deactivate"
-                        : "activate",
-                    )
-                  }
-                >
-                  {account.accountStatus === "ACTIVE"
-                    ? "Vô hiệu hóa"
-                    : "Kích hoạt"}
-                </button>
-              )}
+              {!self &&
+                !profile.roles.some((role) => role.code === "SYS_ADMIN") && (
+                  <button
+                    disabled={pending}
+                    onClick={() =>
+                      choose(
+                        account.accountStatus === "ACTIVE"
+                          ? "deactivate"
+                          : "activate",
+                      )
+                    }
+                  >
+                    {account.accountStatus === "ACTIVE"
+                      ? "Vô hiệu hóa"
+                      : "Kích hoạt"}
+                  </button>
+                )}
               {!self && account.accountStatus === "ACTIVE" && (
                 <button
                   disabled={pending}
@@ -206,9 +209,18 @@ export default function AccountManagement({
           )}
         </div>
         {command === "reset" && (
-          <ResetPasswordForm recipient={account.email}
-            sender={/@(gmail|googlemail)\.com$/i.test(profile.user.fields.email || "") ? profile.user.fields.email : ""}
-            pending={pending} error={error} submit={submit} cancel={() => choose("")} />
+          <ResetPasswordForm
+            recipient={account.email}
+            sender={
+              /@(gmail|googlemail)\.com$/i.test(profile.user.fields.email || "")
+                ? profile.user.fields.email
+                : ""
+            }
+            pending={pending}
+            error={error}
+            submit={submit}
+            cancel={() => choose("")}
+          />
         )}
         {command && command !== "reset" && (
           <form
@@ -290,7 +302,19 @@ export default function AccountManagement({
                     <select name="roleId" required defaultValue="">
                       <option value="">Chọn vai trò</option>
                       {fields(roles.data?.items)
-                        .filter((r) => r.isActive && ["OWNER", "OPERATION_MANAGER", "HOUSEKEEPING_SUPERVISOR", "HK_STAFF", "MAINTENANCE_SUPERVISOR", "RECEPTION", "STOREKEEPER"].includes(r.code))
+                        .filter(
+                          (r) =>
+                            r.isActive &&
+                            [
+                              "OWNER",
+                              "OPERATION_MANAGER",
+                              "HOUSEKEEPING_SUPERVISOR",
+                              "HK_STAFF",
+                              "MAINTENANCE_SUPERVISOR",
+                              "RECEPTION",
+                              "STOREKEEPER",
+                            ].includes(r.code),
+                        )
                         .map((r) => (
                           <option key={r.roleId} value={r.roleId}>
                             {r.name}
@@ -331,11 +355,7 @@ export default function AccountManagement({
                   </p>
                 </>
               )}
-              {error && (
-                <AlertPopup>
-                  {error}
-                </AlertPopup>
-              )}
+              {error && <AlertPopup>{error}</AlertPopup>}
               <div className="toolbar">
                 <button
                   className="primary"
@@ -344,9 +364,7 @@ export default function AccountManagement({
                     (command === "role" && (roles.loading || !!roles.error))
                   }
                 >
-                  {pending
-                    ? "Đang xử lý…"
-                    : "Xác nhận"}
+                  {pending ? "Đang xử lý…" : "Xác nhận"}
                 </button>
                 <button type="button" onClick={() => choose("")}>
                   Hủy

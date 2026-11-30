@@ -102,28 +102,69 @@ const source = {
   ],
 };
 test("held rework can expose Resume only while ON_HOLD", async () => {
-  globalThis.fetch = async () => Response.json({ ...source, state: "ON_HOLD", capability: "RESUME_REWORK" }, { headers: { ETag: tag } });
+  globalThis.fetch = async () =>
+    Response.json(
+      { ...source, state: "ON_HOLD", capability: "RESUME_REWORK" },
+      { headers: { ETag: tag } },
+    );
   assert.equal((await readRework("2", "3")).capability, "RESUME_REWORK");
-  globalThis.fetch = async () => Response.json({ ...source, capability: "RESUME_REWORK" }, { headers: { ETag: tag } });
+  globalThis.fetch = async () =>
+    Response.json(
+      { ...source, capability: "RESUME_REWORK" },
+      { headers: { ETag: tag } },
+    );
   await assert.rejects(readRework("2", "3"), /INVALID_REWORK_RESPONSE/);
 });
 
 test("canonical submission binds the durable publication and never accepts usable room readiness", async () => {
-  for (const readiness of ["BLOCKED", "PENDING_INSPECTION", "PENDING_CLEANING", "READY", "UNKNOWN"]) {
+  for (const readiness of [
+    "BLOCKED",
+    "PENDING_INSPECTION",
+    "PENDING_CLEANING",
+    "READY",
+    "UNKNOWN",
+  ]) {
     for (const matchingPublication of [true, false]) {
-      globalThis.fetch = async (url) => url.endsWith("/auth/csrf")
-        ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "token" })
-        : Response.json({
-          id: 3, branchId: 2, cleaningTaskId: 4, inspectionId: 5, assigneeId: 7,
-          action: "complete", state: "PENDING_REINSPECTION", operationId: operation,
-          sourceETag: tag, occurredAtUtc: "2026-11-15T00:00:00Z", intervalId: 9,
-          publicationId: matchingPublication ? operation : crypto.randomUUID(), readiness,
-          notification: "PENDING_DELIVERY", contract: "FE04_REWORK_SUBMISSION_V1",
-        }, { headers: { ETag: tag } });
-      const result = mutateRework("2", "3", "complete", tag, operation,
+      globalThis.fetch = async (url) =>
+        url.endsWith("/auth/csrf")
+          ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "token" })
+          : Response.json(
+              {
+                id: 3,
+                branchId: 2,
+                cleaningTaskId: 4,
+                inspectionId: 5,
+                assigneeId: 7,
+                action: "complete",
+                state: "PENDING_REINSPECTION",
+                operationId: operation,
+                sourceETag: tag,
+                occurredAtUtc: "2026-11-15T00:00:00Z",
+                intervalId: 9,
+                publicationId: matchingPublication
+                  ? operation
+                  : crypto.randomUUID(),
+                readiness,
+                notification: "PENDING_DELIVERY",
+                contract: "FE04_REWORK_SUBMISSION_V1",
+              },
+              { headers: { ETag: tag } },
+            );
+      const result = mutateRework(
+        "2",
+        "3",
+        "complete",
+        tag,
+        operation,
         { note: "Submit", remediations: [{ defectId: 8, note: "Fixed" }] },
-        { signal: new AbortController().signal, isCurrent: () => true });
-      if (matchingPublication && ["BLOCKED", "PENDING_INSPECTION", "PENDING_CLEANING"].includes(readiness))
+        { signal: new AbortController().signal, isCurrent: () => true },
+      );
+      if (
+        matchingPublication &&
+        ["BLOCKED", "PENDING_INSPECTION", "PENDING_CLEANING"].includes(
+          readiness,
+        )
+      )
         assert.equal((await result).state, "PENDING_REINSPECTION");
       else await assert.rejects(result, /INVALID_REWORK_RESPONSE/);
     }
@@ -131,15 +172,35 @@ test("canonical submission binds the durable publication and never accepts usabl
 });
 test("terminal own rework requires coherent read-only conclusion and preserves current readiness separately", async () => {
   for (const state of ["COMPLETED", "FAILED"]) {
-    const data = { ...source, state, conclusion: { reinspectionId: 15, state: state === "COMPLETED" ? "PASSED" : "FAILED",
-      effectiveReadiness: "PENDING_CLEANING", readinessAtConclusion: "BLOCKED" } };
-    globalThis.fetch = async () => Response.json(data, { headers: { ETag: tag } });
-    assert.equal((await readRework("2", "3")).conclusion.effectiveReadiness, "PENDING_CLEANING");
-    for (const broken of [ { ...data, conclusion: null }, { ...data, capability: "ACCEPT_START" },
-      { ...data, state: "PENDING_REINSPECTION" }, { ...data, conclusion: { ...data.conclusion, reinspectionId: 5 } },
+    const data = {
+      ...source,
+      state,
+      conclusion: {
+        reinspectionId: 15,
+        state: state === "COMPLETED" ? "PASSED" : "FAILED",
+        effectiveReadiness: "PENDING_CLEANING",
+        readinessAtConclusion: "BLOCKED",
+      },
+    };
+    globalThis.fetch = async () =>
+      Response.json(data, { headers: { ETag: tag } });
+    assert.equal(
+      (await readRework("2", "3")).conclusion.effectiveReadiness,
+      "PENDING_CLEANING",
+    );
+    for (const broken of [
+      { ...data, conclusion: null },
+      { ...data, capability: "ACCEPT_START" },
+      { ...data, state: "PENDING_REINSPECTION" },
+      { ...data, conclusion: { ...data.conclusion, reinspectionId: 5 } },
       { ...data, conclusion: { ...data.conclusion, state: "ASSIGNED" } },
-      { ...data, conclusion: { ...data.conclusion, readinessAtConclusion: "UNKNOWN" } } ]) {
-      globalThis.fetch = async () => Response.json(broken, { headers: { ETag: tag } });
+      {
+        ...data,
+        conclusion: { ...data.conclusion, readinessAtConclusion: "UNKNOWN" },
+      },
+    ]) {
+      globalThis.fetch = async () =>
+        Response.json(broken, { headers: { ETag: tag } });
       await assert.rejects(readRework("2", "3"), /INVALID_REWORK_RESPONSE/);
     }
   }

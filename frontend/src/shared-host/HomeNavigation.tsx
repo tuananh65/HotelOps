@@ -117,8 +117,13 @@ function AuthorizedNavigation({ enabled, children }: NavigationProps) {
         )
           return;
         if (!signal.aborted && revision === generation) {
-          setResult({ owner, paths: [...new Set(body.paths as string[])],
-            selectSearchEnabled: !("selectSearchEnabled" in body) || body.selectSearchEnabled !== false });
+          setResult({
+            owner,
+            paths: [...new Set(body.paths as string[])],
+            selectSearchEnabled:
+              !("selectSearchEnabled" in body) ||
+              body.selectSearchEnabled !== false,
+          });
           succeeded = true;
         }
       } catch {
@@ -147,7 +152,9 @@ function AuthorizedNavigation({ enabled, children }: NavigationProps) {
   const visible = owner && result?.owner === owner ? result.paths : [];
   if (children)
     return (
-      <SelectSearchContext.Provider value={!!owner && result?.owner === owner && result.selectSearchEnabled}>
+      <SelectSearchContext.Provider
+        value={!!owner && result?.owner === owner && result.selectSearchEnabled}
+      >
         {children(
           visible.filter((path) => !enabled || enabled.includes(path)),
           !!owner && finished !== owner,

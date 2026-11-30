@@ -74,7 +74,9 @@ test("Complete stale response reloads both ETags and never automatically reposts
     .getByRole("button", { name: "Hoàn tất dọn phòng", exact: true })
     .click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Công việc đã thay đổi. Tải lại nguồn trước lệnh mới." }),
+    page.getByRole("status").filter({
+      hasText: "Công việc đã thay đổi. Tải lại nguồn trước lệnh mới.",
+    }),
   ).toBeVisible();
   await expect.poll(() => reads).toBeGreaterThan(initialReads);
   await expect(
@@ -397,7 +399,8 @@ test("Start uses current task ETag and fresh CSRF, then reloads source", async (
         state: "IN_PROGRESS",
         intervalId: 19,
         actualStartAtUtc: "2026-11-07T00:00:00Z",
-        readiness: "CLEANING_IN_PROGRESS", hasEffectiveBlock: false,
+        readiness: "CLEANING_IN_PROGRESS",
+        hasEffectiveBlock: false,
       },
     });
   });

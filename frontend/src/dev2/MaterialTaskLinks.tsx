@@ -314,9 +314,7 @@ function MaterialTaskLinksContent({
                   }
                 >
                   {task.code}
-                  {kind === "maintenance"
-                    ? " / lần thực hiện"
-                    : ""}
+                  {kind === "maintenance" ? " / lần thực hiện" : ""}
                 </Link>{" "}
                 {task.title} —{" "}
                 {displayCode(

@@ -884,11 +884,14 @@ function Screen({
       {maintenanceCommitNotice && (
         <p role="status">{userMessage(maintenanceCommitNotice)}</p>
       )}
-      {incidentCommitNotice && <p role="status">{userMessage(incidentCommitNotice)}</p>}
+      {incidentCommitNotice && (
+        <p role="status">{userMessage(incidentCommitNotice)}</p>
+      )}
       {context.occurrenceId != null && (
         <p role="status">
-          Báo hạng mục không đạt từ lần thực hiện {referenceLabel(context, "occurrenceId")}. Keep the original target. After
-          saving, reload the occurrence before continuing.
+          Báo hạng mục không đạt từ lần thực hiện{" "}
+          {referenceLabel(context, "occurrenceId")}. Keep the original target.
+          After saving, reload the occurrence before continuing.
         </p>
       )}
       {Number.isSafeInteger(Number(context.occurrenceId)) &&
@@ -1044,7 +1047,9 @@ function Screen({
       )}
       {sourceRequest && !sourceReady && (
         <p role="status">
-          {userMessage(sourceError || "Đang tải thông tin mặc định của yêu cầu nguồn...")}
+          {userMessage(
+            sourceError || "Đang tải thông tin mặc định của yêu cầu nguồn...",
+          )}
           {sourceError && (
             <Link
               to={
@@ -1152,7 +1157,8 @@ function Screen({
               {operation.id === "A004A-022" && (
                 <label>
                   Tìm theo mã hoặc tiêu đề
-                  <SearchInput suggestions={searchSuggestions(data)}
+                  <SearchInput
+                    suggestions={searchSuggestions(data)}
                     name="keyword"
                     value={String(values.keyword ?? "")}
                     onChange={(e) =>
@@ -1477,7 +1483,9 @@ function Screen({
       {message && (
         <p
           role={
-            denied || !/^(MSG0[89]:|Đã |Máy chủ đã lưu)/.test(message) ? "alert" : "status"
+            denied || !/^(MSG0[89]:|Đã |Máy chủ đã lưu)/.test(message)
+              ? "alert"
+              : "status"
           }
         >
           {userMessage(message)}

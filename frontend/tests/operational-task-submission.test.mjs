@@ -86,11 +86,11 @@ test("paused, accepted, pending, foreign and stale-looking snapshots do not disp
         input,
         signal,
       ),
-      /Invalid submission/,
+      /Gửi kết quả không hợp lệ/,
     );
   await assert.rejects(
     submitTask(2, 4, { ...current, etag: "*" }, input, signal),
-    /Invalid submission/,
+    /Gửi kết quả không hợp lệ/,
   );
   assert.equal(mock.mock.callCount(), 0);
 });
@@ -127,7 +127,7 @@ test("success requires pending verification and a new strong version", async (t)
     );
     await assert.rejects(
       submitTask(2, 4, current, input, signal),
-      /could not be confirmed/,
+      /Chưa xác nhận nộp kết quả/,
     );
     mock.mock.restore();
   }
@@ -164,7 +164,7 @@ test("review rejects a snapshot with foreign identity or an unscoped evidence li
     );
     await assert.rejects(
       readTaskSubmission(2, 4, signal),
-      /Invalid task submission response/,
+      /Phản hồi nộp kết quả không hợp lệ/,
     );
     mock.mock.restore();
   }

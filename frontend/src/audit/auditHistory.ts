@@ -13,7 +13,11 @@ export function recordHistoryQuery(entry: AuditRow, current: string): string {
   return params.toString();
 }
 type Scalar = string | number | boolean | null;
-function fields(value: unknown, prefix = "", depth = 0): Record<string, Scalar> {
+function fields(
+  value: unknown,
+  prefix = "",
+  depth = 0,
+): Record<string, Scalar> {
   if (!value || typeof value !== "object" || depth > 32) return {};
   const result: Record<string, Scalar> = Object.create(null);
   for (const [key, v] of Object.entries(value)) {
@@ -21,11 +25,24 @@ function fields(value: unknown, prefix = "", depth = 0): Record<string, Scalar> 
     const normalized = key.replaceAll("_", "").toLowerCase();
     // Writers wrap the new business snapshot while often writing the old one
     // directly. Compare those fields, not a fictitious removal/addition of State.
-    const envelope = depth === 0 && ["state", "entity", "value"].includes(normalized)
-      && v !== null && typeof v === "object" && !Array.isArray(v);
-    const path = envelope ? prefix : prefix ? `${prefix}.${normalized}` : normalized;
-    if (v === null || typeof v === "string" || typeof v === "boolean" ||
-        (typeof v === "number" && Number.isFinite(v))) result[path] = v;
+    const envelope =
+      depth === 0 &&
+      ["state", "entity", "value"].includes(normalized) &&
+      v !== null &&
+      typeof v === "object" &&
+      !Array.isArray(v);
+    const path = envelope
+      ? prefix
+      : prefix
+        ? `${prefix}.${normalized}`
+        : normalized;
+    if (
+      v === null ||
+      typeof v === "string" ||
+      typeof v === "boolean" ||
+      (typeof v === "number" && Number.isFinite(v))
+    )
+      result[path] = v;
     else Object.assign(result, fields(v, path, depth + 1));
   }
   return result;

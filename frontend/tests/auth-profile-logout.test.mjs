@@ -134,7 +134,9 @@ async function withProfile(scenario, run) {
       });
     }, scenario);
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    await page.getByRole("heading", { name: "Hồ sơ cá nhân", exact: true }).waitFor();
+    await page
+      .getByRole("heading", { name: "Hồ sơ cá nhân", exact: true })
+      .waitFor();
     await page.evaluate(
       () =>
         new Promise((r) =>
@@ -166,7 +168,11 @@ test("session fallback renders localized identity and expiry when personnel API 
     ]);
     assert.deepEqual(await page.locator("dd").allTextContents(), [
       identity.user.username,
-      new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(identity.expiresAt)),
+      new Intl.DateTimeFormat("vi-VN", {
+        dateStyle: "short",
+        timeStyle: "short",
+        timeZone: "Asia/Ho_Chi_Minh",
+      }).format(new Date(identity.expiresAt)),
       "Không",
     ]);
     assert.equal(
@@ -237,7 +243,10 @@ for (const scenario of [
       assert.ok(!text.includes(identity.user.name));
       assert.ok(!text.includes(identity.user.id));
       assert.ok(!text.includes(identity.user.username));
-      assert.match(text, /Chưa có hồ sơ đã xác minh\. Kiểm tra phiên đăng nhập\./);
+      assert.match(
+        text,
+        /Chưa có hồ sơ đã xác minh\. Kiểm tra phiên đăng nhập\./,
+      );
       assert.deepEqual(await page.evaluate(() => window.profileTest.calls), []);
       assert.equal(await page.locator("#location").textContent(), "/profile");
     });
@@ -274,8 +283,16 @@ for (const [name, reply, expected] of [
   ["401", fail(401, "SESSION_INVALID"), /Phiên không hợp lệ/],
   ["CSRF", fail(400, "CSRF_VALIDATION_FAILED"), /kiểm tra bảo mật/],
   ["403", fail(403, "FORBIDDEN"), /Chưa xác nhận đăng xuất/],
-  ["busy", { ok: false, error: { kind: "busy" } }, /thao tác xác thực khác đang chạy/],
-  ["stale", { ok: false, error: { kind: "stale" } }, /Trạng thái xác thực đã đổi/],
+  [
+    "busy",
+    { ok: false, error: { kind: "busy" } },
+    /thao tác xác thực khác đang chạy/,
+  ],
+  [
+    "stale",
+    { ok: false, error: { kind: "stale" } },
+    /Trạng thái xác thực đã đổi/,
+  ],
   [
     "invalid-response",
     { ok: false, error: { kind: "invalid-response" } },
@@ -284,7 +301,9 @@ for (const [name, reply, expected] of [
 ]) {
   test(`logout ${name} is not success, hides identity and never auto-replays`, async () => {
     await withProfile({ reply }, async (page) => {
-      await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Đăng xuất", exact: true })
+        .click();
       assert.match(await page.getByRole("alert").textContent(), expected);
       assert.equal(await page.locator("#location").textContent(), "/profile");
       assert.deepEqual(await page.evaluate(() => window.profileTest.calls), [
@@ -316,7 +335,9 @@ test("errors and rejected exceptions cannot expose secrets", async () => {
     { reject: "PRIVATE-TOKEN PRIVATE-PASSWORD" },
   ]) {
     await withProfile(scenario, async (page) => {
-      await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Đăng xuất", exact: true })
+        .click();
       const text = await page.getByRole("alert").textContent();
       assert.ok(!/PRIVATE/.test(text));
       assert.match(text, /Chưa xác nhận đăng xuất/);
@@ -366,7 +387,9 @@ for (const status of [401, 403]) {
 for (const reply of [success, fail(503, "AUTH_SERVICE_UNAVAILABLE")]) {
   test(`logout response after component unmount is ignored: ok=${reply.ok}`, async () => {
     await withProfile({ deferred: true }, async (page) => {
-      await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Đăng xuất", exact: true })
+        .click();
       await page.evaluate(() => window.profileTest.hide());
       await page.locator("#hidden").waitFor();
       await page.evaluate((value) => window.profileTest.finish(value), reply);
@@ -398,7 +421,9 @@ test("component import graph excludes mock services and storage-initializing sha
 for (const reply of [success, { ok: false, error: { kind: "network" } }]) {
   test(`real AuthStore/provider integration documents unmount limitation: ok=${reply.ok}`, async () => {
     await withProfile({ realStore: true, deferred: true }, async (page) => {
-      await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Đăng xuất", exact: true })
+        .click();
       await page.waitForFunction(
         () => window.profileTest.snapshot().status === "INITIALIZING",
       );

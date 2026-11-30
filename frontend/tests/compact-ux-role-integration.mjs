@@ -57,6 +57,7 @@ const rooms = [
   roomTypeId: 1,
   isActive: true,
   rowVersion: "room-v1",
+  canOperate: true,
   isBlocked: readiness === "BLOCKED",
 }));
 const permissions = [
@@ -117,6 +118,11 @@ await context.route("**/api/**", async (route) => {
   const req = route.request(),
     url = new URL(req.url());
   const path = url.pathname.replace("/api/v2/", "");
+  if (path === "realtime/notifications/negotiate")
+    return route.fulfill({
+      status: 503,
+      json: { title: "REALTIME_UNAVAILABLE" },
+    });
   if (req.method() !== "GET") {
     const body = req.postDataJSON();
     writes.push({ path, method: req.method(), body });
@@ -140,6 +146,7 @@ await context.route("**/api/**", async (route) => {
     const fixtures = {
       "auth/me": profile,
       "auth/profile": personal,
+      "notifications/unread": { count: 0 },
       "catalog/branches": pageOf(branches),
       "catalog/locations": pageOf(locations),
       "catalog/rooms": pageOf(rooms),
@@ -192,8 +199,8 @@ try {
     await floor.click();
     const area = tree.getByRole("button", { name: /^Khu phía đông/ });
     await expect(area).toBeVisible();
+    await expect(area).not.toHaveAttribute("aria-expanded");
     await area.click();
-    await tree.getByRole("button", { name: "Phòng 102", exact: true }).click();
     await expect(page).toHaveURL(/resource=rooms&location=11$/);
     await expect(page.locator("tbody tr")).toHaveCount(3);
     await expect(page.locator("tbody tr td:nth-child(2)")).toHaveText([
@@ -246,28 +253,29 @@ try {
       );
       const rows = page.locator("tbody tr");
       await expect(rows).toHaveCount(2);
-      await rows.nth(1).getByRole("button", { name: "Chỉnh sửa" }).click();
-      let dialog = page.getByRole("dialog");
-      await expect(
-        dialog.locator("input:not([type=checkbox]),select,textarea"),
-      ).toHaveCount(0);
-      await dialog.getByLabel("Đang hoạt động").check();
-      await dialog.getByRole("button", { name: "Lưu thay đổi" }).click();
-      await expect(dialog).toHaveCount(0);
+      await expect(rows.nth(1).getByRole("switch")).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+      await rows.nth(1).getByRole("switch").click();
+      await expect(rows.nth(1).getByRole("switch")).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
       assert.deepEqual(writes.at(-1), {
         path: "catalog/permissions/2",
         method: "PUT",
         body: { fields: { isActive: true }, rowVersion: "permission-v2" },
       });
       rejectPermission = true;
-      await rows.first().getByRole("button", { name: "Chỉnh sửa" }).click();
-      dialog = page.getByRole("dialog");
-      await dialog.getByLabel("Đang hoạt động").uncheck();
-      await dialog.getByRole("button", { name: "Lưu thay đổi" }).click();
-      await expect(dialog.getByRole("alert")).toHaveText(
+      await rows.first().getByRole("switch").click();
+      await expect(page.getByRole("alert")).toContainText(
         "Không thể ẩn quyền đang được cấp cho tài khoản hoạt động.",
       );
-      await expect(dialog).toBeVisible();
+      await expect(rows.first().getByRole("switch")).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
       assert.deepEqual(writes.at(-1).body, {
         fields: { isActive: false },
         rowVersion: "permission-v1",
@@ -374,21 +382,23 @@ try {
       await page.reload();
       const tiles = page.locator(".room-tile");
       await expect(tiles).toHaveCount(7);
-      await page.getByRole("button", { name: /^Cần dọn dẹp 3$/ }).click();
-      await expect(tiles).toHaveCount(3);
+      await page.getByRole("button", { name: /^Cần dọn dẹp 4$/ }).click();
+      await expect(tiles).toHaveCount(4);
       await expect(tiles.locator(":scope > strong")).toHaveText([
         "102",
         "103",
         "104",
+        "105",
       ]);
       await expect(tiles.locator(".badge")).toHaveText([
         "Cần dọn dẹp",
         "Cần dọn dẹp",
         "Cần dọn dẹp",
+        "Cần dọn dẹp",
       ]);
-      await page.getByRole("button", { name: /^Đang dọn dẹp 1$/ }).click();
-      await expect(tiles).toHaveCount(1);
-      await expect(tiles).toContainText("105");
+      await expect(
+        page.getByRole("button", { name: /^Đang dọn dẹp/ }),
+      ).toHaveCount(0);
       await page.getByRole("button", { name: /^Có khách 1$/ }).click();
       await expect(tiles).toHaveCount(1);
       await expect(tiles).toContainText("107");

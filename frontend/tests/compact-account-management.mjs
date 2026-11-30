@@ -66,18 +66,52 @@ async function open() {
 }
 const dialog = page.getByRole("dialog");
 try {
-  await check("Real API validates inputs and rejects unconfigured email without changing the account", async () => {
-    const before = await get(`users/${target.userId}`);
-    assert.equal(before.emailConfigured, false, "Do not run this check against configured outbound mail");
-    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-    const invalid = await fetch(`${base}/api/v2/users/${target.userId}`, { method: "PUT", headers, body: JSON.stringify({ rowVersion: before.user.fields.rowVersion, fullName: target.fullName, email: "invalid-email", phone: null }) });
-    assert.equal(invalid.status, 400);
-    const reset = await fetch(`${base}/api/v2/users/${target.userId}/reset-password`, { method: "POST", headers, body: JSON.stringify({ rowVersion: before.user.fields.rowVersion, adminPassword: password, reason: "Verify unavailable mail without changing account" }) });
-    assert.equal(reset.status, 503); assert.equal((await reset.json()).title, "EMAIL_NOT_CONFIGURED");
-    const after = await get(`users/${target.userId}`);
-    assert.equal(after.user.fields.rowVersion, before.user.fields.rowVersion);
-    assert.equal((await fetch(`${base}/api/v2/users/${target.userId}`)).status, 401);
-  });
+  await check(
+    "Real API validates inputs and rejects unconfigured email without changing the account",
+    async () => {
+      const before = await get(`users/${target.userId}`);
+      assert.equal(
+        before.emailConfigured,
+        false,
+        "Do not run this check against configured outbound mail",
+      );
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      };
+      const invalid = await fetch(`${base}/api/v2/users/${target.userId}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({
+          rowVersion: before.user.fields.rowVersion,
+          fullName: target.fullName,
+          email: "invalid-email",
+          phone: null,
+        }),
+      });
+      assert.equal(invalid.status, 400);
+      const reset = await fetch(
+        `${base}/api/v2/users/${target.userId}/reset-password`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            rowVersion: before.user.fields.rowVersion,
+            adminPassword: password,
+            reason: "Verify unavailable mail without changing account",
+          }),
+        },
+      );
+      assert.equal(reset.status, 503);
+      assert.equal((await reset.json()).title, "EMAIL_NOT_CONFIGURED");
+      const after = await get(`users/${target.userId}`);
+      assert.equal(after.user.fields.rowVersion, before.user.fields.rowVersion);
+      assert.equal(
+        (await fetch(`${base}/api/v2/users/${target.userId}`)).status,
+        401,
+      );
+    },
+  );
   await check(
     "Real account details, current roles and memberships are visible",
     async () => {
@@ -113,9 +147,15 @@ try {
       await dialog
         .getByRole("button", { name: "Đặt lại mật khẩu", exact: true })
         .click();
-      await expect(dialog.getByLabel("Email người nhận", { exact: true })).toHaveValue(target.email);
-      await expect(dialog.getByLabel("Gmail của Admin", { exact: true })).toBeVisible();
-      await expect(dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true })).toHaveAttribute("required", "");
+      await expect(
+        dialog.getByLabel("Email người nhận", { exact: true }),
+      ).toHaveValue(target.email);
+      await expect(
+        dialog.getByLabel("Gmail của Admin", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true }),
+      ).toHaveAttribute("required", "");
       await expect(
         dialog.getByRole("button", {
           name: "Xác nhận và gửi email",
@@ -233,8 +273,12 @@ try {
       await dialog
         .getByRole("button", { name: "Đặt lại mật khẩu", exact: true })
         .click();
-      await dialog.getByLabel("Gmail của Admin", { exact: true }).fill("sender@example.invalid");
-      await dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true }).fill("abcdefghijklmnop");
+      await dialog
+        .getByLabel("Gmail của Admin", { exact: true })
+        .fill("sender@example.invalid");
+      await dialog
+        .getByLabel("Mật khẩu ứng dụng Gmail", { exact: true })
+        .fill("abcdefghijklmnop");
       await dialog
         .getByLabel("Mật khẩu HotelOps của bạn", { exact: true })
         .fill("local-test-only");
@@ -247,8 +291,12 @@ try {
       await expect(
         dialog.getByLabel("Mật khẩu HotelOps của bạn", { exact: true }),
       ).toHaveValue("");
-      await expect(dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true })).toHaveValue("");
-      await dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true }).fill("abcdefghijklmnop");
+      await expect(
+        dialog.getByLabel("Mật khẩu ứng dụng Gmail", { exact: true }),
+      ).toHaveValue("");
+      await dialog
+        .getByLabel("Mật khẩu ứng dụng Gmail", { exact: true })
+        .fill("abcdefghijklmnop");
       await dialog
         .getByLabel("Mật khẩu HotelOps của bạn", { exact: true })
         .fill("local-test-only");

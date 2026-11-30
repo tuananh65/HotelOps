@@ -46,7 +46,8 @@ const day = (s: string | null) =>
 const time = (s: string | null) =>
   s === null || (typeof s === "string" && Number.isFinite(Date.parse(s)));
 function base(branch: number) {
-  if (!positive(branch)) throw new Error("Chi nhánh chuỗi định kỳ không hợp lệ");
+  if (!positive(branch))
+    throw new Error("Chi nhánh chuỗi định kỳ không hợp lệ");
   return `/api/branches/${branch}/operational-task-series`;
 }
 export function validateRecurrence(
@@ -191,13 +192,30 @@ export async function stopSeries(
   return result;
 }
 
-export async function reactivateSeries(branch: number, series: TaskSeries, reason: string | null, signal: AbortSignal) {
+export async function reactivateSeries(
+  branch: number,
+  series: TaskSeries,
+  reason: string | null,
+  signal: AbortSignal,
+) {
   validateSeries(series, branch);
-  if(series.isActive || !reason?.trim() || reason.length > 4000) throw new Error("Cần lý do kích hoạt lại");
-  const response = await planningMutation(base(branch) + `/${series.seriesId}/reactivate`, "POST", {reason}, signal, series.eTag);
+  if (series.isActive || !reason?.trim() || reason.length > 4000)
+    throw new Error("Cần lý do kích hoạt lại");
+  const response = await planningMutation(
+    base(branch) + `/${series.seriesId}/reactivate`,
+    "POST",
+    { reason },
+    signal,
+    series.eTag,
+  );
   const body = await response.json();
   const result = validateSeries(body?.series, branch);
-  if(body.messageCode !== "MSG08" || result.seriesId !== series.seriesId || !result.isActive || response.headers.get("ETag") !== result.eTag)
+  if (
+    body.messageCode !== "MSG08" ||
+    result.seriesId !== series.seriesId ||
+    !result.isActive ||
+    response.headers.get("ETag") !== result.eTag
+  )
     throw new Error("Xác nhận kích hoạt lại không hợp lệ");
   return result;
 }

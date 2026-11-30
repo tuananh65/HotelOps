@@ -76,7 +76,9 @@ async function openReview(p, operation) {
       exact: true,
     })
     .click();
-  await p.getByRole("region", { name: "Xem lại ngày làm việc theo ca" }).waitFor();
+  await p
+    .getByRole("region", { name: "Xem lại ngày làm việc theo ca" })
+    .waitFor();
   assert.equal(
     await p.evaluate(() => window.fixture.calls.length),
     before,
@@ -176,7 +178,9 @@ test("unknown outcome stays locked after refresh", () =>
     await choose(p);
     await perform(p, "start");
     await p.getByText(/Kết quả thao tác chưa rõ/).waitFor();
-    await p.getByRole("button", { name: "Tải lại dữ liệu" }).evaluate(button => button.click());
+    await p
+      .getByRole("button", { name: "Tải lại dữ liệu" })
+      .evaluate((button) => button.click());
     await p.getByText("Chưa bắt đầu ca").waitFor();
     assert.equal(
       await p.getByLabel("Ca đã lên lịch", { exact: true }).isDisabled(),
@@ -193,10 +197,18 @@ test("branch replacement ignores stale current", () =>
     await p.waitForFunction(() =>
       window.fixture.calls.some((c) => c.url.endsWith("/current")),
     );
-    await p.getByRole("button", { name: "Change branch" }).evaluate(button => button.click());
+    await p
+      .getByRole("button", { name: "Change branch" })
+      .evaluate((button) => button.click());
     await p.getByText("Đang làm việc", { exact: true }).waitFor();
     await p.evaluate(() => window.fixture.finish());
-    assert.ok(await p.evaluate(() => window.fixture.calls.some(c => c.url.includes("/branches/2/workdays/current"))));
+    assert.ok(
+      await p.evaluate(() =>
+        window.fixture.calls.some((c) =>
+          c.url.includes("/branches/2/workdays/current"),
+        ),
+      ),
+    );
   }));
 test("session replacement ignores late POST", () =>
   run({ enabled: true, waitPost: true }, async (p) => {
@@ -213,7 +225,9 @@ test("session replacement ignores late POST", () =>
   }));
 test("current denial blocks Start", () =>
   run({ enabled: true, currentDenied: true }, async (p) => {
-    await p.getByText(/Bạn chưa được phép ghi nhận ca tại chi nhánh này/).waitFor();
+    await p
+      .getByText(/Bạn chưa được phép ghi nhận ca tại chi nhánh này/)
+      .waitFor();
     await p.getByLabel("Ca đã lên lịch", { exact: true }).selectOption("10");
     assert.equal(
       await p.getByRole("button", { name: "Bắt đầu ca đã phân" }).isDisabled(),
@@ -283,11 +297,19 @@ test("branch change during POST discards old success", () =>
     await p.waitForFunction(() =>
       window.fixture.calls.some((c) => c.method === "POST"),
     );
-    await p.getByRole("button", { name: "Change branch" }).evaluate(button => button.click());
+    await p
+      .getByRole("button", { name: "Change branch" })
+      .evaluate((button) => button.click());
     await p.getByText("Chưa bắt đầu ca").waitFor();
     await p.evaluate(() => window.fixture.finish());
     assert.equal(await p.getByText(/Đã bắt đầu ca/).count(), 0);
-    assert.ok(await p.evaluate(() => window.fixture.calls.some(c => c.url.includes("/branches/2/workdays/current"))));
+    assert.ok(
+      await p.evaluate(() =>
+        window.fixture.calls.some((c) =>
+          c.url.includes("/branches/2/workdays/current"),
+        ),
+      ),
+    );
     assert.equal((await posts(p)).length, 1);
   }));
 
@@ -398,7 +420,10 @@ test("malformed End calendar locks replay without confirmed success or refresh",
       await p.getByText("Đang làm việc", { exact: true }).waitFor();
       await perform(p, "end");
       await p.getByText(/Kết quả thao tác chưa rõ/).waitFor();
-      assert.equal(await p.getByText(/Đã ghi nhận kết thúc ca thành công/).count(), 0);
+      assert.equal(
+        await p.getByText(/Đã ghi nhận kết thúc ca thành công/).count(),
+        0,
+      );
       assert.equal(
         await p
           .getByRole("button", { name: "Kết thúc ngày làm việc", exact: true })
@@ -469,9 +494,7 @@ for (const operation of ["start", "end"]) {
             );
             if (recovered)
               await p
-                .getByRole("region", { name: "Ca được phân",
-                  exact: true,
-                })
+                .getByRole("region", { name: "Ca được phân", exact: true })
                 .waitFor();
             else {
               await p
@@ -484,9 +507,7 @@ for (const operation of ["start", "end"]) {
                 .waitFor();
               assert.equal(
                 await p
-                  .getByRole("region", { name: "Ca được phân",
-                    exact: true,
-                  })
+                  .getByRole("region", { name: "Ca được phân", exact: true })
                   .count(),
                 0,
               );
@@ -531,9 +552,7 @@ for (const operation of ["start", "end"]) {
             );
             assert.equal(
               await p
-                .getByRole("region", { name: "Ca được phân",
-                  exact: true,
-                })
+                .getByRole("region", { name: "Ca được phân", exact: true })
                 .count(),
               1,
             );
@@ -585,7 +604,9 @@ for (const operation of ["start", "end"]) {
         });
         assert.match(
           await region.innerText(),
-          operation === "start" ? /Ca đã chọn:.*08:00/ : /Đã bắt đầu lúc:.*08:00/,
+          operation === "start"
+            ? /Ca đã chọn:.*08:00/
+            : /Đã bắt đầu lúc:.*08:00/,
         );
         assert.match(
           await region.innerText(),
@@ -609,7 +630,9 @@ for (const operation of ["start", "end"]) {
       if (operation === "start") await choose(p);
       else await p.getByText("Đang làm việc", { exact: true }).waitFor();
       await openReview(p, operation);
-      await p.getByRole("button", { name: "Tải lại dữ liệu" }).evaluate(button => button.click());
+      await p
+        .getByRole("button", { name: "Tải lại dữ liệu" })
+        .evaluate((button) => button.click());
       assert.equal(
         await p
           .getByRole("region", { name: "Xem lại ngày làm việc theo ca" })
@@ -635,10 +658,14 @@ test("branch replacement discards reviewed identifiers", () =>
   run({ enabled: true }, async (p) => {
     await choose(p);
     await openReview(p, "start");
-    await p.getByRole("button", { name: "Change branch" }).evaluate(button => button.click());
+    await p
+      .getByRole("button", { name: "Change branch" })
+      .evaluate((button) => button.click());
     await p.getByText("Chưa bắt đầu ca").waitFor();
     assert.equal(
-      await p.getByRole("region", { name: "Xem lại ngày làm việc theo ca" }).count(),
+      await p
+        .getByRole("region", { name: "Xem lại ngày làm việc theo ca" })
+        .count(),
       0,
     );
     assert.equal((await posts(p)).length, 0);
@@ -650,7 +677,9 @@ test("session replacement discards unsubmitted review", () =>
     await p.evaluate(() => window.fixture.replace());
     await p.getByText("Chưa bắt đầu ca").waitFor();
     assert.equal(
-      await p.getByRole("region", { name: "Xem lại ngày làm việc theo ca" }).count(),
+      await p
+        .getByRole("region", { name: "Xem lại ngày làm việc theo ca" })
+        .count(),
       0,
     );
     assert.equal((await posts(p)).length, 0);
@@ -686,7 +715,9 @@ test("032 confirmed receipt is removed on branch replacement", () =>
     await p
       .getByRole("region", { name: "Kết quả ngày làm việc đã xác nhận" })
       .waitFor();
-    await p.getByRole("button", { name: "Change branch" }).evaluate(button => button.click());
+    await p
+      .getByRole("button", { name: "Change branch" })
+      .evaluate((button) => button.click());
     await p.getByText("Đang làm việc", { exact: true }).waitFor();
     assert.equal(
       await p
@@ -772,7 +803,15 @@ test("unscheduled current workday can End without a new shift assignment", () =>
       await perform(p, "end");
       await p.getByText("Chưa bắt đầu ca").waitFor();
       assert.equal((await posts(p)).length, 1);
-      assert.equal(await p.getByRole("button", {name:"Làm việc ngoài kế hoạch ca",exact:true}).count(),0);
+      assert.equal(
+        await p
+          .getByRole("button", {
+            name: "Làm việc ngoài kế hoạch ca",
+            exact: true,
+          })
+          .count(),
+        0,
+      );
     },
   ));
 test("unscheduled unsupported open interval still blocks End", () =>
@@ -804,11 +843,7 @@ test("task Pause All reviews before End", () =>
         exact: true,
       })
       .click();
-    await p
-      .getByText(
-        /Công việc đang chạy sẽ được tạm dừng/,
-      )
-      .waitFor();
+    await p.getByText(/Công việc đang chạy sẽ được tạm dừng/).waitFor();
     assert.equal((await posts(p)).length, 0);
     await p
       .getByRole("button", {
@@ -831,7 +866,10 @@ test("unscheduled start uses verified membership and reason", () =>
     async (p) => {
       await p.getByText("Chưa bắt đầu ca").waitFor();
       await p
-        .getByRole("button", { name: "Làm việc ngoài kế hoạch ca", exact: true })
+        .getByRole("button", {
+          name: "Làm việc ngoài kế hoạch ca",
+          exact: true,
+        })
         .click();
       await p
         .getByLabel("Lý do", { exact: true })
@@ -861,11 +899,7 @@ test("Cleaning Pause All uses a hold before ending workday", () =>
           exact: true,
         })
         .click();
-      await p
-        .getByText(
-          /Công việc đang chạy sẽ được tạm dừng/,
-        )
-        .waitFor();
+      await p.getByText(/Công việc đang chạy sẽ được tạm dừng/).waitFor();
       assert.equal((await posts(p)).length, 0);
       await p
         .getByRole("button", {
@@ -888,11 +922,7 @@ test("Rework Pause All reviews before ending workday", () =>
           exact: true,
         })
         .click();
-      await p
-        .getByText(
-          /Công việc đang chạy sẽ được tạm dừng/,
-        )
-        .waitFor();
+      await p.getByText(/Công việc đang chạy sẽ được tạm dừng/).waitFor();
       assert.equal((await posts(p)).length, 0);
       await p
         .getByRole("button", {
@@ -915,11 +945,7 @@ test("Maintenance Pause All reviews before ending workday", () =>
           exact: true,
         })
         .click();
-      await p
-        .getByText(
-          /Công việc đang chạy sẽ được tạm dừng/,
-        )
-        .waitFor();
+      await p.getByText(/Công việc đang chạy sẽ được tạm dừng/).waitFor();
       assert.equal((await posts(p)).length, 0);
       await p
         .getByRole("button", {

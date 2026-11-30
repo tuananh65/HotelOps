@@ -366,8 +366,10 @@ function Bound({
           <ul>
             {rows.map((r) => (
               <li key={r.id}>
-                <Link to={`/workday/handovers/${r.id}`}>{referenceLabel(r, "id")}</Link> —{" "}
-                {displayCode(r.state)} — {r.submittedAt}
+                <Link to={`/workday/handovers/${r.id}`}>
+                  {referenceLabel(r, "id")}
+                </Link>{" "}
+                — {displayCode(r.state)} — {r.submittedAt}
               </li>
             ))}
           </ul>
@@ -388,7 +390,9 @@ function Bound({
       )}
       {preview && (
         <section>
-          <h2>Xem lại dữ liệu ngày làm việc {referenceLabel(preview, "workdayId")}</h2>
+          <h2>
+            Xem lại dữ liệu ngày làm việc {referenceLabel(preview, "workdayId")}
+          </h2>
           <label>
             Người nhận ca tiếp theo
             <SearchableSelect
@@ -468,7 +472,8 @@ function Bound({
       {receipt && (
         <section>
           <h2>
-            Bàn giao {referenceLabel(receipt, "id")} — {displayCode(receipt.state)}
+            Bàn giao {referenceLabel(receipt, "id")} —{" "}
+            {displayCode(receipt.state)}
           </h2>
           <p>
             Đã nộp: {receipt.submittedAt}; Quyết định:{" "}

@@ -20,19 +20,11 @@ export function MaterialDetailView({ data }: { data: Values }) {
       <dl className="ops-read-facts">
         <div>
           <dt>Người yêu cầu</dt>
-          <dd>
-            {text(
-              data.requesterName,
-            )}
-          </dd>
+          <dd>{text(data.requesterName)}</dd>
         </div>
         <div>
           <dt>Chi nhánh</dt>
-          <dd>
-            {text(
-              data.branchName,
-            )}
-          </dd>
+          <dd>{text(data.branchName)}</dd>
         </div>
         <div>
           <dt>Ngày tạo</dt>

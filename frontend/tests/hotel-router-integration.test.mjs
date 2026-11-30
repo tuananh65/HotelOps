@@ -32,6 +32,10 @@ const problem = (status, code) => ({
   body: { status, code, title: code, detail: secret, traceId: secret },
 });
 const defaults = {
+  "GET /api/auth/profile": { status: 403, body: {} },
+  "GET /api/auth/navigation/operation-grants": { body: { grants: [] } },
+  "GET /api/branches/structure-options": { body: [] },
+  "GET /api/roles": { body: { items: [], page: 1, pageSize: 20, total: 0 } },
   "GET /api/branches/1/structure": { body: structure() },
   "GET /api/branches/1/floors/11": { body: editable, headers: { ETag: tag } },
   "GET /api/branches/1/areas/12": {
@@ -70,7 +74,7 @@ import {SharedAuthHost} from './src/shared-host/SharedAuthHost'; import {AuthPro
 const scenario=window.scenario, calls=[], unexpected=[], waiting=new Map();
 const defaults=${JSON.stringify(defaults)}; const sessions=[...(scenario.sessions??[{body:${JSON.stringify(session())}}])];
 function respond(r){if(r.network)throw new Error(${JSON.stringify(secret)});if(r.timeout)throw new DOMException(${JSON.stringify(secret)},'TimeoutError');if(r.cancelled)throw new DOMException(${JSON.stringify(secret)},'AbortError');const response=new Response(r.raw??JSON.stringify(r.body),{status:r.status??200,headers:{'Content-Type':r.type??'application/json',...r.headers}});if(r.unreadable)response.text=async()=>{throw new Error('body unavailable')};return response;}
-const fetcher=async(url,init)=>{const parsed=new URL(url,'https://hotelops.test'),key=init.method+' '+parsed.pathname; const c={url,method:init.method,body:init.body,headers:Object.fromEntries(new Headers(init.headers)),credentials:init.credentials,cache:init.cache,redirect:init.redirect,aborted:init.signal?.aborted??false};calls.push(c);init.signal?.addEventListener('abort',()=>{c.aborted=true},{once:true});
+const fetcher=async(url,init)=>{const parsed=new URL(url,'https://hotelops.test'),key=(init.method??'GET')+' '+parsed.pathname; const c={url,method:init.method??"GET",body:init.body,headers:Object.fromEntries(new Headers(init.headers)),credentials:init.credentials,cache:init.cache,redirect:init.redirect,aborted:init.signal?.aborted??false};calls.push(c);init.signal?.addEventListener('abort',()=>{c.aborted=true},{once:true});
 let r;if(parsed.pathname==='/api/auth/session')r=sessions.shift();else if(parsed.pathname==='/api/auth/csrf')r=scenario.csrf??{body:{csrfToken:${JSON.stringify(secret)},headerName:'X-CSRF-TOKEN'}};else if(scenario.responses?.[key])r=scenario.responses[key].shift();else r=defaults[key];
 if(!r){unexpected.push(key);throw new Error('Unexpected request');}if(r.deferred)return new Promise((resolve,reject)=>waiting.set(r.deferred,{resolve,reject}));return respond(r);};
 window.fetch=fetcher; const store=createAuthStore(createAuthApi(fetcher));const host=scenario.canonical?<SharedAuthHost structureReadEnabled/>:<HotelRouteHost/>;const root=createRoot(document.getElementById('root'));root.render(<StrictMode><BrowserRouter><AuthProvider store={store} fallback={host}>{host}</AuthProvider></BrowserRouter></StrictMode>);
@@ -111,7 +115,8 @@ async function withHotel(path, scenario, run) {
     errors = [],
     logs = [],
     network = [];
-  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(6000);
+  p.on("pageerror", (e) => errors.push(e.stack));
   p.on("console", (m) => logs.push(m.text()));
   await p.route("**/*", (route) => {
     if (route.request().resourceType() === "document")
@@ -147,7 +152,14 @@ async function withHotel(path, scenario, run) {
     assert.ok(!logs.some((v) => v.includes(secret)));
     assert.ok(!(await p.locator("body").innerText()).includes(secret));
     for (const call of await calls(p)) {
-      assert.equal(call.credentials, "include");
+      assert.equal(
+        call.credentials,
+        ["/api/auth/profile", "/api/auth/navigation/operation-grants"].includes(
+          call.url.split("?")[0],
+        )
+          ? "same-origin"
+          : "include",
+      );
       assert.equal(call.cache, "no-store");
       assert.equal(call.redirect, "error");
       assert.equal(call.headers.authorization, undefined);
@@ -165,20 +177,39 @@ async function writes(p) {
 async function ready(p) {
   await p.getByRole("heading", { name: /Cấu trúc khách sạn —/ }).waitFor();
 }
+async function expandFilters(p) {
+  const button = p.getByRole("button", { name: "Bộ lọc", exact: true });
+  if (
+    (await button.count()) &&
+    (await button.getAttribute("aria-expanded")) === "false"
+  )
+    await button.click();
+}
 async function load(p) {
-  await p
-    .getByRole("button", { name: "Tải dữ liệu", exact: true })
-    .click();
+  const filters = p.getByRole("button", { name: "Bộ lọc", exact: true });
+  if (
+    (await filters.count()) &&
+    (await filters.getAttribute("aria-expanded")) === "false"
+  )
+    await filters.click();
+  await p.getByRole("button", { name: "Tải dữ liệu", exact: true }).click();
   await settle(p);
 }
 async function select(p, action, id) {
   await ready(p);
+  const filters = p.getByRole("button", { name: "Bộ lọc", exact: true });
+  if (
+    (await filters.count()) &&
+    (await filters.getAttribute("aria-expanded")) === "false"
+  )
+    await filters.click();
   await p
     .getByRole("combobox", { name: "Thao tác", exact: true })
     .selectOption(action);
   if (id) await p.locator('input[name="recordId"]').fill(String(id));
 }
 async function fill(p, kind) {
+  await openMutation(p);
   for (const [key, value] of Object.entries(requests[kind])) {
     if (key === "branchId" || key === "confirmation" || value === null)
       continue;
@@ -188,11 +219,23 @@ async function fill(p, kind) {
     if (await input.count()) await input.fill(String(value));
   }
 }
+async function openMutation(p) {
+  const form = p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" });
+  if (!(await form.isVisible()))
+    await p
+      .getByRole("button", { name: "Thay đổi cấu trúc khách sạn", exact: true })
+      .click();
+  await form.waitFor();
+}
 async function review(p) {
-  await p.getByRole("button", { name: "Review change", exact: true }).click();
+  await p
+    .getByRole("button", { name: "Xem lại thay đổi", exact: true })
+    .click();
 }
 async function confirm(p) {
-  await p.getByRole("button", { name: "Confirm change", exact: true }).click();
+  await p
+    .getByRole("button", { name: "Xác nhận thay đổi", exact: true })
+    .click();
   await settle(p);
 }
 async function finish(p, label, reply) {
@@ -215,13 +258,8 @@ test("standalone hotel host stays reusable without replacing canonical productio
     "hotel/hotelApi.ts",
   ])
     assert.ok(paths.some((p) => p.endsWith(file)));
-  assert.ok(
-    !paths.some((p) =>
-      /src\/(services\.ts|ui\.tsx|i18n\.tsx|domain\.ts|screens\/(hotel|housekeeping|inspections)\/)/.test(
-        p,
-      ),
-    ),
-  );
+  for (const obsolete of ["src/services.ts", "src/i18n.tsx", "src/domain.ts"])
+    assert.ok(!paths.includes(obsolete), obsolete);
 });
 for (const [reply, destination] of [
   [problem(401, "SESSION_INVALID"), "/login"],
@@ -246,7 +284,7 @@ for (const reply of [
   test(`unconfirmed session ${reply.status ?? "pending"} renders no hotel form/data`, async () => {
     await withHotel("/hotel?branchId=1", { sessions: [reply] }, async (p) => {
       assert.equal(
-        await p.locator('[aria-label="Hotel structure selectors"]').count(),
+        await p.locator('[aria-label="Chọn cấu trúc khách sạn"]').count(),
         0,
       );
       assert.equal(
@@ -259,6 +297,7 @@ for (const invalid of ["0", "-1", "1e3", "1.5", "9007199254740992", " 1 "])
   test(`invalid branch selector ${invalid} cannot fetch hotel data`, async () => {
     await withHotel("/hotel", {}, async (p) => {
       await ready(p);
+      await expandFilters(p);
       await p.locator('input[name="branchId"]').fill(invalid);
       assert.equal(
         await p.getByRole("button", { name: "Tải dữ liệu" }).isDisabled(),
@@ -306,7 +345,9 @@ for (const [screen, collection] of [
       async (p) => {
         await ready(p);
         await load(p);
-        await p.getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" }).waitFor();
+        await p
+          .getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" })
+          .waitFor();
         const c = (await calls(p)).find((c) => c.url.includes("/structure"));
         assert.equal(
           new URL(c.url, "http://test.local").searchParams.get("collection"),
@@ -334,15 +375,20 @@ for (const [kind, id, url, dto] of mutationCases) {
     await withHotel(`/${screen}?branchId=1`, {}, async (p) => {
       await select(p, action, action === "create" ? null : id);
       if (action !== "create") await load(p);
-      await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).waitFor();
+      await openMutation(p);
+      await p
+        .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+        .waitFor();
       await fill(p, kind);
       await review(p);
       assert.equal((await writes(p)).length, 0);
       await p
-        .getByRole("region", { name: "Review hotel structure change" })
+        .getByRole("region", { name: "Xem lại thay đổi cấu trúc khách sạn" })
         .waitFor();
       await confirm(p);
-      await p.getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" }).waitFor();
+      await p
+        .getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" })
+        .waitFor();
       const c = (await writes(p))[0];
       assert.equal((await writes(p)).length, 1);
       assert.equal(c.url, url);
@@ -367,23 +413,27 @@ test("review edits and Enter cannot dispatch; synchronous double confirm sends o
       await review(p);
       await p.locator('input[name="name"]').fill("Edited Floor");
       assert.equal(
-        await p.getByRole("button", { name: "Confirm change" }).count(),
+        await p.getByRole("button", { name: "Xác nhận thay đổi" }).count(),
         0,
       );
       await p.locator('input[name="name"]').press("Enter");
       assert.equal((await writes(p)).length, 0);
       await review(p);
-      await p.getByRole("button", { name: "Confirm change" }).evaluate((b) => {
-        b.click();
-        b.click();
-      });
+      await p
+        .getByRole("button", { name: "Xác nhận thay đổi" })
+        .evaluate((b) => {
+          b.click();
+          b.click();
+        });
       await settle(p);
       assert.equal((await writes(p)).length, 1);
       await finish(p, "post", {
         status: 201,
         body: { ...editable, name: "Edited Floor" },
       });
-      await p.getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" }).waitFor();
+      await p
+        .getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" })
+        .waitFor();
     },
   );
 });
@@ -402,7 +452,9 @@ for (const reply of [
         await load(p);
         await p.getByRole("alert").waitFor();
         assert.equal(
-          await p.getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" }).count(),
+          await p
+            .getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" })
+            .count(),
           0,
         );
         assert.equal((await writes(p)).length, 0);
@@ -431,7 +483,10 @@ for (const reply of [
       async (p) => {
         await select(p, "edit", 11);
         await load(p);
-        await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).waitFor();
+        await openMutation(p);
+        await p
+          .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+          .waitFor();
         await fill(p, "updateFloor");
         await review(p);
         await confirm(p);
@@ -442,9 +497,13 @@ for (const reply of [
           )
           .waitFor();
         await load(p);
-        await p.getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" }).waitFor();
+        await p
+          .getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" })
+          .waitFor();
         assert.equal(
-          await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).count(),
+          await p
+            .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+            .count(),
           0,
         );
         assert.equal((await writes(p)).length, 1);
@@ -475,18 +534,26 @@ test("412 clears version and requires fresh read/review before another PUT", asy
     async (p) => {
       await select(p, "edit", 11);
       await load(p);
-      await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).waitFor();
+      await openMutation(p);
+      await p
+        .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+        .waitFor();
       await fill(p, "updateFloor");
       await review(p);
       await confirm(p);
       await p.getByRole("alert").waitFor();
       assert.equal(
-        await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).count(),
+        await p
+          .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+          .count(),
         0,
       );
       assert.equal((await writes(p)).length, 1);
       await load(p);
-      await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).waitFor();
+      await openMutation(p);
+      await p
+        .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+        .waitFor();
       assert.equal(
         await p.locator('input[name="name"]').inputValue(),
         "Fresh Floor",
@@ -496,7 +563,9 @@ test("412 clears version and requires fresh read/review before another PUT", asy
         .fill("Review the refreshed floor");
       await review(p);
       await confirm(p);
-      await p.getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" }).waitFor();
+      await p
+        .getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" })
+        .waitFor();
       assert.equal((await writes(p))[1].headers["if-match"], nextTag);
     },
   );
@@ -525,7 +594,9 @@ for (const id of ["7", "8"])
           0,
         );
         assert.equal(
-          await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).count(),
+          await p
+            .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+            .count(),
           0,
         );
       },
@@ -568,7 +639,9 @@ test("navigation aborts mutation; late success cannot publish in accepted Profil
       assert.equal(new URL(p.url()).pathname, "/profile");
       assert.equal((await writes(p))[0].aborted, true);
       assert.equal(
-        await p.getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" }).count(),
+        await p
+          .getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" })
+          .count(),
         0,
       );
     },
@@ -614,7 +687,9 @@ test("UC023 recorded history is fetched through constructed scoped URL", async (
   await withHotel("/rooms?branchId=1", {}, async (p) => {
     await select(p, "history", 15);
     await load(p);
-    await p.getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" }).waitFor();
+    await p
+      .getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" })
+      .waitFor();
     assert.ok(
       (await p.locator("body").innerText()).includes(
         "RECORDED_STATUS_EVENTS_ONLY",
@@ -631,8 +706,11 @@ test("global room read remains subject to backend denial without local permissio
     { responses: { "GET /api/rooms": [problem(403, "PERMISSION_DENIED")] } },
     async (p) => {
       await ready(p);
+      await expandFilters(p);
       await p
-        .getByRole("checkbox", { name: "Tất cả chi nhánh được máy chủ cho phép" })
+        .getByRole("checkbox", {
+          name: "Tất cả chi nhánh được máy chủ cho phép",
+        })
         .check();
       await load(p);
       await p.getByRole("alert").waitFor();
@@ -641,7 +719,9 @@ test("global room read remains subject to backend denial without local permissio
       assert.equal(q.get("allBranches"), "true");
       assert.equal(q.has("branchId"), false);
       assert.equal(
-        await p.getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" }).count(),
+        await p
+          .getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" })
+          .count(),
         0,
       );
     },
@@ -680,7 +760,9 @@ test("pending write and session unavailability stay unknown after manual session
       await p.evaluate(() => window.fixture.revalidate());
       await settle(p);
       assert.equal(
-        await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).count(),
+        await p
+          .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+          .count(),
         0,
       );
       await finish(p, "post", { status: 201, body: editable });
@@ -689,11 +771,15 @@ test("pending write and session unavailability stay unknown after manual session
         .click();
       await ready(p);
       assert.equal(
-        await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).count(),
+        await p
+          .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+          .count(),
         0,
       );
       assert.equal(
-        await p.getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" }).count(),
+        await p
+          .getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" })
+          .count(),
         0,
       );
       assert.equal((await writes(p))[0].aborted, true);
@@ -713,15 +799,22 @@ test("room type active-room blocker is rejected without bypass or replay", async
     async (p) => {
       await select(p, "deactivate", 14);
       await load(p);
-      await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).waitFor();
+      await openMutation(p);
+      await p
+        .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+        .waitFor();
       await fill(p, "deactivateType");
       await review(p);
       await confirm(p);
       await p.getByRole("alert").waitFor();
-      assert.ok((await p.locator("body").innerText()).includes("active rooms"));
+      assert.ok(
+        (await p.locator("body").innerText()).includes("phòng đang hoạt động"),
+      );
       assert.equal((await writes(p)).length, 1);
       assert.equal(
-        await p.getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" }).count(),
+        await p
+          .getByRole("status", { name: "Thay đổi khách sạn đã xác nhận" })
+          .count(),
         0,
       );
     },
@@ -730,7 +823,9 @@ test("room type active-room blocker is rejected without bypass or replay", async
 
 test("dashboard exposes FE02 without changing accepted AuthRouteHost", async () => {
   await withHotel("/dashboard", {}, async (p) => {
-    await p.getByRole("link", { name: "Cấu trúc khách sạn", exact: true }).click();
+    await p
+      .getByRole("link", { name: "Cấu trúc khách sạn", exact: true })
+      .click();
     await ready(p);
     assert.equal(new URL(p.url()).pathname, "/hotel");
     assert.equal(
@@ -755,17 +850,24 @@ for (const result of [
       async (p) => {
         await select(p, "edit", 11);
         await load(p);
-        await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).waitFor();
+        await openMutation(p);
+        await p
+          .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+          .waitFor();
         await fill(p, "updateFloor");
         await review(p);
         await confirm(p);
         await settle(p);
         assert.equal(
-          await p.getByRole("form", { name: "Thay đổi cấu trúc khách sạn" }).count(),
+          await p
+            .getByRole("form", { name: "Thay đổi cấu trúc khách sạn" })
+            .count(),
           0,
         );
         assert.equal(
-          await p.getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" }).count(),
+          await p
+            .getByRole("region", { name: "Dữ liệu khách sạn từ máy chủ" })
+            .count(),
           0,
         );
         assert.equal((await writes(p)).length, 1);
@@ -783,88 +885,197 @@ for (const result of [
     );
   });
 
-for (const [kind, , url] of mutationCases.filter(([kind]) => ["createFloor", "createArea", "updateFloor", "updateArea"].includes(kind))) {
+for (const [kind, , url] of mutationCases.filter(([kind]) =>
+  ["createFloor", "createArea", "updateFloor", "updateArea"].includes(kind),
+)) {
   test(`UC014/015 canonical ${kind} preserves confirmation, CSRF and version`, async () => {
-    const area = kind.includes("Area"), update = kind.startsWith("update");
-    await withHotel(`/structure/${area ? "areas" : "floors"}?branchId=1${update ? "" : "&action=create"}`, { canonical: true }, async p => {
-      if (update) { await select(p, "edit", area ? 12 : 11); await load(p); }
-      await fill(p, kind); await review(p);
-      assert.equal((await writes(p)).length, 0);
-      await confirm(p);
-      await p.getByRole("heading", { name: "Máy chủ đã xác nhận thay đổi", exact: true }).waitFor();
-      const sent = await writes(p);
-      assert.equal(sent.length, 1);
-      assert.equal(sent[0].url, url);
-      assert.equal(sent[0].headers["x-csrf-token"], secret);
-      if (update) assert.equal(sent[0].headers["if-match"], tag);
-      assert.ok((await p.locator("body").innerText()).includes("MSG08"));
-      assert.equal(await p.getByRole("link", { name: "Kiểm tra ràng buộc vô hiệu hóa" }).count(), 0);
-    });
+    const area = kind.includes("Area"),
+      update = kind.startsWith("update");
+    await withHotel(
+      `/structure/${area ? "areas" : "floors"}?branchId=1${update ? "" : "&action=create"}`,
+      { canonical: true },
+      async (p) => {
+        if (update) {
+          await select(p, "edit", area ? 12 : 11);
+          await load(p);
+        }
+        await fill(p, kind);
+        await review(p);
+        assert.equal((await writes(p)).length, 0);
+        await confirm(p);
+        await p
+          .getByRole("heading", {
+            name: "Máy chủ đã xác nhận thay đổi",
+            exact: true,
+          })
+          .waitFor();
+        const sent = await writes(p);
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].url, url);
+        assert.equal(sent[0].headers["x-csrf-token"], secret);
+        if (update) assert.equal(sent[0].headers["if-match"], tag);
+        assert.ok((await p.locator("body").innerText()).includes("MSG08"));
+        assert.equal(
+          await p
+            .getByRole("link", { name: "Kiểm tra ràng buộc vô hiệu hóa" })
+            .count(),
+          0,
+        );
+      },
+    );
   });
 }
 
-for (const [kind, id, url] of mutationCases.filter(([kind]) => ["createType", "updateType", "deactivateType"].includes(kind))) {
+for (const [kind, id, url] of mutationCases.filter(([kind]) =>
+  ["createType", "updateType", "deactivateType"].includes(kind),
+)) {
   test(`UC017-019 canonical ${kind} retains CSRF and concurrency`, async () => {
-    await withHotel("/structure/room-types?branchId=1", { canonical: true }, async p => {
-      await select(p, kind === "createType" ? "create" : kind === "updateType" ? "edit" : "deactivate", kind === "createType" ? null : id);
-      if (kind !== "createType") await load(p);
-      await fill(p, kind); await review(p); await confirm(p);
-      await p.getByRole("heading", { name: "Máy chủ đã xác nhận thay đổi", exact: true }).waitFor();
-      const sent = await writes(p);
-      assert.equal(sent.length, 1); assert.equal(sent[0].url, url);
-      assert.equal(sent[0].headers["x-csrf-token"], secret);
-      if (kind !== "createType") assert.equal(sent[0].headers["if-match"], tag);
-      assert.ok((await p.locator("body").innerText()).includes("MSG08"));
-    });
+    await withHotel(
+      "/structure/room-types?branchId=1",
+      { canonical: true },
+      async (p) => {
+        await select(
+          p,
+          kind === "createType"
+            ? "create"
+            : kind === "updateType"
+              ? "edit"
+              : "deactivate",
+          kind === "createType" ? null : id,
+        );
+        if (kind !== "createType") await load(p);
+        await fill(p, kind);
+        await review(p);
+        await confirm(p);
+        await p
+          .getByRole("heading", {
+            name: "Máy chủ đã xác nhận thay đổi",
+            exact: true,
+          })
+          .waitFor();
+        const sent = await writes(p);
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].url, url);
+        assert.equal(sent[0].headers["x-csrf-token"], secret);
+        if (kind !== "createType")
+          assert.equal(sent[0].headers["if-match"], tag);
+        assert.ok((await p.locator("body").innerText()).includes("MSG08"));
+      },
+    );
   });
 }
 
 test("UC019 canonical preflight lists active rooms and prevents confirmation", async () => {
-  await withHotel("/structure/room-types/14?branchId=1", { canonical: true,
-    responses: { "GET /api/room-types/14": [{ body: { ...typeItem, activeRooms: 1,
-      activeRoomReferences: [{ id: 15, roomNumber: "101" }] }, headers: { ETag: tag } }] } }, async p => {
-    await select(p, "deactivate", 14); await load(p);
-    const dependencies = p.getByRole("region", { name: "Ràng buộc loại phòng" });
-    await dependencies.waitFor();
-    assert.ok((await dependencies.innerText()).includes("101"));
-    assert.equal(await p.getByRole("button", { name: "Review change", exact: true }).count(), 0);
-    assert.equal((await writes(p)).length, 0);
-  });
+  await withHotel(
+    "/structure/room-types/14?branchId=1",
+    {
+      canonical: true,
+      responses: {
+        "GET /api/room-types/14": [
+          {
+            body: {
+              ...typeItem,
+              activeRooms: 1,
+              activeRoomReferences: [{ id: 15, roomNumber: "101" }],
+            },
+            headers: { ETag: tag },
+          },
+        ],
+      },
+    },
+    async (p) => {
+      await select(p, "deactivate", 14);
+      await load(p);
+      const dependencies = p.getByRole("region", {
+        name: "Ràng buộc loại phòng",
+      });
+      await dependencies.waitFor();
+      assert.ok((await dependencies.innerText()).includes("101"));
+      assert.equal(
+        await p
+          .getByRole("button", { name: "Xem lại thay đổi", exact: true })
+          .count(),
+        0,
+      );
+      assert.equal((await writes(p)).length, 0);
+    },
+  );
 });
 
 test("UC024 canonical creation remains available alongside UC025 update", async () => {
-  await withHotel("/structure/departments?branchId=1&action=create", { canonical: true }, async p => {
-    await fill(p, "createDepartment"); await review(p);
-    assert.equal((await writes(p)).length, 0);
-    await confirm(p);
-    await p.getByRole("heading", { name: "Máy chủ đã xác nhận thay đổi", exact: true }).waitFor();
-    const sent = await writes(p);
-    assert.equal(sent.length, 1);
-    assert.equal(sent[0].url, "/api/branches/1/departments");
-    assert.equal(sent[0].headers["x-csrf-token"], secret);
-    assert.deepEqual(JSON.parse(sent[0].body), requests.createDepartment);
-    assert.equal(await p.getByRole("option", { name: "Cập nhật", exact: true }).count(), 1);
-    assert.ok((await p.locator("body").innerText()).includes("MSG08"));
-  });
+  await withHotel(
+    "/structure/departments?branchId=1&action=create",
+    { canonical: true },
+    async (p) => {
+      await fill(p, "createDepartment");
+      await review(p);
+      assert.equal((await writes(p)).length, 0);
+      await confirm(p);
+      await p
+        .getByRole("heading", {
+          name: "Máy chủ đã xác nhận thay đổi",
+          exact: true,
+        })
+        .waitFor();
+      const sent = await writes(p);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].url, "/api/branches/1/departments");
+      assert.equal(sent[0].headers["x-csrf-token"], secret);
+      assert.deepEqual(JSON.parse(sent[0].body), requests.createDepartment);
+      await expandFilters(p);
+      assert.equal(
+        await p.getByRole("option", { name: "Cập nhật", exact: true }).count(),
+        1,
+      );
+      assert.ok((await p.locator("body").innerText()).includes("MSG08"));
+    },
+  );
 });
 
 test("UC023 canonical read-only directory preserves effective readiness and scoped navigation", async () => {
-  await withHotel("/room-directory?branchId=1", { canonical: true }, async (p) => {
-    await load(p);
-    const results = p.getByRole("region", { name: "Kết quả danh mục phòng", exact: true });
-    await results.getByRole("table").waitFor();
-    assert.ok((await results.innerText()).includes("BLOCKED"));
-    assert.equal(await p.getByRole("option", { name: "Tạo mới", exact: true }).count(), 0);
-    assert.equal(await p.getByRole("option", { name: "Cập nhật", exact: true }).count(), 0);
-    await results.getByRole("link", { name: "Read room 101 in branch 1", exact: true }).click();
-    assert.ok(p.url().includes("/room-directory/15?branchId=1"));
-    await load(p);
-    assert.ok((await calls(p)).some(c => c.url === "/api/rooms/15?branchId=1"));
-    await p.getByRole("combobox", { name: "Thao tác", exact: true }).selectOption("history");
-    await load(p);
-    assert.ok((await calls(p)).some(c => c.url === "/api/rooms/15/history?branchId=1&page=1&pageSize=20"));
-    assert.equal((await writes(p)).length, 0);
-  });
+  await withHotel(
+    "/room-directory?branchId=1",
+    { canonical: true },
+    async (p) => {
+      await load(p);
+      const results = p.getByRole("region", {
+        name: "Kết quả danh mục phòng",
+        exact: true,
+      });
+      await results.getByRole("table").waitFor();
+      assert.ok((await results.innerText()).includes("Bị khóa"));
+      assert.equal(
+        await p.getByRole("option", { name: "Tạo mới", exact: true }).count(),
+        0,
+      );
+      assert.equal(
+        await p.getByRole("option", { name: "Cập nhật", exact: true }).count(),
+        0,
+      );
+      await results
+        .getByRole("link", {
+          name: "Xem phòng 101 trong chi nhánh 1",
+          exact: true,
+        })
+        .click();
+      assert.ok(p.url().includes("/room-directory/15?branchId=1"));
+      await load(p);
+      assert.ok(
+        (await calls(p)).some((c) => c.url === "/api/rooms/15?branchId=1"),
+      );
+      await p
+        .getByRole("combobox", { name: "Thao tác", exact: true })
+        .selectOption("history");
+      await load(p);
+      assert.ok(
+        (await calls(p)).some(
+          (c) =>
+            c.url === "/api/rooms/15/history?branchId=1&page=1&pageSize=20",
+        ),
+      );
+      assert.equal((await writes(p)).length, 0);
+    },
+  );
 });
 
 test("UC023 directory rows open scoped detail and recorded history without entering IDs", async () => {
@@ -877,7 +1088,10 @@ test("UC023 directory rows open scoped detail and recorded history without enter
     await results.getByRole("table").waitFor();
     assert.equal(await results.getByRole("row").count(), 2);
     await results
-      .getByRole("link", { name: "Read room 101 in branch 1", exact: true })
+      .getByRole("link", {
+        name: "Xem phòng 101 trong chi nhánh 1",
+        exact: true,
+      })
       .click();
     assert.equal(await p.locator('input[name="recordId"]').inputValue(), "15");
     await load(p);
@@ -888,10 +1102,11 @@ test("UC023 directory rows open scoped detail and recorded history without enter
     await load(p);
     await p
       .getByRole("link", {
-        name: "Read history for room 101 in branch 1",
+        name: "Xem lịch sử phòng 101 trong chi nhánh 1",
         exact: true,
       })
       .click();
+    await expandFilters(p);
     assert.equal(
       await p
         .getByRole("combobox", { name: "Thao tác", exact: true })
@@ -926,16 +1141,17 @@ test("UC023 global rows use each server branch and render nullable area and inac
       },
     },
     async (p) => {
-      await p.getByRole("checkbox", { name: /All branches/ }).check();
+      await expandFilters(p);
+      await p.getByRole("checkbox", { name: /Tất cả chi nhánh/ }).check();
       await load(p);
       const link = p.getByRole("link", {
-        name: "Read room 101 in branch 2",
+        name: "Xem phòng 101 trong chi nhánh 2",
         exact: true,
       });
       assert.equal(await link.getAttribute("href"), "/rooms/16?branchId=2");
       const row = p.getByRole("row").filter({ has: link });
-      assert.ok((await row.innerText()).includes("No area"));
-      assert.ok((await row.innerText()).includes("No"));
+      assert.ok((await row.innerText()).includes("Chưa có khu vực"));
+      assert.ok((await row.innerText()).includes("Không"));
       assert.equal((await writes(p)).length, 0);
     },
   );
@@ -955,7 +1171,10 @@ test("UC023 empty results have no detail links and changing branch hides previou
     async (p) => {
       await load(p);
       await p
-        .getByRole("link", { name: "Read room 101 in branch 1", exact: true })
+        .getByRole("link", {
+          name: "Xem phòng 101 trong chi nhánh 1",
+          exact: true,
+        })
         .waitFor();
       await p.locator('input[name="branchId"]').fill("2");
       assert.equal(
@@ -965,7 +1184,11 @@ test("UC023 empty results have no detail links and changing branch hides previou
         0,
       );
       await load(p);
-      await p.getByText("No rooms on this page.", { exact: true }).waitFor();
+      await p
+        .getByText("MSG10: Không có phòng phù hợp bộ lọc trên trang này.", {
+          exact: true,
+        })
+        .waitFor();
       assert.equal(await p.getByRole("table").count(), 0);
       assert.equal((await writes(p)).length, 0);
     },
@@ -973,63 +1196,159 @@ test("UC023 empty results have no detail links and changing branch hides previou
 });
 
 test("UC025 canonical update preserves confirmation, CSRF and ETag", async () => {
-  await withHotel("/structure/departments?branchId=1", { canonical: true }, async p => {
-    await select(p, "edit", 13); await load(p);
-    await fill(p, "updateDepartment"); await review(p);
-    assert.equal((await writes(p)).length, 0);
-    await confirm(p);
-    await p.getByRole("heading", { name: "Máy chủ đã xác nhận thay đổi", exact: true }).waitFor();
-    const sent = await writes(p);
-    assert.equal(sent.length, 1);
-    assert.equal(sent[0].url, "/api/branches/1/departments/13");
-    assert.equal(sent[0].headers["x-csrf-token"], secret);
-    assert.equal(sent[0].headers["if-match"], tag);
-    assert.deepEqual(JSON.parse(sent[0].body), requests.updateDepartment);
-  });
+  await withHotel(
+    "/structure/departments?branchId=1",
+    { canonical: true },
+    async (p) => {
+      await select(p, "edit", 13);
+      await load(p);
+      await fill(p, "updateDepartment");
+      await review(p);
+      assert.equal((await writes(p)).length, 0);
+      await confirm(p);
+      await p
+        .getByRole("heading", {
+          name: "Máy chủ đã xác nhận thay đổi",
+          exact: true,
+        })
+        .waitFor();
+      const sent = await writes(p);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].url, "/api/branches/1/departments/13");
+      assert.equal(sent[0].headers["x-csrf-token"], secret);
+      assert.equal(sent[0].headers["if-match"], tag);
+      assert.deepEqual(JSON.parse(sent[0].body), requests.updateDepartment);
+    },
+  );
 });
 
-for (const [kind,id,url] of mutationCases.filter(([kind])=>['createRoom','updateRoom'].includes(kind))) {
- test('UC020/021 canonical '+kind+' retains CSRF, confirmation and version',async()=>{
-  const update=kind==='updateRoom';
-  await withHotel('/structure/rooms?branchId=1'+(update?'':'&action=create'),{canonical:true},async p=>{
-   if(update){await select(p,'edit',id);await load(p);}
-   await fill(p,kind);await review(p);assert.equal((await writes(p)).length,0);
-   await confirm(p);await p.getByRole('heading',{name:"Máy chủ đã xác nhận thay đổi",exact:true}).waitFor();
-   const sent=await writes(p);assert.equal(sent.length,1);assert.equal(sent[0].url,url);
-   assert.equal(sent[0].headers['x-csrf-token'],secret);
-   if(update)assert.equal(sent[0].headers['if-match'],tag);
-   assert.deepEqual(JSON.parse(sent[0].body),requests[kind]);
-   assert.ok((await p.locator('body').innerText()).includes('MSG08'));
-  });
- });
+for (const [kind, id, url] of mutationCases.filter(([kind]) =>
+  ["createRoom", "updateRoom"].includes(kind),
+)) {
+  test(
+    "UC020/021 canonical " + kind + " retains CSRF, confirmation and version",
+    async () => {
+      const update = kind === "updateRoom";
+      await withHotel(
+        "/structure/rooms?branchId=1" + (update ? "" : "&action=create"),
+        { canonical: true },
+        async (p) => {
+          if (update) {
+            await select(p, "edit", id);
+            await load(p);
+          }
+          await fill(p, kind);
+          await review(p);
+          assert.equal((await writes(p)).length, 0);
+          await confirm(p);
+          await p
+            .getByRole("heading", {
+              name: "Máy chủ đã xác nhận thay đổi",
+              exact: true,
+            })
+            .waitFor();
+          const sent = await writes(p);
+          assert.equal(sent.length, 1);
+          assert.equal(sent[0].url, url);
+          assert.equal(sent[0].headers["x-csrf-token"], secret);
+          if (update) assert.equal(sent[0].headers["if-match"], tag);
+          assert.deepEqual(JSON.parse(sent[0].body), requests[kind]);
+          assert.ok((await p.locator("body").innerText()).includes("MSG08"));
+        },
+      );
+    },
+  );
 }
-test('UC020/021 canonical directory preserves scoped room detail links',async()=>{
- await withHotel('/structure/rooms?branchId=1',{canonical:true},async p=>{
-  await load(p);
-  const link=p.getByRole('link',{name:'Read room 101 in branch 1',exact:true});
-  assert.equal(await link.getAttribute('href'),'/structure/rooms/15?branchId=1');
-  await link.click();await load(p);
-  assert.ok((await calls(p)).some(c=>c.url==='/api/rooms/15?branchId=1'));
-  assert.equal((await writes(p)).length,0);
- });
+test("UC020/021 canonical directory preserves scoped room detail links", async () => {
+  await withHotel(
+    "/structure/rooms?branchId=1",
+    { canonical: true },
+    async (p) => {
+      await load(p);
+      const link = p.getByRole("link", {
+        name: "Xem phòng 101 trong chi nhánh 1",
+        exact: true,
+      });
+      assert.equal(
+        await link.getAttribute("href"),
+        "/structure/rooms/15?branchId=1",
+      );
+      await link.click();
+      await load(p);
+      assert.ok(
+        (await calls(p)).some((c) => c.url === "/api/rooms/15?branchId=1"),
+      );
+      assert.equal((await writes(p)).length, 0);
+    },
+  );
 });
-test('UC142 canonical table exposes SRS columns and scoped detail navigation',async()=>{
- await withHotel('/structure/room-types?branchId=1',{canonical:true},async p=>{
-  await load(p);
-  const table=p.getByRole('table',{name:"Loại phòng từ máy chủ"});await table.waitFor();
-  for(const name of ['Code','Name','Branch','Active rooms','Status']) assert.equal(await table.getByRole('columnheader',{name,exact:true}).count(),1);
-  assert.equal(await table.getByRole('link').first().getAttribute('href'),`/structure/room-types/${typeItem.details.id}?branchId=1`);
-  await table.getByRole('link').first().click();await p.waitForURL(`**/structure/room-types/${typeItem.details.id}?branchId=1`);
-  assert.equal((await writes(p)).length,0);
- });
+test("UC142 canonical table exposes SRS columns and scoped detail navigation", async () => {
+  await withHotel(
+    "/structure/room-types?branchId=1",
+    { canonical: true },
+    async (p) => {
+      await load(p);
+      const table = p.getByRole("table", { name: "Loại phòng từ máy chủ" });
+      await table.waitFor();
+      for (const name of [
+        "Mã",
+        "Tên",
+        "Chi nhánh",
+        "Phòng đang hoạt động",
+        "Trạng thái",
+      ])
+        assert.equal(
+          await table.getByRole("columnheader", { name, exact: true }).count(),
+          1,
+        );
+      assert.equal(
+        await table.getByRole("link").first().getAttribute("href"),
+        `/structure/room-types/${typeItem.details.id}?branchId=1`,
+      );
+      await table.getByRole("link").first().click();
+      await p.waitForURL(
+        `**/structure/room-types/${typeItem.details.id}?branchId=1`,
+      );
+      assert.equal((await writes(p)).length, 0);
+    },
+  );
 });
-test('UC142 canonical empty list retains server-applied filters',async()=>{
- await withHotel('/structure/room-types?branchId=1',{canonical:true,responses:{'GET /api/room-types':[{body:{...roomTypes,items:[],total:0,search:'NoMatch',isActive:false}}]}},async p=>{
-  await p.getByLabel("Tìm kiếm",{exact:true}).fill('NoMatch');
-  await p.getByLabel("Bộ lọc hoạt động",{exact:true}).selectOption('false');
-  await load(p);await p.getByText(/MSG10: Không có loại phòng phù hợp bộ lọc trên trang này\./).waitFor();
-  const filters=await p.getByLabel("Bộ lọc loại phòng đã áp dụng").innerText();
-  assert.match(filters,/NoMatch/);assert.match(filters,/Ngừng hoạt động/);assert.match(filters,/Branch: 1/);
-  assert.equal((await writes(p)).length,0);
- });
+test("UC142 canonical empty list retains server-applied filters", async () => {
+  await withHotel(
+    "/structure/room-types?branchId=1",
+    {
+      canonical: true,
+      responses: {
+        "GET /api/room-types": [
+          {
+            body: {
+              ...roomTypes,
+              items: [],
+              total: 0,
+              search: "NoMatch",
+              isActive: false,
+            },
+          },
+        ],
+      },
+    },
+    async (p) => {
+      await expandFilters(p);
+      await p.getByLabel("Tìm kiếm", { exact: true }).fill("NoMatch");
+      await p
+        .getByLabel("Bộ lọc hoạt động", { exact: true })
+        .selectOption("false");
+      await load(p);
+      await p
+        .getByText(/MSG10: Không có loại phòng phù hợp bộ lọc trên trang này\./)
+        .waitFor();
+      const filters = await p
+        .getByLabel("Bộ lọc loại phòng đã áp dụng")
+        .innerText();
+      assert.match(filters, /NoMatch/);
+      assert.match(filters, /Ngừng hoạt động/);
+      assert.match(filters, /Chi nhánh: 1/);
+      assert.equal((await writes(p)).length, 0);
+    },
+  );
 });

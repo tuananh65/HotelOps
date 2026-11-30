@@ -21,7 +21,16 @@ export interface RoomDirectoryResponse {
   statusCounts?: { operationalStatusCode: string; count: number }[] | null;
   effectiveReadinessCounts?: Record<string, number>;
 }
-export const readinessCodes = ["READY", "PENDING_CLEANING", "CLEANING_IN_PROGRESS", "PENDING_INSPECTION", "REWORK_REQUIRED", "BLOCKED", "INACTIVE", "UNKNOWN"] as const;
+export const readinessCodes = [
+  "READY",
+  "PENDING_CLEANING",
+  "CLEANING_IN_PROGRESS",
+  "PENDING_INSPECTION",
+  "REWORK_REQUIRED",
+  "BLOCKED",
+  "INACTIVE",
+  "UNKNOWN",
+] as const;
 export const roomStatusCodes = [
   "AVAILABLE",
   "OCCUPIED",
@@ -45,7 +54,14 @@ export async function listRooms(
   status: string,
   search: string,
   signal?: AbortSignal,
-  filters: { floorId?: string; areaId?: string; roomTypeId?: string; effectiveReadiness?: string; departmentId?: string; isActive?: string } = {},
+  filters: {
+    floorId?: string;
+    areaId?: string;
+    roomTypeId?: string;
+    effectiveReadiness?: string;
+    departmentId?: string;
+    isActive?: string;
+  } = {},
 ): Promise<RoomDirectoryResponse> {
   const branchId = positiveId(branch);
   if (
@@ -62,15 +78,26 @@ export async function listRooms(
     pageSize: "20",
     sort: "floor",
   });
-  for (const key of ["floorId", "areaId", "roomTypeId", "departmentId"] as const) {
+  for (const key of [
+    "floorId",
+    "areaId",
+    "roomTypeId",
+    "departmentId",
+  ] as const) {
     if (filters[key]) query.set(key, String(positiveId(filters[key])));
   }
   if (filters.isActive) {
-    if (!["true", "false"].includes(filters.isActive)) throw new Error("Bộ lọc hoạt động không hợp lệ");
+    if (!["true", "false"].includes(filters.isActive))
+      throw new Error("Bộ lọc hoạt động không hợp lệ");
     query.set("isActive", filters.isActive);
   }
   if (filters.effectiveReadiness) {
-    if (!readinessCodes.includes(filters.effectiveReadiness as typeof readinessCodes[number])) throw new Error("Mức sẵn sàng không hợp lệ");
+    if (
+      !readinessCodes.includes(
+        filters.effectiveReadiness as (typeof readinessCodes)[number],
+      )
+    )
+      throw new Error("Mức sẵn sàng không hợp lệ");
     query.set("effectiveReadiness", filters.effectiveReadiness);
   }
   if (status) query.set("operationalStatusCode", status);

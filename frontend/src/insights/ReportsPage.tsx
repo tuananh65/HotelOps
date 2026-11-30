@@ -493,8 +493,7 @@ export function ReportsPage() {
               )}
               {snapshot.totalCount === 0 && (
                 <p role="status">
-                  Không có hồ sơ phù hợp. Vẫn có thể xuất tiêu đề cột
-                  CSV.
+                  Không có hồ sơ phù hợp. Vẫn có thể xuất tiêu đề cột CSV.
                 </p>
               )}
               <p>

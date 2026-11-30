@@ -136,10 +136,16 @@ export function createRevokeUserRoleApi(
               outcome: "REJECTED",
               reason: p.code === "OPEN_RESPONSIBILITIES" ? "OPEN_WORK" : "HTTP",
               status: 409,
-              dependencies: p.code === "OPEN_RESPONSIBILITIES" && "dependencies" in p
-                && Array.isArray(p.dependencies) && p.dependencies.length <= 200
-                && p.dependencies.every(d => typeof d === "string" && /^[A-Z0-9_:]{1,160}$/.test(d))
-                ? p.dependencies : [],
+              dependencies:
+                p.code === "OPEN_RESPONSIBILITIES" &&
+                "dependencies" in p &&
+                Array.isArray(p.dependencies) &&
+                p.dependencies.length <= 200 &&
+                p.dependencies.every(
+                  (d) => typeof d === "string" && /^[A-Z0-9_:]{1,160}$/.test(d),
+                )
+                  ? p.dependencies
+                  : [],
             };
         }
         return { outcome: "OUTCOME_UNKNOWN", reason: "HTTP", status: r.status };

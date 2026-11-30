@@ -69,7 +69,9 @@ const AttendanceSummary = lazy(() => import("./attendance-summary"));
 const SupplyConfiguration = lazy(() => import("./supply-configuration"));
 const Requests = lazy(() => import("./requests"));
 const InternalSettings = lazy(() => import("./internal-settings"));
-const OperationsConfiguration = lazy(() => import("./operations-configuration"));
+const OperationsConfiguration = lazy(
+  () => import("./operations-configuration"),
+);
 function Shell() {
   const [profileOpen, setProfileOpen] = useState(false);
   const { profile, branch, setBranch, can, canGlobal, logout } = useAuth();
@@ -96,8 +98,12 @@ function Shell() {
   const housekeepingSupervisor =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "HOUSEKEEPING_SUPERVISOR");
-  const maintenanceSupervisor = branchRoles.length > 0 && branchRoles.every(r => r.code === "MAINTENANCE_SUPERVISOR");
-  const maintenanceStaff = branchRoles.length > 0 && branchRoles.every(r => r.code === "MAINTENANCE_STAFF");
+  const maintenanceSupervisor =
+    branchRoles.length > 0 &&
+    branchRoles.every((r) => r.code === "MAINTENANCE_SUPERVISOR");
+  const maintenanceStaff =
+    branchRoles.length > 0 &&
+    branchRoles.every((r) => r.code === "MAINTENANCE_STAFF");
   const storekeeper =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "STOREKEEPER");
@@ -165,22 +171,82 @@ function Shell() {
         ]
       : maintenanceStaff
         ? [
-            {id:"dashboard",name:"Tổng quan cá nhân",icon:LayoutDashboard,show:true},
-            {id:"work",name:"Công việc sửa chữa",icon:Wrench,show:can("MAINTENANCE_VIEW")},
-            {id:"history",name:"Lịch sử sửa chữa",icon:History,show:can("MAINTENANCE_VIEW")},
-            {id:"assets",name:"Tài sản & Thiết bị",icon:HardDrive,show:can("ASSET_VIEW")},
-            {id:"requests",name:"Yêu cầu nội bộ",icon:Inbox,show:can("IR_VIEW")},
-            {id:"workday",name:"Lịch làm việc",icon:CalendarDays,show:can("ATTENDANCE_RECORD")},
+            {
+              id: "dashboard",
+              name: "Tổng quan cá nhân",
+              icon: LayoutDashboard,
+              show: true,
+            },
+            {
+              id: "work",
+              name: "Công việc sửa chữa",
+              icon: Wrench,
+              show: can("MAINTENANCE_VIEW"),
+            },
+            {
+              id: "history",
+              name: "Lịch sử sửa chữa",
+              icon: History,
+              show: can("MAINTENANCE_VIEW"),
+            },
+            {
+              id: "assets",
+              name: "Tài sản & Thiết bị",
+              icon: HardDrive,
+              show: can("ASSET_VIEW"),
+            },
+            {
+              id: "requests",
+              name: "Yêu cầu nội bộ",
+              icon: Inbox,
+              show: can("IR_VIEW"),
+            },
+            {
+              id: "workday",
+              name: "Lịch làm việc",
+              icon: CalendarDays,
+              show: can("ATTENDANCE_RECORD"),
+            },
           ]
-      : maintenanceSupervisor
-        ? [
-            {id:"dashboard",name:"Tổng quan bảo trì",icon:LayoutDashboard,show:can("DASHBOARD_VIEW") && can("MAINTENANCE_VIEW")},
-            {id:"work",name:"Công việc bảo trì",icon:Wrench,show:can("MAINTENANCE_VIEW")},
-            {id:"assets",name:"Tài sản & Thiết bị",icon:HardDrive,show:can("ASSET_VIEW")},
-            {id:"history",name:"Lịch sử sửa chữa",icon:History,show:can("MAINTENANCE_VIEW")},
-            {id:"requests",name:"Yêu cầu nội bộ",icon:Inbox,show:can("IR_VIEW")},
-            {id:"workday",name:"Lịch làm việc",icon:CalendarDays,show:can("ATTENDANCE_RECORD")},
-          ]
+        : maintenanceSupervisor
+          ? [
+              {
+                id: "dashboard",
+                name: "Tổng quan bảo trì",
+                icon: LayoutDashboard,
+                show: can("DASHBOARD_VIEW") && can("MAINTENANCE_VIEW"),
+              },
+              {
+                id: "work",
+                name: "Công việc bảo trì",
+                icon: Wrench,
+                show: can("MAINTENANCE_VIEW"),
+              },
+              {
+                id: "assets",
+                name: "Tài sản & Thiết bị",
+                icon: HardDrive,
+                show: can("ASSET_VIEW"),
+              },
+              {
+                id: "history",
+                name: "Lịch sử sửa chữa",
+                icon: History,
+                show: can("MAINTENANCE_VIEW"),
+              },
+              {
+                id: "requests",
+                name: "Yêu cầu nội bộ",
+                icon: Inbox,
+                show: can("IR_VIEW"),
+              },
+              {
+                id: "workday",
+                name: "Lịch làm việc",
+                icon: CalendarDays,
+                show: can("ATTENDANCE_RECORD"),
+              },
+            ]
           : storekeeper
             ? [
                 {
@@ -304,152 +370,327 @@ function Shell() {
                   ]
                 : operationsManager
                   ? [
-                      {id:"dashboard",name:"Tổng quan vận hành",icon:LayoutDashboard,show:can("DASHBOARD_VIEW",false)},
-                      {id:"rooms",name:"Tình trạng phòng",icon:BedDouble,show:can("ROOM_VIEW",false)},
-                      {id:"workday",name:"Lịch làm việc",icon:CalendarDays,show:can("SHIFT_MANAGE",false)},
-                      {id:"work",name:"Nhân sự",icon:Users,show:can("SHIFT_MANAGE",false)},
-                      {id:"housekeeping",name:"Buồng phòng & Bảo trì",icon:ListChecks,show:["CLEANING_VIEW","INSPECTION_VIEW","MAINTENANCE_VIEW","INCIDENT_VIEW"].some(p=>can(p,false))},
-                      {id:"requests",name:"Yêu cầu nội bộ",icon:Inbox,show:can("IR_VIEW",false)},
-                      {id:"assets",name:"Tài sản",icon:Boxes,show:can("ASSET_VIEW",false)},
-                      {id:"stock",name:"Kho & Vật tư",icon:Package,show:can("INVENTORY_VIEW",false)},
-                      {id:"documents",name:"Lịch sử yêu cầu vật tư",icon:ClipboardList,show:can("MR_VIEW",false)||can("INVENTORY_VIEW",false)},
-                      {id:"reports",name:"Báo cáo & Nhật ký",icon:ChartNoAxesCombined,show:can("REPORT_VIEW",false)||can("AUDIT_VIEW",false)},
+                      {
+                        id: "dashboard",
+                        name: "Tổng quan vận hành",
+                        icon: LayoutDashboard,
+                        show: can("DASHBOARD_VIEW", false),
+                      },
+                      {
+                        id: "rooms",
+                        name: "Tình trạng phòng",
+                        icon: BedDouble,
+                        show: can("ROOM_VIEW", false),
+                      },
+                      {
+                        id: "workday",
+                        name: "Lịch làm việc",
+                        icon: CalendarDays,
+                        show: can("SHIFT_MANAGE", false),
+                      },
+                      {
+                        id: "work",
+                        name: "Nhân sự",
+                        icon: Users,
+                        show: can("SHIFT_MANAGE", false),
+                      },
+                      {
+                        id: "housekeeping",
+                        name: "Buồng phòng & Bảo trì",
+                        icon: ListChecks,
+                        show: [
+                          "CLEANING_VIEW",
+                          "INSPECTION_VIEW",
+                          "MAINTENANCE_VIEW",
+                          "INCIDENT_VIEW",
+                        ].some((p) => can(p, false)),
+                      },
+                      {
+                        id: "requests",
+                        name: "Yêu cầu nội bộ",
+                        icon: Inbox,
+                        show: can("IR_VIEW", false),
+                      },
+                      {
+                        id: "assets",
+                        name: "Tài sản",
+                        icon: Boxes,
+                        show: can("ASSET_VIEW", false),
+                      },
+                      {
+                        id: "stock",
+                        name: "Kho & Vật tư",
+                        icon: Package,
+                        show: can("INVENTORY_VIEW", false),
+                      },
+                      {
+                        id: "documents",
+                        name: "Lịch sử yêu cầu vật tư",
+                        icon: ClipboardList,
+                        show:
+                          can("MR_VIEW", false) || can("INVENTORY_VIEW", false),
+                      },
+                      {
+                        id: "reports",
+                        name: "Báo cáo & Nhật ký",
+                        icon: ChartNoAxesCombined,
+                        show:
+                          can("REPORT_VIEW", false) || can("AUDIT_VIEW", false),
+                      },
                     ]
-                    : [
-                        {
-                          id: "dashboard",
-                          name: "Tổng quan",
-                          icon: LayoutDashboard,
-                          show: !receptionOnly || can("ATTENDANCE_RECORD"),
-                        },
-                        {
-                          id: "rooms",
-                          name: "Phòng",
-                          icon: BedDouble,
-                          show: can("ROOM_VIEW"),
-                        },
-                        {
-                          id: "work",
-                          name: "Công việc & yêu cầu",
-                          icon: ClipboardList,
-                          show: receptionOnly ? can("IR_VIEW") : kinds.some((k) => can(k[2])),
-                        },
-                        {
-                          id: "workday",
-                          name: "Lịch làm việc",
-                          icon: CalendarDays,
-                          show: can("SHIFT_MANAGE") || can("ATTENDANCE_RECORD"),
-                        },
-                        {
-                          id: "documents",
-                          name: "Vật tư & chứng từ",
-                          icon: Package,
-                          show: [
-                            "INVENTORY_VIEW",
-                            "MR_VIEW",
-                            "REPLENISHMENT_VIEW",
-                          ].some((x) => can(x)),
-                        },
-                        {
-                          id: "assets",
-                          name: "Tài sản",
-                          icon: Boxes,
-                          show: can("ASSET_VIEW"),
-                        },
-                        {
-                          id: "stock",
-                          name: "Tồn kho",
-                          icon: Package,
-                          show: can("INVENTORY_VIEW", false),
-                        },
-                        {
-                          id: "catalog",
-                          name: "Cấu trúc khách sạn",
-                          icon: Building2,
-                          show: can("MASTER_DATA_MANAGE", false),
-                        },
-                        {
-                          id: "settings",
-                          name: "Cấu hình hệ thống",
-                          icon: Settings,
-                          show: ["MASTER_DATA_MANAGE", "ROLE_MANAGE"].some(
-                            (p) => can(p, false),
-                          ),
-                        },
-                        {
-                          id: "supplies",
-                          name: "Danh mục vật tư & tài sản",
-                          icon: Boxes,
-                          show: ["ITEM_MASTER_MANAGE", "ASSET_MANAGE"].some(
-                            (p) => can(p, false),
-                          ),
-                        },
-                        {
-                          id: "configuration",
-                          name: "Cấu hình",
-                          icon: ListChecks,
-                          show: [
-                            "CHECKLIST_MANAGE",
-                            "PM_MANAGE",
-                          ].some((p) => can(p, false)),
-                        },
-                        {
-                          id: "reports",
-                          name: "Báo cáo",
-                          icon: ChartNoAxesCombined,
-                          show: can("REPORT_VIEW"),
-                        },
-                        {
-                          id: "users",
-                          name: "Nhân sự & truy cập",
-                          icon: Users,
-                          show: can("USER_VIEW"),
-                        },
-                      ]
-  ).filter((n) => n.show && (n.id !== "workday" || can("SHIFT_MANAGE", false)) && (n.id !== "configuration" || !maintenanceSupervisor));
-  if (!maintenanceSupervisor && can("CHECKLIST_MANAGE", false) && !nav.some(n => n.id === "configuration"))
-    nav.push({id:"configuration",name:"Cấu hình checklist",icon:ListChecks,show:true});
-  if (operationsManager && !nav.some(n => n.id === "configuration") && ["SHIFT_MANAGE","ROOM_SUPPLY_CONFIG","IR_VIEW"].some(p=>can(p,false)))
-    nav.push({id:"configuration",name:"Cấu hình",icon:Settings,show:true});
-  if (!operationsManager && can("ROOM_SUPPLY_CONFIG",false)) nav.push({id:"supply-config",name:"Cấu hình vật tư",icon:Settings,show:true});
-  if ((housekeepingSupervisor || storekeeper) && (can("IR_VIEW") || storekeeper && can("MR_VIEW",false))) nav.push({id:"requests",name:"Yêu cầu nội bộ",icon:Inbox,show:true});
-  if (!housekeepingStaff && !maintenanceSupervisor && !storekeeper && (can("INCIDENT_VIEW",false) || (receptionOnly && can("IR_CREATE")) || (storekeeper && can("MR_FULFILL",false))))
-    nav.push({id:"room-issues",name:"Sự cố phòng",icon:TriangleAlert,show:true});
-  const preferred = receptionOnly && can("ROOM_VIEW") ? "rooms" : nav[0]?.id || "dashboard";
+                  : [
+                      {
+                        id: "dashboard",
+                        name: "Tổng quan",
+                        icon: LayoutDashboard,
+                        show: !receptionOnly || can("ATTENDANCE_RECORD"),
+                      },
+                      {
+                        id: "rooms",
+                        name: "Phòng",
+                        icon: BedDouble,
+                        show: can("ROOM_VIEW"),
+                      },
+                      {
+                        id: "work",
+                        name: "Công việc & yêu cầu",
+                        icon: ClipboardList,
+                        show: receptionOnly
+                          ? can("IR_VIEW")
+                          : kinds.some((k) => can(k[2])),
+                      },
+                      {
+                        id: "workday",
+                        name: "Lịch làm việc",
+                        icon: CalendarDays,
+                        show: can("SHIFT_MANAGE") || can("ATTENDANCE_RECORD"),
+                      },
+                      {
+                        id: "documents",
+                        name: "Vật tư & chứng từ",
+                        icon: Package,
+                        show: [
+                          "INVENTORY_VIEW",
+                          "MR_VIEW",
+                          "REPLENISHMENT_VIEW",
+                        ].some((x) => can(x)),
+                      },
+                      {
+                        id: "assets",
+                        name: "Tài sản",
+                        icon: Boxes,
+                        show: can("ASSET_VIEW"),
+                      },
+                      {
+                        id: "stock",
+                        name: "Tồn kho",
+                        icon: Package,
+                        show: can("INVENTORY_VIEW", false),
+                      },
+                      {
+                        id: "catalog",
+                        name: "Cấu trúc khách sạn",
+                        icon: Building2,
+                        show: can("MASTER_DATA_MANAGE", false),
+                      },
+                      {
+                        id: "settings",
+                        name: "Cấu hình hệ thống",
+                        icon: Settings,
+                        show: ["MASTER_DATA_MANAGE", "ROLE_MANAGE"].some((p) =>
+                          can(p, false),
+                        ),
+                      },
+                      {
+                        id: "supplies",
+                        name: "Danh mục vật tư & tài sản",
+                        icon: Boxes,
+                        show: ["ITEM_MASTER_MANAGE", "ASSET_MANAGE"].some((p) =>
+                          can(p, false),
+                        ),
+                      },
+                      {
+                        id: "configuration",
+                        name: "Cấu hình",
+                        icon: ListChecks,
+                        show: ["CHECKLIST_MANAGE", "PM_MANAGE"].some((p) =>
+                          can(p, false),
+                        ),
+                      },
+                      {
+                        id: "reports",
+                        name: "Báo cáo",
+                        icon: ChartNoAxesCombined,
+                        show: can("REPORT_VIEW"),
+                      },
+                      {
+                        id: "users",
+                        name: "Nhân sự & truy cập",
+                        icon: Users,
+                        show: can("USER_VIEW"),
+                      },
+                    ]
+  ).filter(
+    (n) =>
+      n.show &&
+      (n.id !== "workday" || can("SHIFT_MANAGE", false)) &&
+      (n.id !== "configuration" || !maintenanceSupervisor),
+  );
+  if (
+    !maintenanceSupervisor &&
+    can("CHECKLIST_MANAGE", false) &&
+    !nav.some((n) => n.id === "configuration")
+  )
+    nav.push({
+      id: "configuration",
+      name: "Cấu hình checklist",
+      icon: ListChecks,
+      show: true,
+    });
+  if (
+    operationsManager &&
+    !nav.some((n) => n.id === "configuration") &&
+    ["SHIFT_MANAGE", "ROOM_SUPPLY_CONFIG", "IR_VIEW"].some((p) => can(p, false))
+  )
+    nav.push({
+      id: "configuration",
+      name: "Cấu hình",
+      icon: Settings,
+      show: true,
+    });
+  if (!operationsManager && can("ROOM_SUPPLY_CONFIG", false))
+    nav.push({
+      id: "supply-config",
+      name: "Cấu hình vật tư",
+      icon: Settings,
+      show: true,
+    });
+  if (
+    (housekeepingSupervisor || storekeeper) &&
+    (can("IR_VIEW") || (storekeeper && can("MR_VIEW", false)))
+  )
+    nav.push({
+      id: "requests",
+      name: "Yêu cầu nội bộ",
+      icon: Inbox,
+      show: true,
+    });
+  if (
+    !housekeepingStaff &&
+    !maintenanceSupervisor &&
+    !storekeeper &&
+    (can("INCIDENT_VIEW", false) ||
+      (receptionOnly && can("IR_CREATE")) ||
+      (storekeeper && can("MR_FULFILL", false)))
+  )
+    nav.push({
+      id: "room-issues",
+      name: "Sự cố phòng",
+      icon: TriangleAlert,
+      show: true,
+    });
+  const preferred =
+    receptionOnly && can("ROOM_VIEW") ? "rooms" : nav[0]?.id || "dashboard";
   const params = new URLSearchParams(route.split("?")[1]);
   const kind = params.get("kind");
   let requestedPage = page;
-  if (page === "templates" && (can("CHECKLIST_MANAGE", false) || can("PM_MANAGE", false))) requestedPage = "configuration";
-  if(operationsManager&&page==="documents"&&kind==="ADJUSTMENT")requestedPage="stocktaking";
-  if (maintenanceSupervisor && ["room-issues","in-progress"].includes(page)) requestedPage="work";
-  if (operationsManager && ["supply-config","internal-settings"].includes(page)) requestedPage="configuration";
-  if (receptionOnly && page==="work" && can("IR_VIEW")) requestedPage="requests";
-  if (housekeepingSupervisor && ["cleaning","inspection","rework"].includes(page)) requestedPage="work";
-  if (ownerOnly && ["assets","stock","documents"].includes(page)) requestedPage="resources";
-  if (ownerOnly && page==="work" && ["INCIDENT","MAINTENANCE"].includes(kind || "")) requestedPage="technical";
-  if (storekeeper && page==="documents" && params.get("transfer")!=="1") requestedPage=documentRoute(params.get("kind") || "RECEIPT");
-  if (housekeepingStaff && page==="work" && ["CLEANING","REWORK"].includes(kind || "")) requestedPage="cleaning";
-  if (page==="work" && kind==="INTERNAL_REQUEST" && can("IR_VIEW")) requestedPage="requests";
-  if (operationsManager && (page==="technical" || (page==="work" && ["CLEANING","REWORK","INSPECTION","INCIDENT","MAINTENANCE"].includes(kind || "")))) requestedPage="housekeeping";
-  const extraPages: Record<string,boolean> = {
-    configuration:!maintenanceSupervisor && (can("CHECKLIST_MANAGE",false)||can("PM_MANAGE",false)||operationsManager && ["SHIFT_MANAGE","ROOM_SUPPLY_CONFIG","IR_VIEW"].some(p=>can(p,false))),
-    "room-issues":can("INCIDENT_VIEW") || can("IR_CREATE") || (storekeeper && can("MR_FULFILL",false)),
-    "supply-config":can("ROOM_SUPPLY_CONFIG",false),
-    "internal-settings":operationsManager && can("IR_VIEW",false),
-    notifications:true, documents:can("MR_VIEW") || can("INVENTORY_VIEW",false), audit:can("AUDIT_VIEW",false),
-    stocktaking:operationsManager&&can("INVENTORY_VIEW",false)&&can("ROOM_SUPPLY_CONFIG",false),
-    staff:operationsManager && can("SHIFT_MANAGE",false), workday:can("SHIFT_MANAGE",false),
-    requests:can("IR_VIEW") || can("MR_VIEW"), history:housekeepingStaff && can("CLEANING_VIEW"),
+  if (
+    page === "templates" &&
+    (can("CHECKLIST_MANAGE", false) || can("PM_MANAGE", false))
+  )
+    requestedPage = "configuration";
+  if (operationsManager && page === "documents" && kind === "ADJUSTMENT")
+    requestedPage = "stocktaking";
+  if (maintenanceSupervisor && ["room-issues", "in-progress"].includes(page))
+    requestedPage = "work";
+  if (
+    operationsManager &&
+    ["supply-config", "internal-settings"].includes(page)
+  )
+    requestedPage = "configuration";
+  if (receptionOnly && page === "work" && can("IR_VIEW"))
+    requestedPage = "requests";
+  if (
+    housekeepingSupervisor &&
+    ["cleaning", "inspection", "rework"].includes(page)
+  )
+    requestedPage = "work";
+  if (ownerOnly && ["assets", "stock", "documents"].includes(page))
+    requestedPage = "resources";
+  if (
+    ownerOnly &&
+    page === "work" &&
+    ["INCIDENT", "MAINTENANCE"].includes(kind || "")
+  )
+    requestedPage = "technical";
+  if (storekeeper && page === "documents" && params.get("transfer") !== "1")
+    requestedPage = documentRoute(params.get("kind") || "RECEIPT");
+  if (
+    housekeepingStaff &&
+    page === "work" &&
+    ["CLEANING", "REWORK"].includes(kind || "")
+  )
+    requestedPage = "cleaning";
+  if (page === "work" && kind === "INTERNAL_REQUEST" && can("IR_VIEW"))
+    requestedPage = "requests";
+  if (
+    operationsManager &&
+    (page === "technical" ||
+      (page === "work" &&
+        [
+          "CLEANING",
+          "REWORK",
+          "INSPECTION",
+          "INCIDENT",
+          "MAINTENANCE",
+        ].includes(kind || "")))
+  )
+    requestedPage = "housekeeping";
+  const extraPages: Record<string, boolean> = {
+    configuration:
+      !maintenanceSupervisor &&
+      (can("CHECKLIST_MANAGE", false) ||
+        can("PM_MANAGE", false) ||
+        (operationsManager &&
+          ["SHIFT_MANAGE", "ROOM_SUPPLY_CONFIG", "IR_VIEW"].some((p) =>
+            can(p, false),
+          ))),
+    "room-issues":
+      can("INCIDENT_VIEW") ||
+      can("IR_CREATE") ||
+      (storekeeper && can("MR_FULFILL", false)),
+    "supply-config": can("ROOM_SUPPLY_CONFIG", false),
+    "internal-settings": operationsManager && can("IR_VIEW", false),
+    notifications: true,
+    documents: can("MR_VIEW") || can("INVENTORY_VIEW", false),
+    audit: can("AUDIT_VIEW", false),
+    stocktaking:
+      operationsManager &&
+      can("INVENTORY_VIEW", false) &&
+      can("ROOM_SUPPLY_CONFIG", false),
+    staff: operationsManager && can("SHIFT_MANAGE", false),
+    workday: can("SHIFT_MANAGE", false),
+    requests: can("IR_VIEW") || can("MR_VIEW"),
+    history: housekeepingStaff && can("CLEANING_VIEW"),
   };
-  const legacyFulfillment = page === "fulfillment" || storekeeper && page === "documents" && params.get("kind") === "MATERIAL_REQUEST";
+  const legacyFulfillment =
+    page === "fulfillment" ||
+    (storekeeper &&
+      page === "documents" &&
+      params.get("kind") === "MATERIAL_REQUEST");
   if (legacyFulfillment && can("MR_VIEW")) requestedPage = "requests";
   useEffect(() => {
     if (!legacyFulfillment || !can("MR_VIEW")) return;
     const query = new URLSearchParams(location.hash.split("?")[1]);
     query.set("tab", "materials");
-    location.replace(`${location.pathname}${location.search}#requests?${query}`);
+    location.replace(
+      `${location.pathname}${location.search}#requests?${query}`,
+    );
   }, [route, legacyFulfillment, branch]);
-  const active = nav.some(n=>n.id===requestedPage) || extraPages[requestedPage] ? requestedPage : preferred;
+  const active =
+    nav.some((n) => n.id === requestedPage) || extraPages[requestedPage]
+      ? requestedPage
+      : preferred;
   useEffect(() => {
     const handler = () => {
       setPage(location.hash.slice(1).split("?")[0]);
@@ -531,9 +772,14 @@ function Shell() {
                 key={n.id}
                 title={n.name}
                 aria-label={n.name}
-                aria-current={active === n.id ||
-                  (operationsManager && ((active === "staff" && n.id === "work") || (active === "audit" && n.id === "reports")))
-                    ? "page" : undefined}
+                aria-current={
+                  active === n.id ||
+                  (operationsManager &&
+                    ((active === "staff" && n.id === "work") ||
+                      (active === "audit" && n.id === "reports")))
+                    ? "page"
+                    : undefined
+                }
                 onClick={() => navigate(n.id)}
               >
                 <n.icon size={19} />
@@ -568,14 +814,22 @@ function Shell() {
             </button>
             <div className="topbar-heading" ref={setTitleTarget} />
             <div className="topbar-account">
-              {housekeepingStaff && <Suspense fallback={null}><ShiftClose /></Suspense>}
+              {housekeepingStaff && (
+                <Suspense fallback={null}>
+                  <ShiftClose />
+                </Suspense>
+              )}
               <button
                 className="notification-bell"
                 aria-label="Thông báo"
                 onClick={() => navigate("notifications")}
               >
                 <Bell size={20} />
-                {realtime.count > 0 && <span aria-label={`${realtime.count} thông báo chưa đọc`}>{realtime.count > 99 ? "99+" : realtime.count}</span>}
+                {realtime.count > 0 && (
+                  <span aria-label={`${realtime.count} thông báo chưa đọc`}>
+                    {realtime.count > 99 ? "99+" : realtime.count}
+                  </span>
+                )}
               </button>
               <button
                 className="account account-profile-button"
@@ -605,12 +859,8 @@ function Shell() {
             tabIndex={-1}
             key={`${branch}-${ownerOnly ? ownerScope : ""}-${active}-${location.hash.split("?")[1] || ""}`}
           >
-            <ShiftCommandGuard page={active}/>
-            {error && (
-              <AlertPopup tone="error">
-                {error}
-              </AlertPopup>
-            )}
+            <ShiftCommandGuard page={active} />
+            {error && <AlertPopup tone="error">{error}</AlertPopup>}
             {!branch &&
             !ownerOnly &&
             !(
@@ -634,47 +884,158 @@ function Shell() {
                   </div>
                 }
               >
-                {operationsManager && ["reports","audit"].includes(active) && (
+                {operationsManager && ["reports", "audit"].includes(active) && (
                   <div className="tabs" aria-label="Nội dung">
-                    {([["reports","Báo cáo","REPORT_VIEW"],["audit","Nhật ký","AUDIT_VIEW"]])
-                      .filter(([, , permission])=>can(permission,false)).map(([id,name])=>(
-                        <a className="button-link" key={id} href={"#"+id} aria-current={active===id?"page":undefined}>{name}</a>
+                    {[
+                      ["reports", "Báo cáo", "REPORT_VIEW"],
+                      ["audit", "Nhật ký", "AUDIT_VIEW"],
+                    ]
+                      .filter(([, , permission]) => can(permission, false))
+                      .map(([id, name]) => (
+                        <a
+                          className="button-link"
+                          key={id}
+                          href={"#" + id}
+                          aria-current={active === id ? "page" : undefined}
+                        >
+                          {name}
+                        </a>
                       ))}
                   </div>
                 )}
-                {active === "room-issues" ? <RoomIssues />
-                  : ownerOnly ? <OwnerWorkspace page={active} scope={ownerScope} />
-                  : active === "requests" ? <Requests />
-                  : active === "configuration" ? <OperationsConfiguration />
-                  : active === "internal-settings" ? <InternalSettings />
-                  : active === "supply-config" ? <SupplyConfiguration />
-                  : housekeepingSupervisor ? <HousekeepingWorkspace page={active} />
-                  : operationsManager && ["work","staff","housekeeping"].includes(active) ? <OperationsWorkspace page={active} />
-                  : maintenanceSupervisor && active === "dashboard" ? <MaintenanceOverview />
-                  : maintenanceSupervisor && active === "work" ? <MaintenanceWorkspace />
-                  : maintenanceStaff && active === "work" ? <Work onlyKind="MAINTENANCE" personal technicalStaff title="Công việc sửa chữa" />
-                  : maintenanceStaff && active === "history" ? <Work onlyKind="MAINTENANCE" personal technicalStaff historyMine initialStatus="CLOSED" title="Lịch sử sửa chữa" />
-                  : maintenanceSupervisor && active === "history" ? <Work onlyKind="MAINTENANCE" personal technicalStaff initialStatus="CLOSED" historyMine title="Lịch sử sửa chữa" />
-                  : housekeepingStaff && active === "history" ? <CleaningPersonal historyPage />
-                  : active === "dashboard" && housekeepingStaff ? <HousekeepingPersonal />
-                  : active === "dashboard" && storekeeper ? <InventoryDashboard />
-                  : active === "dashboard" && receptionOnly ? <><PageTitle><h1>Tổng quan cá nhân</h1><p>Lịch làm việc và thời gian đã làm của bạn</p></PageTitle><AttendanceSummary /></>
-                  : active === "dashboard" && management ? <Management />
-                  : active === "dashboard" && !can("DASHBOARD_VIEW",false) ? <PersonalOverview />
-                  : (storekeeper || operationsManager&&active==="stocktaking") && ["transactions","fulfillment","stocktaking","replenishment","history"].includes(active) ? <InventoryDocuments group={active as "transactions"|"fulfillment"|"stocktaking"|"replenishment"|"history"} />
-                  : active === "catalog" ? <HotelWorkspace />
-                  : active === "settings" ? <Catalog mode="settings" />
-                  : active === "supplies" ? <Catalog mode="supplies" inventoryMode={storekeeper} />
-                  : active === "stock" ? (can("INVENTORY_VIEW",false)?<Stock />:<Documents materialOnly />)
-                  : active === "rooms" ? <Rooms />
-                  : active === "workday" ? <Workday />
-                  : active === "cleaning" ? <CleaningPersonal />
-                  : active === "work" ? <Work personal={housekeepingStaff} onlyKind={housekeepingStaff?"OPERATIONAL":receptionOnly?"INTERNAL_REQUEST":undefined} />
-                  : active === "incidents" ? <Insights mode="notifications" />
-                  : active === "documents" ? <Documents materialOnly={housekeepingStaff} historyTitle={operationsManager} />
-                  : active === "assets" ? <Assets maintenance={maintenanceSupervisor} />
-                  : active === "users" ? <Admin />
-                  : <Insights mode={(active === "reports" && !can("REPORT_VIEW",false)?"audit":active) as "dashboard"|"reports"|"notifications"|"audit"} />}
+                {active === "room-issues" ? (
+                  <RoomIssues />
+                ) : ownerOnly ? (
+                  <OwnerWorkspace page={active} scope={ownerScope} />
+                ) : active === "requests" ? (
+                  <Requests />
+                ) : active === "configuration" ? (
+                  <OperationsConfiguration />
+                ) : active === "internal-settings" ? (
+                  <InternalSettings />
+                ) : active === "supply-config" ? (
+                  <SupplyConfiguration />
+                ) : housekeepingSupervisor ? (
+                  <HousekeepingWorkspace page={active} />
+                ) : operationsManager &&
+                  ["work", "staff", "housekeeping"].includes(active) ? (
+                  <OperationsWorkspace page={active} />
+                ) : maintenanceSupervisor && active === "dashboard" ? (
+                  <MaintenanceOverview />
+                ) : maintenanceSupervisor && active === "work" ? (
+                  <MaintenanceWorkspace />
+                ) : maintenanceStaff && active === "work" ? (
+                  <Work
+                    onlyKind="MAINTENANCE"
+                    personal
+                    technicalStaff
+                    title="Công việc sửa chữa"
+                  />
+                ) : maintenanceStaff && active === "history" ? (
+                  <Work
+                    onlyKind="MAINTENANCE"
+                    personal
+                    technicalStaff
+                    historyMine
+                    initialStatus="CLOSED"
+                    title="Lịch sử sửa chữa"
+                  />
+                ) : maintenanceSupervisor && active === "history" ? (
+                  <Work
+                    onlyKind="MAINTENANCE"
+                    personal
+                    technicalStaff
+                    initialStatus="CLOSED"
+                    historyMine
+                    title="Lịch sử sửa chữa"
+                  />
+                ) : housekeepingStaff && active === "history" ? (
+                  <CleaningPersonal historyPage />
+                ) : active === "dashboard" && housekeepingStaff ? (
+                  <HousekeepingPersonal />
+                ) : active === "dashboard" && storekeeper ? (
+                  <InventoryDashboard />
+                ) : active === "dashboard" && receptionOnly ? (
+                  <>
+                    <PageTitle>
+                      <h1>Tổng quan cá nhân</h1>
+                      <p>Lịch làm việc và thời gian đã làm của bạn</p>
+                    </PageTitle>
+                    <AttendanceSummary />
+                  </>
+                ) : active === "dashboard" && management ? (
+                  <Management />
+                ) : active === "dashboard" && !can("DASHBOARD_VIEW", false) ? (
+                  <PersonalOverview />
+                ) : (storekeeper ||
+                    (operationsManager && active === "stocktaking")) &&
+                  [
+                    "transactions",
+                    "fulfillment",
+                    "stocktaking",
+                    "replenishment",
+                    "history",
+                  ].includes(active) ? (
+                  <InventoryDocuments
+                    group={
+                      active as
+                        | "transactions"
+                        | "fulfillment"
+                        | "stocktaking"
+                        | "replenishment"
+                        | "history"
+                    }
+                  />
+                ) : active === "catalog" ? (
+                  <HotelWorkspace />
+                ) : active === "settings" ? (
+                  <Catalog mode="settings" />
+                ) : active === "supplies" ? (
+                  <Catalog mode="supplies" inventoryMode={storekeeper} />
+                ) : active === "stock" ? (
+                  can("INVENTORY_VIEW", false) ? (
+                    <Stock />
+                  ) : (
+                    <Documents materialOnly />
+                  )
+                ) : active === "rooms" ? (
+                  <Rooms />
+                ) : active === "workday" ? (
+                  <Workday />
+                ) : active === "cleaning" ? (
+                  <CleaningPersonal />
+                ) : active === "work" ? (
+                  <Work
+                    personal={housekeepingStaff}
+                    onlyKind={
+                      housekeepingStaff
+                        ? "OPERATIONAL"
+                        : receptionOnly
+                          ? "INTERNAL_REQUEST"
+                          : undefined
+                    }
+                  />
+                ) : active === "incidents" ? (
+                  <Insights mode="notifications" />
+                ) : active === "documents" ? (
+                  <Documents
+                    materialOnly={housekeepingStaff}
+                    historyTitle={operationsManager}
+                  />
+                ) : active === "assets" ? (
+                  <Assets maintenance={maintenanceSupervisor} />
+                ) : active === "users" ? (
+                  <Admin />
+                ) : (
+                  <Insights
+                    mode={
+                      (active === "reports" && !can("REPORT_VIEW", false)
+                        ? "audit"
+                        : active) as
+                        "dashboard" | "reports" | "notifications" | "audit"
+                    }
+                  />
+                )}
               </Suspense>
             )}
           </main>
@@ -690,7 +1051,11 @@ function Shell() {
 }
 export default function App() {
   const [route, setRoute] = useState(location.hash);
-  useEffect(() => { const changed = () => setRoute(location.hash); window.addEventListener("hashchange", changed); return () => window.removeEventListener("hashchange", changed); }, []);
+  useEffect(() => {
+    const changed = () => setRoute(location.hash);
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
   if (route.split("?")[0] === "#setup-password") return <SetupPassword />;
   return (
     <Auth>

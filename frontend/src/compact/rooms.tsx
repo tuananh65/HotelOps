@@ -44,7 +44,7 @@ export default function Rooms({
     [floor, setFloor] = useState("");
   useEffect(() => {
     if (command || pending) return;
-    const timer = window.setInterval(() => bump(x => x + 1), 30000);
+    const timer = window.setInterval(() => bump((x) => x + 1), 30000);
     return () => window.clearInterval(timer);
   }, [command, pending]);
   const [table, setTable] = useState(false),
@@ -72,8 +72,17 @@ export default function Rooms({
     r.roomTypeName
       ? { name: r.roomTypeName, capacity: r.capacity }
       : roomTypes.data?.find((t) => t.roomTypeId === r.roomTypeId);
-  const typeName = (name?: string) => name ? ({standard: "Tiêu chuẩn", suite: "Phòng cao cấp", deluxe: "Cao cấp", superior: "Nâng cao"}[name.toLowerCase()] || name) : "Chưa có thông tin";
-  const reserved = (r: Row) => r.isReserved || r.operationalStatus === "RESERVED";
+  const typeName = (name?: string) =>
+    name
+      ? {
+          standard: "Tiêu chuẩn",
+          suite: "Phòng cao cấp",
+          deluxe: "Cao cấp",
+          superior: "Nâng cao",
+        }[name.toLowerCase()] || name
+      : "Chưa có thông tin";
+  const reserved = (r: Row) =>
+    r.isReserved || r.operationalStatus === "RESERVED";
   const links = useQuery(
     selected && readScope !== undefined && can("INCIDENT_VIEW")
       ? `insights/owner/room-links/${selected}`
@@ -98,19 +107,22 @@ export default function Rooms({
     );
   };
   const status = (r: Row) =>
-    reserved(r) ? "RESERVED" : r.isOccupied
-      ? "OCCUPIED"
-      : reception &&
-          [
-            "PENDING_CLEANING",
-            "PENDING_INSPECTION",
-            "REWORK_REQUIRED",
-            "CLEANING_IN_PROGRESS",
-          ].includes(r.readiness)
-        ? "NEEDS_CLEANING"
-        : r.readiness;
+    reserved(r)
+      ? "RESERVED"
+      : r.isOccupied
+        ? "OCCUPIED"
+        : reception &&
+            [
+              "PENDING_CLEANING",
+              "PENDING_INSPECTION",
+              "REWORK_REQUIRED",
+              "CLEANING_IN_PROGRESS",
+            ].includes(r.readiness)
+          ? "NEEDS_CLEANING"
+          : r.readiness;
   const reception = profile.roles.some(
-    (r) => r.code === "RECEPTION" && (r.branchId === branch || r.branchId === null),
+    (r) =>
+      r.code === "RECEPTION" && (r.branchId === branch || r.branchId === null),
   );
   const staff =
     profile.roles.length > 0 &&
@@ -123,13 +135,15 @@ export default function Rooms({
     revision,
   );
   const category = (r: Row) =>
-    reserved(r) ? "RESERVED" : r.isOccupied
-      ? "OCCUPIED"
-      : r.readiness === "READY"
-        ? "READY"
-        : r.readiness === "BLOCKED"
-          ? "BLOCKED"
-          : "TO_SERVICE";
+    reserved(r)
+      ? "RESERVED"
+      : r.isOccupied
+        ? "OCCUPIED"
+        : r.readiness === "READY"
+          ? "READY"
+          : r.readiness === "BLOCKED"
+            ? "BLOCKED"
+            : "TO_SERVICE";
   const matchesGroup = (r: Row, value: string) =>
     value === "ALL" ||
     (value === "BLOCKED"
@@ -328,11 +342,7 @@ export default function Rooms({
           </button>
         </div>
       )}
-      {notice && (
-        <AlertPopup tone="success">
-          {notice}
-        </AlertPopup>
-      )}
+      {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       {roomTypes.error && (
         <AlertPopup>
           Chưa tải được hạng phòng và sức chứa.{" "}
@@ -450,13 +460,15 @@ export default function Rooms({
         >
           <div className="toolbar">
             <Badge value={status(room)} />
-            {(room.isOccupied || reserved(room)) && room.readiness !== "READY" && (
-              <Badge value={room.readiness} />
-            )}
+            {(room.isOccupied || reserved(room)) &&
+              room.readiness !== "READY" && <Badge value={room.readiness} />}
           </div>
           {roomInfo(room)}
           {reception && room.canOperate !== true && (
-            <p role="status">Bạn cần được phân ca và đang trong giờ làm việc để thay đổi trạng thái phòng. Liên hệ quản lý vận hành nếu cần kiểm tra phân ca.</p>
+            <p role="status">
+              Bạn cần được phân ca và đang trong giờ làm việc để thay đổi trạng
+              thái phòng. Liên hệ quản lý vận hành nếu cần kiểm tra phân ca.
+            </p>
           )}
           {housekeeping && (
             <p>
@@ -553,7 +565,8 @@ export default function Rooms({
                 Việc dọn phòng & checklist của tôi
               </a>
             )}
-            {reception && room.canOperate === true &&
+            {reception &&
+              room.canOperate === true &&
               !room.isOccupied &&
               !reserved(room) &&
               room.readiness === "READY" &&
@@ -565,27 +578,49 @@ export default function Rooms({
                   Đặt phòng
                 </button>
               )}
-            {reception && room.canOperate === true && reserved(room) && can("ROOM_CHECKIN") && (
-              <>
-                <button className="primary" disabled={room.readiness !== "READY"} onClick={() => setCommand("check-in")}>
-                  Khách đến nhận phòng
+            {reception &&
+              room.canOperate === true &&
+              reserved(room) &&
+              can("ROOM_CHECKIN") && (
+                <>
+                  <button
+                    className="primary"
+                    disabled={room.readiness !== "READY"}
+                    onClick={() => setCommand("check-in")}
+                  >
+                    Khách đến nhận phòng
+                  </button>
+                  <button
+                    className="room-action-cancel"
+                    disabled={room.readiness !== "READY"}
+                    onClick={() => setCommand("cancel-reservation")}
+                  >
+                    Hủy đặt phòng
+                  </button>
+                </>
+              )}
+            {reception &&
+              room.canOperate === true &&
+              room.isOccupied &&
+              can("ROOM_CHECKOUT") && (
+                <button
+                  className="primary"
+                  onClick={() => setCommand("check-out")}
+                >
+                  Trả phòng
                 </button>
-                <button className="room-action-cancel" disabled={room.readiness !== "READY"} onClick={() => setCommand("cancel-reservation")}>
-                  Hủy đặt phòng
+              )}
+            {reception &&
+              room.canOperate === true &&
+              (room.isOccupied || reserved(room)) &&
+              can("ROOM_OCCUPANCY_MOVE") && (
+                <button
+                  className="room-action-move"
+                  onClick={() => setCommand("move")}
+                >
+                  Chuyển phòng
                 </button>
-              </>
-            )}
-            {reception && room.canOperate === true && room.isOccupied && can("ROOM_CHECKOUT") && (
-              <button
-                className="primary"
-                onClick={() => setCommand("check-out")}
-              >
-                Trả phòng
-              </button>
-            )}
-            {reception && room.canOperate === true && (room.isOccupied || reserved(room)) && can("ROOM_OCCUPANCY_MOVE") && (
-              <button className="room-action-move" onClick={() => setCommand("move")}>Chuyển phòng</button>
-            )}
+              )}
             {can("ROOM_BLOCK_MANAGE") && (
               <button
                 disabled={history.loading || !!history.error || pending}
@@ -612,87 +647,106 @@ export default function Rooms({
                   Tạo việc dọn phòng
                 </a>
               )}
-            {can("IR_CREATE") && (!reception || room.canOperate === true) && !profile.roles.some(r=>r.code==="OPERATION_MANAGER"&&(r.branchId===branch||r.branchId===null)) && (
-              <a
-                className="button-link"
-                href={`#room-issues?room=${room.roomId}&create=1`}
-              >
-                Báo sự cố
-              </a>
-            )}
+            {can("IR_CREATE") &&
+              (!reception || room.canOperate === true) &&
+              !profile.roles.some(
+                (r) =>
+                  r.code === "OPERATION_MANAGER" &&
+                  (r.branchId === branch || r.branchId === null),
+              ) && (
+                <a
+                  className="button-link"
+                  href={`#room-issues?room=${room.roomId}&create=1`}
+                >
+                  Báo sự cố
+                </a>
+              )}
           </div>
           {command && (
-            <Dialog title="Xác nhận thao tác phòng" className="confirmation-popup" close={()=>{if(!pending)setCommand("");}}>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit(e.currentTarget);
+            <Dialog
+              title="Xác nhận thao tác phòng"
+              className="confirmation-popup"
+              close={() => {
+                if (!pending) setCommand("");
               }}
             >
-              <h3>
-                {command === "reserve" ? "Xác nhận đặt phòng"
-                  : command === "cancel-reservation" ? "Xác nhận hủy đặt phòng"
-                  : command === "check-in"
-                  ? "Xác nhận nhận phòng"
-                  : command === "check-out"
-                    ? "Xác nhận trả phòng"
-                    : command === "block"
-                      ? "Xác nhận chặn phòng"
-                      : command === "unblock"
-                        ? "Xác nhận gỡ chặn"
-                        : "Chọn phòng chuyển đến"}
-              </h3>
-              {command === "move" && (
-                <label>
-                  Phòng sẵn sàng
-                  <select name="target" required defaultValue="">
-                    <option value="" disabled>
-                      Chọn phòng
-                    </option>
-                    {query.data
-                      ?.filter(
-                        (r) =>
-                          !r.isOccupied &&
-                          !reserved(r) &&
-                          r.readiness === "READY" &&
-                          r.roomId !== room.roomId,
-                      )
-                      .map((r) => (
-                        <option key={r.roomId} value={r.roomId}>
-                          {r.code}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              )}
-              {["move", "block", "unblock"].includes(command) && <label>
-                Ghi chú / lý do
-                <textarea
-                  name="reason"
-                  minLength={10}
-                  maxLength={2000}
-                  required={["move", "block", "unblock"].includes(command)}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit(e.currentTarget);
+                }}
+              >
+                <h3>
+                  {command === "reserve"
+                    ? "Xác nhận đặt phòng"
+                    : command === "cancel-reservation"
+                      ? "Xác nhận hủy đặt phòng"
+                      : command === "check-in"
+                        ? "Xác nhận nhận phòng"
+                        : command === "check-out"
+                          ? "Xác nhận trả phòng"
+                          : command === "block"
+                            ? "Xác nhận chặn phòng"
+                            : command === "unblock"
+                              ? "Xác nhận gỡ chặn"
+                              : "Chọn phòng chuyển đến"}
+                </h3>
+                {command === "move" && (
+                  <label>
+                    Phòng sẵn sàng
+                    <select name="target" required defaultValue="">
+                      <option value="" disabled>
+                        Chọn phòng
+                      </option>
+                      {query.data
+                        ?.filter(
+                          (r) =>
+                            !r.isOccupied &&
+                            !reserved(r) &&
+                            r.readiness === "READY" &&
+                            r.roomId !== room.roomId,
+                        )
+                        .map((r) => (
+                          <option key={r.roomId} value={r.roomId}>
+                            {r.code}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+                {["move", "block", "unblock"].includes(command) && (
+                  <label>
+                    Ghi chú / lý do
+                    <textarea
+                      name="reason"
+                      minLength={10}
+                      maxLength={2000}
+                      required={["move", "block", "unblock"].includes(command)}
+                    />
+                  </label>
+                )}
+                <p className="hint">
+                  {command === "check-out"
+                    ? "Phòng sẽ chuyển sang cần dọn. Không thể nhận khách mới trước khi hoàn tất kiểm tra."
+                    : command === "move"
+                      ? reserved(room)
+                        ? "Khách chưa vào ở: phòng nguồn trở về sẵn sàng, phòng đích chuyển sang đã đặt."
+                        : "Khách đã sử dụng: phòng nguồn chuyển sang cần dọn, phòng đích chuyển sang có khách."
+                      : command === "reserve"
+                        ? "Phòng được giữ cho khách, chưa ghi nhận khách đã vào ở."
+                        : command === "cancel-reservation"
+                          ? "Khách chưa sử dụng phòng. Hủy đặt sẽ đưa phòng về sẵn sàng."
+                          : "Thao tác sẽ được ghi vào lịch sử phòng."}
+                </p>
+                <ConfirmationActions
+                  pending={pending}
+                  cancel={() => setCommand("")}
                 />
-              </label>}
-              <p className="hint">
-                {command === "check-out"
-                  ? "Phòng sẽ chuyển sang cần dọn. Không thể nhận khách mới trước khi hoàn tất kiểm tra."
-                  : command === "move" ? (reserved(room)
-                    ? "Khách chưa vào ở: phòng nguồn trở về sẵn sàng, phòng đích chuyển sang đã đặt."
-                    : "Khách đã sử dụng: phòng nguồn chuyển sang cần dọn, phòng đích chuyển sang có khách.")
-                  : command === "reserve" ? "Phòng được giữ cho khách, chưa ghi nhận khách đã vào ở."
-                  : command === "cancel-reservation" ? "Khách chưa sử dụng phòng. Hủy đặt sẽ đưa phòng về sẵn sàng."
-                  : "Thao tác sẽ được ghi vào lịch sử phòng."}
-              </p>
-              <ConfirmationActions pending={pending} cancel={()=>setCommand("")}/>
-              {error && <AlertPopup>{error}</AlertPopup>}
-            </form></Dialog>
+                {error && <AlertPopup>{error}</AlertPopup>}
+              </form>
+            </Dialog>
           )}
-          {error && !command && (
-            <AlertPopup>
-              {error}
-            </AlertPopup>
-          )}
+          {error && !command && <AlertPopup>{error}</AlertPopup>}
           <h3>Lịch sử phòng</h3>
           <State {...history}>
             <History rows={fields(history.data?.events)} />

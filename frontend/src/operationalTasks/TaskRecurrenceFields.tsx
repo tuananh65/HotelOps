@@ -14,7 +14,8 @@ export function TaskRecurrenceFields({
     <fieldset>
       <legend>Lịch công việc định kỳ</legend>
       <p>
-        Ngày giờ theo Việt Nam. Hạn đầu phải khớp ngày đã chọn. Các lần thực hiện được tạo trước thời hạn một ngày lịch.
+        Ngày giờ theo Việt Nam. Hạn đầu phải khớp ngày đã chọn. Các lần thực
+        hiện được tạo trước thời hạn một ngày lịch.
       </p>
       <label>
         Quy tắc lặp lại

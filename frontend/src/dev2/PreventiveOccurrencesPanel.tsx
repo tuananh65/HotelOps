@@ -572,7 +572,8 @@ export function PreventiveOccurrencesPanel({
             </label>
             <label>
               Tìm theo tiêu đề, mã lần thực hiện hoặc mã lịch
-              <SearchInput suggestions={searchSuggestions(rows)}
+              <SearchInput
+                suggestions={searchSuggestions(rows)}
                 maxLength={200}
                 value={keyword}
                 onChange={(e) => {
@@ -661,7 +662,8 @@ export function PreventiveOccurrencesPanel({
           <p>{r.isOverdue ? "Quá hạn" : "Chưa quá hạn"}</p>
           <p>{r.instruction}</p>
           <p>
-            Lần thực hiện {referenceLabel(r, "runId")}; Lịch {referenceLabel(r, "scheduleId")}; Người được giao{" "}
+            Lần thực hiện {referenceLabel(r, "runId")}; Lịch{" "}
+            {referenceLabel(r, "scheduleId")}; Người được giao{" "}
             {r.assigneeName ?? r.assigneeId ?? "Chờ phân công"}.
           </p>
           <button disabled={busy} onClick={() => void loadHistory(r.runId)}>

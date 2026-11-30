@@ -33,9 +33,17 @@ export interface AuditRetention {
 }
 function retention(v: unknown): AuditRetention | null {
   if (v == null) return null;
-  if (!object(v) || ![v.archiveStatus, v.purgeEligibility, v.reason].every(x => typeof x === "string") ||
-      ![v.archivedAt, v.retentionUntil, v.archivedBy, v.legalHoldUntil].every(x => x === null || typeof x === "string") ||
-      typeof v.legalHold !== "boolean") throw new Error("Phản hồi lưu giữ nhật ký không hợp lệ");
+  if (
+    !object(v) ||
+    ![v.archiveStatus, v.purgeEligibility, v.reason].every(
+      (x) => typeof x === "string",
+    ) ||
+    ![v.archivedAt, v.retentionUntil, v.archivedBy, v.legalHoldUntil].every(
+      (x) => x === null || typeof x === "string",
+    ) ||
+    typeof v.legalHold !== "boolean"
+  )
+    throw new Error("Phản hồi lưu giữ nhật ký không hợp lệ");
   return v as unknown as AuditRetention;
 }
 const object = (v: unknown): v is Record<string, unknown> =>
@@ -87,10 +95,20 @@ export async function readAudit(
   if (!object(v)) throw new Error("Phản hồi nhật ký không hợp lệ");
   if (id !== null) {
     const entry = row(v.entry);
-    if (entry.id !== id || v.redacted !== true || typeof v.provenance !== "string")
+    if (
+      entry.id !== id ||
+      v.redacted !== true ||
+      typeof v.provenance !== "string"
+    )
       throw new Error("Chi tiết nhật ký không hợp lệ");
-    return { entry, before: v.before, after: v.after, redacted: true,
-      provenance: v.provenance, retention: retention(v.retention) };
+    return {
+      entry,
+      before: v.before,
+      after: v.after,
+      redacted: true,
+      provenance: v.provenance,
+      retention: retention(v.retention),
+    };
   }
   if (
     !Array.isArray(v.items) ||

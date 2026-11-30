@@ -99,28 +99,30 @@ export const SearchableSelect = forwardRef<
       >
         {filter(children)}
       </select>
-      {searchEnabled && <input
-        id={id}
-        type="search"
-        className="ds-select-search"
-        aria-label={`Tìm trong ${props["aria-label"] ?? props.name ?? "lựa chọn"}`}
-        placeholder="Gõ để tìm lựa chọn…"
-        disabled={props.disabled}
-        value={search}
-        onChange={(event) => {
-          if (props.value === undefined && selectRef.current)
-            setUncontrolledValue(
-              Array.from(
-                selectRef.current.selectedOptions,
-                (option) => option.value,
-              ),
-            );
-          setSearch(event.target.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.preventDefault();
-        }}
-      />}
+      {searchEnabled && (
+        <input
+          id={id}
+          type="search"
+          className="ds-select-search"
+          aria-label={`Tìm trong ${props["aria-label"] ?? props.name ?? "lựa chọn"}`}
+          placeholder="Gõ để tìm lựa chọn…"
+          disabled={props.disabled}
+          value={search}
+          onChange={(event) => {
+            if (props.value === undefined && selectRef.current)
+              setUncontrolledValue(
+                Array.from(
+                  selectRef.current.selectedOptions,
+                  (option) => option.value,
+                ),
+              );
+            setSearch(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+          }}
+        />
+      )}
     </span>
   );
 });

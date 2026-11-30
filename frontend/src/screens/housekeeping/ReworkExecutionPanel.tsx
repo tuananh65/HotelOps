@@ -206,12 +206,13 @@ export default function ReworkExecutionPanel({
       {data && (
         <>
           <p>
-            {displayCode(data.state)} · Phòng {referenceLabel(data, "roomId")} · Nhân viên{" "}
-            {referenceLabel(data, "assigneeId")} · Hạn UTC {data.dueAtUtc || "—"}
+            {displayCode(data.state)} · Phòng {referenceLabel(data, "roomId")} ·
+            Nhân viên {referenceLabel(data, "assigneeId")} · Hạn UTC{" "}
+            {data.dueAtUtc || "—"}
           </p>
           <p>
-            Kiểm tra {referenceLabel(data, "inspectionId")} · Chu kỳ {referenceLabel(data, "cleaningTaskId")} ·
-            {data.sourceAuthority}
+            Kiểm tra {referenceLabel(data, "inspectionId")} · Chu kỳ{" "}
+            {referenceLabel(data, "cleaningTaskId")} ·{data.sourceAuthority}
           </p>
           <form key={data.sourceETag} onSubmit={submit}>
             <fieldset disabled={busy || !!pending}>

@@ -46,6 +46,7 @@ const session = {
 };
 async function fixture(run) {
   const page = await browser.newPage();
+  page.setDefaultTimeout(6000);
   const state = {
     exportStatus: 200,
     optionsStatus: 200,
@@ -81,7 +82,9 @@ async function fixture(run) {
       return json(
         {
           branches: [{ id: 1, code: "B", name: "Branch" }],
-          departments: [{ id: 7, branchId: 1, name: "Synthetic receiving department" }],
+          departments: [
+            { id: 7, branchId: 1, name: "Synthetic receiving department" },
+          ],
           calendar: "UTC",
           defaultPeriodDays: 30,
           exportRowLimit: 50000,
@@ -111,7 +114,9 @@ async function fixture(run) {
         totalCount: 1,
         missingSources: [],
         exportFormats: ["csv"],
-        appliedFilters: Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])),
+        appliedFilters: Object.fromEntries(
+          Object.entries(q).map(([k, v]) => [k, String(v)]),
+        ),
       });
     }
     if (path.endsWith("/export"))
@@ -126,6 +131,7 @@ async function fixture(run) {
   try {
     await page.goto("http://hotelops.test/reports");
     await page.addScriptTag({ content: compiled.outputFiles[0].text });
+    await page.getByRole("button", { name: /^Bộ lọc/ }).click();
     await run(page, state);
   } finally {
     await page.close();
@@ -136,37 +142,66 @@ async function preview(page) {
   await page.getByText("PRIVATE REPORT ROW", { exact: true }).waitFor();
 }
 
-test("inspection actor filters are explicit and editing removes the frozen preview", async () => fixture(async (page, state) => {
-  await page.getByLabel("Loại báo cáo", { exact: true }).selectOption("inspections");
-  await page.getByLabel("Housekeeper ID", { exact: true }).fill("42");
-  await page.getByLabel("Inspector ID", { exact: true }).fill("43");
-  await preview(page);
-  const sent = state.calls.findLast(c => c.path.endsWith("/preview"));
-  assert.equal(sent.path, "/api/reports/inspections/preview");
-  assert.equal(sent.body.housekeeperId, 42); assert.equal(sent.body.inspectorId, 43);
-  await page.getByLabel("Housekeeper ID", { exact: true }).fill("44");
-  assert.equal(await page.getByText("PRIVATE REPORT ROW", { exact: true }).count(), 0);
-  assert.equal(await page.getByRole("button", { name: "Xuất CSV", exact: true }).count(), 0);
-  await page.getByLabel("Loại báo cáo", { exact: true }).selectOption("tasks");
-  await preview(page);
-  const task = state.calls.findLast(c => c.path.endsWith("/preview"));
-  assert.equal(task.body.housekeeperId, undefined); assert.equal(task.body.inspectorId, undefined);
-}));
-test("employee and receiving department filters send scoped queries and invalidate snapshots", async () => fixture(async (page, state) => {
-  await page.getByLabel("Employee ID", { exact: true }).fill("42");
-  await preview(page);
-  assert.equal(state.calls.findLast(c => c.path.endsWith("/preview")).body.employeeId, 42);
-  await page.getByLabel("Employee ID", { exact: true }).fill("43");
-  assert.equal(await page.getByText("PRIVATE REPORT ROW", { exact: true }).count(), 0);
-  await page.getByLabel("Loại báo cáo", { exact: true }).selectOption("yêu cầu");
-  assert.equal(await page.getByLabel("Employee ID", { exact: true }).count(), 0);
-  await page.getByLabel("Bộ phận", { exact: true }).selectOption("7");
-  await preview(page);
-  const sent = state.calls.findLast(c => c.path.endsWith("/preview"));
-  assert.equal(sent.path, "/api/reports/requests/preview");
-  assert.equal(sent.body.departmentId, 7);
-  assert.equal(sent.body.employeeId, undefined);
-}));
+test("inspection actor filters are explicit and editing removes the frozen preview", async () =>
+  fixture(async (page, state) => {
+    await page
+      .getByLabel("Loại báo cáo", { exact: true })
+      .selectOption("inspections");
+    await page
+      .getByLabel("Mã nhân viên buồng phòng", { exact: true })
+      .fill("42");
+    await page.getByLabel("Mã người kiểm tra", { exact: true }).fill("43");
+    await preview(page);
+    const sent = state.calls.findLast((c) => c.path.endsWith("/preview"));
+    assert.equal(sent.path, "/api/reports/inspections/preview");
+    assert.equal(sent.body.housekeeperId, 42);
+    assert.equal(sent.body.inspectorId, 43);
+    await page
+      .getByLabel("Mã nhân viên buồng phòng", { exact: true })
+      .fill("44");
+    assert.equal(
+      await page.getByText("PRIVATE REPORT ROW", { exact: true }).count(),
+      0,
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "Xuất CSV", exact: true }).count(),
+      0,
+    );
+    await page
+      .getByLabel("Loại báo cáo", { exact: true })
+      .selectOption("tasks");
+    await preview(page);
+    const task = state.calls.findLast((c) => c.path.endsWith("/preview"));
+    assert.equal(task.body.housekeeperId, undefined);
+    assert.equal(task.body.inspectorId, undefined);
+  }));
+test("employee and receiving department filters send scoped queries and invalidate snapshots", async () =>
+  fixture(async (page, state) => {
+    await page.getByLabel("Mã nhân viên", { exact: true }).fill("42");
+    await preview(page);
+    assert.equal(
+      state.calls.findLast((c) => c.path.endsWith("/preview")).body.employeeId,
+      42,
+    );
+    await page.getByLabel("Mã nhân viên", { exact: true }).fill("43");
+    assert.equal(
+      await page.getByText("PRIVATE REPORT ROW", { exact: true }).count(),
+      0,
+    );
+    await page
+      .getByLabel("Loại báo cáo", { exact: true })
+      .selectOption("requests");
+    assert.equal(
+      await page.getByLabel("Mã nhân viên", { exact: true }).count(),
+      0,
+    );
+    await page.getByLabel("Bộ phận", { exact: true }).selectOption("7");
+    await preview(page);
+    const sent = state.calls.findLast((c) => c.path.endsWith("/preview"));
+    assert.equal(sent.path, "/api/reports/requests/preview");
+    assert.equal(sent.body.departmentId, 7);
+    assert.equal(sent.body.employeeId, undefined);
+  }));
 
 test("revoked export clears cached report and offers no download", async () =>
   fixture(async (page, state) => {
@@ -175,16 +210,14 @@ test("revoked export clears cached report and offers no download", async () =>
     await page.getByRole("button", { name: "Xuất CSV", exact: true }).click();
     await page
       .getByRole("alert")
-      .filter({ hasText: "no longer available" })
+      .filter({ hasText: "Không còn quyền xem báo cáo" })
       .waitFor();
     assert.equal(
       await page.getByText("PRIVATE REPORT ROW", { exact: true }).count(),
       0,
     );
     assert.equal(
-      await page
-        .getByRole("button", { name: "Xuất CSV", exact: true })
-        .count(),
+      await page.getByRole("button", { name: "Xuất CSV", exact: true }).count(),
       0,
     );
     assert.equal(state.downloads, 0);
@@ -194,7 +227,10 @@ test("export failure keeps frozen preview for explicit retry without auto downlo
     await preview(page);
     state.exportStatus = 500;
     await page.getByRole("button", { name: "Xuất CSV", exact: true }).click();
-    await page.getByRole("status").filter({ hasText: "MSG27" }).waitFor();
+    await page
+      .getByRole("status")
+      .filter({ hasText: "Xuất thất bại. Chưa tải tệp nào." })
+      .waitFor();
     assert.equal(state.downloads, 0);
     assert.equal(
       state.calls.filter((c) => c.path.endsWith("/export")).length,
@@ -223,7 +259,9 @@ test("session revalidation removes prior report data before new login", async ()
     await preview(page);
     state.sessionStatus = 401;
     await page.evaluate(() => window.reportTest.revalidate());
-    await page.getByRole("button", { name: "Đăng nhập", exact: true }).waitFor();
+    await page
+      .getByRole("button", { name: "Đăng nhập", exact: true })
+      .waitFor();
     assert.equal(
       await page.getByText("PRIVATE REPORT ROW", { exact: true }).count(),
       0,

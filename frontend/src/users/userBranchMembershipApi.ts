@@ -42,12 +42,13 @@ function httpError(status: number, value: unknown): UserBranchMembershipError {
         ? "INVALID_IF_MATCH"
         : matches("BRANCH_UNAVAILABLE")
           ? "BRANCH_UNAVAILABLE"
-          : matches("DEPARTMENT_UNAVAILABLE") ? "DEPARTMENT_UNAVAILABLE"
-          : matches("CSRF_VALIDATION_FAILED")
-            ? "CSRF_VALIDATION_FAILED"
-            : matches("HTTPS_REQUIRED") || p.title === "HTTPS is required"
-              ? "HTTPS_REQUIRED"
-              : "VALIDATION_FAILED";
+          : matches("DEPARTMENT_UNAVAILABLE")
+            ? "DEPARTMENT_UNAVAILABLE"
+            : matches("CSRF_VALIDATION_FAILED")
+              ? "CSRF_VALIDATION_FAILED"
+              : matches("HTTPS_REQUIRED") || p.title === "HTTPS is required"
+                ? "HTTPS_REQUIRED"
+                : "VALIDATION_FAILED";
       break;
     case 401:
       reason = "SESSION_INVALID";
@@ -140,7 +141,8 @@ export function createUserBranchMembershipApi(
         error: { kind: "invalid-request", reason },
       });
       // Validate primitives and freeze serialization before the first await.
-      if (!id(userId) || !id(branchId) || !id(departmentId)) return invalid("INVALID_REQUEST");
+      if (!id(userId) || !id(branchId) || !id(departmentId))
+        return invalid("INVALID_REQUEST");
       if (!strongEtag(etag)) return invalid("INVALID_IF_MATCH");
       const body = JSON.stringify({ branchId, departmentId });
       if (new TextEncoder().encode(body).byteLength > 16384)

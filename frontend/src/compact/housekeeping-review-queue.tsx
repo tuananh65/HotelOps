@@ -108,9 +108,7 @@ export default function HousekeepingReviewQueue({
               {query.data?.items.map((r: Row) => (
                 <tr key={r.findingId || r.workId}>
                   <td>{r.room}</td>
-                  <td>
-                    {r.description || r.title}
-                  </td>
+                  <td>{r.description || r.title}</td>
                   <td>
                     <Badge value={r.status} />
                   </td>

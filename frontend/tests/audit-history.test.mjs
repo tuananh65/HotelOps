@@ -30,18 +30,35 @@ test("field comparison preserves explicit null versus missing values", () => {
   );
   assert.deepEqual(
     result.map((r) => r.field),
-    ["closedAt", "status"],
+    ["closedat", "status"],
   );
   assert.equal(auditValue(result[0].after, result[0].afterRecorded), "null");
 });
 test("creation values do not invent a before value", () => {
   const result = auditChanges(null, { status: "PENDING" });
   assert.equal(result[0].beforeRecorded, false);
-  assert.equal(auditValue(result[0].before, false), "Chưa ghi nhận hoặc không được hiển thị");
+  assert.equal(
+    auditValue(result[0].before, false),
+    "Chưa ghi nhận hoặc không được hiển thị",
+  );
 });
-test("redaction markers and nested payloads are not reconstructed as business changes", () => {
+test("redaction markers remain hidden and nested recorded fields retain their paths", () => {
   assert.deepEqual(auditChanges({ withheld: true }, "[withheld]"), []);
-  assert.deepEqual(auditChanges({ status: { secret: "opaque" } }, {}), []);
+  assert.deepEqual(
+    auditChanges(
+      { state: { details: { name: "Before" } } },
+      { details: { name: "After" } },
+    ),
+    [
+      {
+        field: "details.name",
+        beforeRecorded: true,
+        afterRecorded: true,
+        before: "Before",
+        after: "After",
+      },
+    ],
+  );
 });
 test("falsy recorded values remain distinguishable", () => {
   for (const v of [false, 0, ""]) assert.equal(auditValue(v, true), String(v));

@@ -90,7 +90,12 @@ export interface Evidence {
 }
 export interface Detail {
   inspection: Inspection;
-  completedBy?: { userId: number; name: string; assignmentId: number; completedAt: string } | null;
+  completedBy?: {
+    userId: number;
+    name: string;
+    assignmentId: number;
+    completedAt: string;
+  } | null;
   housekeepers: Assignment[];
   criteria: Criterion[];
   defects: Defect[];
@@ -192,7 +197,9 @@ function inspection(v: unknown, branch: number): v is Inspection {
     id(v.versionNumber) &&
     id(v.inspectorId) &&
     count(v.reworkCount) &&
-    [v.defectCount, v.reinspectionCount, v.cycleFailedInspectionCount].every(value => value == null || count(value)) &&
+    [v.defectCount, v.reinspectionCount, v.cycleFailedInspectionCount].every(
+      (value) => value == null || count(value),
+    ) &&
     [v.number, v.roomNumber, v.inspectorName, v.status].every(str) &&
     text(v.result) &&
     text(v.summary) &&
@@ -273,9 +280,19 @@ export function decodeDetail(
         (c.group === undefined || text(c.group)) &&
         evidenceIds(c.evidenceIds),
     ) ||
-    (v.completedBy != null && !(obj(v.completedBy) && id(v.completedBy.userId) && str(v.completedBy.name)
-      && id(v.completedBy.assignmentId) && date(v.completedBy.completedAt)
-      && v.housekeepers.some((a: Assignment) => a.id === v.completedBy.assignmentId && a.userId === v.completedBy.userId))) ||
+    (v.completedBy != null &&
+      !(
+        obj(v.completedBy) &&
+        id(v.completedBy.userId) &&
+        str(v.completedBy.name) &&
+        id(v.completedBy.assignmentId) &&
+        date(v.completedBy.completedAt) &&
+        v.housekeepers.some(
+          (a: Assignment) =>
+            a.id === v.completedBy.assignmentId &&
+            a.userId === v.completedBy.userId,
+        )
+      )) ||
     !list(
       v.defects,
       (d) =>

@@ -182,7 +182,10 @@ export function IncidentCancellationPanel({
         <fieldset disabled={busy || attempted || review}>
           <label>
             Loại hủy
-            <SearchableSelect value={kind} onChange={(e) => setKind(e.target.value)}>
+            <SearchableSelect
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+            >
               <option value="INVALID">Không hợp lệ</option>
               <option value="DUPLICATE">Trùng lặp</option>
             </SearchableSelect>
@@ -205,7 +208,9 @@ export function IncidentCancellationPanel({
             />
           </label>
         </fieldset>
-        {message?.owner === owner && <p role="status">{userMessage(message.text)}</p>}
+        {message?.owner === owner && (
+          <p role="status">{userMessage(message.text)}</p>
+        )}
         {attempted && onReload && (
           <button disabled={busy} onClick={onReload}>
             Tải lại sự cố

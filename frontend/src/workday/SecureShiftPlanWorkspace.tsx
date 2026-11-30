@@ -144,7 +144,7 @@ function Workspace({ saveEnabled }: { saveEnabled: boolean }) {
               <label>
                 Chi nhánh
                 <SearchableSelect
-                aria-label="Chi nhánh"
+                  aria-label="Chi nhánh"
                   value={branch}
                   disabled={busy || dirty || branches.length === 1}
                   onChange={(e) => {
@@ -170,7 +170,7 @@ function Workspace({ saveEnabled }: { saveEnabled: boolean }) {
               <label>
                 Bộ phận
                 <SearchableSelect
-                aria-label="Bộ phận"
+                  aria-label="Bộ phận"
                   value={department}
                   disabled={!selectedBranch || busy || dirty}
                   onChange={(e) => setDepartment(e.target.value)}

@@ -53,10 +53,15 @@ export async function api<T = any>(
     throw new ApiError(0, "NETWORK_UNAVAILABLE");
   }
   const data = await response.json().catch(() => null);
-  if(response.ok && method!=="GET" && /^notifications\/\d+\/(read|acknowledge)$/.test(path))
+  if (
+    response.ok &&
+    method !== "GET" &&
+    /^notifications\/\d+\/(read|acknowledge)$/.test(path)
+  )
     window.dispatchEvent(new Event("compact:notification-read"));
   if (!response.ok) {
-    if (data?.title === "ACTIVE_SHIFT_REQUIRED") window.dispatchEvent(new Event("compact:shift-required"));
+    if (data?.title === "ACTIVE_SHIFT_REQUIRED")
+      window.dispatchEvent(new Event("compact:shift-required"));
     if (response.status === 401 && path !== "auth/login") {
       session("");
       window.dispatchEvent(new Event("compact:expired"));
@@ -93,49 +98,84 @@ export async function downloadEvidence(id: number, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 const errors: Record<string, string> = {
-  HOUSEKEEPING_HANDOVER_BEFORE_ACCEPT_ONLY: "Chỉ được đề nghị bàn giao trước khi nhận hoặc bắt đầu công việc.",
-  HANDOVER_REQUEST_PENDING: "Đang chờ giám sát tiếp nhận bàn giao. Bạn không thể nhận hoặc bắt đầu công việc này.",
-  HANDOVER_REQUEST_ALREADY_OPEN: "Đã gửi đề nghị bàn giao. Vui lòng chờ giám sát xử lý.",
-  HANDOVER_ALREADY_REQUESTED: "Bạn đã đề nghị bàn giao công việc này. Vui lòng chờ giám sát xử lý.",
-  USE_SUPERVISOR_HANDOVER: "Hãy dùng Đề nghị bàn giao để chuyển công việc cho giám sát xử lý.",
+  HOUSEKEEPING_HANDOVER_BEFORE_ACCEPT_ONLY:
+    "Chỉ được đề nghị bàn giao trước khi nhận hoặc bắt đầu công việc.",
+  HANDOVER_REQUEST_PENDING:
+    "Đang chờ giám sát tiếp nhận bàn giao. Bạn không thể nhận hoặc bắt đầu công việc này.",
+  HANDOVER_REQUEST_ALREADY_OPEN:
+    "Đã gửi đề nghị bàn giao. Vui lòng chờ giám sát xử lý.",
+  HANDOVER_ALREADY_REQUESTED:
+    "Bạn đã đề nghị bàn giao công việc này. Vui lòng chờ giám sát xử lý.",
+  USE_SUPERVISOR_HANDOVER:
+    "Hãy dùng Đề nghị bàn giao để chuyển công việc cho giám sát xử lý.",
   INTEGER_QUANTITY_REQUIRED: "Vật tư này chỉ chấp nhận số lượng nguyên.",
-  SUPPLY_CONFIRMATION_SNAPSHOT_INVALID: "Không đọc được lịch sử xác nhận vật tư. Liên hệ quản lý để kiểm tra.",
+  SUPPLY_CONFIRMATION_SNAPSHOT_INVALID:
+    "Không đọc được lịch sử xác nhận vật tư. Liên hệ quản lý để kiểm tra.",
 
-  ROOM_ISSUE_EXCEEDS_ASSESSED_MISSING: "S? l??ng b?o thi?u v??t ph?n ??nh m?c c?n thi?u sau ti?u hao v? c?c b?o c?o ?? ghi nh?n.",
-  REMEDIATION_EXCEEDS_ASSESSED_MISSING: "S? l??ng y?u c?u v??t ph?n ??nh m?c c?n thi?u sau ti?u hao v? c?c y?u c?u c?p ?? ghi nh?n.",
-  REMEDIATION_EXCEEDS_REPORTED_MISSING: "S? l??ng y?u c?u v??t s? l??ng c?n thi?u c?a b?o c?o s? c?.",
-  CLEANING_PHOTO_REQUIRED: "Cần ít nhất một ảnh phòng sau khi dọn để gửi hoàn thành.",
-  INVALID_CLEANING_PHOTOS: "Ảnh không còn hợp lệ cho công việc này. Xóa ảnh lỗi và chọn ảnh mới.",
-  CLEANING_PHOTO_EXECUTION_MISMATCH: "Ảnh không thuộc lần thực hiện hiện tại. Chọn ảnh mới rồi gửi lại.",
-  CLEANING_NOT_IN_PROGRESS: "Công việc không còn đang thực hiện. Đóng và mở lại chi tiết để kiểm tra.",
-  INVALID_CLEANING_IMAGE: "Nội dung ảnh không hợp lệ. Chọn ảnh PNG hoặc JPEG khác.",
-  CLEANING_IMAGE_PNG_JPEG_ONLY: "Báo cáo dọn phòng chỉ chấp nhận ảnh PNG hoặc JPEG.",
+  ROOM_ISSUE_EXCEEDS_ASSESSED_MISSING:
+    "S? l??ng b?o thi?u v??t ph?n ??nh m?c c?n thi?u sau ti?u hao v? c?c b?o c?o ?? ghi nh?n.",
+  REMEDIATION_EXCEEDS_ASSESSED_MISSING:
+    "S? l??ng y?u c?u v??t ph?n ??nh m?c c?n thi?u sau ti?u hao v? c?c y?u c?u c?p ?? ghi nh?n.",
+  REMEDIATION_EXCEEDS_REPORTED_MISSING:
+    "S? l??ng y?u c?u v??t s? l??ng c?n thi?u c?a b?o c?o s? c?.",
+  CLEANING_PHOTO_REQUIRED:
+    "Cần ít nhất một ảnh phòng sau khi dọn để gửi hoàn thành.",
+  INVALID_CLEANING_PHOTOS:
+    "Ảnh không còn hợp lệ cho công việc này. Xóa ảnh lỗi và chọn ảnh mới.",
+  CLEANING_PHOTO_EXECUTION_MISMATCH:
+    "Ảnh không thuộc lần thực hiện hiện tại. Chọn ảnh mới rồi gửi lại.",
+  CLEANING_NOT_IN_PROGRESS:
+    "Công việc không còn đang thực hiện. Đóng và mở lại chi tiết để kiểm tra.",
+  INVALID_CLEANING_IMAGE:
+    "Nội dung ảnh không hợp lệ. Chọn ảnh PNG hoặc JPEG khác.",
+  CLEANING_IMAGE_PNG_JPEG_ONLY:
+    "Báo cáo dọn phòng chỉ chấp nhận ảnh PNG hoặc JPEG.",
   CLEANING_IMAGE_DIMENSIONS: "Ảnh không được vượt quá 40 triệu điểm ảnh.",
-  SUBMITTED_PHOTO_IMMUTABLE: "Ảnh đã gửi báo cáo được giữ nguyên trong lịch sử.",
+  SUBMITTED_PHOTO_IMMUTABLE:
+    "Ảnh đã gửi báo cáo được giữ nguyên trong lịch sử.",
   FILE_SIZE_MAX_10_MB: "Mỗi ảnh phải lớn hơn 0 và không quá 10 MB.",
 
-  REQUEST_DESCRIPTION_REQUIRED: "Loại yêu cầu này bắt buộc nhập mô tả chi tiết theo hướng dẫn.",
+  REQUEST_DESCRIPTION_REQUIRED:
+    "Loại yêu cầu này bắt buộc nhập mô tả chi tiết theo hướng dẫn.",
   REQUEST_SENDER_REQUIRED: "Chọn ít nhất một vai trò được gửi yêu cầu.",
-  REQUEST_SENDER_INVALID: "Vai trò được chọn không còn quyền gửi yêu cầu nội bộ.",
-  REQUEST_SENDER_NOT_ALLOWED: "Vai trò của bạn không được gửi loại yêu cầu này.",
+  REQUEST_SENDER_INVALID:
+    "Vai trò được chọn không còn quyền gửi yêu cầu nội bộ.",
+  REQUEST_SENDER_NOT_ALLOWED:
+    "Vai trò của bạn không được gửi loại yêu cầu này.",
   REQUEST_RECIPIENT_REQUIRED: "Chọn ít nhất một người hoặc bộ phận nhận.",
-  REQUEST_RECIPIENT_NOT_ALLOWED: "Nơi nhận không nằm trong danh sách được cấu hình cho loại yêu cầu này.",
-  REQUEST_RECIPIENT_UNAVAILABLE: "Người nhận không còn đủ điều kiện xử lý yêu cầu trong chi nhánh.",
-  ROOM_ISSUE_IMPACT_CONFIGURATION_INVALID: "Mỗi loại báo cáo đang bật cần ít nhất một mức ảnh hưởng được phép chọn, có tên hợp lệ.",
-  ROOM_ISSUE_IMPACT_UNAVAILABLE: "Mức ảnh hưởng này đã bị tắt. Tải lại và chọn mức đang được phép sử dụng.",
-  CLEANING_INCIDENT_REVIEW_REQUIRED: "Phòng còn sự cố cần xác nhận và khắc phục. Hoàn tất kiểm tra sự cố trước khi kết luận vệ sinh thông thường.",
-  BRANCH_WAREHOUSE_REQUIRED: "Chi nhánh cần có đúng một kho đang hoạt động để tiếp nhận yêu cầu bổ sung.",
-  ROOM_NOT_RESERVED: "Phòng chưa được đặt. Vui lòng đặt phòng trước khi xác nhận khách đến.",
+  REQUEST_RECIPIENT_NOT_ALLOWED:
+    "Nơi nhận không nằm trong danh sách được cấu hình cho loại yêu cầu này.",
+  REQUEST_RECIPIENT_UNAVAILABLE:
+    "Người nhận không còn đủ điều kiện xử lý yêu cầu trong chi nhánh.",
+  ROOM_ISSUE_IMPACT_CONFIGURATION_INVALID:
+    "Mỗi loại báo cáo đang bật cần ít nhất một mức ảnh hưởng được phép chọn, có tên hợp lệ.",
+  ROOM_ISSUE_IMPACT_UNAVAILABLE:
+    "Mức ảnh hưởng này đã bị tắt. Tải lại và chọn mức đang được phép sử dụng.",
+  CLEANING_INCIDENT_REVIEW_REQUIRED:
+    "Phòng còn sự cố cần xác nhận và khắc phục. Hoàn tất kiểm tra sự cố trước khi kết luận vệ sinh thông thường.",
+  BRANCH_WAREHOUSE_REQUIRED:
+    "Chi nhánh cần có đúng một kho đang hoạt động để tiếp nhận yêu cầu bổ sung.",
+  ROOM_NOT_RESERVED:
+    "Phòng chưa được đặt. Vui lòng đặt phòng trước khi xác nhận khách đến.",
   TARGET_ROOM_MUST_DIFFER: "Phòng chuyển đến phải khác phòng hiện tại.",
-  ACTIVE_WORK_IN_PROGRESS: "Bạn đang thực hiện một công việc khác. Mở việc đang chạy và hoàn thành trước khi bắt đầu công việc này.",
-  CLEANING_CREATOR_NOT_ON_SHIFT: "Bạn cần được phân ca và đang trong giờ làm việc tại chi nhánh này để tạo yêu cầu dọn phòng.",
-  RECEPTION_NOT_ON_SHIFT: "Bạn cần được phân ca và đang trong giờ làm việc tại chi nhánh này để thao tác phòng hoặc báo sự cố.",
-  SHIFT_ALREADY_ENDED: "Ca đã hết giờ. Vui lòng chọn ca còn giờ làm hoặc ngày tiếp theo.",
-  REQUEST_VISIBILITY_DENIED: "Bạn chỉ được xem yêu cầu nội bộ do mình tạo hoặc được giao cho mình.",
-  CLEANING_ASSIGNEE_REQUIRED: "Vui lòng chọn nhân viên dọn phòng đang trong ca.",
-  CLEANING_STAFF_REQUIRED: "Chỉ được phân công cho nhân viên buồng phòng hợp lệ tại chi nhánh này.",
-  CLEANING_ASSIGNEE_NOT_ON_SHIFT: "Nhân viên được chọn hiện không trong ca. Vui lòng chọn lại nhân viên đang làm việc.",
-  CLEANING_ASSIGNEE_HAS_UNACCEPTED_WORK: "Nhân viên còn công việc chờ nhận. Chỉ giao thêm sau khi nhân viên nhận công việc đó.",
+  ACTIVE_WORK_IN_PROGRESS:
+    "Bạn đang thực hiện một công việc khác. Mở việc đang chạy và hoàn thành trước khi bắt đầu công việc này.",
+  CLEANING_CREATOR_NOT_ON_SHIFT:
+    "Bạn cần được phân ca và đang trong giờ làm việc tại chi nhánh này để tạo yêu cầu dọn phòng.",
+  RECEPTION_NOT_ON_SHIFT:
+    "Bạn cần được phân ca và đang trong giờ làm việc tại chi nhánh này để thao tác phòng hoặc báo sự cố.",
+  SHIFT_ALREADY_ENDED:
+    "Ca đã hết giờ. Vui lòng chọn ca còn giờ làm hoặc ngày tiếp theo.",
+  REQUEST_VISIBILITY_DENIED:
+    "Bạn chỉ được xem yêu cầu nội bộ do mình tạo hoặc được giao cho mình.",
+  CLEANING_ASSIGNEE_REQUIRED:
+    "Vui lòng chọn nhân viên dọn phòng đang trong ca.",
+  CLEANING_STAFF_REQUIRED:
+    "Chỉ được phân công cho nhân viên buồng phòng hợp lệ tại chi nhánh này.",
+  CLEANING_ASSIGNEE_NOT_ON_SHIFT:
+    "Nhân viên được chọn hiện không trong ca. Vui lòng chọn lại nhân viên đang làm việc.",
+  CLEANING_ASSIGNEE_HAS_UNACCEPTED_WORK:
+    "Nhân viên còn công việc chờ nhận. Chỉ giao thêm sau khi nhân viên nhận công việc đó.",
   INVALID_TASK_PERIOD:
     "Khoảng thống kê không hợp lệ. Chọn ngày, tuần hoặc tháng.",
   USE_BRANCH_CONTACT_FORM:
@@ -205,15 +245,24 @@ const errors: Record<string, string> = {
   DUPLICATE_RECORD: "Mã hoặc dữ liệu này đã tồn tại. Hãy kiểm tra lại.",
   OPERATION_ALREADY_APPLIED:
     "Thao tác này đã được ghi nhận. Kiểm tra lại chứng từ trước khi thử tiếp.",
-  HOUSEKEEPING_PROGRESS_NOT_SUPPORTED: "Công việc dọn phòng không sử dụng cập nhật tiến độ.",
-  HOUSEKEEPING_HANDOVER_BEFORE_START_ONLY: "Chỉ được bàn giao trước khi bắt đầu công việc.",
-  HOUSEKEEPING_STAFF_CANNOT_REPORT_INCIDENT: "Nhân viên dọn phòng không báo cáo sự cố. Giám sát sẽ kiểm tra và ghi nhận sau khi hoàn thành.",
-  HOUSEKEEPING_EVIDENCE_NOT_SUPPORTED: "Công việc dọn phòng không yêu cầu nhân viên gửi minh chứng.",
-  CLEANING_DURATION_REQUIRED: "Chọn 20, 25 hoặc 30 phút, tính từ lúc giao việc.",
-  ROOM_REPORT_EXECUTION_REQUIRED: "Chỉ báo sự cố trong lúc thực hiện dọn phòng hoặc kiểm tra phòng được giao.",
-  INSPECTION_VERSION_REQUIRED: "Kết quả kiểm tra đã thay đổi. Đóng và mở lại chi tiết công việc.",
-  INSPECTION_ASSIGNED_TO_ANOTHER: "Công việc kiểm tra đang được giao cho giám sát khác.",
-  PAPER_FINDINGS_CONFIRMATION_REQUIRED: "Cần hoàn thành việc làm lại và xác nhận các lỗi đã được khắc phục.",
+  HOUSEKEEPING_PROGRESS_NOT_SUPPORTED:
+    "Công việc dọn phòng không sử dụng cập nhật tiến độ.",
+  HOUSEKEEPING_HANDOVER_BEFORE_START_ONLY:
+    "Chỉ được bàn giao trước khi bắt đầu công việc.",
+  HOUSEKEEPING_STAFF_CANNOT_REPORT_INCIDENT:
+    "Nhân viên dọn phòng không báo cáo sự cố. Giám sát sẽ kiểm tra và ghi nhận sau khi hoàn thành.",
+  HOUSEKEEPING_EVIDENCE_NOT_SUPPORTED:
+    "Công việc dọn phòng không yêu cầu nhân viên gửi minh chứng.",
+  CLEANING_DURATION_REQUIRED:
+    "Chọn 20, 25 hoặc 30 phút, tính từ lúc giao việc.",
+  ROOM_REPORT_EXECUTION_REQUIRED:
+    "Chỉ báo sự cố trong lúc thực hiện dọn phòng hoặc kiểm tra phòng được giao.",
+  INSPECTION_VERSION_REQUIRED:
+    "Kết quả kiểm tra đã thay đổi. Đóng và mở lại chi tiết công việc.",
+  INSPECTION_ASSIGNED_TO_ANOTHER:
+    "Công việc kiểm tra đang được giao cho giám sát khác.",
+  PAPER_FINDINGS_CONFIRMATION_REQUIRED:
+    "Cần hoàn thành việc làm lại và xác nhận các lỗi đã được khắc phục.",
   INSPECTION_CHECKLIST_REQUIRED:
     "Phiếu kiểm tra phải có checklist. Hãy chọn mẫu kiểm tra đã công bố.",
   CHECKLIST_INCOMPLETE:
@@ -261,14 +310,22 @@ const errors: Record<string, string> = {
   RECEIVING_DEPARTMENT_AUTHORITY_REQUIRED:
     "Chỉ người được giao xử lý hoặc người điều phối bộ phận mới được thực hiện thao tác này.",
   PERMISSION_DENIED: "Bạn không có quyền thực hiện thao tác này.",
-  ROOM_ISSUE_WRONG_STAGE: "Sự cố chưa đến bước này hoặc vừa được người khác xử lý. Vui lòng kiểm tra lại.",
-  ROOM_ISSUE_USE_WORKFLOW: "Mở Sự cố phòng để duyệt, khắc phục và kiểm tra theo đúng quy trình.",
-  ROOM_ISSUE_MATERIAL_NOT_FULFILLED: "Phiếu của lần khắc phục này chưa được kho cấp đủ.",
-  ROOM_ISSUE_OBJECT_NOT_IN_ROOM: "Đồ vật không còn được ghi nhận thuộc phòng này.",
-  ROOM_ISSUE_BROKEN_ASSET_REQUIRED: "Hỏng đồ chỉ áp dụng cho tài sản. Vật tư thay thế chỉ được báo mất hoặc thiếu đồ.",
-  ROOM_ISSUE_ROOM_IN_USE: "Phòng đang có khách hoặc đã đặt, chưa thể thực hiện kiểm tra sự cố này.",
-  ROOM_ISSUE_TYPE_INVALID: "Loại báo cáo chưa được cấu hình hoặc đã ngừng sử dụng.",
-  ROOM_ISSUE_MATERIAL_REQUIRED: "Chọn bộ phận, kho, vật tư, đơn vị và số lượng cần bổ sung.",
+  ROOM_ISSUE_WRONG_STAGE:
+    "Sự cố chưa đến bước này hoặc vừa được người khác xử lý. Vui lòng kiểm tra lại.",
+  ROOM_ISSUE_USE_WORKFLOW:
+    "Mở Sự cố phòng để duyệt, khắc phục và kiểm tra theo đúng quy trình.",
+  ROOM_ISSUE_MATERIAL_NOT_FULFILLED:
+    "Phiếu của lần khắc phục này chưa được kho cấp đủ.",
+  ROOM_ISSUE_OBJECT_NOT_IN_ROOM:
+    "Đồ vật không còn được ghi nhận thuộc phòng này.",
+  ROOM_ISSUE_BROKEN_ASSET_REQUIRED:
+    "Hỏng đồ chỉ áp dụng cho tài sản. Vật tư thay thế chỉ được báo mất hoặc thiếu đồ.",
+  ROOM_ISSUE_ROOM_IN_USE:
+    "Phòng đang có khách hoặc đã đặt, chưa thể thực hiện kiểm tra sự cố này.",
+  ROOM_ISSUE_TYPE_INVALID:
+    "Loại báo cáo chưa được cấu hình hoặc đã ngừng sử dụng.",
+  ROOM_ISSUE_MATERIAL_REQUIRED:
+    "Chọn bộ phận, kho, vật tư, đơn vị và số lượng cần bổ sung.",
   NETWORK_UNAVAILABLE:
     "Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.",
   REQUIRED_CHECKLIST_INCOMPLETE: "Hoàn tất checklist bắt buộc trước khi gửi.",
@@ -277,7 +334,8 @@ const errors: Record<string, string> = {
 };
 export function message(error: unknown) {
   return error instanceof ApiError
-    ? p0Errors[error.code] || errors[error.code] ||
+    ? p0Errors[error.code] ||
+        errors[error.code] ||
         (error.status === 403
           ? "Bạn không có quyền thực hiện thao tác này."
           : error.status === 409

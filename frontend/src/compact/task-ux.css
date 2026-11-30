@@ -1101,32 +1101,147 @@ dialog.room-drawer[open] {
 }
 /* Readable records on narrow screens: retain every value and its column label. */
 @media (max-width: 680px) {
-  .table-scroll:has(.mobile-records), .calendar-scroll { max-height: none; overflow: visible; }
-  .table-scroll table.mobile-records, .calendar-scroll .calendar { display: block; width: 100%; min-width: 0; table-layout: auto; }
-  .mobile-records thead, .calendar thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-  .mobile-records tbody, .calendar tbody { display: block; width: 100%; }
-  .mobile-records tbody tr, .calendar tbody tr { display: block; width: 100%; padding: 12px; border-bottom: 2px solid var(--line); box-sizing: border-box; }
-  .mobile-records tbody td, .mobile-records tbody th { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; width: auto; min-width: 0; min-height: 0; padding: 8px 0; text-align: left; overflow-wrap: anywhere; }
-  .mobile-records tbody [data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 650; color: var(--muted); }
-  .mobile-records tbody td > *, .mobile-records tbody th > * { min-width: 0; max-width: 100%; }
-  .mobile-records tbody td > small { grid-column: 2; }
-  .mobile-records tbody td > button, .mobile-records tbody td > a { white-space: normal; height: auto; min-height: 31px; }
-  .calendar tbody th, .calendar tbody td, .calendar th:first-child { display: block; width: auto; min-width: 0; border-right: 0; }
-  .calendar tbody th { padding: 12px; }
-  .calendar tbody td::before { content: attr(data-label); display: block; margin-bottom: 8px; font-weight: 650; color: var(--ink); }
-  .calendar .shift-person, .calendar .add-shift { max-width: 100%; white-space: normal; }
-  .operations-action-center li { overflow-wrap: anywhere; padding: 8px 0; }
+  .table-scroll:has(.mobile-records),
+  .calendar-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .table-scroll table.mobile-records,
+  .calendar-scroll .calendar {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+  }
+  .mobile-records thead,
+  .calendar thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .mobile-records tbody,
+  .calendar tbody {
+    display: block;
+    width: 100%;
+  }
+  .mobile-records tbody tr,
+  .calendar tbody tr {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border-bottom: 2px solid var(--line);
+    box-sizing: border-box;
+  }
+  .mobile-records tbody td,
+  .mobile-records tbody th {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 10px;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 8px 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .mobile-records tbody [data-label]::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--muted);
+  }
+  .mobile-records tbody td > *,
+  .mobile-records tbody th > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mobile-records tbody td > small {
+    grid-column: 2;
+  }
+  .mobile-records tbody td > button,
+  .mobile-records tbody td > a {
+    white-space: normal;
+    height: auto;
+    min-height: 31px;
+  }
+  .calendar tbody th,
+  .calendar tbody td,
+  .calendar th:first-child {
+    display: block;
+    width: auto;
+    min-width: 0;
+    border-right: 0;
+  }
+  .calendar tbody th {
+    padding: 12px;
+  }
+  .calendar tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .calendar .shift-person,
+  .calendar .add-shift {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .operations-action-center li {
+    overflow-wrap: anywhere;
+    padding: 8px 0;
+  }
 }
 
-.room-report-actions { margin-top: 20px; display: flex; justify-content: flex-start; gap: 12px; }
+.room-report-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+}
 
-.badge.inspection-sc { background: #fff0d9; color: #924000; }
-.badge.inspection-dl { background: #eee0d6; color: #69452e; }
+.badge.inspection-sc {
+  background: #fff0d9;
+  color: #924000;
+}
+.badge.inspection-dl {
+  background: #eee0d6;
+  color: #69452e;
+}
 
-.work-detail-actions { display: grid; gap: 10px; margin: 20px 0; }
-.work-detail-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.work-detail-action-row:empty { display: none; }
-.work-detail-action-row > button, .work-detail-action-row > a { margin: 0; min-height: 38px; }
-.work-detail-actions .work-evidence-action { background: #eef7fd; color: #174a70; border-color: #8ab6d4; }
-.work-detail-actions .work-action-warning { background: #fff8e8; color: #754708; border-color: #d5a34e; }
-.work-detail-actions .work-action-danger { background: #fff4f1; color: #812c23; border-color: #dca79f; }
+.work-detail-actions {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+.work-detail-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.work-detail-action-row:empty {
+  display: none;
+}
+.work-detail-action-row > button,
+.work-detail-action-row > a {
+  margin: 0;
+  min-height: 38px;
+}
+.work-detail-actions .work-evidence-action {
+  background: #eef7fd;
+  color: #174a70;
+  border-color: #8ab6d4;
+}
+.work-detail-actions .work-action-warning {
+  background: #fff8e8;
+  color: #754708;
+  border-color: #d5a34e;
+}
+.work-detail-actions .work-action-danger {
+  background: #fff4f1;
+  color: #812c23;
+  border-color: #dca79f;
+}

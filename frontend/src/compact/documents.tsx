@@ -14,7 +14,16 @@ import {
   timestamp,
 } from "./api";
 import { useAuth } from "./auth";
-import { Badge, ConfirmationActions, Dialog, Empty, History, Pager, State, useQuery } from "./ui";
+import {
+  Badge,
+  ConfirmationActions,
+  Dialog,
+  Empty,
+  History,
+  Pager,
+  State,
+  useQuery,
+} from "./ui";
 const types = [
   ["MATERIAL_REQUEST", "Yêu cầu vật tư", "MR_VIEW", "MR_CREATE"],
   [
@@ -43,9 +52,18 @@ const types = [
   ["ADJUSTMENT", "Điều chỉnh", "INVENTORY_VIEW", "STOCK_ADJUST_POST"],
   ["REVERSAL", "Đảo chứng từ", "INVENTORY_VIEW", "STOCK_REVERSE"],
 ];
-export default function Documents(props: {materialOnly?:boolean;readScope?:number;historyTitle?:boolean}) {
-  const transfer=new URLSearchParams(location.hash.split("?")[1]).get("transfer")==="1";
-  return transfer && props.readScope===undefined && !props.materialOnly ? <Transfers/> : <DocumentList {...props}/>;
+export default function Documents(props: {
+  materialOnly?: boolean;
+  readScope?: number;
+  historyTitle?: boolean;
+}) {
+  const transfer =
+    new URLSearchParams(location.hash.split("?")[1]).get("transfer") === "1";
+  return transfer && props.readScope === undefined && !props.materialOnly ? (
+    <Transfers />
+  ) : (
+    <DocumentList {...props} />
+  );
 }
 function DocumentList({
   materialOnly = false,
@@ -193,11 +211,25 @@ function DocumentList({
     <>
       <div className="page-heading">
         <PageTitle>
-          <h1>{historyTitle ? "Lịch sử yêu cầu vật tư" : materialOnly ? "Yêu cầu vật tư" : "Vật tư & chứng từ"}</h1>
+          <h1>
+            {historyTitle
+              ? "Lịch sử yêu cầu vật tư"
+              : materialOnly
+                ? "Yêu cầu vật tư"
+                : "Vật tư & chứng từ"}
+          </h1>
           <p>Duyệt yêu cầu và ghi sổ kho là hai bước riêng biệt</p>
         </PageTitle>
       </div>
-      {!materialOnly && readScope===undefined && can("INVENTORY_VIEW",false) && <p><a className="button-link" href="#documents?transfer=1">Điều chuyển vật tư giữa chi nhánh</a></p>}
+      {!materialOnly &&
+        readScope === undefined &&
+        can("INVENTORY_VIEW", false) && (
+          <p>
+            <a className="button-link" href="#documents?transfer=1">
+              Điều chuyển vật tư giữa chi nhánh
+            </a>
+          </p>
+        )}
       <PageToolbar
         actions={
           write && (
@@ -485,11 +517,7 @@ function DocumentList({
               </button>
             </form>
           </State>
-          {error && (
-            <AlertPopup>
-              {error}
-            </AlertPopup>
-          )}
+          {error && <AlertPopup>{error}</AlertPopup>}
         </Dialog>
       )}
       {id && (
@@ -664,16 +692,13 @@ function DocumentList({
                         <input name="sourceLineId" type="number" min={1} />
                       </label>
                       <button disabled={pending}>Lưu vật tư</button>
-                      {error && (
-                        <AlertPopup>
-                          {error}
-                        </AlertPopup>
-                      )}
+                      {error && <AlertPopup>{error}</AlertPopup>}
                     </form>
                   </Dialog>
                 )}
                 {command && (
-                  <Dialog className="confirmation-popup"
+                  <Dialog
+                    className="confirmation-popup"
                     title={
                       actions.find(([key]) => key === command)?.[1] ||
                       "Xác nhận"
@@ -712,19 +737,16 @@ function DocumentList({
                           )}
                         />
                       </label>
-                      <ConfirmationActions pending={pending} cancel={()=>setCommand("")}/>
-                      {error && (
-                        <AlertPopup>
-                          {error}
-                        </AlertPopup>
-                      )}
+                      <ConfirmationActions
+                        pending={pending}
+                        cancel={() => setCommand("")}
+                      />
+                      {error && <AlertPopup>{error}</AlertPopup>}
                     </form>
                   </Dialog>
                 )}
                 {error && !adding && !command && (
-                  <AlertPopup>
-                    {error}
-                  </AlertPopup>
+                  <AlertPopup>{error}</AlertPopup>
                 )}
                 <h3>Lịch sử</h3>
                 <History rows={fields(detail.data?.events)} />

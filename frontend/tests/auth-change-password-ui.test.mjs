@@ -108,6 +108,7 @@ after(async () => {
 
 async function withChange(scenario, run) {
   const page = await browser.newPage();
+  page.setDefaultTimeout(6000);
   const errors = [];
   const logs = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -169,15 +170,13 @@ async function fill(page, input = values) {
     .fill(input.confirmNewPassword);
 }
 async function submit(page) {
-  await page
-    .getByRole("button", { name: "Đổi mật khẩu", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Đổi mật khẩu", exact: true }).click();
 }
 async function assertCleared(page) {
   for (const field of [
-    "Current password",
-    "New password",
-    "Confirm new password",
+    "Mật khẩu hiện tại",
+    "Mật khẩu mới",
+    "Xác nhận mật khẩu mới",
   ]) {
     assert.equal(
       await page.getByLabel(field, { exact: true }).inputValue(),
@@ -190,9 +189,9 @@ test("render has empty password inputs, autocomplete and no demo credentials", a
   await withChange({ reply: success }, async (page) => {
     await assertCleared(page);
     for (const field of [
-      "Current password",
-      "New password",
-      "Confirm new password",
+      "Mật khẩu hiện tại",
+      "Mật khẩu mới",
+      "Xác nhận mật khẩu mới",
     ]) {
       assert.equal(
         await page.getByLabel(field, { exact: true }).getAttribute("type"),
@@ -237,7 +236,7 @@ for (const missing of [
           : { ...values, [missing]: "" };
       await fill(page, input);
       await submit(page);
-      assert.match(await page.getByRole("alert").textContent(), /required/);
+      assert.match(await page.getByRole("alert").textContent(), /nhập đầy đủ/);
       assert.deepEqual(await page.evaluate(() => window.changeTest.calls), []);
       assert.equal(
         await page.locator("#location").textContent(),
@@ -254,7 +253,10 @@ test("confirmation mismatch is rejected before action without trimming either va
       confirmNewPassword: values.newPassword.slice(1),
     });
     await submit(page);
-    assert.match(await page.getByRole("alert").textContent(), /must match/);
+    assert.match(
+      await page.getByRole("alert").textContent(),
+      /phải giống nhau/,
+    );
     assert.deepEqual(await page.evaluate(() => window.changeTest.calls), []);
   });
 });
@@ -291,7 +293,7 @@ test("frontend does not replace backend password policy", async () => {
       ]);
       assert.match(
         await page.getByRole("alert").textContent(),
-        /server password policy/,
+        /chưa đạt chính sách/,
       );
     },
   );
@@ -301,30 +303,38 @@ for (const [name, reply, message] of [
   [
     "current password",
     http(400, "CURRENT_PASSWORD_INVALID"),
-    /current password is incorrect/,
+    /Mật khẩu hiện tại không đúng/,
   ],
-  ["policy", http(400, "PASSWORD_POLICY_VIOLATION"), /server password policy/],
-  ["validation", http(400, "VALIDATION_FAILED"), /check all password fields/],
-  ["401", http(401, "SESSION_INVALID"), /session is no longer valid/],
-  ["409", http(409, "AUTH_STATE_CHANGED"), /state changed/],
-  ["CSRF", http(400, "CSRF_VALIDATION_FAILED"), /security check/],
+  ["policy", http(400, "PASSWORD_POLICY_VIOLATION"), /chưa đạt chính sách/],
+  ["validation", http(400, "VALIDATION_FAILED"), /Kiểm tra các ô mật khẩu/],
+  ["401", http(401, "SESSION_INVALID"), /Phiên không còn hợp lệ/],
+  ["409", http(409, "AUTH_STATE_CHANGED"), /Trạng thái xác thực đã đổi/],
+  ["CSRF", http(400, "CSRF_VALIDATION_FAILED"), /kiểm tra bảo mật/],
   [
     "network",
     { ok: false, error: { kind: "network" } },
-    /could not be confirmed/,
+    /Chưa xác nhận đổi mật khẩu/,
   ],
-  ["503", http(503, "AUTH_SERVICE_UNAVAILABLE"), /currently unavailable/],
+  ["503", http(503, "AUTH_SERVICE_UNAVAILABLE"), /chưa khả dụng/],
   [
     "cancelled",
     { ok: false, error: { kind: "cancelled" } },
-    /could not be confirmed/,
+    /Chưa xác nhận đổi mật khẩu/,
   ],
-  ["busy", { ok: false, error: { kind: "busy" } }, /operation is in progress/],
-  ["stale", { ok: false, error: { kind: "stale" } }, /state changed/],
+  [
+    "busy",
+    { ok: false, error: { kind: "busy" } },
+    /thao tác xác thực khác đang chạy/,
+  ],
+  [
+    "stale",
+    { ok: false, error: { kind: "stale" } },
+    /Trạng thái xác thực đã đổi/,
+  ],
   [
     "invalid-response",
     { ok: false, error: { kind: "invalid-response" } },
-    /could not be confirmed/,
+    /Chưa xác nhận đổi mật khẩu/,
   ],
 ]) {
   test(`change-password ${name} displays safe failure without navigation or replay`, async () => {

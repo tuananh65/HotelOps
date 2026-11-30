@@ -6,6 +6,7 @@ import { chromium } from "@playwright/test";
 import { role, permission, detail, page } from "./role-catalog-fixtures.mjs";
 import { session } from "./workday-fixtures.mjs";
 const compiled = await build({
+  loader: { ".css": "empty" },
   stdin: {
     resolveDir: process.cwd(),
     loader: "tsx",
@@ -15,7 +16,7 @@ const compiled = await build({
   write: false,
   format: "iife",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "import.meta.env": "{}", "process.env.NODE_ENV": '"production"' },
 });
 let browser;
 before(async () => {
@@ -67,15 +68,15 @@ test("real list then detail then permission matrix", () =>
   run({}, async (p) => {
     await p.getByRole("link", { name: "ROLE_1 — Role 1" }).click();
     await p.getByRole("heading", { name: "ROLE_1 — Role 1" }).waitFor();
-    await p.getByText("ROOM_VIEW_1: BRANCH", { exact: true }).waitFor();
     await p
-      .getByRole("link", { name: "Ma trận quyền", exact: true })
-      .click();
+      .getByText("ROOM_VIEW_1: Trong chi nhánh", { exact: true })
+      .waitFor();
+    await p.getByRole("link", { name: "Ma trận quyền", exact: true }).click();
     await p
-      .getByText("ROOM_VIEW_1 — View 1: Granted (BRANCH)", { exact: true })
+      .getByText("ROOM_VIEW_1 — View 1: Đã cấp (BRANCH)", { exact: true })
       .waitFor();
     await p
-      .getByText("ROOM_VIEW_2 — View 2: Not Granted", { exact: true })
+      .getByText("ROOM_VIEW_2 — View 2: Chưa cấp quyền", { exact: true })
       .waitFor();
     assert.equal(
       await p.getByRole("button", { name: /Save|Edit|Deactivate/ }).count(),
@@ -99,10 +100,10 @@ for (const status of [401, 403, 404, 503])
         status === 401
           ? /Phiên đăng nhập không hợp lệ/
           : status === 403
-            ? /Access denied/
+            ? /Máy chủ từ chối quyền truy cập/
             : status === 404
-              ? /not found/
-              : /unavailable/,
+              ? /Không tìm thấy vai trò/
+              : /Danh mục chưa khả dụng/,
       );
     }),
   );
@@ -120,7 +121,7 @@ for (const restricted of [false, true])
   );
 test("session replacement ignores late catalog", () =>
   run({ late: true }, async (p) => {
-    await p.getByText("Loading catalog...").waitFor();
+    await p.getByText("Đang tải danh mục...").waitFor();
     await p.waitForFunction(() =>
       window.fixture.calls.some((c) => c.url.includes("/api/roles")),
     );
@@ -170,10 +171,10 @@ for (const path of [
         async (p) => {
           const message =
             status === 401
-              ? "Session invalid. Revalidate before continuing."
+              ? "Phiên đăng nhập không hợp lệ. Xác minh lại trước khi tiếp tục."
               : status === 403
-                ? "Access denied by server."
-                : "Catalog unavailable.";
+                ? "Máy chủ từ chối quyền truy cập."
+                : "Danh mục chưa khả dụng.";
           await p.getByText(message, { exact: true }).first().waitFor();
           assert.equal(
             (await p.evaluate(() => window.fixture.calls)).filter(

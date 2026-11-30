@@ -19,21 +19,35 @@ export function monthDates(date: string, today: string): string[] {
 }
 export function weekDates(date: string, today: string): string[] {
   const first = new Date(`${date}T12:00:00`);
-  first.setDate(first.getDate() - (first.getDay() + 6) % 7);
+  first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
   return Array.from({ length: 7 }, (_, i) =>
-    dateKey(new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, 12)),
+    dateKey(
+      new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, 12),
+    ),
   ).filter((day) => day >= today);
 }
-export type HourWarning = { period: "DAY" | "WEEK"; from: string; to: string; existingMinutes: number; addedMinutes: number; totalMinutes: number; limitMinutes: number };
-export const hoursText = (minutes: number) => `${Math.floor(minutes / 60)} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ""}`;
+export type HourWarning = {
+  period: "DAY" | "WEEK";
+  from: string;
+  to: string;
+  existingMinutes: number;
+  addedMinutes: number;
+  totalMinutes: number;
+  limitMinutes: number;
+};
+export const hoursText = (minutes: number) =>
+  `${Math.floor(minutes / 60)} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ""}`;
 
 const errors: Record<string, string> = {
   SHIFT_DATES_REQUIRED: "Chọn từ 1 đến 31 ngày để phân ca.",
   SHIFT_DUPLICATE_DATES: "Danh sách ngày có ngày bị lặp.",
   SHIFT_ONE_MONTH_REQUIRED: "Chọn các ngày trong cùng một tháng.",
-  SHIFT_ONE_MONTH_OR_WEEK_REQUIRED: "Chọn các ngày trong cùng một tuần hoặc một tháng.",
-  SHIFT_HOURS_CONFIRMATION_REQUIRED: "Lịch vượt 8 giờ/ngày hoặc 40 giờ/tuần, hoặc số giờ đã thay đổi. Hãy xem lại cảnh báo và xác nhận trước khi lưu.",
-  SHIFT_ROLE_DEPARTMENT_MISMATCH: "Đối tượng không thuộc bộ phận đã chọn hoặc không còn nhân viên đủ điều kiện. Hãy chọn lại.",
+  SHIFT_ONE_MONTH_OR_WEEK_REQUIRED:
+    "Chọn các ngày trong cùng một tuần hoặc một tháng.",
+  SHIFT_HOURS_CONFIRMATION_REQUIRED:
+    "Lịch vượt 8 giờ/ngày hoặc 40 giờ/tuần, hoặc số giờ đã thay đổi. Hãy xem lại cảnh báo và xác nhận trước khi lưu.",
+  SHIFT_ROLE_DEPARTMENT_MISMATCH:
+    "Đối tượng không thuộc bộ phận đã chọn hoặc không còn nhân viên đủ điều kiện. Hãy chọn lại.",
   SHIFT_EMPLOYEES_REQUIRED: "Chọn từ 1 đến 100 nhân viên, không trùng người.",
   SHIFT_HOLIDAY_ACKNOWLEDGEMENT_REQUIRED:
     "Xác nhận đã xem các mốc lễ trong những ngày phân ca.",

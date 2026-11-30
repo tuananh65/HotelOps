@@ -93,7 +93,25 @@ export function OwnerComparison({
                   "created",
                   "completed",
                 ].map((k) => (
-                  <td key={k} data-label={({rooms:"Phòng",occupied:"Có khách",blocked:"Bảo trì",CLEANING:"Dọn phòng mở",MAINTENANCE:"Bảo trì mở",INCIDENT:"Sự cố mở",created:"Phát sinh trong kỳ",completed:"Hoàn thành trong kỳ"} as Record<string,string>)[k]}>{b.metrics[k] ?? "—"}</td>
+                  <td
+                    key={k}
+                    data-label={
+                      (
+                        {
+                          rooms: "Phòng",
+                          occupied: "Có khách",
+                          blocked: "Bảo trì",
+                          CLEANING: "Dọn phòng mở",
+                          MAINTENANCE: "Bảo trì mở",
+                          INCIDENT: "Sự cố mở",
+                          created: "Phát sinh trong kỳ",
+                          completed: "Hoàn thành trong kỳ",
+                        } as Record<string, string>
+                      )[k]
+                    }
+                  >
+                    {b.metrics[k] ?? "—"}
+                  </td>
                 ))}
                 {open && (
                   <td data-label="Chi tiết">
@@ -297,7 +315,6 @@ export default function OwnerOverview({
                 rows={timelineRows(data, group, "completed")}
               />
             </div>
-
           </>
         </State>
       )}

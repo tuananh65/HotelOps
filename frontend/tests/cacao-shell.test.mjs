@@ -38,11 +38,11 @@ const account = {
 };
 before(async () => {
   await build({
-    entryPoints: ["src/main.tsx"],
+    entryPoints: ["tests/legacy-app-entry.tsx"],
     bundle: true,
     format: "esm",
     jsx: "automatic",
-    outdir: ".test-output/cacao-shell",
+    outfile: ".test-output/cacao-shell/main.js",
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
   });
   server = createServer(async (req, res) => {
@@ -845,8 +845,12 @@ test("housekeeping menu exposes requests, workday and account destinations", asy
       .waitFor();
     for (const path of navigationPaths) {
       assert.equal(
-        await page.locator(`.home-workspace a[href="${path}"]`).count(),
-        1,
+        (await page
+          .locator(
+            `.home-groups a[href="${path}"], .home-personal a[href="${path}"]`,
+          )
+          .count()) > 0,
+        true,
         path,
       );
     }
@@ -914,7 +918,7 @@ test("V2 stylesheet, quick view, directory filters and grouped routing", async (
     await page.getByLabel("Tìm theo tên, tài khoản hoặc email").fill("missing");
     await page.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
     await page.getByText("Không tìm thấy người dùng").waitFor();
-    await page.getByRole("button", { name: "Bộ lọc", exact: true }).click();
+    await page.getByRole("button", { name: /^Bộ lọc(?: \(\d+\))?$/ }).click();
     await page.getByRole("button", { name: "Xóa bộ lọc" }).click();
     await page.locator(".user-directory-name").waitFor();
     await page
@@ -1010,15 +1014,19 @@ test("home groups authorized functions, filters and fits desktop/mobile", async 
         0,
       );
       await home
-        .getByRole("searchbox", { name: "Tìm chức năng" })
+        .getByRole("combobox", { name: "Tìm chức năng", exact: true })
         .fill("nguoi dung");
       assert.equal(await home.locator(".home-group a").count(), 1);
-      await home.getByRole("searchbox").fill("zzzz");
+      await home
+        .getByRole("combobox", { name: "Tìm chức năng", exact: true })
+        .fill("zzzz");
       await home
         .getByRole("status")
         .filter({ hasText: "Không tìm thấy" })
         .waitFor();
-      await home.getByRole("searchbox").fill("");
+      await home
+        .getByRole("combobox", { name: "Tìm chức năng", exact: true })
+        .fill("");
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

@@ -9,11 +9,15 @@ function unmetPasswordItems(current: string, next: string): string[] {
   const units = next.split("");
   const items: string[] = [];
   if (next.length < 8 || next.length > 256) items.push("Dùng 8–256 ký tự.");
-  if (!units.some(c => /\p{Lu}/u.test(c))) items.push("Thêm một chữ cái viết hoa.");
-  if (!units.some(c => /\p{Ll}/u.test(c))) items.push("Thêm một chữ cái viết thường.");
-  if (!units.some(c => /\p{Nd}/u.test(c))) items.push("Thêm một chữ số.");
-  if (!units.some(c => /[\p{P}\p{S}]/u.test(c))) items.push("Thêm một ký tự đặc biệt.");
-  if (units.some(c => /\p{Cc}/u.test(c))) items.push("Loại bỏ ký tự điều khiển.");
+  if (!units.some((c) => /\p{Lu}/u.test(c)))
+    items.push("Thêm một chữ cái viết hoa.");
+  if (!units.some((c) => /\p{Ll}/u.test(c)))
+    items.push("Thêm một chữ cái viết thường.");
+  if (!units.some((c) => /\p{Nd}/u.test(c))) items.push("Thêm một chữ số.");
+  if (!units.some((c) => /[\p{P}\p{S}]/u.test(c)))
+    items.push("Thêm một ký tự đặc biệt.");
+  if (units.some((c) => /\p{Cc}/u.test(c)))
+    items.push("Loại bỏ ký tự điều khiển.");
   if (current === next) items.push("Chọn mật khẩu khác mật khẩu hiện tại.");
   return items;
 }
@@ -87,10 +91,17 @@ export default function ChangePasswordScreen() {
       if (!mounted.current) return;
       if (result.ok) navigate("/profile", { state: { passwordChanged: true } });
       else {
-        const details = result.error.kind === "http" && result.error.status === 400
-          && result.error.code === "PASSWORD_POLICY_VIOLATION"
-          ? unmetPasswordItems(currentPassword, newPassword).join(" ") : "";
-        setError([changePasswordMessage(result.error), details].filter(Boolean).join(" "));
+        const details =
+          result.error.kind === "http" &&
+          result.error.status === 400 &&
+          result.error.code === "PASSWORD_POLICY_VIOLATION"
+            ? unmetPasswordItems(currentPassword, newPassword).join(" ")
+            : "";
+        setError(
+          [changePasswordMessage(result.error), details]
+            .filter(Boolean)
+            .join(" "),
+        );
       }
     } catch {
       if (mounted.current)
@@ -123,7 +134,11 @@ export default function ChangePasswordScreen() {
       </aside>
       <main className="auth-panel">
         <h1>Đổi mật khẩu</h1>
-        <p>Dùng 8–256 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt. Mật khẩu phải khác mật khẩu hiện tại, không có ký tự điều khiển. Máy chủ kiểm tra các yêu cầu này.</p>
+        <p>
+          Dùng 8–256 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt. Mật
+          khẩu phải khác mật khẩu hiện tại, không có ký tự điều khiển. Máy chủ
+          kiểm tra các yêu cầu này.
+        </p>
         {!confirmed && (
           <p role="status">
             Cần xác minh phiên đăng nhập trước khi đổi mật khẩu.

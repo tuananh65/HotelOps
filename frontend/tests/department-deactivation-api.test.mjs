@@ -181,7 +181,7 @@ for (const code of [
   });
 test("production graph excludes candidate", async () => {
   const app = await build({
-    entryPoints: ["src/hotel/main.tsx"],
+    entryPoints: ["src/main.tsx"],
     bundle: true,
     write: false,
     metafile: true,

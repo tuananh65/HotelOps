@@ -1,6 +1,8 @@
 import { AlertPopup } from "./alert-popup";
 import { useRef, useState } from "react";
-import ReceiptDraftHeader, { type ReceiptDraftHandle } from "./receipt-draft-header";
+import ReceiptDraftHeader, {
+  type ReceiptDraftHandle,
+} from "./receipt-draft-header";
 import ReceiptMaterialPicker from "./receipt-material-picker";
 import DocumentListActions from "./document-list-actions";
 import "./document-actions.css";
@@ -32,7 +34,8 @@ import InventoryDocumentForm from "./inventory-document-form";
 import BatchAdjustment from "./batch-adjustment";
 
 const staffIssueKind = "STAFF_ISSUE";
-const kindName = (kind: string) => kind === staffIssueKind ? "Cấp vật tư" : documentNames[kind];
+const kindName = (kind: string) =>
+  kind === staffIssueKind ? "Cấp vật tư" : documentNames[kind];
 
 const titles = {
   transactions: "Nhập / Xuất / Chuyển kho",
@@ -47,7 +50,10 @@ export default function InventoryDocuments({
   group: InventoryGroup;
 }) {
   const { branch, can } = useAuth();
-  const allowed = [...inventoryGroups[group], ...(group === "transactions" ? [staffIssueKind] : [])].filter((k) =>
+  const allowed = [
+    ...inventoryGroups[group],
+    ...(group === "transactions" ? [staffIssueKind] : []),
+  ].filter((k) =>
     can(
       k === "MATERIAL_REQUEST"
         ? "MR_VIEW"
@@ -93,8 +99,16 @@ export default function InventoryDocuments({
       : null,
     revision,
   );
-  const detail = useQuery(!staffIssues && id ? `documents/${id}` : null, revision);
-  const issueDetail = useQuery(staffIssues && issueId ? `documents/staff-issues/documents/${encodeURIComponent(issueId)}?branchId=${branch}` : null, revision);
+  const detail = useQuery(
+    !staffIssues && id ? `documents/${id}` : null,
+    revision,
+  );
+  const issueDetail = useQuery(
+    staffIssues && issueId
+      ? `documents/staff-issues/documents/${encodeURIComponent(issueId)}?branchId=${branch}`
+      : null,
+    revision,
+  );
   const options = useQuery(`workspace/options?branchId=${branch}`, revision);
   const activeDetail = actionDetail || detail.data;
   const doc = activeDetail?.document.fields;
@@ -133,20 +147,44 @@ export default function InventoryDocuments({
   }
   async function createReceipt() {
     if (creatingReceipt.current) return;
-    const warehouses = (options.data?.warehouses || []).filter((w: Row) => w.isActive !== false && (w.branchId == null || w.branchId === branch));
-    if (warehouses.length !== 1) { setError("Cần cấu hình đúng một kho hoạt động trong chi nhánh trước khi tạo nhập kho."); return; }
-    creatingReceipt.current = true; setPending(true); setError("");
+    const warehouses = (options.data?.warehouses || []).filter(
+      (w: Row) =>
+        w.isActive !== false && (w.branchId == null || w.branchId === branch),
+    );
+    if (warehouses.length !== 1) {
+      setError(
+        "Cần cấu hình đúng một kho hoạt động trong chi nhánh trước khi tạo nhập kho.",
+      );
+      return;
+    }
+    creatingReceipt.current = true;
+    setPending(true);
+    setError("");
     try {
-      const result = await api("documents", { branchId: branch, kind: "RECEIPT", destinationWarehouseId: warehouses[0].warehouseId, operationKey: receiptKey.current });
-      receiptKey.current = crypto.randomUUID(); setActionDetail(null); setId(result.fields.documentId); bump(n => n + 1);
-    } catch (e) { setError(message(e)); } finally { creatingReceipt.current = false; setPending(false); }
+      const result = await api("documents", {
+        branchId: branch,
+        kind: "RECEIPT",
+        destinationWarehouseId: warehouses[0].warehouseId,
+        operationKey: receiptKey.current,
+      });
+      receiptKey.current = crypto.randomUUID();
+      setActionDetail(null);
+      setId(result.fields.documentId);
+      bump((n) => n + 1);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      creatingReceipt.current = false;
+      setPending(false);
+    }
   }
   const commands: [string, string][] = [];
   if (doc && context) {
     const hasLines = activeDetail.lines.length > 0;
     if (context.canApprove && hasLines)
       commands.push(["approve", "Duyệt chứng từ"]);
-    if (context.canReject && hasLines) commands.push(["reject", "Từ chối đề nghị"]);
+    if (context.canReject && hasLines)
+      commands.push(["reject", "Từ chối đề nghị"]);
     if (context.canPost && hasLines) commands.push(["post", "Xác nhận ghi sổ"]);
     if (
       doc.kind === "STOCKTAKE" &&
@@ -176,29 +214,42 @@ export default function InventoryDocuments({
     setError("");
     try {
       await header.current?.flush();
-      if (doc && value?.type !== "create") setActionDetail(await api(`documents/${doc.documentId}`));
+      if (doc && value?.type !== "create")
+        setActionDetail(await api(`documents/${doc.documentId}`));
       else setActionDetail(null);
       setForm(value);
-    } catch (e) { setError(message(e)); }
+    } catch (e) {
+      setError(message(e));
+    }
   }
   async function listAction(d: Row, type: string) {
     if (pending) return;
-    setPending(true); setError("");
+    setPending(true);
+    setError("");
     try {
       const fresh = await api(`documents/${d.documentId}`);
-      if (type === "post" && (!fresh.inventory.canPost || !fresh.lines.length)) throw new Error("Phiếu cần có vật tư và đủ điều kiện ghi sổ.");
-      if (type === "cancel" && !fresh.inventory.canEdit) throw new Error("Phiếu không còn được phép hủy.");
-      setActionDetail(fresh); setForm({ type });
-    } catch (e) { setError(e instanceof Error && !("code" in e) ? e.message : message(e)); }
-    finally { setPending(false); }
+      if (type === "post" && (!fresh.inventory.canPost || !fresh.lines.length))
+        throw new Error("Phiếu cần có vật tư và đủ điều kiện ghi sổ.");
+      if (type === "cancel" && !fresh.inventory.canEdit)
+        throw new Error("Phiếu không còn được phép hủy.");
+      setActionDetail(fresh);
+      setForm({ type });
+    } catch (e) {
+      setError(e instanceof Error && !("code" in e) ? e.message : message(e));
+    } finally {
+      setPending(false);
+    }
   }
   async function addItems() {
     if (pending) return;
     try {
       await header.current?.flush();
       const fresh = await api(`documents/${doc.documentId}`);
-      setActionDetail(fresh); setReceiptItems(true);
-    } catch (e) { setError(message(e)); }
+      setActionDetail(fresh);
+      setReceiptItems(true);
+    } catch (e) {
+      setError(message(e));
+    }
   }
   if (!allowed.length) return <Empty>Không có quyền truy cập chứng từ.</Empty>;
   return (
@@ -207,7 +258,13 @@ export default function InventoryDocuments({
         <h1>{titles[group]}</h1>
         <p>Chứng từ và số lượng trong chi nhánh</p>
       </PageTitle>
-      {group === "transactions" && <p><a className="button-link" href="#documents?transfer=1">Điều chuyển vật tư giữa cơ sở</a></p>}
+      {group === "transactions" && (
+        <p>
+          <a className="button-link" href="#documents?transfer=1">
+            Điều chuyển vật tư giữa cơ sở
+          </a>
+        </p>
+      )}
       <PageToolbar>
         {allowed.length > 1 && (
           <label>
@@ -236,7 +293,11 @@ export default function InventoryDocuments({
           <input
             type="search"
             value={search}
-            placeholder={staffIssues ? "Chứng từ, người nhận, vật tư, kho…" : "Mã chứng từ, lý do…"}
+            placeholder={
+              staffIssues
+                ? "Chứng từ, người nhận, vật tư, kho…"
+                : "Mã chứng từ, lý do…"
+            }
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
@@ -250,7 +311,11 @@ export default function InventoryDocuments({
           <button
             className="primary"
             disabled={pending || options.loading}
-            onClick={() => kind === "RECEIPT" ? void createReceipt() : openForm({ type: "create" })}
+            onClick={() =>
+              kind === "RECEIPT"
+                ? void createReceipt()
+                : openForm({ type: "create" })
+            }
           >
             <Plus size={16} /> Tạo {documentNames[kind].toLocaleLowerCase()}
           </button>
@@ -268,23 +333,26 @@ export default function InventoryDocuments({
               }}
             >
               <option value="">Tất cả trạng thái</option>
-              {(staffIssues ? ["POSTED"] : [
-                "DRAFT",
-                "REQUESTED",
-                "PENDING_APPROVAL",
-                "APPROVED",
-                "PARTIALLY_ISSUED",
-                "FULLY_ISSUED",
-                "IN_PROGRESS",
-                "COUNTED",
-                "POSTED",
-                "IN_TRANSIT",
-                "PARTIALLY_RECEIVED",
-                "RECEIVED",
-                "FULLY_RECEIVED",
-                "CLOSED",
-                "CANCELLED",
-              ]).map((s) => (
+              {(staffIssues
+                ? ["POSTED"]
+                : [
+                    "DRAFT",
+                    "REQUESTED",
+                    "PENDING_APPROVAL",
+                    "APPROVED",
+                    "PARTIALLY_ISSUED",
+                    "FULLY_ISSUED",
+                    "IN_PROGRESS",
+                    "COUNTED",
+                    "POSTED",
+                    "IN_TRANSIT",
+                    "PARTIALLY_RECEIVED",
+                    "RECEIVED",
+                    "FULLY_RECEIVED",
+                    "CLOSED",
+                    "CANCELLED",
+                  ]
+              ).map((s) => (
                 <option key={s} value={s}>
                   {label(s)}
                 </option>
@@ -364,7 +432,13 @@ export default function InventoryDocuments({
                     <small>{d.reason || kindName(d.kind)}</small>
                   </td>
                   <td>
-                    <Badge value={group === "fulfillment" && d.status === "APPROVED" ? "Chờ duyệt" : d.status} />
+                    <Badge
+                      value={
+                        group === "fulfillment" && d.status === "APPROVED"
+                          ? "Chờ duyệt"
+                          : d.status
+                      }
+                    />
                   </td>
                   <td>{timestamp(d.createdAt)}</td>
                   <td className="document-list-actions">
@@ -379,7 +453,17 @@ export default function InventoryDocuments({
                     >
                       Chi tiết
                     </button>
-                    {!staffIssues && <DocumentListActions document={d} enabled={group !== "history" && can(documentPermission[d.kind])} pending={pending} revision={revision} run={(row, type) => void listAction(row, type)} />}
+                    {!staffIssues && (
+                      <DocumentListActions
+                        document={d}
+                        enabled={
+                          group !== "history" && can(documentPermission[d.kind])
+                        }
+                        pending={pending}
+                        revision={revision}
+                        run={(row, type) => void listAction(row, type)}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}
@@ -396,229 +480,368 @@ export default function InventoryDocuments({
       </State>
       {(staffIssues ? issueId : id) && (
         <Dialog
-          title={staffIssues ? "Cấp vật tư" : doc ? documentTitle(doc) : `Chứng từ #${id}`}
+          title={
+            staffIssues
+              ? "Cấp vật tư"
+              : doc
+                ? documentTitle(doc)
+                : `Chứng từ #${id}`
+          }
           className="room-drawer inventory-document"
           close={() => {
             if (!pending) {
               void (async () => {
                 try {
                   await header.current?.flush();
-                  setId(null); setIssueId(null); setForm(null); setActionDetail(null); bump(n => n + 1);
-                } catch (e) { setError(message(e)); }
+                  setId(null);
+                  setIssueId(null);
+                  setForm(null);
+                  setActionDetail(null);
+                  bump((n) => n + 1);
+                } catch (e) {
+                  setError(message(e));
+                }
               })();
             }
           }}
         >
-          {staffIssues ? <State {...issueDetail} retry={() => bump(x => x + 1)}>
-            {issueDetail.data && <>
-              <Badge value="POSTED" />
-              <p>Cấp vật tư · {timestamp(issueDetail.data.occurredAt)}</p>
-              <dl className="inventory-context">
-                <dt>Người nhận</dt><dd>{issueDetail.data.recipient}</dd>
-                <dt>Kho xuất</dt><dd>{issueDetail.data.warehouse}</dd>
-              </dl>
-              <div className="table-scroll"><table>
-                <thead><tr><th>Vật tư / đơn vị</th><th>Số lượng thực cấp</th><th>Loại cấp</th><th>Thời điểm cấp</th></tr></thead>
-                <tbody>{issueDetail.data.items.map((line: Row) => <tr key={`${line.reusable ? "reusable" : "supply"}-${line.id}`}>
-                  <td>{line.item}<small>{line.unit}</small></td><td>{line.quantity}</td>
-                  <td>{line.reusable ? "Vật tư tái sử dụng" : line.kind === "INITIAL" ? "Bộ đầu ca" : "Cấp bổ sung"}</td>
-                  <td>{timestamp(line.occurredAt)}</td>
-                </tr>)}</tbody>
-              </table></div>
-            </>}
-          </State> : <State {...detail} retry={() => bump((x) => x + 1)}>
-            {doc && (
-              <>
-                <Badge value={group === "fulfillment" && doc.status === "APPROVED" ? "Chờ duyệt" : doc.status} />
-                <p>
-                  {documentNames[doc.kind]} · {timestamp(doc.createdAt)}
-                </p>
-                {doc.kind === "RECEIPT" && context?.canEdit ? <ReceiptDraftHeader ref={header} key={doc.documentId} doc={doc} pending={pending || !!form || receiptItems} /> : <p>{doc.reason}</p>}
-                {context && (
-                  <>
-                    <dl className="inventory-context">
-                      <dt>Người tạo</dt>
-                      <dd>{context.creator}</dd>
-                      {context.documentCreator&&context.documentCreator!==context.creator&&<><dt>Người lập chứng từ</dt><dd>{context.documentCreator}</dd></>}
-                      <dt>Người duyệt</dt>
-                      <dd>{context.approver || "Chưa duyệt"}</dd>
-                      {context.receivingRoom && <><dt>Địa điểm cấp</dt><dd><strong>{context.receivingRoom}</strong></dd></>}
-                      <dt>Kho xuất</dt>
-                      <dd>{context.sourceWarehouse || "—"}</dd>
-                      <dt>Kho nhận</dt>
-                      <dd>{context.destinationWarehouse || "—"}</dd>
-                      {doc.sourceDocumentId && (
-                        <>
-                          <dt>Chứng từ nguồn</dt>
-                          <dd>{context.sourceNumber}</dd>
-                        </>
-                      )}
-                    </dl>
-                    <div className="toolbar">
-                      {commands.filter(([command]) => !["post", "cancel"].includes(command)).map(([command, name]) => (
-                        <button
-                          key={command}
-                          disabled={pending}
-                          onClick={() => openForm({ type: command })}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                      {context.derivations
-                        .filter((target: string) =>
-                          context.lines.some(
-                            (line: Row) => line.remaining[target] > 0,
-                          ),
-                        )
-                        .map((target: string) => (
-                          <button
-                            className="primary"
-                            key={target}
-                            disabled={pending}
-                            onClick={() => openForm({ type: "derive", target })}
+          {staffIssues ? (
+            <State {...issueDetail} retry={() => bump((x) => x + 1)}>
+              {issueDetail.data && (
+                <>
+                  <Badge value="POSTED" />
+                  <p>Cấp vật tư · {timestamp(issueDetail.data.occurredAt)}</p>
+                  <dl className="inventory-context">
+                    <dt>Người nhận</dt>
+                    <dd>{issueDetail.data.recipient}</dd>
+                    <dt>Kho xuất</dt>
+                    <dd>{issueDetail.data.warehouse}</dd>
+                  </dl>
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Vật tư / đơn vị</th>
+                          <th>Số lượng thực cấp</th>
+                          <th>Loại cấp</th>
+                          <th>Thời điểm cấp</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {issueDetail.data.items.map((line: Row) => (
+                          <tr
+                            key={`${line.reusable ? "reusable" : "supply"}-${line.id}`}
                           >
-                            {target === "ISSUE"
-                              ? "Cấp phát vật tư"
-                              : target === "RECEIPT"
-                                ? "Tiếp nhận hàng"
-                                : documentNames[target]}
-                          </button>
-                        ))}
-                    </div>
-                    {["ADJUSTMENT", "RETURN", "REVERSAL"].includes(doc.kind) &&
-                      !doc.postedAt &&
-                      !context.canPost && (
-                        <p>
-                          Chứng từ cần người khác duyệt; người ghi sổ phải khác
-                          người duyệt.
-                        </p>
-                      )}
-                  </>
-                )}
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Vật tư / đơn vị</th>
-                        {doc.kind !== "STOCKTAKE" && <th>Số lượng</th>}
-                        {doc.kind === "MATERIAL_REQUEST" ? (
-                          <>
-                            <th>Được duyệt</th>
-                            <th>Đã cấp / còn lại</th>
-                          </>
-                        ) : doc.kind === "STOCKTAKE" ? (
-                          <>
-                            <th>Tồn hệ thống</th><th>Thực đếm</th>
-                            <th>Chênh lệch</th>
-                          </>
-                        ) : (
-                          <th>Tồn hiện tại (cơ sở)</th>
-                        )}
-                        {context?.canEdit && <th>Thao tác</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {fields(detail.data?.lines).map((line) => {
-                        const info = context?.lines.find(
-                          (l: Row) => l.lineId === line.lineId,
-                        );
-                        const fulfill = fields(detail.data?.fulfillment).find(
-                          (l) => l.lineId === line.lineId,
-                        );
-                        return (
-                          <tr key={line.lineId}>
                             <td>
-                              {info?.name ||
-                                options.data?.items.find(
-                                  (i: Row) => i.itemId === line.itemId,
-                                )?.name}
-                              <small>
-                                {info?.code} · {info?.unit || "—"}
-                              </small>
+                              {line.item}
+                              <small>{line.unit}</small>
                             </td>
-                            {doc.kind !== "STOCKTAKE" && <td>{line.requestedQty ?? line.actualQty}</td>}
-                            {doc.kind === "MATERIAL_REQUEST" ? (
-                              <>
-                                <td>{line.approvedQty ?? "—"}</td>
-                                <td>
-                                  {(fulfill?.issuedBaseQty || 0) /
-                                    line.conversionFactor}{" "}
-                                  /{" "}
-                                  {(fulfill?.missingBaseQty || 0) /
-                                    line.conversionFactor}
-                                </td>
-                              </>
-                            ) : doc.kind === "STOCKTAKE" ? (
-                              <>
-                                <td>
-                                  {line.expectedQty ?? "—"}
-                                </td>
-                                <td>{context?.canEdit ? <StocktakeCount key={`${line.lineId}-${line.countedQty}`} doc={doc} line={line} pending={pending} submit={mutate} /> : line.countedQty ?? "—"}</td>
-                                <td>
-                                  {line.countedQty == null ||
-                                  line.expectedQty == null
-                                    ? "—"
-                                    : line.countedQty - line.expectedQty}
-                                </td>
-                              </>
-                            ) : (
-                              <td>{info?.balance ?? "—"}</td>
-                            )}
-                            {context?.canEdit && (
-                              <td>
-                                <button
-                                  disabled={pending}
-                                  onClick={() =>
-                                    openForm({ type: "line", line })
-                                  }
-                                >
-                                  Sửa
-                                </button>
-                              </td>
-                            )}
+                            <td>{line.quantity}</td>
+                            <td>
+                              {line.reusable
+                                ? "Vật tư tái sử dụng"
+                                : line.kind === "INITIAL"
+                                  ? "Bộ đầu ca"
+                                  : "Cấp bổ sung"}
+                            </td>
+                            <td>{timestamp(line.occurredAt)}</td>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {context?.canEdit && !doc.sourceDocumentId && (
-                  <button onClick={() => doc.kind === "STOCKTAKE" ? setSelectItems(true) : doc.kind === "RECEIPT" ? void addItems() : void openForm({ type: "line" })}>
-                    + Thêm vật tư
-                  </button>
-                )}
-                {context?.children.length > 0 && (
-                  <section>
-                    <h3>Chứng từ liên quan</h3>
-                    {context.children.map((child: Row) => (
-                      <a
-                        className="overview-task"
-                        key={child.documentId}
-                        href={documentHref(
-                          child as { kind: string; documentId: number },
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </State>
+          ) : (
+            <State {...detail} retry={() => bump((x) => x + 1)}>
+              {doc && (
+                <>
+                  <Badge
+                    value={
+                      group === "fulfillment" && doc.status === "APPROVED"
+                        ? "Chờ duyệt"
+                        : doc.status
+                    }
+                  />
+                  <p>
+                    {documentNames[doc.kind]} · {timestamp(doc.createdAt)}
+                  </p>
+                  {doc.kind === "RECEIPT" && context?.canEdit ? (
+                    <ReceiptDraftHeader
+                      ref={header}
+                      key={doc.documentId}
+                      doc={doc}
+                      pending={pending || !!form || receiptItems}
+                    />
+                  ) : (
+                    <p>{doc.reason}</p>
+                  )}
+                  {context && (
+                    <>
+                      <dl className="inventory-context">
+                        <dt>Người tạo</dt>
+                        <dd>{context.creator}</dd>
+                        {context.documentCreator &&
+                          context.documentCreator !== context.creator && (
+                            <>
+                              <dt>Người lập chứng từ</dt>
+                              <dd>{context.documentCreator}</dd>
+                            </>
+                          )}
+                        <dt>Người duyệt</dt>
+                        <dd>{context.approver || "Chưa duyệt"}</dd>
+                        {context.receivingRoom && (
+                          <>
+                            <dt>Địa điểm cấp</dt>
+                            <dd>
+                              <strong>{context.receivingRoom}</strong>
+                            </dd>
+                          </>
                         )}
-                      >
-                        <span>
-                          {documentNames[child.kind]}
-                          <small>{child.documentNo}</small>
-                        </span>
-                        <Badge value={child.status} />
-                      </a>
-                    ))}
-                  </section>
-                )}
-                {context?.adjustmentBatches&&<BatchAdjustment document={doc} plan={context.adjustmentBatches} editable={context.canEdit} changed={()=>bump(n=>n+1)}/>}
-                <h3>Lịch sử chứng từ</h3>
-                <History rows={fields(detail.data?.events)} />
-              </>
-            )}
-          </State>}
+                        <dt>Kho xuất</dt>
+                        <dd>{context.sourceWarehouse || "—"}</dd>
+                        <dt>Kho nhận</dt>
+                        <dd>{context.destinationWarehouse || "—"}</dd>
+                        {doc.sourceDocumentId && (
+                          <>
+                            <dt>Chứng từ nguồn</dt>
+                            <dd>{context.sourceNumber}</dd>
+                          </>
+                        )}
+                      </dl>
+                      <div className="toolbar">
+                        {commands
+                          .filter(
+                            ([command]) =>
+                              !["post", "cancel"].includes(command),
+                          )
+                          .map(([command, name]) => (
+                            <button
+                              key={command}
+                              disabled={pending}
+                              onClick={() => openForm({ type: command })}
+                            >
+                              {name}
+                            </button>
+                          ))}
+                        {context.derivations
+                          .filter((target: string) =>
+                            context.lines.some(
+                              (line: Row) => line.remaining[target] > 0,
+                            ),
+                          )
+                          .map((target: string) => (
+                            <button
+                              className="primary"
+                              key={target}
+                              disabled={pending}
+                              onClick={() =>
+                                openForm({ type: "derive", target })
+                              }
+                            >
+                              {target === "ISSUE"
+                                ? "Cấp phát vật tư"
+                                : target === "RECEIPT"
+                                  ? "Tiếp nhận hàng"
+                                  : documentNames[target]}
+                            </button>
+                          ))}
+                      </div>
+                      {["ADJUSTMENT", "RETURN", "REVERSAL"].includes(
+                        doc.kind,
+                      ) &&
+                        !doc.postedAt &&
+                        !context.canPost && (
+                          <p>
+                            Chứng từ cần người khác duyệt; người ghi sổ phải
+                            khác người duyệt.
+                          </p>
+                        )}
+                    </>
+                  )}
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Vật tư / đơn vị</th>
+                          {doc.kind !== "STOCKTAKE" && <th>Số lượng</th>}
+                          {doc.kind === "MATERIAL_REQUEST" ? (
+                            <>
+                              <th>Được duyệt</th>
+                              <th>Đã cấp / còn lại</th>
+                            </>
+                          ) : doc.kind === "STOCKTAKE" ? (
+                            <>
+                              <th>Tồn hệ thống</th>
+                              <th>Thực đếm</th>
+                              <th>Chênh lệch</th>
+                            </>
+                          ) : (
+                            <th>Tồn hiện tại (cơ sở)</th>
+                          )}
+                          {context?.canEdit && <th>Thao tác</th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {fields(detail.data?.lines).map((line) => {
+                          const info = context?.lines.find(
+                            (l: Row) => l.lineId === line.lineId,
+                          );
+                          const fulfill = fields(detail.data?.fulfillment).find(
+                            (l) => l.lineId === line.lineId,
+                          );
+                          return (
+                            <tr key={line.lineId}>
+                              <td>
+                                {info?.name ||
+                                  options.data?.items.find(
+                                    (i: Row) => i.itemId === line.itemId,
+                                  )?.name}
+                                <small>
+                                  {info?.code} · {info?.unit || "—"}
+                                </small>
+                              </td>
+                              {doc.kind !== "STOCKTAKE" && (
+                                <td>{line.requestedQty ?? line.actualQty}</td>
+                              )}
+                              {doc.kind === "MATERIAL_REQUEST" ? (
+                                <>
+                                  <td>{line.approvedQty ?? "—"}</td>
+                                  <td>
+                                    {(fulfill?.issuedBaseQty || 0) /
+                                      line.conversionFactor}{" "}
+                                    /{" "}
+                                    {(fulfill?.missingBaseQty || 0) /
+                                      line.conversionFactor}
+                                  </td>
+                                </>
+                              ) : doc.kind === "STOCKTAKE" ? (
+                                <>
+                                  <td>{line.expectedQty ?? "—"}</td>
+                                  <td>
+                                    {context?.canEdit ? (
+                                      <StocktakeCount
+                                        key={`${line.lineId}-${line.countedQty}`}
+                                        doc={doc}
+                                        line={line}
+                                        pending={pending}
+                                        submit={mutate}
+                                      />
+                                    ) : (
+                                      (line.countedQty ?? "—")
+                                    )}
+                                  </td>
+                                  <td>
+                                    {line.countedQty == null ||
+                                    line.expectedQty == null
+                                      ? "—"
+                                      : line.countedQty - line.expectedQty}
+                                  </td>
+                                </>
+                              ) : (
+                                <td>{info?.balance ?? "—"}</td>
+                              )}
+                              {context?.canEdit && (
+                                <td>
+                                  <button
+                                    disabled={pending}
+                                    onClick={() =>
+                                      openForm({ type: "line", line })
+                                    }
+                                  >
+                                    Sửa
+                                  </button>
+                                </td>
+                              )}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  {context?.canEdit && !doc.sourceDocumentId && (
+                    <button
+                      onClick={() =>
+                        doc.kind === "STOCKTAKE"
+                          ? setSelectItems(true)
+                          : doc.kind === "RECEIPT"
+                            ? void addItems()
+                            : void openForm({ type: "line" })
+                      }
+                    >
+                      + Thêm vật tư
+                    </button>
+                  )}
+                  {context?.children.length > 0 && (
+                    <section>
+                      <h3>Chứng từ liên quan</h3>
+                      {context.children.map((child: Row) => (
+                        <a
+                          className="overview-task"
+                          key={child.documentId}
+                          href={documentHref(
+                            child as { kind: string; documentId: number },
+                          )}
+                        >
+                          <span>
+                            {documentNames[child.kind]}
+                            <small>{child.documentNo}</small>
+                          </span>
+                          <Badge value={child.status} />
+                        </a>
+                      ))}
+                    </section>
+                  )}
+                  {context?.adjustmentBatches && (
+                    <BatchAdjustment
+                      document={doc}
+                      plan={context.adjustmentBatches}
+                      editable={context.canEdit}
+                      changed={() => bump((n) => n + 1)}
+                    />
+                  )}
+                  <h3>Lịch sử chứng từ</h3>
+                  <History rows={fields(detail.data?.events)} />
+                </>
+              )}
+            </State>
+          )}
         </Dialog>
       )}
-      {selectItems && doc && <StocktakeItems doc={doc} items={options.data?.items || []} existing={fields(detail.data?.lines)} close={() => setSelectItems(false)} saved={() => { setSelectItems(false); bump(n => n + 1); }} />}
-      {receiptItems && doc && <ReceiptMaterialPicker doc={doc} items={options.data?.items || []} references={options.data?.references || []} existing={fields(activeDetail?.lines)} close={() => { setReceiptItems(false); setActionDetail(null); bump(n => n + 1); }} changed={() => bump(n => n + 1)} />}
+      {selectItems && doc && (
+        <StocktakeItems
+          doc={doc}
+          items={options.data?.items || []}
+          existing={fields(detail.data?.lines)}
+          close={() => setSelectItems(false)}
+          saved={() => {
+            setSelectItems(false);
+            bump((n) => n + 1);
+          }}
+        />
+      )}
+      {receiptItems && doc && (
+        <ReceiptMaterialPicker
+          doc={doc}
+          items={options.data?.items || []}
+          references={options.data?.references || []}
+          existing={fields(activeDetail?.lines)}
+          close={() => {
+            setReceiptItems(false);
+            setActionDetail(null);
+            bump((n) => n + 1);
+          }}
+          changed={() => bump((n) => n + 1)}
+        />
+      )}
       {form && (
-        <Dialog className={["create","derive","line"].includes(form.type)?undefined:"confirmation-popup"}
+        <Dialog
+          className={
+            ["create", "derive", "line"].includes(form.type)
+              ? undefined
+              : "confirmation-popup"
+          }
           title={
             form.type === "create"
               ? `Tạo ${documentNames[kind].toLowerCase()}`
@@ -626,10 +849,16 @@ export default function InventoryDocuments({
                 ? documentNames[form.target!]
                 : form.type === "line"
                   ? "Ghi nhận vật tư"
-                  : form.type === "cancel" ? "Hủy bản nháp" : commands.find((c) => c[0] === form.type)?.[1] || "Xác nhận"
+                  : form.type === "cancel"
+                    ? "Hủy bản nháp"
+                    : commands.find((c) => c[0] === form.type)?.[1] ||
+                      "Xác nhận"
           }
           close={() => {
-            if (!pending) { setForm(null); setActionDetail(null); }
+            if (!pending) {
+              setForm(null);
+              setActionDetail(null);
+            }
           }}
         >
           <State {...options}>
@@ -643,14 +872,13 @@ export default function InventoryDocuments({
               options={options.data}
               pending={pending}
               submit={mutate}
-              cancel={()=>{ setForm(null); setActionDetail(null); }}
+              cancel={() => {
+                setForm(null);
+                setActionDetail(null);
+              }}
             />
           </State>
-          {error && (
-            <AlertPopup>
-              {error}
-            </AlertPopup>
-          )}
+          {error && <AlertPopup>{error}</AlertPopup>}
         </Dialog>
       )}
     </>

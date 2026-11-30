@@ -25,8 +25,8 @@ function directoryLabels(rows: Row[] | undefined, key: string) {
 
 export default function Admin() {
   const { can, profile } = useAuth();
-  const isAdmin = profile.roles.some(role=>role.code==="SYS_ADMIN");
-  const [accountCommand,setAccountCommand] = useState("");
+  const isAdmin = profile.roles.some((role) => role.code === "SYS_ADMIN");
+  const [accountCommand, setAccountCommand] = useState("");
   const [page, setPage] = useState(1),
     [pageSize, setPageSize] = useState(10);
   const tableScroll = useRef<HTMLDivElement>(null);
@@ -132,16 +132,18 @@ export default function Admin() {
                   <td>
                     <div className="account-employee-name">
                       <strong>{u.fullName}</strong>
-                      {!isAdmin && <StatusLight
-                        active={u.accountStatus === "ACTIVE"}
-                        label={
-                          u.accountStatus === "ACTIVE"
-                            ? "Hoạt động"
-                            : u.accountStatus === "LOCKED"
-                              ? "Đã khóa"
-                              : "Không hoạt động"
-                        }
-                      />}
+                      {!isAdmin && (
+                        <StatusLight
+                          active={u.accountStatus === "ACTIVE"}
+                          label={
+                            u.accountStatus === "ACTIVE"
+                              ? "Hoạt động"
+                              : u.accountStatus === "LOCKED"
+                                ? "Đã khóa"
+                                : "Không hoạt động"
+                          }
+                        />
+                      )}
                     </div>
                     <small>{u.employeeCode}</small>
                   </td>
@@ -170,7 +172,27 @@ export default function Admin() {
                       <span className="muted">Chưa gán chức vụ</span>
                     )}
                   </td>
-                  {isAdmin && <td><StatusSwitch active={u.accountStatus==="ACTIVE"} label={u.fullName} disabled={!can("USER_MANAGE")||u.userId===profile.user.fields.userId} onChange={()=>{setAccountCommand(u.accountStatus==="ACTIVE"?"deactivate":"activate");setSelected(u);setError("");}} /></td>}
+                  {isAdmin && (
+                    <td>
+                      <StatusSwitch
+                        active={u.accountStatus === "ACTIVE"}
+                        label={u.fullName}
+                        disabled={
+                          !can("USER_MANAGE") ||
+                          u.userId === profile.user.fields.userId
+                        }
+                        onChange={() => {
+                          setAccountCommand(
+                            u.accountStatus === "ACTIVE"
+                              ? "deactivate"
+                              : "activate",
+                          );
+                          setSelected(u);
+                          setError("");
+                        }}
+                      />
+                    </td>
+                  )}
                   <td>
                     <button
                       onClick={() => {
@@ -186,7 +208,7 @@ export default function Admin() {
               ))}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={isAdmin?8:7} className="empty">
+                  <td colSpan={isAdmin ? 8 : 7} className="empty">
                     Không tìm thấy tài khoản phù hợp. Thử tên khác hoặc xóa bộ
                     lọc.
                   </td>
@@ -237,11 +259,7 @@ export default function Admin() {
             pending={pending}
             submit={(body) => mutate("users", body)}
           />
-          {error && (
-            <AlertPopup>
-              {error}
-            </AlertPopup>
-          )}
+          {error && <AlertPopup>{error}</AlertPopup>}
         </Dialog>
       )}
       {selected && (
@@ -427,11 +445,7 @@ function CreateAccountForm({
           Tài khoản mới phải đổi mật khẩu khi đăng nhập. Mật khẩu tạm có hiệu
           lực trong 24 giờ.
         </p>
-        {validation && (
-          <AlertPopup>
-            {validation}
-          </AlertPopup>
-        )}
+        {validation && <AlertPopup>{validation}</AlertPopup>}
         <button
           className="primary"
           disabled={

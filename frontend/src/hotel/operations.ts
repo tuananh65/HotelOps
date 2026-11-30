@@ -139,11 +139,11 @@ export function mutationFor(
   if (action !== "create" && action !== "edit") return null;
   const noun = {
     structure: null,
-    floors: "Tầng",
-    areas: "Khu vực",
-    roomTypes: "Loại",
-    rooms: "Phòng",
-    departments: "Bộ phận",
+    floors: "Floor",
+    areas: "Area",
+    roomTypes: "Type",
+    rooms: "Room",
+    departments: "Department",
   }[screen];
   return noun
     ? (`${action === "edit" ? "update" : "create"}${noun}` as MutationKind)

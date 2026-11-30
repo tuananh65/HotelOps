@@ -35,9 +35,15 @@ import { StructureManagementRoute } from "../hotel/StructureManagementRoute";
 import { AuditPage } from "../audit/AuditPage";
 import { DashboardPage } from "../insights/DashboardPage";
 import { ReportsPage, ReportAccessLink } from "../insights/ReportsPage";
-import { InternalRequestHistoryPage, InternalRequestAccessLink } from "../internalRequests/HistoryPage";
+import {
+  InternalRequestHistoryPage,
+  InternalRequestAccessLink,
+} from "../internalRequests/HistoryPage";
 import { HandoverReceiptPage } from "../internalRequests/HandoverReceiptPage";
-import { InternalRequestIntakePage, InternalRequestIntakeLink } from "../internalRequests/IntakePage";
+import {
+  InternalRequestIntakePage,
+  InternalRequestIntakeLink,
+} from "../internalRequests/IntakePage";
 import { Dev2Workspace } from "../dev2/Workspace";
 import { AssignUserRoleFlowBoundary } from "../users/AssignUserRoleFlowBoundary";
 import { RevokeUserRoleFlowBoundary } from "../users/RevokeUserRoleFlowBoundary";
@@ -123,43 +129,280 @@ export function SharedAuthHost({
 } = {}) {
   return (
     <Routes>
-      <Route path="/home" element={<Protected><HomePage>
-        {dashboardEnabled && <ReportAccessLink />}
-        {internalRequestsEnabled && <><InternalRequestAccessLink /><InternalRequestIntakeLink /></>}
-      </HomePage></Protected>} />
-      {accountManagementEnabled && <Route path="/users/new" element={<CreateUserFlowBoundary />} />}
-      {accountManagementEnabled && <Route path="/users/:id/edit" element={<UpdateUserFlowBoundary />} />}
-      {accountManagementEnabled && <Route path="/users/:id/reset-credential" element={<CredentialResetRoute />} />}
-      {accountManagementEnabled && <Route path="/users/:id/departments" element={<Protected><EmployeeMembershipPage /></Protected>} />}
-      {accountManagementEnabled && <Route path="/users/:id/branches/add" element={<AddUserBranchFlowBoundary />} />}
-      {accountManagementEnabled && <Route path="/users/:id/deactivate" element={<DeactivateUserFlowBoundary />} />}
-      {roleAssignmentEnabled && <Route path="/roles" element={<RoleCatalogRoute mode="list" creationEnabled />} />}
-      {roleAssignmentEnabled && <Route path="/roles/new" element={<CustomRoleForm dispatchEnabled />} />}
-      {roleAssignmentEnabled && <Route path="/roles/:roleId" element={<RoleCatalogRoute mode="detail" creationEnabled />} />}
-      {roleAssignmentEnabled && <Route path="/roles/:roleId/edit" element={<CustomRoleEditRoute />} />}
-      {roleAssignmentEnabled && <Route path="/roles/:roleId/deactivate" element={<CustomRoleEditRoute deactivate />} />}
-      {roleAssignmentEnabled && <Route path="/roles/:roleId/permissions" element={<RoleCatalogRoute mode="matrix" creationEnabled />} />}
-      {roleAssignmentEnabled && <Route path="/roles/:roleId/permissions/edit" element={<RolePermissionEditor />} />}
-      {roleAssignmentEnabled && <Route path="/permissions" element={<RoleCatalogRoute mode="catalog" />} />}
-      {incidentReadEnabled && <Route path="/maintenance-assignment-receipts/:id" element={<Protected><MaintenanceAssignmentReceipt /></Protected>} />}
-      {workdayReadEnabled && <Route path="/workday/handovers" element={<Protected><ShiftHandoverPage /></Protected>} />}
-      {workdayReadEnabled && <Route path="/workday/handovers/:id" element={<Protected><ShiftHandoverPage /></Protected>} />}
-      {workdayReadEnabled && <Route path="/workday/shift-plans" element={<Protected><SecureShiftPlanWorkspace saveEnabled /></Protected>} />}
-      {workdayReadEnabled && <Route path="/workday/scheduled" element={<Protected><WorkdayRoute scheduled /></Protected>} />}
-      {workdayReadEnabled && <Route path="/workday" element={<Protected><WorkdayRoute /></Protected>} />}
-      {operationalTasksEnabled && <Route path="/time-corrections" element={<Protected><TimeCorrectionsPage /></Protected>} />}
-      {operationalTasksEnabled && <Route path="/my-time-log" element={<Protected><MyTimeLogPage /></Protected>} />}
-      {(incidentReadEnabled || materialReadEnabled) && <Route path="/operations/*" element={<Protected><Dev2Workspace
-        enabledModules={[...(incidentReadEnabled ? ["incidents", "maintenance"] : []), ...(materialReadEnabled ? ["material-requests", "replenishments"] : [])]}
-        enabledActions={["A004A-020", "A004A-021", "A004A-022", "A004A-023", "A004A-026", "A004A-027", "A004A-028", "A004A-029", "A004A-030", "A004A-031", "A004A-032", "A004A-034", "A004A-035", "A004A-036", "A004A-037", "A004A-038", "A004A-040", "A004A-041", "A004A-042", "A004A-043", "A004A-044", "A004A-045", "A004A-046", "A004A-047", "A004A-048", "A004A-049", "A004A-050", "A004A-051", "A004A-052", "A004A-053", "A004A-055", "A004A-056", "A004A-057", "A004A-058", "A004A-059"]} /></Protected>} />}
-      {internalRequestsEnabled && <Route path="/internal-requests" element={<Protected><InternalRequestHistoryPage /></Protected>} />}
-      {internalRequestsEnabled && <Route path="/internal-requests/:requestId/handovers/:handoverId" element={<Protected><HandoverReceiptPage /></Protected>} />}
-      {internalRequestsEnabled && <Route path="/internal-requests/new" element={<Protected><InternalRequestIntakePage /></Protected>} />}
-      {dashboardEnabled && <Route path="/reports" element={<Protected><ReportsPage /></Protected>} />}
+      <Route
+        path="/home"
+        element={
+          <Protected>
+            <HomePage>
+              {dashboardEnabled && <ReportAccessLink />}
+              {internalRequestsEnabled && (
+                <>
+                  <InternalRequestAccessLink />
+                  <InternalRequestIntakeLink />
+                </>
+              )}
+            </HomePage>
+          </Protected>
+        }
+      />
+      {accountManagementEnabled && (
+        <Route path="/users/new" element={<CreateUserFlowBoundary />} />
+      )}
+      {accountManagementEnabled && (
+        <Route path="/users/:id/edit" element={<UpdateUserFlowBoundary />} />
+      )}
+      {accountManagementEnabled && (
+        <Route
+          path="/users/:id/reset-credential"
+          element={<CredentialResetRoute />}
+        />
+      )}
+      {accountManagementEnabled && (
+        <Route
+          path="/users/:id/departments"
+          element={
+            <Protected>
+              <EmployeeMembershipPage />
+            </Protected>
+          }
+        />
+      )}
+      {accountManagementEnabled && (
+        <Route
+          path="/users/:id/branches/add"
+          element={<AddUserBranchFlowBoundary />}
+        />
+      )}
+      {accountManagementEnabled && (
+        <Route
+          path="/users/:id/deactivate"
+          element={<DeactivateUserFlowBoundary />}
+        />
+      )}
+      {roleAssignmentEnabled && (
+        <Route
+          path="/roles"
+          element={<RoleCatalogRoute mode="list" creationEnabled />}
+        />
+      )}
+      {roleAssignmentEnabled && (
+        <Route path="/roles/new" element={<CustomRoleForm dispatchEnabled />} />
+      )}
+      {roleAssignmentEnabled && (
+        <Route
+          path="/roles/:roleId"
+          element={<RoleCatalogRoute mode="detail" creationEnabled />}
+        />
+      )}
+      {roleAssignmentEnabled && (
+        <Route path="/roles/:roleId/edit" element={<CustomRoleEditRoute />} />
+      )}
+      {roleAssignmentEnabled && (
+        <Route
+          path="/roles/:roleId/deactivate"
+          element={<CustomRoleEditRoute deactivate />}
+        />
+      )}
+      {roleAssignmentEnabled && (
+        <Route
+          path="/roles/:roleId/permissions"
+          element={<RoleCatalogRoute mode="matrix" creationEnabled />}
+        />
+      )}
+      {roleAssignmentEnabled && (
+        <Route
+          path="/roles/:roleId/permissions/edit"
+          element={<RolePermissionEditor />}
+        />
+      )}
+      {roleAssignmentEnabled && (
+        <Route
+          path="/permissions"
+          element={<RoleCatalogRoute mode="catalog" />}
+        />
+      )}
+      {incidentReadEnabled && (
+        <Route
+          path="/maintenance-assignment-receipts/:id"
+          element={
+            <Protected>
+              <MaintenanceAssignmentReceipt />
+            </Protected>
+          }
+        />
+      )}
+      {workdayReadEnabled && (
+        <Route
+          path="/workday/handovers"
+          element={
+            <Protected>
+              <ShiftHandoverPage />
+            </Protected>
+          }
+        />
+      )}
+      {workdayReadEnabled && (
+        <Route
+          path="/workday/handovers/:id"
+          element={
+            <Protected>
+              <ShiftHandoverPage />
+            </Protected>
+          }
+        />
+      )}
+      {workdayReadEnabled && (
+        <Route
+          path="/workday/shift-plans"
+          element={
+            <Protected>
+              <SecureShiftPlanWorkspace saveEnabled />
+            </Protected>
+          }
+        />
+      )}
+      {workdayReadEnabled && (
+        <Route
+          path="/workday/scheduled"
+          element={
+            <Protected>
+              <WorkdayRoute scheduled />
+            </Protected>
+          }
+        />
+      )}
+      {workdayReadEnabled && (
+        <Route
+          path="/workday"
+          element={
+            <Protected>
+              <WorkdayRoute />
+            </Protected>
+          }
+        />
+      )}
+      {operationalTasksEnabled && (
+        <Route
+          path="/time-corrections"
+          element={
+            <Protected>
+              <TimeCorrectionsPage />
+            </Protected>
+          }
+        />
+      )}
+      {operationalTasksEnabled && (
+        <Route
+          path="/my-time-log"
+          element={
+            <Protected>
+              <MyTimeLogPage />
+            </Protected>
+          }
+        />
+      )}
+      {(incidentReadEnabled || materialReadEnabled) && (
+        <Route
+          path="/operations/*"
+          element={
+            <Protected>
+              <Dev2Workspace
+                enabledModules={[
+                  ...(incidentReadEnabled ? ["incidents", "maintenance"] : []),
+                  ...(materialReadEnabled
+                    ? ["material-requests", "replenishments"]
+                    : []),
+                ]}
+                enabledActions={[
+                  "A004A-020",
+                  "A004A-021",
+                  "A004A-022",
+                  "A004A-023",
+                  "A004A-026",
+                  "A004A-027",
+                  "A004A-028",
+                  "A004A-029",
+                  "A004A-030",
+                  "A004A-031",
+                  "A004A-032",
+                  "A004A-034",
+                  "A004A-035",
+                  "A004A-036",
+                  "A004A-037",
+                  "A004A-038",
+                  "A004A-040",
+                  "A004A-041",
+                  "A004A-042",
+                  "A004A-043",
+                  "A004A-044",
+                  "A004A-045",
+                  "A004A-046",
+                  "A004A-047",
+                  "A004A-048",
+                  "A004A-049",
+                  "A004A-050",
+                  "A004A-051",
+                  "A004A-052",
+                  "A004A-053",
+                  "A004A-055",
+                  "A004A-056",
+                  "A004A-057",
+                  "A004A-058",
+                  "A004A-059",
+                ]}
+              />
+            </Protected>
+          }
+        />
+      )}
+      {internalRequestsEnabled && (
+        <Route
+          path="/internal-requests"
+          element={
+            <Protected>
+              <InternalRequestHistoryPage />
+            </Protected>
+          }
+        />
+      )}
+      {internalRequestsEnabled && (
+        <Route
+          path="/internal-requests/:requestId/handovers/:handoverId"
+          element={
+            <Protected>
+              <HandoverReceiptPage />
+            </Protected>
+          }
+        />
+      )}
+      {internalRequestsEnabled && (
+        <Route
+          path="/internal-requests/new"
+          element={
+            <Protected>
+              <InternalRequestIntakePage />
+            </Protected>
+          }
+        />
+      )}
+      {dashboardEnabled && (
+        <Route
+          path="/reports"
+          element={
+            <Protected>
+              <ReportsPage />
+            </Protected>
+          }
+        />
+      )}
       {(notificationsEnabled || inspectionExecutionEnabled) && (
         <Route
           path="/inspection-history"
-          element={<Protected><InspectionHistoryAuthRoute /></Protected>}
+          element={
+            <Protected>
+              <InspectionHistoryAuthRoute />
+            </Protected>
+          }
         />
       )}
       {(notificationsEnabled || inspectionExecutionEnabled) && (
@@ -194,7 +437,12 @@ export function SharedAuthHost({
           element={<AssignUserRoleFlowBoundary />}
         />
       )}
-      {roleAssignmentEnabled && <Route path="/users/:id/roles/:assignmentId/revoke" element={<RevokeUserRoleFlowBoundary />} />}
+      {roleAssignmentEnabled && (
+        <Route
+          path="/users/:id/roles/:assignmentId/revoke"
+          element={<RevokeUserRoleFlowBoundary />}
+        />
+      )}
       {auditReadEnabled && (
         <Route
           path="/audit"
@@ -207,7 +455,14 @@ export function SharedAuthHost({
       )}
       {usersReadEnabled && (
         <Route element={<UsersRouteBoundary />}>
-          <Route path="/users" element={<UserDirectoryPage accountManagementEnabled={accountManagementEnabled} />} />
+          <Route
+            path="/users"
+            element={
+              <UserDirectoryPage
+                accountManagementEnabled={accountManagementEnabled}
+              />
+            }
+          />
           <Route
             path="/users/:id"
             element={
@@ -223,26 +478,86 @@ export function SharedAuthHost({
       {structureReadEnabled && (
         <>
           <Route path="/hotel" element={<BranchStructureTree />} />
-          <Route path="/structure/branches/:branchId/edit" element={<BranchMaintenanceRoute />} />
+          <Route
+            path="/structure/branches/:branchId/edit"
+            element={<BranchMaintenanceRoute />}
+          />
           <Route path="/branches" element={<BranchManagementPage />} />
           <Route path="/branches/new" element={<CreateBranchRoute />} />
-          <Route path="/branches/:branchId/edit" element={<BranchMaintenanceRoute />} />
+          <Route
+            path="/branches/:branchId/edit"
+            element={<BranchMaintenanceRoute />}
+          />
           <Route path="/room-directory" element={<RoomDirectoryRoute />} />
           <Route path="/room-directory/:id" element={<RoomDirectoryRoute />} />
-          <Route path="/structure/floors" element={<StructureManagementRoute kind="floors" />} />
-          <Route path="/structure/floors/:id" element={<StructureManagementRoute kind="floors" />} />
-          <Route path="/structure/areas" element={<StructureManagementRoute kind="areas" />} />
-          <Route path="/structure/areas/:id" element={<StructureManagementRoute kind="areas" />} />
-          <Route path="/structure/departments" element={<StructureManagementRoute kind="departments" />} />
-          <Route path="/structure/departments/:id" element={<StructureManagementRoute kind="departments" />} />
-          <Route path="/structure/reference-data" element={<Protected><ReferenceCatalogPage /></Protected>} />
-          <Route path="/structure/priority-sla" element={<Protected><PrioritySlaPage /></Protected>} />
-          <Route path="/structure/work-categories" element={<Protected><WorkCategoriesPage /></Protected>} />
-          <Route path="/structure/room-types" element={<StructureManagementRoute kind="roomTypes" />} />
-          <Route path="/structure/room-types/:id" element={<StructureManagementRoute kind="roomTypes" />} />
-          <Route path="/structure/rooms" element={<StructureManagementRoute kind="rooms" />} />
-          <Route path="/structure/rooms/:id/lifecycle" element={<RoomLifecycleRoute />} />
-          <Route path="/structure/rooms/:id" element={<StructureManagementRoute kind="rooms" />} />
+          <Route
+            path="/structure/floors"
+            element={<StructureManagementRoute kind="floors" />}
+          />
+          <Route
+            path="/structure/floors/:id"
+            element={<StructureManagementRoute kind="floors" />}
+          />
+          <Route
+            path="/structure/areas"
+            element={<StructureManagementRoute kind="areas" />}
+          />
+          <Route
+            path="/structure/areas/:id"
+            element={<StructureManagementRoute kind="areas" />}
+          />
+          <Route
+            path="/structure/departments"
+            element={<StructureManagementRoute kind="departments" />}
+          />
+          <Route
+            path="/structure/departments/:id"
+            element={<StructureManagementRoute kind="departments" />}
+          />
+          <Route
+            path="/structure/reference-data"
+            element={
+              <Protected>
+                <ReferenceCatalogPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/structure/priority-sla"
+            element={
+              <Protected>
+                <PrioritySlaPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/structure/work-categories"
+            element={
+              <Protected>
+                <WorkCategoriesPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/structure/room-types"
+            element={<StructureManagementRoute kind="roomTypes" />}
+          />
+          <Route
+            path="/structure/room-types/:id"
+            element={<StructureManagementRoute kind="roomTypes" />}
+          />
+          <Route
+            path="/structure/rooms"
+            element={<StructureManagementRoute kind="rooms" />}
+          />
+          <Route
+            path="/structure/rooms/:id/lifecycle"
+            element={<RoomLifecycleRoute />}
+          />
+          <Route
+            path="/structure/rooms/:id"
+            element={<StructureManagementRoute kind="rooms" />}
+          />
         </>
       )}
       <Route
@@ -311,12 +626,36 @@ export function SharedAuthHost({
           }
         />
       )}
-      {notificationsEnabled && <Route path="/notifications/:id/cleaning-cancellation"
-        element={<Protected><CleaningCancellationReceipt /></Protected>} />}
-      {notificationsEnabled && <Route path="/notifications/:id/asset-condition"
-        element={<Protected><AssetConditionFollowup /></Protected>} />}
-      {notificationsEnabled && <Route path="/notifications/:id/asset-handover"
-        element={<Protected><AssetHandoverNotice /></Protected>} />}
+      {notificationsEnabled && (
+        <Route
+          path="/notifications/:id/cleaning-cancellation"
+          element={
+            <Protected>
+              <CleaningCancellationReceipt />
+            </Protected>
+          }
+        />
+      )}
+      {notificationsEnabled && (
+        <Route
+          path="/notifications/:id/asset-condition"
+          element={
+            <Protected>
+              <AssetConditionFollowup />
+            </Protected>
+          }
+        />
+      )}
+      {notificationsEnabled && (
+        <Route
+          path="/notifications/:id/asset-handover"
+          element={
+            <Protected>
+              <AssetHandoverNotice />
+            </Protected>
+          }
+        />
+      )}
       <Route path="/login" element={<LoginRoute />} />
       <Route
         path="/profile"
@@ -327,8 +666,22 @@ export function SharedAuthHost({
         element={<AuthFormRoute key="changePassword" kind="changePassword" />}
       />
       <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
-      <Route path="/rooms/:roomId/departments" element={<Protected><RoomDepartmentsPanel /></Protected>} />
-      <Route path="/dashboard/rooms" element={<Protected><DashboardPage roomsOnly /></Protected>} />
+      <Route
+        path="/rooms/:roomId/departments"
+        element={
+          <Protected>
+            <RoomDepartmentsPanel />
+          </Protected>
+        }
+      />
+      <Route
+        path="/dashboard/rooms"
+        element={
+          <Protected>
+            <DashboardPage roomsOnly />
+          </Protected>
+        }
+      />
       <Route
         path="/dashboard"
         element={
@@ -377,29 +730,74 @@ export function SharedAuthHost({
           </Protected>
         }
       />
-      <Route path="/material-requests/new" element={<Protected>
-        {materialReadEnabled ? <Navigate replace to="/operations/material-requests?action=A004A-043" /> : <OwnerDestination />}
-      </Protected>} />
+      <Route
+        path="/material-requests/new"
+        element={
+          <Protected>
+            {materialReadEnabled ? (
+              <Navigate
+                replace
+                to="/operations/material-requests?action=A004A-043"
+              />
+            ) : (
+              <OwnerDestination />
+            )}
+          </Protected>
+        }
+      />
       <Route
         path="*"
         element={
           <Protected>
-            <HomeNavigation enabled={[
-              "/profile", ...(usersReadEnabled ? ["/users"] : []),
-              ...(structureReadEnabled ? ["/hotel", "/room-directory"] : []),
-              ...(auditReadEnabled ? ["/audit"] : []), ...(dashboardEnabled ? ["/dashboard"] : []),
-              ...(notificationsEnabled ? ["/notifications"] : []),
-              ...(roleAssignmentEnabled ? ["/roles"] : []),
-              ...(structureReadEnabled ? ["/structure/work-categories", "/structure/reference-data", "/structure/priority-sla"] : []),
-              ...(incidentReadEnabled ? ["/incidents/new", "/operations/incidents", "/assets/maintenance-history", "/assets/locations", "/assets"] : []),
-              ...(materialReadEnabled ? ["/operations/material-requests", "/operations/replenishments", "/inventory/return-requests"] : []),
-              ...(workdayReadEnabled ? ["/workday", "/workday/shift-plans"] : []),
-              ...((inspectionExecutionEnabled || notificationsEnabled) ? ["/inspection-history"] : []),
-              ...(inspectionExecutionEnabled ? ["/inspections/assignment"] : []),
-              ...(checklistEnabled ? ["/inspections/checklists"] : []),
-              ...(operationalTasksEnabled ? ["/operational-tasks", "/my-time-log", "/time-corrections"] : [])]} />
+            <HomeNavigation
+              enabled={[
+                "/profile",
+                ...(usersReadEnabled ? ["/users"] : []),
+                ...(structureReadEnabled ? ["/hotel", "/room-directory"] : []),
+                ...(auditReadEnabled ? ["/audit"] : []),
+                ...(dashboardEnabled ? ["/dashboard"] : []),
+                ...(notificationsEnabled ? ["/notifications"] : []),
+                ...(roleAssignmentEnabled ? ["/roles"] : []),
+                ...(structureReadEnabled
+                  ? [
+                      "/structure/work-categories",
+                      "/structure/reference-data",
+                      "/structure/priority-sla",
+                    ]
+                  : []),
+                ...(incidentReadEnabled
+                  ? [
+                      "/incidents/new",
+                      "/operations/incidents",
+                      "/assets/maintenance-history",
+                      "/assets/locations",
+                      "/assets",
+                    ]
+                  : []),
+                ...(materialReadEnabled
+                  ? [
+                      "/operations/material-requests",
+                      "/operations/replenishments",
+                      "/inventory/return-requests",
+                    ]
+                  : []),
+                ...(workdayReadEnabled
+                  ? ["/workday", "/workday/shift-plans"]
+                  : []),
+                ...(inspectionExecutionEnabled || notificationsEnabled
+                  ? ["/inspection-history"]
+                  : []),
+                ...(inspectionExecutionEnabled
+                  ? ["/inspections/assignment"]
+                  : []),
+                ...(checklistEnabled ? ["/inspections/checklists"] : []),
+                ...(operationalTasksEnabled
+                  ? ["/operational-tasks", "/my-time-log", "/time-corrections"]
+                  : []),
+              ]}
+            />
 
-<OperationsRoutes />
+            <OperationsRoutes />
           </Protected>
         }
       />

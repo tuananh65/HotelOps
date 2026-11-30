@@ -99,10 +99,13 @@ test("Lan auto-loads her branch, today's shifts and Vietnamese layout without ex
         await p
           .getByRole("button", { name: "Bắt đầu ca đã phân", exact: true })
           .waitFor();
-        await p.getByLabel("Ca đã lên lịch").waitFor();
-        assert.equal(await p.getByLabel("Ca đã lên lịch").inputValue(), "10");
+        await p.getByLabel("Ca đã lên lịch", { exact: true }).waitFor();
+        assert.equal(
+          await p.getByLabel("Ca đã lên lịch", { exact: true }).inputValue(),
+          "10",
+        );
         assert.match(
-          await p.getByLabel("Ca đã lên lịch").innerText(),
+          await p.getByLabel("Ca đã lên lịch", { exact: true }).innerText(),
           /06:00.*18\/11\/2026.*14:00/,
         );
         assert.equal(await p.getByRole("heading", { level: 1 }).count(), 1);
@@ -141,7 +144,7 @@ test("Lan auto-loads her branch, today's shifts and Vietnamese layout without ex
 });
 test("start and end require confirmation, preserve server receipt and prevent duplicate writes", () =>
   run({ multiple: true }, async (p) => {
-    await p.getByLabel("Ca đã lên lịch").waitFor();
+    await p.getByLabel("Ca đã lên lịch", { exact: true }).waitFor();
     await p.getByText("Chưa bắt đầu ca", { exact: true }).waitFor();
     await p
       .getByRole("button", { name: "Bắt đầu ca đã phân", exact: true })
@@ -274,7 +277,7 @@ test("empty, failed reads and unavailable branches are distinct; unscheduled onl
 });
 test("unknown start cannot be repeated after refreshing", () =>
   run({ unknown: true }, async (p) => {
-    await p.getByLabel("Ca đã lên lịch").waitFor();
+    await p.getByLabel("Ca đã lên lịch", { exact: true }).waitFor();
     await p.getByText("Chưa bắt đầu ca", { exact: true }).waitFor();
     await p
       .getByRole("button", { name: "Bắt đầu ca đã phân", exact: true })

@@ -315,8 +315,8 @@ export function TaskCreatePanel({
               {source && (
                 <>
                   <p>
-                    Liên kết với yêu cầu {referenceLabel(source, "requestId")}. The request stays
-                    open after creation.
+                    Liên kết với yêu cầu {referenceLabel(source, "requestId")}.
+                    The request stays open after creation.
                   </p>
                   <label>
                     Điều kiện hoàn tất yêu cầu
@@ -412,7 +412,9 @@ export function TaskCreatePanel({
                       </option>
                     ))}
                   </datalist>
-                  {roomError && <span role="alert">{userMessage(roomError)}</span>}
+                  {roomError && (
+                    <span role="alert">{userMessage(roomError)}</span>
+                  )}
                 </label>
               )}
               {locationType === "area" && (

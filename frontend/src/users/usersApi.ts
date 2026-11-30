@@ -61,7 +61,8 @@ const nullable =
 const array =
   <T>(decode: Decoder<T>): Decoder<T[]> =>
   (value) => {
-    if (!Array.isArray(value)) throw new Error("Phản hồi người dùng không hợp lệ");
+    if (!Array.isArray(value))
+      throw new Error("Phản hồi người dùng không hợp lệ");
     return value.map(decode);
   };
 
@@ -131,8 +132,17 @@ const detail: Decoder<UserAccountDetailDto> = record({
 });
 const review: Decoder<UserAccessReviewDto> = record({
   departmentMembershipsAvailable: boolean,
-  departmentMemberships: array(record({ branchId: id, departmentId: id, code: text, name: text,
-    departmentActive: boolean, grantedAtUtc: utc, revokedAtUtc: nullable(utc) })),
+  departmentMemberships: array(
+    record({
+      branchId: id,
+      departmentId: id,
+      code: text,
+      name: text,
+      departmentActive: boolean,
+      grantedAtUtc: utc,
+      revokedAtUtc: nullable(utc),
+    }),
+  ),
   account: detail,
   evaluatedAtUtc: utc,
   reviewerScope: record({ isGlobal: boolean, branchIds: array(id) }),
@@ -194,7 +204,8 @@ const limitedText =
   (max: number): Decoder<string> =>
   (value) => {
     const result = text(value);
-    if (result.length > max) throw new Error("Truy vấn người dùng không hợp lệ");
+    if (result.length > max)
+      throw new Error("Truy vấn người dùng không hợp lệ");
     return result;
   };
 const status: Decoder<string> = (value) => {

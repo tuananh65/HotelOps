@@ -91,7 +91,12 @@ export const catalogs: Catalog[] = [
     read: "ROOM_VIEW",
     write: "MASTER_DATA_MANAGE",
     scoped: true,
-    fields: [code, name, { key: "description", label: "Mô tả", max: 2000 }, active],
+    fields: [
+      code,
+      name,
+      { key: "description", label: "Mô tả", max: 2000 },
+      active,
+    ],
   },
   {
     id: "locations",

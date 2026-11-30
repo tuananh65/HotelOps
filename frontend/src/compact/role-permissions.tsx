@@ -104,11 +104,7 @@ export default function RolePermissions({
                 </tbody>
               </table>
             </div>
-            {error && (
-              <AlertPopup>
-                {error}
-              </AlertPopup>
-            )}
+            {error && <AlertPopup>{error}</AlertPopup>}
             {!locked && (
               <button className="primary" disabled={pending}>
                 Lưu phân quyền

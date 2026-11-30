@@ -8,6 +8,7 @@ const secret = "SYNTHETIC-RESET-PASSWORD",
   tag = '"0123456789ABCDEF"',
   next = '"0123456789ABCDE0"';
 const bundle = await build({
+  loader: { ".css": "empty" },
   stdin: {
     loader: "tsx",
     resolveDir: process.cwd(),
@@ -95,11 +96,11 @@ async function prepare(p) {
   await p
     .getByRole("button", { name: "Xác minh quản trị viên và tải tài khoản" })
     .click();
-  await p.getByRole("region", { name: "Review credential reset" }).waitFor();
+  await p.getByRole("region", { name: "Xem lại đặt lại mật khẩu" }).waitFor();
 }
 async function confirm(p) {
   await p.getByRole("checkbox").check();
-  await p.getByRole("button", { name: "Confirm credential reset" }).click();
+  await p.getByRole("button", { name: "Xác nhận đặt lại mật khẩu" }).click();
 }
 async function settle(p) {
   await p.evaluate(
@@ -112,7 +113,7 @@ test("real route success: proof then correlated ETag review, confirmation, secre
     await prepare(p);
     assert.equal(
       await p
-        .getByRole("button", { name: "Confirm credential reset" })
+        .getByRole("button", { name: "Xác nhận đặt lại mật khẩu" })
         .isDisabled(),
       true,
     );
@@ -138,7 +139,9 @@ test("real route success: proof then correlated ETag review, confirmation, secre
       .click();
     assert.ok(!(await p.locator("body").innerText()).includes(secret));
     assert.equal(
-      await p.getByRole("button", { name: "Confirm credential reset" }).count(),
+      await p
+        .getByRole("button", { name: "Xác nhận đặt lại mật khẩu" })
+        .count(),
       0,
     );
     const c = (await calls(p)).find((c) => c.url.endsWith("/reset-credential"));
@@ -168,7 +171,7 @@ for (const status of [400, 403, 404, 409, 412, 428])
         await p.getByRole("alert").waitFor();
         assert.equal(
           await p
-            .getByRole("region", { name: "Review credential reset" })
+            .getByRole("region", { name: "Xem lại đặt lại mật khẩu" })
             .count(),
           0,
         );
@@ -193,7 +196,11 @@ for (const reset of [
     run({ reset }, async (p) => {
       await prepare(p);
       await confirm(p);
-      await p.getByText(/Chưa xác định kết quả đặt lại\. Mật khẩu có thể đã đổi và phiên có thể đã thu hồi\. Không gửi lại; nhờ quản trị viên kiểm tra và thực hiện khôi phục riêng\./).waitFor();
+      await p
+        .getByText(
+          /Chưa xác định kết quả đặt lại\. Mật khẩu có thể đã đổi và phiên có thể đã thu hồi\. Không gửi lại; nhờ quản trị viên kiểm tra và thực hiện khôi phục riêng\./,
+        )
+        .waitFor();
       assert.equal(
         await p.getByLabel("Mật khẩu quản trị viên hiện tại").count(),
         0,
@@ -210,7 +217,7 @@ test("double confirmation synchronous guard sends one reset POST", () =>
     await prepare(p);
     await p.getByRole("checkbox").check();
     await p
-      .getByRole("button", { name: "Confirm credential reset" })
+      .getByRole("button", { name: "Xác nhận đặt lại mật khẩu" })
       .evaluate((b) => {
         b.click();
         b.click();
@@ -230,7 +237,9 @@ test("proof failure never loads target or resets", () =>
         .getByLabel("Mật khẩu quản trị viên hiện tại")
         .fill("ADMIN-PASSWORD");
       await p
-        .getByRole("button", { name: "Xác minh quản trị viên và tải tài khoản" })
+        .getByRole("button", {
+          name: "Xác minh quản trị viên và tải tài khoản",
+        })
         .click();
       await p.getByRole("alert").waitFor();
       assert.equal(
@@ -247,7 +256,9 @@ test("401 clears data; target change cannot bypass explicit session gate; failed
   run({ reset: { status: 401 }, auth: undefined }, async (p) => {
     await prepare(p);
     await confirm(p);
-    await p.getByRole("main", { name: "Khôi phục phiên đặt lại mật khẩu" }).waitFor();
+    await p
+      .getByRole("main", { name: "Khôi phục phiên đặt lại mật khẩu" })
+      .waitFor();
     await p.evaluate(() =>
       window.fixture.navigate("/users/43/reset-credential"),
     );
@@ -257,7 +268,9 @@ test("401 clears data; target change cannot bypass explicit session gate; failed
       0,
     );
     await p.evaluate(() => (window.fixture.s.auth = { network: true }));
-    await p.getByRole("button", { name: "Kiểm tra phiên đăng nhập", exact: true }).click();
+    await p
+      .getByRole("button", { name: "Kiểm tra phiên đăng nhập", exact: true })
+      .click();
     await settle(p);
     assert.equal(
       await p.getByLabel("Mật khẩu quản trị viên hiện tại").count(),
@@ -266,7 +279,9 @@ test("401 clears data; target change cannot bypass explicit session gate; failed
     await p.evaluate(
       () => (window.fixture.s.auth = { body: window.fixture.session }),
     );
-    await p.getByRole("button", { name: "Kiểm tra phiên đăng nhập", exact: true }).click();
+    await p
+      .getByRole("button", { name: "Kiểm tra phiên đăng nhập", exact: true })
+      .click();
     await p.getByLabel("Mật khẩu quản trị viên hiện tại").waitFor();
     assert.equal(
       (await calls(p)).filter((c) => c.url.endsWith("/reset-credential"))
@@ -358,7 +373,9 @@ test("clipboard rejection retains manual handoff without leaking exception", () 
       .waitFor();
     await p.getByRole("button", { name: "Sao chép mật khẩu" }).click();
     await p
-      .getByText("Không dùng được bộ nhớ sao chép. Hãy bàn giao thủ công an toàn.")
+      .getByText(
+        "Không dùng được bộ nhớ sao chép. Hãy bàn giao thủ công an toàn.",
+      )
       .waitFor();
     await p.getByRole("button", { name: "Hiện mật khẩu" }).click();
     assert.equal(await p.getByLabel("Mật khẩu tạm thời").innerText(), secret);
@@ -378,11 +395,15 @@ test("wrong administrator password does not invalidate session or load target", 
     async (p) => {
       await p.getByLabel("Mật khẩu quản trị viên hiện tại").fill("wrong");
       await p
-        .getByRole("button", { name: "Xác minh quản trị viên và tải tài khoản" })
+        .getByRole("button", {
+          name: "Xác minh quản trị viên và tải tài khoản",
+        })
         .click();
       await p.getByRole("alert").waitFor();
       assert.equal(
-        await p.getByRole("main", { name: "Khôi phục phiên đặt lại mật khẩu" }).count(),
+        await p
+          .getByRole("main", { name: "Khôi phục phiên đặt lại mật khẩu" })
+          .count(),
         0,
       );
       assert.equal(

@@ -211,7 +211,7 @@ try {
       await route.fulfill({ status: 200, json });
     });
     const page = await context.newPage();
-    await page.clock.setFixedTime(new Date('2026-11-23T03:00:00Z'));
+    await page.clock.setFixedTime(new Date("2026-11-23T03:00:00Z"));
     page.on("pageerror", (e) => errors.push(`${role}: ${e.message}`));
     await page.goto(`${base}/#dashboard`);
     const summary = page.getByRole("region", {
@@ -277,7 +277,10 @@ try {
             () => document.documentElement.scrollWidth <= innerWidth + 1,
           ),
         );
-        await page.screenshot({ path: `${out}/summary-${width}.png`, animations: 'disabled' });
+        await page.screenshot({
+          path: `${out}/summary-${width}.png`,
+          animations: "disabled",
+        });
       }
       await page.setViewportSize({ width: 1440, height: 1000 });
       const nav = page.getByRole("navigation", { name: "Điều hướng chính" });

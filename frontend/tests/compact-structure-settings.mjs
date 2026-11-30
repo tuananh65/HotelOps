@@ -165,7 +165,9 @@ try {
         .getByRole("button", { name: "Mở điều hướng", exact: true })
         .click();
     }
-    await expect(page.getByRole("button", {name:"Đổi khách sạn",exact:true})).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Đổi khách sạn", exact: true }),
+    ).toHaveCount(0);
     if (width === 1440) {
       await page
         .getByRole("button", { name: "Mở rộng điều hướng", exact: true })

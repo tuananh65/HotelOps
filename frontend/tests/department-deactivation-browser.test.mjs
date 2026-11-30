@@ -96,7 +96,7 @@ async function review(p) {
     .getByLabel("Lý do", { exact: true })
     .fill("Valid department closure reason");
   await p
-    .getByRole("button", { name: "Review deactivation", exact: true })
+    .getByRole("button", { name: "Xem lại vô hiệu hóa", exact: true })
     .click();
 }
 test("default OFF and scoped empty is not clearance", () =>
@@ -104,12 +104,12 @@ test("default OFF and scoped empty is not clearance", () =>
     await review(p);
     assert.ok(
       await p
-        .getByRole("button", { name: "Confirm department deactivation" })
+        .getByRole("button", { name: "Xác nhận vô hiệu hóa bộ phận" })
         .isDisabled(),
     );
     assert.match(
       await p.locator("body").innerText(),
-      /not complete dependency clearance/,
+      /không xác nhận đã hết mọi ràng buộc/,
     );
     assert.equal(
       await p.evaluate(
@@ -128,7 +128,7 @@ test("observed ACTIVE account blocks confirmation and scopes query", () =>
       .getByLabel("Lý do", { exact: true })
       .fill("Valid department closure reason");
     assert.ok(
-      await p.getByRole("button", { name: "Review deactivation" }).isDisabled(),
+      await p.getByRole("button", { name: "Xem lại vô hiệu hóa" }).isDisabled(),
     );
     const url = await p.evaluate(
       () =>
@@ -146,7 +146,11 @@ test("observed ACTIVE account blocks confirmation and scopes query", () =>
   }));
 test("Users 403 preserves Department without implying zero", () =>
   run({ users: { status: 403, body: {} } }, async (p) => {
-    await p.getByText(/Máy chủ từ chối xem xét tài khoản; điều này không có nghĩa là không còn người dùng hoạt động\./).waitFor();
+    await p
+      .getByText(
+        /Máy chủ từ chối xem xét tài khoản; điều này không có nghĩa là không còn người dùng hoạt động\./,
+      )
+      .waitFor();
     assert.equal(
       await p.getByRole("heading", { name: "Scoped department" }).count(),
       1,
@@ -172,7 +176,11 @@ for (const bad of [
       bad.department.id,
     () =>
       run({ users: { body: list([bad]) } }, async (p) => {
-        await p.getByText(/Chưa kiểm tra được phạm vi tài khoản; chưa thể kết luận đã hết ràng buộc\./).waitFor();
+        await p
+          .getByText(
+            /Chưa kiểm tra được phạm vi tài khoản; chưa thể kết luận đã hết ràng buộc\./,
+          )
+          .waitFor();
         assert.equal(
           await p.getByText("Visible employee", { exact: true }).count(),
           0,
@@ -181,7 +189,7 @@ for (const bad of [
   );
 test("inactive Department has no controls or account request", () =>
   run({ inactive: true }, async (p) => {
-    await p.getByText(/already inactive/).waitFor();
+    await p.getByText(/Bộ phận đã ngừng hoạt động/).waitFor();
     assert.equal(await p.getByLabel("Lý do", { exact: true }).count(), 0);
     assert.equal(
       await p.evaluate(
@@ -198,7 +206,7 @@ for (const auth of [
 ])
   test("unconfirmed session no protected reads " + auth.status, () =>
     run({ auth }, async (p) => {
-      await p.getByText(/Confirm an unrestricted session/).waitFor();
+      await p.getByText(/Xác minh phiên không bị hạn chế/).waitFor();
       assert.equal(
         await p.evaluate(
           () =>
@@ -213,7 +221,7 @@ test("synthetic confirmed response has one POST", () =>
   run({ enabled: true }, async (p) => {
     await review(p);
     await p
-      .getByRole("button", { name: "Confirm department deactivation" })
+      .getByRole("button", { name: "Xác nhận vô hiệu hóa bộ phận" })
       .click();
     await p.getByText("Máy chủ đã xác nhận vô hiệu hóa bộ phận.").waitFor();
     const posts = await p.evaluate(() =>
@@ -234,7 +242,7 @@ for (const status of [401, 403, 412, 503])
       async (p) => {
         await review(p);
         await p
-          .getByRole("button", { name: "Confirm department deactivation" })
+          .getByRole("button", { name: "Xác nhận vô hiệu hóa bộ phận" })
           .click();
         await p.getByRole("alert").waitFor();
         assert.equal(
@@ -253,7 +261,7 @@ for (const status of [401, 403, 412, 503])
   );
 test("late branch response cannot restore accounts", () =>
   run({ users: { deferred: "old" } }, async (p) => {
-    await p.getByText("Loading scoped accounts...").waitFor();
+    await p.getByText("Đang tải tài khoản trong phạm vi...").waitFor();
     await p.evaluate(() => {
       window.fixture.scenario.branch = 3;
       window.fixture.scenario.users = {
@@ -261,12 +269,16 @@ test("late branch response cannot restore accounts", () =>
       };
       window.fixture.changeBranch(3);
     });
-    await p.getByText(/Branch 3;/).waitFor();
+    await p.getByText(/Chi nhánh 3;/).waitFor();
     await p.evaluate(
       (body) => window.fixture.finish("old", { body }),
       list([item]),
     );
-    await p.getByText(/Không thấy tài khoản đang hoạt động\. Điều này không xác nhận đã hết mọi ràng buộc\./).waitFor();
+    await p
+      .getByText(
+        /Không thấy tài khoản đang hoạt động\. Điều này không xác nhận đã hết mọi ràng buộc\./,
+      )
+      .waitFor();
     assert.equal(
       await p.getByText("Visible employee", { exact: true }).count(),
       0,
@@ -274,12 +286,12 @@ test("late branch response cannot restore accounts", () =>
   }));
 test("late session response cannot restore accounts", () =>
   run({ users: { deferred: "old" } }, async (p) => {
-    await p.getByText("Loading scoped accounts...").waitFor();
+    await p.getByText("Đang tải tài khoản trong phạm vi...").waitFor();
     await p.evaluate(async () => {
       window.fixture.scenario.auth = { status: 401, body: {} };
       await window.fixture.revalidate();
     });
-    await p.getByText(/Confirm an unrestricted session/).waitFor();
+    await p.getByText(/Xác minh phiên không bị hạn chế/).waitFor();
     await p.evaluate(
       (body) => window.fixture.finish("old", { body }),
       list([item]),

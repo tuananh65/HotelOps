@@ -50,6 +50,8 @@ const report = (id = 42, global = false) => ({
     department: null,
   },
   evaluatedAtUtc: stamp,
+  departmentMembershipsAvailable: false,
+  departmentMemberships: [],
   reviewerScope: { isGlobal: global, branchIds: global ? [] : [1] },
   assignedRoles: [
     {
@@ -127,6 +129,7 @@ const bundle = await build({
       import { SharedAuthHost } from "./src/shared-host/SharedAuthHost";
       import { createAuthStore } from "./src/auth/authStore";
       import { createAuthApi } from "./src/auth/authApi";
+      import { createUsersApi } from "./src/users/usersApi";
       const scenario = window.usersScenario;
       const calls = [], unexpected = [], waiting = new Map();
       const queues = {
@@ -149,6 +152,12 @@ const bundle = await build({
           headers: Object.fromEntries(new Headers(init.headers)), body: init.body, aborted: init.signal?.aborted ?? false };
         init.signal?.addEventListener("abort", () => { call.aborted = true; }, { once: true });
         calls.push(call);
+        if (url === "/api/auth/profile") return response({status:403,body:{}});
+        if (url === "/api/auth/navigation") return response({body:{items:[]}});
+        if(url === "/api/auth/navigation/operation-grants")return response({body:{grants:[]}});
+        if(url === "/api/branches/structure-options")return response({body:[{id:1,code:"B1",name:"Branch One",isActive:true}]});
+        if(url.startsWith("/api/roles?"))return response({body:{items:[{roleId:3,roleCode:"R1",roleName:"Server Role",isActive:true}],total:1}});
+        if(url.startsWith("/api/branches/1/structure?"))return response({body:{departments:{items:[{id:2,code:"D1",name:"Department Two",isActive:true}],totalCount:1}}});
         if (url === "/api/auth/csrf") return response({ body: { csrfToken: "anonymous-token", headerName: "X-CSRF-TOKEN" } });
         const reply = queues[url]?.shift();
         if (!reply) { unexpected.push(url); throw new Error("Unexpected request"); }
@@ -166,6 +175,7 @@ const bundle = await build({
         <StrictMode><BrowserRouter><AuthProvider store={store} fallback={host}>{host}</AuthProvider></BrowserRouter></StrictMode>
       );
       window.usersTest = {
+        rejectInvalidFilter: () => createUsersApi(fetcher).listUsers({branchId:9007199254740992,page:1,pageSize:20}),
         calls, unexpected, snapshot: () => store.getSnapshot(),
         finish(tag, reply) {
           const pending = waiting.get(tag);
@@ -186,7 +196,7 @@ const bundle = await build({
   platform: "browser",
   jsx: "automatic",
   define: {
-    "import.meta.env.VITE_DEV1_API_BASE_URL": JSON.stringify("/api"),
+    "import.meta.env": "{}",
     "process.env.NODE_ENV": '"development"',
   },
 });
@@ -211,6 +221,11 @@ async function settle(page) {
         requestAnimationFrame(() => requestAnimationFrame(resolve)),
       ),
   );
+}
+async function expandFilters(page) {
+  const b = page.getByRole("button", { name: /^(?:Bộ lọc|Ẩn bộ lọc)/ });
+  if ((await b.count()) && (await b.getAttribute("aria-expanded")) === "false")
+    await b.click();
 }
 async function heading(page, name) {
   await page.getByRole("heading", { name, exact: true }).waitFor();
@@ -240,6 +255,7 @@ async function navigate(page, path) {
 }
 async function withUsers(path, scenario, run) {
   const page = await browser.newPage();
+  page.setDefaultTimeout(6000);
   const errors = [],
     logs = [],
     network = [];
@@ -259,7 +275,33 @@ async function withUsers(path, scenario, run) {
     await page.evaluate((scenario) => {
       window.usersScenario = scenario;
       window.storageTouches = 0;
-      for (const key of ["localStorage", "sessionStorage"])
+      window.displayPreferenceReads = [];
+      Object.defineProperty(window, "localStorage", {
+        configurable: true,
+        value: new Proxy(
+          {},
+          {
+            get(_target, method) {
+              return (key) => {
+                if (
+                  method === "getItem" &&
+                  /^hotelops\.home\.display\.v1:\d+$/.test(key)
+                ) {
+                  window.displayPreferenceReads.push(key);
+                  return null;
+                }
+                window.storageTouches++;
+                throw new Error("Forbidden storage");
+              };
+            },
+            set() {
+              window.storageTouches++;
+              throw new Error("Forbidden storage");
+            },
+          },
+        ),
+      });
+      for (const key of ["sessionStorage"])
         Object.defineProperty(window, key, {
           configurable: true,
           get() {
@@ -284,7 +326,12 @@ async function withUsers(path, scenario, run) {
     for (const call of await calls(page)) {
       assert.equal(
         call.credentials,
-        call.url.startsWith("/api/dashboards/") ||
+        [
+          "/api/auth/profile",
+          "/api/auth/navigation",
+          "/api/auth/navigation/operation-grants",
+        ].includes(call.url) ||
+          call.url.startsWith("/api/dashboards/") ||
           call.url.startsWith("/api/reports/") ||
           call.url === "/api/internal-requests?pageSize=1"
           ? "same-origin"
@@ -297,7 +344,12 @@ async function withUsers(path, scenario, run) {
         call.url === "/api/reports/options" ||
         call.url === "/api/internal-requests?pageSize=1"
       ) {
-        assert.equal(call.url.startsWith("/api/users") ? call.method : call.method ?? "GET", "GET");
+        assert.equal(
+          call.url.startsWith("/api/users")
+            ? call.method
+            : (call.method ?? "GET"),
+          "GET",
+        );
         assert.equal(call.body, undefined);
         assert.equal(call.headers["x-csrf-token"], undefined);
         assert.ok(!call.url.includes("includeAccess"));
@@ -341,11 +393,14 @@ test("directory renders server fields, totalCount and one StrictMode read withou
       await page.getByRole("link", { name: "Directory Target" }).waitFor();
       assert.match(
         await page.locator("body").innerText(),
-        /Matching accounts: 41/,
+        /Danh sách người dùng \(41\)/,
       );
       assert.match(
-        await page.getByRole("table", { name: "Tài khoản người dùng" }).innerText(),
-        /E42[\s\S]*staff42[\s\S]*Server Role[\s\S]*ACTIVE/,
+        await page
+          .getByRole("region", { name: "Danh sách tài khoản" })
+          .getByRole("table")
+          .innerText(),
+        /E42[\s\S]*staff42[\s\S]*Server Role[\s\S]*Đang hoạt động/,
       );
       assert.equal((await calls(page, listUrl)).length, 1);
       assert.equal((await calls(page, "/api/auth/session")).length, 1);
@@ -373,7 +428,9 @@ test("empty directory is not an authorization error", async () => {
       },
     },
     async (page) => {
-      await page.getByText("No matching accounts.", { exact: true }).waitFor();
+      await page
+        .getByText("Không tìm thấy người dùng", { exact: true })
+        .waitFor();
       assert.equal(await page.getByRole("alert").count(), 0);
     },
   );
@@ -412,7 +469,7 @@ for (const path of ["/users", "/users/42"]) {
         { sessions: [restricted ? ok(session(true)) : anon] },
         async (page) => {
           await pathIs(page, restricted ? "/change-password" : "/login");
-          await heading(page, restricted ? "Change Password" : "Sign In");
+          await heading(page, restricted ? "Đổi mật khẩu" : "Đăng nhập");
           assert.equal(
             (await calls(page)).filter((call) =>
               call.url.startsWith("/api/users"),
@@ -462,7 +519,10 @@ test("server pagination uses totalCount instead of current page length", async (
       await page.getByRole("link", { name: "Directory Target" }).waitFor();
       await page.getByRole("button", { name: "Trang sau" }).click();
       await page.getByRole("link", { name: "Page Two Target" }).waitFor();
-      assert.match(await page.locator("body").innerText(), /Page 2 of 3/);
+      assert.match(
+        await page.locator("body").innerText(),
+        /Hiển thị 21–40 \/ 41 bản ghi/,
+      );
       assert.equal((await calls(page, page2)).length, 1);
     },
   );
@@ -476,6 +536,9 @@ test("search, primary branch, department, role, status and page size go to the s
       responses: {
         [listUrl]: [ok(directory())],
         [filtered]: [ok(directory("Filtered Target", 1, 1, 50))],
+        "/api/users?page=1&pageSize=50": [
+          ok(directory("Directory Target", 1, 41, 50)),
+        ],
       },
     },
     async (page) => {
@@ -483,15 +546,21 @@ test("search, primary branch, department, role, status and page size go to the s
       await page
         .getByLabel("Tìm theo tên, tài khoản hoặc email")
         .fill("Alice & Bob");
-      await page.getByLabel("Primary branch ID").fill("1");
-      await page.getByLabel("Department ID").fill("2");
-      await page.getByLabel("Role ID").fill("3");
+      await expandFilters(page);
+      await page
+        .getByLabel("Chi nhánh chính", { exact: true })
+        .selectOption("1");
+      await page.getByLabel("Bộ phận", { exact: true }).selectOption("2");
+      await page.getByLabel("Vai trò", { exact: true }).selectOption("3");
       await page
         .getByLabel("Trạng thái tài khoản", { exact: true })
         .selectOption("INACTIVE");
-      await page.getByLabel("Số dòng mỗi trang").selectOption("50");
       await page
-        .getByRole("button", { name: "Apply filters", exact: true })
+        .getByLabel("Số dòng mỗi trang", { exact: true })
+        .selectOption("50");
+      await expandFilters(page);
+      await page
+        .getByRole("button", { name: "Áp dụng bộ lọc", exact: true })
         .click();
       await page.getByRole("link", { name: "Filtered Target" }).waitFor();
       assert.equal(
@@ -504,18 +573,24 @@ test("search, primary branch, department, role, status and page size go to the s
     },
   );
 });
-test("invalid numeric filter fails locally without fetching or retaining previous rows", async () => {
+test("branch dropdown excludes unsafe IDs and the API rejects an unsafe numeric filter without fetching", async () => {
   await withUsers(
     "/users",
     { responses: { [listUrl]: [ok(directory())] } },
     async (page) => {
       await page.getByRole("link", { name: "Directory Target" }).waitFor();
-      await page.getByLabel("Primary branch ID").fill("9007199254740993");
-      await page
-        .getByRole("button", { name: "Apply filters", exact: true })
-        .click();
-      await page.getByRole("alert").waitFor();
-      assert.equal(await page.getByRole("table").count(), 0);
+      await expandFilters(page);
+      assert.equal(
+        await page
+          .getByLabel("Chi nhánh chính", { exact: true })
+          .locator('option[value="9007199254740993"]')
+          .count(),
+        0,
+      );
+      assert.deepEqual(
+        await page.evaluate(() => window.usersTest.rejectInvalidFilter()),
+        { ok: false, error: { kind: "invalid-request" } },
+      );
       assert.equal((await calls(page, listUrl)).length, 1);
     },
   );
@@ -531,10 +606,11 @@ test("filter replacement aborts old read and late success cannot replace newer r
       },
     },
     async (page) => {
-      await heading(page, "User directory");
+      await heading(page, "Quản lý người dùng");
       await page.getByLabel("Tìm theo tên, tài khoản hoặc email").fill("new");
+      await expandFilters(page);
       await page
-        .getByRole("button", { name: "Apply filters", exact: true })
+        .getByRole("button", { name: "Áp dụng bộ lọc", exact: true })
         .click();
       await page.getByRole("link", { name: "New Rows" }).waitFor();
       assert.equal((await calls(page, listUrl))[0].aborted, true);
@@ -553,8 +629,9 @@ test("a failed refresh never shows successful stale rows", async () => {
     { responses: { [listUrl]: [ok(directory()), unavailable] } },
     async (page) => {
       await page.getByRole("link", { name: "Directory Target" }).waitFor();
+      await expandFilters(page);
       await page
-        .getByRole("button", { name: "Apply filters", exact: true })
+        .getByRole("button", { name: "Áp dụng bộ lọc", exact: true })
         .click();
       await page.getByRole("alert").waitFor();
       assert.equal(await page.getByRole("table").count(), 0);
@@ -601,7 +678,10 @@ test("detail 403 does not prevent dedicated branch review 200 or disclose redact
     },
     async (page) => {
       await page
-        .getByRole("region", { name: "Thông tin tài khoản cơ bản", exact: true })
+        .getByRole("region", {
+          name: "Thông tin tài khoản cơ bản",
+          exact: true,
+        })
         .getByRole("alert")
         .waitFor();
       const review = page.getByRole("region", {
@@ -609,7 +689,7 @@ test("detail 403 does not prevent dedicated branch review 200 or disclose redact
         exact: true,
       });
       await review.getByText("Reviewed Target", { exact: true }).waitFor();
-      assert.match(await review.innerText(), /Limited branch report: 1/);
+      assert.match(await review.innerText(), /Báo cáo giới hạn chi nhánh: 1/);
       assert.ok(
         !(await page.locator("body").innerText()).includes(
           "Globally visible department",
@@ -634,7 +714,7 @@ for (const global of [false, true]) {
       },
       async (page) => {
         await page
-          .getByRole("table", { name: "Quyền có hiệu lực", exact: true })
+          .getByRole("table", { name: "Effective permissions", exact: true })
           .waitFor();
         const review = page.getByRole("region", {
           name: "Kiểm tra quyền truy cập",
@@ -642,26 +722,28 @@ for (const global of [false, true]) {
         });
         assert.match(
           await review.innerText(),
-          global ? /Phạm vi xét duyệt toàn hệ thống/ : /Limited branch report: 1/,
+          global
+            ? /Phạm vi xét duyệt toàn hệ thống/
+            : /Báo cáo giới hạn chi nhánh: 1/,
         );
         assert.match(
           await review
-            .getByRole("table", { name: "Vai trò đã gán" })
+            .getByRole("table", { name: "Assigned roles" })
             .innerText(),
           /Historical Role[\s\S]*false/,
         );
         assert.match(
           await review
-            .getByRole("table", { name: "Quyền đã cấu hình" })
+            .getByRole("table", { name: "Configured grants" })
             .innerText(),
           /Configured view[\s\S]*false/,
         );
         const effective = await review
-          .getByRole("table", { name: "Quyền có hiệu lực" })
+          .getByRole("table", { name: "Effective permissions" })
           .innerText();
         assert.match(
           effective,
-          /TASK_VIEW[\s\S]*role R2; scope OWN[\s\S]*Resource ownership required/,
+          /TASK_VIEW[\s\S]*Vai trò R2; Phạm vi OWN[\s\S]*Cần sở hữu đối tượng/,
         );
         assert.ok(!effective.includes("Configured view"));
         if (!global)
@@ -690,9 +772,12 @@ test("review filters abort only the review read; minimal detail remains independ
     },
     async (page) => {
       await page.getByText("Minimal Target", { exact: true }).waitFor();
+      await expandFilters(page);
       await page.getByLabel("Chức năng", { exact: true }).fill("ADMIN");
       await page.getByLabel("Mã quyền").fill("USER_VIEW");
-      await page.getByRole("button", { name: "Apply review filters" }).click();
+      await page
+        .getByRole("button", { name: "Áp dụng bộ lọc xét duyệt" })
+        .click();
       await page.getByText("Reviewed Target", { exact: true }).waitFor();
       assert.equal(
         (await calls(page, "/api/users/42/effective-access"))[0].aborted,
@@ -702,7 +787,7 @@ test("review filters abort only the review read; minimal detail remains independ
       await finish(page, "oldReview", ok(report()));
       assert.equal(
         await page
-          .getByRole("table", { name: "Quyền có hiệu lực" })
+          .getByRole("table", { name: "Effective permissions" })
           .count(),
         0,
       );
@@ -721,12 +806,15 @@ test("404 is distinct from branch-scope access denial", async () => {
     },
     async (page) => {
       await page
-        .getByRole("region", { name: "Thông tin tài khoản cơ bản", exact: true })
+        .getByRole("region", {
+          name: "Thông tin tài khoản cơ bản",
+          exact: true,
+        })
         .getByText("Không tìm thấy tài khoản yêu cầu.", { exact: true })
         .waitFor();
       await page
         .getByRole("region", { name: "Kiểm tra quyền truy cập", exact: true })
-        .getByText(/does not confirm whether the account exists/)
+        .getByText(/không xác nhận tài khoản có tồn tại hay không/)
         .waitFor();
     },
   );
@@ -743,7 +831,7 @@ test("invalid route IDs never issue a Users API read", async () => {
       "1e3",
     ]) {
       await navigate(page, `/users/${id}`);
-      await heading(page, "Invalid user ID");
+      await heading(page, "Mã người dùng không hợp lệ");
     }
     assert.equal(
       (await calls(page)).filter((call) => call.url.startsWith("/api/users"))
@@ -764,7 +852,7 @@ test("maximum safe route ID has validated conversion without rounding", async ()
     },
     async (page) => {
       await page.getByText("Minimal Target", { exact: true }).waitFor();
-      await heading(page, `User account ${id}`);
+      await heading(page, `Tài khoản người dùng ${id}`);
       assert.equal((await calls(page, `/api/users/${id}`)).length, 1);
     },
   );
@@ -781,7 +869,7 @@ test("target change aborts both old reads and ignores their late data", async ()
       },
     },
     async (page) => {
-      await heading(page, "User account 42");
+      await heading(page, "Tài khoản người dùng 42");
       await navigate(page, "/users/43");
       await page.getByText("New Target", { exact: true }).waitFor();
       assert.equal((await calls(page, "/api/users/42"))[0].aborted, true);
@@ -795,7 +883,7 @@ test("target change aborts both old reads and ignores their late data", async ()
         await page.getByText("Old Target", { exact: true }).count(),
         0,
       );
-      await heading(page, "User account 43");
+      await heading(page, "Tài khoản người dùng 43");
     },
   );
 });
@@ -809,9 +897,9 @@ test("unmount aborts reads; late data/error cannot change Profile or navigation"
       },
     },
     async (page) => {
-      await heading(page, "User account 42");
-      await page.getByRole("link", { name: "Hồ sơ cá nhân", exact: true }).click();
-      await heading(page, "Profile");
+      await heading(page, "Tài khoản người dùng 42");
+      await navigate(page, "/profile");
+      await heading(page, "Hồ sơ cá nhân");
       await finish(page, "detail", ok(account()));
       await finish(page, "review", problem(401, "SESSION_INVALID"));
       await pathIs(page, "/profile");
@@ -833,7 +921,7 @@ test("directory 401 checks session once and requires explicit Users reload, with
     },
     async (page) => {
       await page
-        .getByRole("button", { name: "Reload users", exact: true })
+        .getByRole("button", { name: "Tải lại người dùng", exact: true })
         .waitFor();
       assert.equal(await page.getByRole("table").count(), 0);
       assert.equal((await calls(page, "/api/auth/session")).length, 2);
@@ -841,7 +929,7 @@ test("directory 401 checks session once and requires explicit Users reload, with
       await settle(page);
       assert.equal((await calls(page, listUrl)).length, 1);
       await page
-        .getByRole("button", { name: "Reload users", exact: true })
+        .getByRole("button", { name: "Tải lại người dùng", exact: true })
         .click();
       await page.getByRole("link", { name: "Recovered Rows" }).waitFor();
       assert.equal((await calls(page, "/api/auth/session")).length, 2);
@@ -860,7 +948,7 @@ test("concurrent detail/review 401 share one revalidation and never restore acco
     },
     async (page) => {
       await page
-        .getByRole("button", { name: "Reload users", exact: true })
+        .getByRole("button", { name: "Tải lại người dùng", exact: true })
         .waitFor();
       assert.equal((await calls(page, "/api/auth/session")).length, 2);
       assert.equal(
@@ -883,7 +971,7 @@ test("401 recovery that confirms invalid session redirects Login and clears all 
     { sessions: [ok(session()), anon], responses: { [listUrl]: [anon] } },
     async (page) => {
       await pathIs(page, "/login");
-      await heading(page, "Sign In");
+      await heading(page, "Đăng nhập");
       assert.equal(
         await page.evaluate(() => window.usersTest.snapshot().status),
         "EXPIRED_INVALID",
@@ -905,12 +993,12 @@ test("503 during 401 recovery needs explicit session check and never automatical
         .getByRole("button", { name: "Kiểm tra phiên đăng nhập", exact: true })
         .click();
       await page
-        .getByRole("button", { name: "Reload users", exact: true })
+        .getByRole("button", { name: "Tải lại người dùng", exact: true })
         .waitFor();
       assert.equal((await calls(page, "/api/auth/session")).length, 3);
       assert.equal((await calls(page, listUrl)).length, 1);
       await page
-        .getByRole("button", { name: "Reload users", exact: true })
+        .getByRole("button", { name: "Tải lại người dùng", exact: true })
         .click();
       await page.getByRole("link", { name: "Directory Target" }).waitFor();
     },
@@ -925,7 +1013,7 @@ test("PASSWORD_CHANGE_REQUIRED checks session before applying restricted routing
     },
     async (page) => {
       await pathIs(page, "/change-password");
-      await heading(page, "Change Password");
+      await heading(page, "Đổi mật khẩu");
       assert.equal((await calls(page, "/api/auth/session")).length, 2);
       assert.equal((await calls(page, listUrl)).length, 1);
       assert.equal(await page.getByRole("table").count(), 0);
@@ -946,14 +1034,14 @@ for (const nextId of ["7", "8"]) {
         },
       },
       async (page) => {
-        await heading(page, "User directory");
+        await heading(page, "Quản lý người dùng");
         await page.evaluate(() => {
           void window.usersTest.revalidate();
         });
         await settle(page);
         assert.equal(
           await page
-            .getByRole("heading", { name: "Danh mục người dùng", exact: true })
+            .getByRole("heading", { name: "Quản lý người dùng", exact: true })
             .count(),
           0,
         );
@@ -984,7 +1072,7 @@ test("a stale Users 401 cannot trigger recovery after login identity replacement
       },
     },
     async (page) => {
-      await heading(page, "User directory");
+      await heading(page, "Quản lý người dùng");
       await page.evaluate(() => window.usersTest.login());
       await page.getByRole("link", { name: "Post-login Rows" }).waitFor();
       await finish(page, "old", anon);
@@ -1008,29 +1096,46 @@ test("Login and Logout navigation remain unchanged around real Users route", asy
       },
     },
     async (page) => {
-      await heading(page, "Sign In");
+      await heading(page, "Đăng nhập");
       assert.equal((await calls(page, "/api/reports/options")).length, 0);
-      assert.equal((await calls(page, "/api/internal-requests?pageSize=1")).length, 0);
+      assert.equal(
+        (await calls(page, "/api/internal-requests?pageSize=1")).length,
+        0,
+      );
       await page.getByLabel("Tên đăng nhập hoặc email").fill("reviewer");
       await page.getByLabel("Mật khẩu", { exact: true }).fill(secret);
-      await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-      await pathIs(page, "/dashboard");
-      await heading(page, "Operations dashboard");
-      await page.waitForFunction(() =>
-        ["/api/reports/options", "/api/internal-requests?pageSize=1"].every(
-          (url) => window.usersTest.calls.some((call) => call.url === url),
-        ),
+      await page
+        .getByRole("button", { name: "Đăng nhập", exact: true })
+        .click();
+      await pathIs(page, "/home");
+      await navigate(page, "/dashboard");
+      await heading(page, "Tổng quan vận hành");
+      await settle(page);
+      assert.equal((await calls(page, "/api/reports/options")).length, 0);
+      assert.equal(
+        (await calls(page, "/api/internal-requests?pageSize=1")).length,
+        0,
       );
-      assert.equal(await page.getByRole("link", { name: "Báo cáo", exact: true }).count(), 0);
-      assert.equal(await page.getByRole("link", { name: "Yêu cầu nội bộ", exact: true }).count(), 0);
+      assert.equal(
+        await page.getByRole("link", { name: "Báo cáo", exact: true }).count(),
+        0,
+      );
+      assert.equal(
+        await page
+          .getByRole("link", { name: "Yêu cầu nội bộ", exact: true })
+          .count(),
+        0,
+      );
       assert.equal((await calls(page, "/api/auth/session")).length, 2);
       await navigate(page, "/users");
       await page.getByRole("link", { name: "Directory Target" }).waitFor();
-      await page.getByRole("link", { name: "Hồ sơ cá nhân", exact: true }).click();
-      await heading(page, "Profile");
-      await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+      await navigate(page, "/profile");
+      await heading(page, "Hồ sơ cá nhân");
+      await page
+        .getByRole("button", { name: "Đăng xuất", exact: true })
+        .click();
       await pathIs(page, "/login");
-      await heading(page, "Sign In");
+      await heading(page, "Đăng nhập");
       assert.equal((await calls(page, "/api/auth/login")).length, 1);
       assert.equal((await calls(page, "/api/auth/logout")).length, 1);
     },
@@ -1044,7 +1149,7 @@ test("Change Password success still navigates Profile and retains Users route ac
       responses: { [listUrl]: [ok(directory())] },
     },
     async (page) => {
-      await heading(page, "Change Password");
+      await heading(page, "Đổi mật khẩu");
       await page.getByLabel("Mật khẩu hiện tại", { exact: true }).fill(secret);
       await page
         .getByLabel("Mật khẩu mới", { exact: true })
@@ -1056,7 +1161,7 @@ test("Change Password success still navigates Profile and retains Users route ac
         .getByRole("button", { name: "Đổi mật khẩu", exact: true })
         .click();
       await pathIs(page, "/profile");
-      await heading(page, "Profile");
+      await heading(page, "Hồ sơ cá nhân");
       await navigate(page, "/users");
       await page.getByRole("link", { name: "Directory Target" }).waitFor();
       assert.equal((await calls(page, "/api/auth/change-password")).length, 1);
@@ -1083,13 +1188,16 @@ test("a review 401 immediately removes previously confirmed minimal detail durin
       );
       assert.equal(
         await page
-          .getByRole("region", { name: "Thông tin tài khoản cơ bản", exact: true })
+          .getByRole("region", {
+            name: "Thông tin tài khoản cơ bản",
+            exact: true,
+          })
           .count(),
         0,
       );
       await finish(page, "sessionCheck", ok(session()));
       await page
-        .getByRole("button", { name: "Reload users", exact: true })
+        .getByRole("button", { name: "Tải lại người dùng", exact: true })
         .waitFor();
       assert.equal(
         await page.getByText("Minimal Target", { exact: true }).count(),
@@ -1112,7 +1220,7 @@ test("leading-zero decimal route ID is checked and converted to a positive safe 
     },
     async (page) => {
       await page.getByText("Minimal Target", { exact: true }).waitFor();
-      await heading(page, "User account 42");
+      await heading(page, "Tài khoản người dùng 42");
       assert.equal((await calls(page, "/api/users/42")).length, 1);
     },
   );
@@ -1132,7 +1240,7 @@ test("092 unreadable directory 401 checks session once and requires explicit Use
     },
     async (page) => {
       await page
-        .getByRole("button", { name: "Reload users", exact: true })
+        .getByRole("button", { name: "Tải lại người dùng", exact: true })
         .waitFor();
       assert.equal(await page.getByRole("table").count(), 0);
       assert.equal((await calls(page, "/api/auth/session")).length, 2);
@@ -1140,7 +1248,7 @@ test("092 unreadable directory 401 checks session once and requires explicit Use
       await settle(page);
       assert.equal((await calls(page, listUrl)).length, 1);
       await page
-        .getByRole("button", { name: "Reload users", exact: true })
+        .getByRole("button", { name: "Tải lại người dùng", exact: true })
         .click();
       await page.getByRole("link", { name: "Recovered Rows" }).waitFor();
       assert.equal((await calls(page, "/api/auth/session")).length, 2);
@@ -1178,13 +1286,13 @@ test("canonical detail exposes accepted role/activation routes without dispatchi
       );
       assert.equal(
         await page
-          .getByRole("link", { name: "Assign role", exact: true })
+          .getByRole("link", { name: "Phân công vai trò", exact: true })
           .getAttribute("href"),
         "/users/42/roles/assign",
       );
       assert.equal(
         await page
-          .getByRole("link", { name: "Activate account", exact: true })
+          .getByRole("link", { name: "Kích hoạt tài khoản", exact: true })
           .getAttribute("href"),
         "/users/42/activate",
       );

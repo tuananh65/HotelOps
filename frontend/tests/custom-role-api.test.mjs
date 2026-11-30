@@ -39,7 +39,7 @@ test("OFF prevents CSRF POST and PATCH", async () => {
     throw Error();
   });
   assert.equal((await api.create(input, () => true)).reason, "DISABLED");
-  assert.equal((await api.update()).reason, "ROLE_VERSION_CONTRACT_REQUIRED");
+  assert.equal((await api.update()).reason, "INVALID_REQUEST");
   assert.equal(n, 0);
 });
 test("201 normalized custom role exact allowlisted payload", async () => {

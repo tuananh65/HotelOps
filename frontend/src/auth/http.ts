@@ -19,7 +19,8 @@ function apiUrl(value: string): boolean {
   const separator = value.indexOf("?");
   const path = separator < 0 ? value : value.slice(0, separator);
   // Query values never participate in route validation or origin resolution.
-  if (!/^\/api\/[a-zA-Z0-9/_-]+$/.test(path) || path.includes("//")) return false;
+  if (!/^\/api\/[a-zA-Z0-9/_-]+$/.test(path) || path.includes("//"))
+    return false;
   if (separator < 0) return true;
   const query = value.slice(separator + 1);
   if (!query || /[^\x21-\x7e]|#|%(?![0-9a-f]{2})/i.test(query)) return false;
@@ -27,7 +28,8 @@ function apiUrl(value: string): boolean {
     if (/[\x00-\x1f\x7f]/.test(decodeURIComponent(query))) return false;
     const seen = new Set<string>();
     for (const [name] of new URLSearchParams(query)) {
-      if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name) || seen.has(name.toLowerCase())) return false;
+      if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name) || seen.has(name.toLowerCase()))
+        return false;
       seen.add(name.toLowerCase());
     }
     return seen.size > 0;

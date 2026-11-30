@@ -14,7 +14,8 @@ export function Recovery() {
   return (
     <section aria-label="Khôi phục phiên đăng nhập">
       <p role="alert">
-        Chưa xác minh được phiên và kết quả thao tác trước. Không tự gửi lại yêu cầu.
+        Chưa xác minh được phiên và kết quả thao tác trước. Không tự gửi lại yêu
+        cầu.
       </p>
       <button type="button" onClick={() => void actions.revalidate()}>
         Kiểm tra phiên đăng nhập

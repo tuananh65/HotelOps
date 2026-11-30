@@ -445,9 +445,9 @@ test("next action passes room context to registered UC028 without mutations", as
   );
   await link.click();
   await expect(page).toHaveURL(/\/cleaning\/tasks\/new\?branchId=7&roomId=11$/);
-  await expect(page.getByText("Không tìm thấy trang", { exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByText("Không tìm thấy trang", { exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Tạo công việc", exact: true }),
   ).toBeVisible();

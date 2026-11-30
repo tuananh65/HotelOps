@@ -6,8 +6,12 @@
   text-align: left;
   padding: 9px 12px;
 }
-.structure-node > button:first-child svg { flex-shrink: 0; }
-.structure-node > button:first-child strong { overflow-wrap: anywhere; }
+.structure-node > button:first-child svg {
+  flex-shrink: 0;
+}
+.structure-node > button:first-child strong {
+  overflow-wrap: anywhere;
+}
 .structure-node .structure-room-count {
   flex-shrink: 0;
   margin-left: 8px;
@@ -25,7 +29,9 @@
   color: #fff;
   font-weight: 600;
 }
-.structure-node button.structure-view-rooms:hover { background: #11592e; }
+.structure-node button.structure-view-rooms:hover {
+  background: #11592e;
+}
 .branch-tree-content a.branch-information-link {
   display: inline-flex;
   margin-bottom: 14px;
@@ -34,11 +40,16 @@
   color: #174c87;
   font-weight: 600;
 }
-.branch-tree-content a.branch-information-link:hover { background: #cbdfff; }
-.structure-view-rooms:focus-visible, .branch-information-link:focus-visible {
+.branch-tree-content a.branch-information-link:hover {
+  background: #cbdfff;
+}
+.structure-view-rooms:focus-visible,
+.branch-information-link:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
 }
 @media (max-width: 600px) {
-  .structure-node > button:first-child { flex-wrap: wrap; }
+  .structure-node > button:first-child {
+    flex-wrap: wrap;
+  }
 }

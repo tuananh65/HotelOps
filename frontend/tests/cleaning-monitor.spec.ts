@@ -3,7 +3,10 @@
 // FS018 capability is independent; keep these Monitor fixtures off live API.
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/branches/*/cleaning-tasks/*/cancellation", (route) =>
-    route.fulfill({ status: 403, json: { title: "CANCELLATION_SCOPE_DENIED" } }),
+    route.fulfill({
+      status: 403,
+      json: { title: "CANCELLATION_SCOPE_DENIED" },
+    }),
   );
 });
 const item = {

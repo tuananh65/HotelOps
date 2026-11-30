@@ -107,9 +107,7 @@ test("a concurrent conclusion displays scoped MSG24 and requires fresh read befo
   await page.getByRole("combobox", { name: /^Mức độ/ }).selectOption("617");
   await page.getByLabel("Mô tả", { exact: true }).fill("Stain");
   await page.getByLabel("Vị trí", { exact: true }).fill("Bed");
-  await page
-    .getByRole("button", { name: "Ghi nhận lỗi", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Ghi nhận lỗi", exact: true }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "MSG24: Inspection is FAILED" }),
   ).toBeVisible();
@@ -192,9 +190,7 @@ test("pending conclusion without defects explains MSG03 and cannot reject", asyn
     });
   });
   await render(page);
-  await page
-    .getByLabel("Lý do", { exact: true })
-    .fill("Needs cleaning rework");
+  await page.getByLabel("Lý do", { exact: true }).fill("Needs cleaning rework");
   await page
     .getByLabel("Xác nhận kiểm tra không đạt và yêu cầu vệ sinh lại")
     .check();
@@ -418,14 +414,16 @@ test("start, save FAIL, record private evidence and finish stop at Pending Concl
   await page.getByRole("combobox", { name: /^Mức độ/ }).selectOption("617");
   await page.getByLabel("Mô tả", { exact: true }).fill("Stain");
   await page.getByLabel("Vị trí", { exact: true }).fill("Bed");
-  await page.getByLabel(/Bằng chứng \(JPG, PNG hoặc PDF, tối đa 5 tệp / 10 MiB mỗi tệp\)/).setInputFiles({
-    name: "evidence.png",
-    mimeType: "image/png",
-    buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-  });
   await page
-    .getByRole("button", { name: "Ghi nhận lỗi", exact: true })
-    .click();
+    .getByLabel(
+      /Bằng chứng \(JPG, PNG hoặc PDF, tối đa 5 tệp \/ 10 MiB mỗi tệp\)/,
+    )
+    .setInputFiles({
+      name: "evidence.png",
+      mimeType: "image/png",
+      buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    });
+  await page.getByRole("button", { name: "Ghi nhận lỗi", exact: true }).click();
   await expect
     .poll(() => writes.filter((w) => w.path.endsWith("/defects")).length)
     .toBe(1);
@@ -485,7 +483,10 @@ for (const status of [412, 428, 503, "network"] as const) {
     expect(writes).toBe(1);
     expect(reads).toBe(before);
     await page
-      .getByRole("button", { name: "Kiểm tra trạng thái hiện tại", exact: true })
+      .getByRole("button", {
+        name: "Kiểm tra trạng thái hiện tại",
+        exact: true,
+      })
       .click();
     await expect(
       page.getByRole("button", { name: "Bắt đầu kiểm tra", exact: true }),

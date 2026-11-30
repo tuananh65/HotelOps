@@ -40,7 +40,11 @@ function HotelDetail({
   const [hotelEditing, setHotelEditing] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const visibleAreas = (locations.data || []).filter(l => l.kind === "AREA" && (!floorId || l.parentLocationId === floorId || l.locationId === floorId));
+  const visibleAreas = (locations.data || []).filter(
+    (l) =>
+      l.kind === "AREA" &&
+      (!floorId || l.parentLocationId === floorId || l.locationId === floorId),
+  );
   const go = (resource = "overview", locationId?: number) => {
     location.hash = `catalog?hotel=${hotel.branchId}&resource=${resource}${locationId ? `&location=${locationId}` : ""}`;
   };
@@ -72,7 +76,9 @@ function HotelDetail({
             )}
             {hotel.isActive && (
               <>
-                <button onClick={() => go("rooms")}>Xem tất cả phòng và khu vực</button>
+                <button onClick={() => go("rooms")}>
+                  Xem tất cả phòng và khu vực
+                </button>
                 {canEdit && (
                   <button
                     className="primary"
@@ -106,34 +112,65 @@ function HotelDetail({
         <>
           {section === "rooms" ? (
             <>
-            <State loading={locations.loading} error={locations.error} retry={refresh}>
-              {visibleAreas.length > 0 && <section className="floor-areas" aria-label="Khu vực thuộc tầng">
-                <h2>{locations.data?.find(l => l.locationId === floorId)?.name || "Tất cả tầng"} · Khu vực</h2>
-                <ul>
-                  {visibleAreas.map(area => (
-                    <li className="floor-area-card" key={area.locationId}>
-                      <div className="floor-area-information">
-                        <strong>{area.name}</strong>
-                        <div className="floor-area-meta">
-                          <span className="floor-area-location">{locations.data?.find(l => l.locationId === area.parentLocationId)?.name || "Chưa có tầng"}</span>
-                          <span className={`badge ${area.isActive ? "good" : "neutral"}`}>{area.isActive ? "Hoạt động" : "Đã ngừng"}</span>
-                        </div>
-                      </div>
-                      {canEdit && <button onClick={() => setEdit({ resource: "locations", row: area })}>Chỉnh sửa</button>}
-                    </li>
-                  ))}
-                </ul>
-              </section>}
-            </State>
-            <Catalog
-              key={`${hotel.branchId}-${floorId}`}
-              embedded
-              mode="hotels"
-              resourceOverride="rooms"
-              toolbarAction={
-                <button className="back-navigation" onClick={() => go()}>← Tầng, phòng & khu vực</button>
-              }
-            />
+              <State
+                loading={locations.loading}
+                error={locations.error}
+                retry={refresh}
+              >
+                {visibleAreas.length > 0 && (
+                  <section
+                    className="floor-areas"
+                    aria-label="Khu vực thuộc tầng"
+                  >
+                    <h2>
+                      {locations.data?.find((l) => l.locationId === floorId)
+                        ?.name || "Tất cả tầng"}{" "}
+                      · Khu vực
+                    </h2>
+                    <ul>
+                      {visibleAreas.map((area) => (
+                        <li className="floor-area-card" key={area.locationId}>
+                          <div className="floor-area-information">
+                            <strong>{area.name}</strong>
+                            <div className="floor-area-meta">
+                              <span className="floor-area-location">
+                                {locations.data?.find(
+                                  (l) => l.locationId === area.parentLocationId,
+                                )?.name || "Chưa có tầng"}
+                              </span>
+                              <span
+                                className={`badge ${area.isActive ? "good" : "neutral"}`}
+                              >
+                                {area.isActive ? "Hoạt động" : "Đã ngừng"}
+                              </span>
+                            </div>
+                          </div>
+                          {canEdit && (
+                            <button
+                              onClick={() =>
+                                setEdit({ resource: "locations", row: area })
+                              }
+                            >
+                              Chỉnh sửa
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </State>
+              <Catalog
+                key={`${hotel.branchId}-${floorId}`}
+                embedded
+                mode="hotels"
+                resourceOverride="rooms"
+                toolbarAction={
+                  <button className="back-navigation" onClick={() => go()}>
+                    ← Tầng, phòng & khu vực
+                  </button>
+                }
+              />
             </>
           ) : (
             <State
@@ -143,7 +180,12 @@ function HotelDetail({
             >
               <div className="structure-summary">
                 <span>
-                  <strong>{locations.data?.filter(location => location.kind === "FLOOR").length || 0}</strong> tầng
+                  <strong>
+                    {locations.data?.filter(
+                      (location) => location.kind === "FLOOR",
+                    ).length || 0}
+                  </strong>{" "}
+                  tầng
                 </span>
                 <span>
                   <strong>{rooms.data?.length || 0}</strong> phòng
@@ -182,7 +224,11 @@ function HotelDetail({
           onFinish={(saved) => {
             setEdit(null);
             if (saved) {
-              notify(edit.row.locationId ? "Cập nhật thành công." : "Đã thêm thành công.");
+              notify(
+                edit.row.locationId
+                  ? "Cập nhật thành công."
+                  : "Đã thêm thành công.",
+              );
               refresh();
             }
           }}
@@ -273,11 +319,7 @@ function HotelDetail({
               />{" "}
               Đang hoạt động
             </label>
-            {error && (
-              <AlertPopup>
-                {error}
-              </AlertPopup>
-            )}
+            {error && <AlertPopup>{error}</AlertPopup>}
             <button className="primary" disabled={pending}>
               Lưu thay đổi
             </button>
@@ -292,7 +334,10 @@ export default function HotelWorkspace() {
   const [savedNotice, setSavedNotice] = useState({ sequence: 0, text: "" });
   useEffect(() => {
     if (!savedNotice.text) return;
-    const timer = setTimeout(() => setSavedNotice(previous => ({ ...previous, text: "" })), 5000);
+    const timer = setTimeout(
+      () => setSavedNotice((previous) => ({ ...previous, text: "" })),
+      5000,
+    );
     return () => clearTimeout(timer);
   }, [savedNotice.sequence, savedNotice.text]);
   const { branch, setBranch, canGlobal, refresh } = useAuth();
@@ -323,46 +368,61 @@ export default function HotelWorkspace() {
   };
   return (
     <>
-    {savedNotice.text && <AlertPopup key={savedNotice.sequence} tone="success">{savedNotice.text}</AlertPopup>}
-    <State {...query} retry={() => bump((n) => n + 1)}>
-      {selected ? (
-        <HotelDetail hotel={selected} revision={revision} refresh={reload} notify={text => setSavedNotice(previous => ({ sequence: previous.sequence + 1, text }))} />
-      ) : (
-        <>
-          <div className="page-heading">
-            <PageTitle>
-              <h1>Khách sạn</h1>
-              <p>Chọn khách sạn để xem và quản lý cấu trúc.</p>
-            </PageTitle>
-            {canGlobal("MASTER_DATA_MANAGE") && (
-              <button className="primary" onClick={() => setCreating(true)}>
-                + Thêm khách sạn
-              </button>
+      {savedNotice.text && (
+        <AlertPopup key={savedNotice.sequence} tone="success">
+          {savedNotice.text}
+        </AlertPopup>
+      )}
+      <State {...query} retry={() => bump((n) => n + 1)}>
+        {selected ? (
+          <HotelDetail
+            hotel={selected}
+            revision={revision}
+            refresh={reload}
+            notify={(text) =>
+              setSavedNotice((previous) => ({
+                sequence: previous.sequence + 1,
+                text,
+              }))
+            }
+          />
+        ) : (
+          <>
+            <div className="page-heading">
+              <PageTitle>
+                <h1>Khách sạn</h1>
+                <p>Chọn khách sạn để xem và quản lý cấu trúc.</p>
+              </PageTitle>
+              {canGlobal("MASTER_DATA_MANAGE") && (
+                <button className="primary" onClick={() => setCreating(true)}>
+                  + Thêm khách sạn
+                </button>
+              )}
+            </div>
+            {id > 0 && (
+              <AlertPopup>
+                Không tìm thấy khách sạn trong phạm vi của bạn. Chọn lại bên
+                dưới.
+              </AlertPopup>
             )}
-          </div>
-          {id > 0 && (
-            <AlertPopup>
-              Không tìm thấy khách sạn trong phạm vi của bạn. Chọn lại bên dưới.
-            </AlertPopup>
-          )}
-          <BranchTree hotels={query.data || []} />
-          {!query.data?.length && <Empty>Chưa có khách sạn.</Empty>}
-        </>
-      )}
-      {creating && (
-        <Catalog
-          mode="hotels"
-          embedded
-          dialogOnly
-          resourceOverride="branches"
-          initialEditing={{}}
-          onFinish={(saved) => {
-            setCreating(false);
-            if (saved) reload();
-          }}
-        />
-      )}
-    </State>
+            <BranchTree hotels={query.data || []} />
+            {!query.data?.length && <Empty>Chưa có khách sạn.</Empty>}
+          </>
+        )}
+        {creating && (
+          <Catalog
+            mode="hotels"
+            embedded
+            dialogOnly
+            resourceOverride="branches"
+            initialEditing={{}}
+            onFinish={(saved) => {
+              setCreating(false);
+              if (saved) reload();
+            }}
+          />
+        )}
+      </State>
     </>
   );
 }

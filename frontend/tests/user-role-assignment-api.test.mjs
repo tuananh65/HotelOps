@@ -105,7 +105,9 @@ test("exact CSRF/POST contract, roleCode/branchId-only payload and detached allo
   assert.equal(h.calls[1].body, '{"roleCode":"HK_STAFF","branchId":123}');
 });
 for (const field of ["userId", "branchId"])
-  for (const value of invalidIds)
+  for (const value of invalidIds.filter(
+    (value) => field !== "branchId" || value !== null,
+  ))
     test(`${field} invalid ${String(value)} rejected before every fetch`, async () => {
       const h = harness();
       const r = await h.api.assignUserRole(
@@ -614,21 +616,10 @@ for (const value of [
   new String("HK_STAFF"),
   "",
   " ",
-  "hk_staff",
-  "Hk_Staff",
-  "SYS_ADMIN",
-  "OWNER",
-  "OPERATIONS_MANAGER",
-  "DEPT_MANAGER",
-  "RECEPTION",
-  "CUSTOM_ROLE",
-  "a".repeat(60),
   "a".repeat(61),
   "😀".repeat(31),
-  "\uFEFFHK_STAFF",
-  "HK_ STAFF",
 ])
-  test(`invalid/protected Role Code ${String(value)} fails before fetch`, async () => {
+  test(`invalid Role Code ${String(value)} fails before fetch`, async () => {
     const h = harness();
     const r = await h.api.assignUserRole(42, tag, value, 123);
     assert.equal(r.outcome, "NOT_DISPATCHED");
@@ -645,13 +636,15 @@ test(".NET trimming handles U0085 and unicode whitespace without changing case",
   );
   assert.equal(r.outcome, "CONFIRMED_ASSIGNED");
   assert.equal(h.calls[1].body, '{"roleCode":"HK_STAFF","branchId":123}');
-  const invalid = harness();
+  const invalid = harness({
+    post: () => response({ title: "ROLE_ASSIGNMENT_NOT_ALLOWED" }, 403),
+  });
   assert.equal(
     (await invalid.api.assignUserRole(42, tag, "\u0085hk_staff\u0085", 123))
       .outcome,
-    "NOT_DISPATCHED",
+    "REJECTED",
   );
-  assert.equal(invalid.calls.length, 0);
+  assert.equal(invalid.calls.length, 2);
 });
 test("roleCode cannot execute caller serialization hooks", async () => {
   let invoked = false;
@@ -877,4 +870,41 @@ test("093 network has no invented HTTP status", async () => {
   assert.equal(result.error.kind, "network");
   assert.equal(result.error.status, undefined);
   assert.equal(h.calls.length, 1);
+});
+
+for (const roleCode of [
+  "hk_staff",
+  "Hk_Staff",
+  "SYS_ADMIN",
+  "OWNER",
+  "OPERATIONS_MANAGER",
+  "DEPT_MANAGER",
+  "RECEPTION",
+  "CUSTOM_ROLE",
+  "a".repeat(60),
+  "\uFEFFHK_STAFF",
+  "HK_ STAFF",
+]) {
+  test(`role eligibility is decided by server for ${roleCode}`, async () => {
+    const h = harness({
+      post: () => response({ title: "ROLE_ASSIGNMENT_NOT_ALLOWED" }, 403),
+    });
+    const result = await h.api.assignUserRole(42, tag, roleCode, 123);
+    assert.equal(result.outcome, "REJECTED");
+    assert.equal(result.error.reason, "ROLE_ASSIGNMENT_NOT_ALLOWED");
+    assert.equal(h.calls.length, 2);
+    assert.equal(JSON.parse(h.calls[1].body).roleCode, roleCode);
+  });
+}
+test("global role assignment accepts explicit null scope only with a matching confirmed receipt", async () => {
+  const h = harness({
+    post: () => success({ ...dto(42, null), roleCode: "SYS_ADMIN" }),
+  });
+  const result = await h.api.assignUserRole(42, tag, "SYS_ADMIN", null);
+  assert.equal(result.outcome, "CONFIRMED_ASSIGNED");
+  assert.equal(result.data.branchId, null);
+  assert.equal(
+    h.calls[1].body,
+    JSON.stringify({ roleCode: "SYS_ADMIN", branchId: null }),
+  );
 });

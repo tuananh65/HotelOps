@@ -38,35 +38,73 @@ const snapshot = () => ({
 });
 
 test("inspection snapshots must confirm each requested actor filter", () => {
-  const data = { ...snapshot(), key: "inspections", appliedFilters: { housekeeperId: "42", inspectorId: "43" } };
+  const data = {
+    ...snapshot(),
+    key: "inspections",
+    appliedFilters: { housekeeperId: "42", inspectorId: "43" },
+  };
   const filters = { ...query, housekeeperId: 42, inspectorId: 43 };
   assert.equal(decodeSnapshot(data, "inspections", filters).key, "inspections");
-  assert.throws(() => decodeSnapshot({ ...data, appliedFilters: null }, "inspections", filters), /Bộ lọc báo cáo chưa được xác nhận/);
-  assert.throws(() => decodeSnapshot({ ...data, appliedFilters: { housekeeperId: "43", inspectorId: "43" } }, "inspections", filters), /Bộ lọc báo cáo chưa được xác nhận/);
+  assert.throws(
+    () =>
+      decodeSnapshot({ ...data, appliedFilters: null }, "inspections", filters),
+    /Bộ lọc báo cáo chưa được xác nhận/,
+  );
+  assert.throws(
+    () =>
+      decodeSnapshot(
+        { ...data, appliedFilters: { housekeeperId: "43", inspectorId: "43" } },
+        "inspections",
+        filters,
+      ),
+    /Bộ lọc báo cáo chưa được xác nhận/,
+  );
 });
 test("employee filter requires matching snapshot attribution", () => {
   const data = { ...snapshot(), appliedFilters: { employeeId: "42" } };
-  assert.equal(decodeSnapshot(data, "tasks", { ...query, employeeId: 42 }).key, "tasks");
-  assert.throws(() => decodeSnapshot(data, "tasks", { ...query, employeeId: 43 }), /Bộ lọc báo cáo chưa được xác nhận/);
-  assert.throws(() => decodeSnapshot(snapshot(), "tasks", { ...query, employeeId: 42 }), /Bộ lọc báo cáo chưa được xác nhận/);
+  assert.equal(
+    decodeSnapshot(data, "tasks", { ...query, employeeId: 42 }).key,
+    "tasks",
+  );
+  assert.throws(
+    () => decodeSnapshot(data, "tasks", { ...query, employeeId: 43 }),
+    /Bộ lọc báo cáo chưa được xác nhận/,
+  );
+  assert.throws(
+    () => decodeSnapshot(snapshot(), "tasks", { ...query, employeeId: 42 }),
+    /Bộ lọc báo cáo chưa được xác nhận/,
+  );
 });
 test("XLSX requires advertised capability and preserves format and MIME", async () => {
   const report = snapshot();
   report.exportFormats = ["csv", "xlsx"];
-  assert.deepEqual(decodeSnapshot(report, "tasks", query).exportFormats, ["csv", "xlsx"]);
+  assert.deepEqual(decodeSnapshot(report, "tasks", query).exportFormats, [
+    "csv",
+    "xlsx",
+  ]);
   const calls = [];
-  const api = createReportApi(new AbortController().signal, async (path, init) => {
-    calls.push({ path, init });
-    if (path === "/api/auth/csrf") return Response.json({ csrfToken: "token" });
-    return new Response(new Uint8Array([80, 75, 3, 4]), { headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    } });
-  });
+  const api = createReportApi(
+    new AbortController().signal,
+    async (path, init) => {
+      calls.push({ path, init });
+      if (path === "/api/auth/csrf")
+        return Response.json({ csrfToken: "token" });
+      return new Response(new Uint8Array([80, 75, 3, 4]), {
+        headers: {
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        },
+      });
+    },
+  );
   const file = await api.export(report, "xlsx");
   assert.equal(file.name, `tasks-${report.snapshotId}.xlsx`);
   assert.deepEqual(JSON.parse(calls[1].init.body), { format: "xlsx" });
   assert.equal(calls[1].init.headers["X-CSRF-TOKEN"], "token");
-  await assert.rejects(api.export(snapshot(), "xlsx"), /Invalid export identity/);
+  await assert.rejects(
+    api.export(snapshot(), "xlsx"),
+    /Định danh bản xuất không hợp lệ/,
+  );
 });
 test("report return URL requires revalidation and rejects query injection", () => {
   assert.equal(approvedReturnDestination("/reports", true), "/reports");
@@ -75,21 +113,33 @@ test("report return URL requires revalidation and rejects query injection", () =
 });
 test("PDF requires snapshot capability, fresh CSRF and application/pdf response", async () => {
   const report = { ...snapshot(), exportFormats: ["csv", "xlsx", "pdf"] };
-  assert.equal(decodeSnapshot(report, "tasks", query).exportFormats.includes("pdf"), true);
+  assert.equal(
+    decodeSnapshot(report, "tasks", query).exportFormats.includes("pdf"),
+    true,
+  );
   const calls = [];
   let contentType = "application/pdf";
-  const api = createReportApi(new AbortController().signal, async (path, init) => {
-    calls.push({ path, init });
-    if (path === "/api/auth/csrf") return Response.json({ csrfToken: "token" });
-    return new Response("%PDF-1.7", { headers: { "Content-Type": contentType } });
-  });
+  const api = createReportApi(
+    new AbortController().signal,
+    async (path, init) => {
+      calls.push({ path, init });
+      if (path === "/api/auth/csrf")
+        return Response.json({ csrfToken: "token" });
+      return new Response("%PDF-1.7", {
+        headers: { "Content-Type": contentType },
+      });
+    },
+  );
   const file = await api.export(report, "pdf");
   assert.equal(file.name, `tasks-${report.snapshotId}.pdf`);
   assert.deepEqual(JSON.parse(calls[1].init.body), { format: "pdf" });
   assert.equal(calls[1].init.headers["X-CSRF-TOKEN"], "token");
-  await assert.rejects(api.export(snapshot(), "pdf"), /Invalid export identity/);
+  await assert.rejects(
+    api.export(snapshot(), "pdf"),
+    /Định danh bản xuất không hợp lệ/,
+  );
   contentType = "text/html";
-  await assert.rejects(api.export(report, "pdf"), /Invalid PDF response/);
+  await assert.rejects(api.export(report, "pdf"), /Không hợp lệ PDF Phản hồi/);
 });
 test("snapshot preserves scalar strings without interpreting formulas", () =>
   assert.equal(
@@ -163,7 +213,7 @@ test("invalid date rejected before any request", async () => {
   });
   await assert.rejects(
     api.preview("tasks", { ...query, from: "2026-02-30" }),
-    /Invalid report filters/,
+    /Bộ lọc báo cáo không hợp lệ/,
   );
 });
 test("aborted export cannot return bytes even when transport ignores signal", async () => {
@@ -183,7 +233,7 @@ test("HTML export body is never offered as CSV", async () => {
           headers: { "Content-Type": "text/html" },
         }),
   );
-  await assert.rejects(api.export(snapshot()), /Invalid CSV response/);
+  await assert.rejects(api.export(snapshot()), /Không hợp lệ CSV Phản hồi/);
 });
 test("permission denial is preserved without preview retry", async () => {
   let calls = 0;

@@ -18,10 +18,31 @@ export default function Stock({ readScope }: { readScope?: number }) {
   const { branch, profile, can } = useAuth();
   const [switching, setSwitching] = useState(false);
   const [editing, setEditing] = useState<Row | null>(null);
-  const warehouses = useQuery(readScope === undefined ? `catalog/warehouses?branchId=${branch}&pageSize=100` : null);
-  const currentWarehouses = warehouses.data?.items.map((r: Row) => r.fields).filter((r: Row) => r.isActive) || [];
-  const mayEdit = readScope === undefined && can("ROOM_SUPPLY_CONFIG", false) && profile.roles.some(r => r.code === "OPERATION_MANAGER" && (r.branchId == null || r.branchId === branch));
-  const canCrossBranch = readScope === undefined && can("TRANSFER_REQUEST_CREATE", false) && profile.roles.some(r => r.code === "OPERATION_MANAGER" && (r.branchId == null || r.branchId === branch));
+  const warehouses = useQuery(
+    readScope === undefined
+      ? `catalog/warehouses?branchId=${branch}&pageSize=100`
+      : null,
+  );
+  const currentWarehouses =
+    warehouses.data?.items
+      .map((r: Row) => r.fields)
+      .filter((r: Row) => r.isActive) || [];
+  const mayEdit =
+    readScope === undefined &&
+    can("ROOM_SUPPLY_CONFIG", false) &&
+    profile.roles.some(
+      (r) =>
+        r.code === "OPERATION_MANAGER" &&
+        (r.branchId == null || r.branchId === branch),
+    );
+  const canCrossBranch =
+    readScope === undefined &&
+    can("TRANSFER_REQUEST_CREATE", false) &&
+    profile.roles.some(
+      (r) =>
+        r.code === "OPERATION_MANAGER" &&
+        (r.branchId == null || r.branchId === branch),
+    );
   const storekeeper = profile.roles
     .filter((r) => r.branchId == null || r.branchId === branch)
     .every((r) => r.code === "STOREKEEPER");
@@ -49,15 +70,29 @@ export default function Stock({ readScope }: { readScope?: number }) {
       : `insights/stock?branchId=${branch}`,
     revision,
   );
-  const lowConsumables = (query.data || []).filter(r =>
-    r.classification === "CONSUMABLE" && r.minimumQty != null &&
-    Number(r.availableQty ?? r.baseQty) < Number(r.minimumQty) && Number(r.baseQty) > 0);
+  const lowConsumables = (query.data || []).filter(
+    (r) =>
+      r.classification === "CONSUMABLE" &&
+      r.minimumQty != null &&
+      Number(r.availableQty ?? r.baseQty) < Number(r.minimumQty) &&
+      Number(r.baseQty) > 0,
+  );
   const unverifiedBatches = useQuery<Row[]>(
     readScope === undefined && storekeeper && lowConsumables.length
-      ? `inventory-lifecycle/batches?branchId=${branch}` : null, revision);
-  const verificationItems = lowConsumables.filter(r => (unverifiedBatches.data || []).some(b =>
-    b.itemId === r.itemId && b.warehouseId === r.warehouseId && Number(b.warehouseQuantity) > 0 &&
-    !b.expired && ["QUARANTINED", "LEGACY_REVIEW"].includes(b.status)));
+      ? `inventory-lifecycle/batches?branchId=${branch}`
+      : null,
+    revision,
+  );
+  const verificationItems = lowConsumables.filter((r) =>
+    (unverifiedBatches.data || []).some(
+      (b) =>
+        b.itemId === r.itemId &&
+        b.warehouseId === r.warehouseId &&
+        Number(b.warehouseQuantity) > 0 &&
+        !b.expired &&
+        ["QUARANTINED", "LEGACY_REVIEW"].includes(b.status),
+    ),
+  );
   const rows =
     query.data
       ?.filter((r) =>
@@ -68,36 +103,136 @@ export default function Stock({ readScope }: { readScope?: number }) {
       .filter(
         (r) =>
           (!warehouse || r.warehouseId === Number(warehouse)) &&
-          (readScope !== undefined || currentWarehouses.some((w: Row) => w.warehouseId === r.warehouseId)) &&
-          (!low || (r.minimumQty != null && (r.availableQty ?? r.baseQty) < r.minimumQty)),
+          (readScope !== undefined ||
+            currentWarehouses.some(
+              (w: Row) => w.warehouseId === r.warehouseId,
+            )) &&
+          (!low ||
+            (r.minimumQty != null &&
+              (r.availableQty ?? r.baseQty) < r.minimumQty)),
       )
       .sort((a, b) =>
         sort === "quantity"
           ? (a.availableQty ?? a.baseQty) - (b.availableQty ?? b.baseQty)
           : String(a.item).localeCompare(String(b.item), "vi"),
       ) || [];
-  if (switching && canCrossBranch) return <><button className="back-navigation" onClick={() => setSwitching(false)}>Quay lại kho chi nhánh quản lý</button><CrossBranchStock branch={branch} /></>;
-  if (batchView) return <><button className="back-navigation" onClick={() => { setBatchView(false); bump(n => n + 1); }}>Quay lại tồn kho</button><InventoryLifecycle branch={branch}/></>;
-  if (reusableView) return <><button className="back-navigation" onClick={() => setReusableView(false)}>Quay lại tồn kho</button><ReusableInventory branch={branch}/></>;
+  if (switching && canCrossBranch)
+    return (
+      <>
+        <button className="back-navigation" onClick={() => setSwitching(false)}>
+          Quay lại kho chi nhánh quản lý
+        </button>
+        <CrossBranchStock branch={branch} />
+      </>
+    );
+  if (batchView)
+    return (
+      <>
+        <button
+          className="back-navigation"
+          onClick={() => {
+            setBatchView(false);
+            bump((n) => n + 1);
+          }}
+        >
+          Quay lại tồn kho
+        </button>
+        <InventoryLifecycle branch={branch} />
+      </>
+    );
+  if (reusableView)
+    return (
+      <>
+        <button
+          className="back-navigation"
+          onClick={() => setReusableView(false)}
+        >
+          Quay lại tồn kho
+        </button>
+        <ReusableInventory branch={branch} />
+      </>
+    );
   return (
     <>
-      {readScope === undefined && storekeeper && !query.loading && !query.error && !unverifiedBatches.loading && !unverifiedBatches.error && verificationItems.length > 0 &&
-        <AlertPopup key={branch} tone="warning" aria-label="Vật tư cần xác minh lô">
-          <p>Một số vật tư đang báo đỏ có lô chưa xác minh. Hàng đã được nhập kho nhưng cần xác minh thông tin lô và hạn sử dụng trước khi cấp phát.</p>
-          <ul>{verificationItems.map(r => <li key={`${r.warehouseId}-${r.itemId}`}>{r.item} · {r.warehouse}</li>)}</ul>
-          <button type="button" className="inventory-action inventory-verify" onClick={() => setBatchView(true)}>Xác minh lô ngay</button>
-        </AlertPopup>}
+      {readScope === undefined &&
+        storekeeper &&
+        !query.loading &&
+        !query.error &&
+        !unverifiedBatches.loading &&
+        !unverifiedBatches.error &&
+        verificationItems.length > 0 && (
+          <AlertPopup
+            key={branch}
+            tone="warning"
+            aria-label="Vật tư cần xác minh lô"
+          >
+            <p>
+              Một số vật tư đang báo đỏ có lô chưa xác minh. Hàng đã được nhập
+              kho nhưng cần xác minh thông tin lô và hạn sử dụng trước khi cấp
+              phát.
+            </p>
+            <ul>
+              {verificationItems.map((r) => (
+                <li key={`${r.warehouseId}-${r.itemId}`}>
+                  {r.item} · {r.warehouse}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="inventory-action inventory-verify"
+              onClick={() => setBatchView(true)}
+            >
+              Xác minh lô ngay
+            </button>
+          </AlertPopup>
+        )}
       <div className="page-heading">
-        {readScope === undefined && <button className="inventory-action inventory-batches" onClick={() => setBatchView(true)}>Lô và hạn sử dụng</button>}
-        {readScope === undefined && <button className="inventory-action inventory-reusable" onClick={() => setReusableView(true)}>Vật tư tái sử dụng</button>}
+        {readScope === undefined && (
+          <button
+            className="inventory-action inventory-batches"
+            onClick={() => setBatchView(true)}
+          >
+            Lô và hạn sử dụng
+          </button>
+        )}
+        {readScope === undefined && (
+          <button
+            className="inventory-action inventory-reusable"
+            onClick={() => setReusableView(true)}
+          >
+            Vật tư tái sử dụng
+          </button>
+        )}
         <PageTitle>
           <h1>Tồn kho vật tư</h1>
-          <p>Tồn cơ sở tính từ chứng từ đã ghi sổ. Cảnh báo dưới tối thiểu dựa trên số có thể cấp.</p>
+          <p>
+            Tồn cơ sở tính từ chứng từ đã ghi sổ. Cảnh báo dưới tối thiểu dựa
+            trên số có thể cấp.
+          </p>
         </PageTitle>
       </div>
       <div className="stock-context">
-        <div><small>Kho đang xem</small><strong>{readScope !== undefined ? (warehouse ? query.data?.find(r => r.warehouseId === Number(warehouse))?.warehouse : "Các kho trong phạm vi đã chọn") : currentWarehouses.length ? currentWarehouses.map((w: Row) => w.name).join(" · ") : warehouses.loading ? "Đang tải kho…" : "Chưa có kho hoạt động"}</strong></div>
-        {canCrossBranch && <button onClick={() => setSwitching(true)}>Xem kho chi nhánh khác</button>}
+        <div>
+          <small>Kho đang xem</small>
+          <strong>
+            {readScope !== undefined
+              ? warehouse
+                ? query.data?.find((r) => r.warehouseId === Number(warehouse))
+                    ?.warehouse
+                : "Các kho trong phạm vi đã chọn"
+              : currentWarehouses.length
+                ? currentWarehouses.map((w: Row) => w.name).join(" · ")
+                : warehouses.loading
+                  ? "Đang tải kho…"
+                  : "Chưa có kho hoạt động"}
+          </strong>
+        </div>
+        {canCrossBranch && (
+          <button onClick={() => setSwitching(true)}>
+            Xem kho chi nhánh khác
+          </button>
+        )}
       </div>
       {!!warehouses.error && <State {...warehouses}>{null}</State>}
       <PageToolbar>
@@ -117,27 +252,29 @@ export default function Stock({ readScope }: { readScope?: number }) {
       </PageToolbar>
       {filters && (
         <PageToolbar>
-          {readScope !== undefined && <label>
-            Kho
-            <select
-              value={warehouse}
-              onChange={(e) => {
-                setWarehouse(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả kho</option>
-              {Array.from(
-                new Map(
-                  query.data?.map((r) => [r.warehouseId, r.warehouse]),
-                ).entries(),
-              ).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>}
+          {readScope !== undefined && (
+            <label>
+              Kho
+              <select
+                value={warehouse}
+                onChange={(e) => {
+                  setWarehouse(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Tất cả kho</option>
+                {Array.from(
+                  new Map(
+                    query.data?.map((r) => [r.warehouseId, r.warehouse]),
+                  ).entries(),
+                ).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Sắp xếp
             <select
@@ -191,29 +328,66 @@ export default function Stock({ readScope }: { readScope?: number }) {
             </thead>
             <tbody>
               {rows.slice((page - 1) * 25, page * 25).map((r, index) => (
-                <tr key={`${r.warehouseId}-${r.itemId}`} className={r.minimumQty != null && (r.availableQty ?? r.baseQty) < r.minimumQty ? "stock-below-minimum" : undefined}>
+                <tr
+                  key={`${r.warehouseId}-${r.itemId}`}
+                  className={
+                    r.minimumQty != null &&
+                    (r.availableQty ?? r.baseQty) < r.minimumQty
+                      ? "stock-below-minimum"
+                      : undefined
+                  }
+                >
                   <td data-label="STT">{(page - 1) * 25 + index + 1}</td>
                   {readScope !== undefined && (
-                    <td data-label="Chi nhánh">{profile.branches.find((b) => b.branchId === r.branchId)
+                    <td data-label="Chi nhánh">
+                      {profile.branches.find((b) => b.branchId === r.branchId)
                         ?.name || "—"}
                     </td>
                   )}
                   <td data-label="Vật tư">{r.item}</td>
                   <td className="numeric" data-label="Tồn cơ sở">
                     {Number(r.baseQty || 0).toLocaleString("vi-VN")}
-                    {r.availableQty != null && <small>Có thể cấp: {Number(r.availableQty).toLocaleString("vi-VN")}</small>}
-                    {Number(r.baseQty) > Number(r.availableQty ?? r.baseQty) && <small>{r.classification === "UNCLASSIFIED"
-                      ? "Chưa phân loại vật tư; chưa đủ điều kiện cấp."
-                      : r.classification === "CONSUMABLE" && r.expiryPolicy === "UNKNOWN"
-                        ? "Chưa xác định chính sách hạn dùng."
-                        : r.classification === "CONSUMABLE" && Number(r.batchQuantity) < Number(r.baseQty)
-                          ? "Tồn sổ sách chưa được đối soát đủ theo lô."
-                          : "Một phần tồn chưa đủ điều kiện cấp hoặc đã được giữ chỗ."}</small>}
-                    {r.minimumQty != null && (r.availableQty ?? r.baseQty) < r.minimumQty && <small>Tồn khả dụng dưới tối thiểu</small>}
+                    {r.availableQty != null && (
+                      <small>
+                        Có thể cấp:{" "}
+                        {Number(r.availableQty).toLocaleString("vi-VN")}
+                      </small>
+                    )}
+                    {Number(r.baseQty) >
+                      Number(r.availableQty ?? r.baseQty) && (
+                      <small>
+                        {r.classification === "UNCLASSIFIED"
+                          ? "Chưa phân loại vật tư; chưa đủ điều kiện cấp."
+                          : r.classification === "CONSUMABLE" &&
+                              r.expiryPolicy === "UNKNOWN"
+                            ? "Chưa xác định chính sách hạn dùng."
+                            : r.classification === "CONSUMABLE" &&
+                                Number(r.batchQuantity) < Number(r.baseQty)
+                              ? "Tồn sổ sách chưa được đối soát đủ theo lô."
+                              : "Một phần tồn chưa đủ điều kiện cấp hoặc đã được giữ chỗ."}
+                      </small>
+                    )}
+                    {r.minimumQty != null &&
+                      (r.availableQty ?? r.baseQty) < r.minimumQty && (
+                        <small>Tồn khả dụng dưới tối thiểu</small>
+                      )}
                   </td>
                   <td data-label="Đơn vị">{r.unit || "—"}</td>
-                  <td data-label="Tối thiểu">{mayEdit && r.isActive !== false ? <button aria-label={`Sửa tối thiểu ${r.item}`} onClick={() => setEditing(r)}>{r.minimumQty ?? 0} · Sửa</button> : r.minimumQty ?? "—"}</td>
-                  <td data-label="Thao tác"><button className="inventory-action inventory-movements"
+                  <td data-label="Tối thiểu">
+                    {mayEdit && r.isActive !== false ? (
+                      <button
+                        aria-label={`Sửa tối thiểu ${r.item}`}
+                        onClick={() => setEditing(r)}
+                      >
+                        {r.minimumQty ?? 0} · Sửa
+                      </button>
+                    ) : (
+                      (r.minimumQty ?? "—")
+                    )}
+                  </td>
+                  <td data-label="Thao tác">
+                    <button
+                      className="inventory-action inventory-movements"
                       onClick={() => {
                         setSelected(r);
                         setLedgerPage(1);
@@ -230,7 +404,17 @@ export default function Stock({ readScope }: { readScope?: number }) {
         {!rows.length && <Empty>Chưa có tồn kho phù hợp với bộ lọc.</Empty>}
         <Pager page={page} total={rows.length} pageSize={25} onPage={setPage} />
       </State>
-      {editing && <MinimumEditor row={editing} branch={branch} close={() => setEditing(null)} saved={() => { setEditing(null); bump(n => n + 1); }} />}
+      {editing && (
+        <MinimumEditor
+          row={editing}
+          branch={branch}
+          close={() => setEditing(null)}
+          saved={() => {
+            setEditing(null);
+            bump((n) => n + 1);
+          }}
+        />
+      )}
       {selected && (
         <Dialog
           className="room-drawer"
@@ -253,7 +437,8 @@ export default function Stock({ readScope }: { readScope?: number }) {
                 <tbody>
                   {ledger.data?.items.map((r: Row) => (
                     <tr key={r.movementId}>
-                      <td data-label="Chứng từ"><a
+                      <td data-label="Chứng từ">
+                        <a
                           href={
                             storekeeper
                               ? documentHref(
@@ -266,13 +451,15 @@ export default function Stock({ readScope }: { readScope?: number }) {
                           <small>{r.documentNo}</small>
                         </a>
                       </td>
-                      <td data-label="Biến động">{r.signedBaseQty > 0 ? "+" : ""}
+                      <td data-label="Biến động">
+                        {r.signedBaseQty > 0 ? "+" : ""}
                         {r.signedBaseQty}
                         {r.reversalOfMovementId && (
                           <small>Đảo giao dịch #{r.reversalOfMovementId}</small>
                         )}
                       </td>
-                      <td data-label="Thời gian / người ghi">{timestamp(r.occurredAt)}
+                      <td data-label="Thời gian / người ghi">
+                        {timestamp(r.occurredAt)}
                         <small>{r.actor}</small>
                       </td>
                     </tr>
@@ -294,23 +481,88 @@ export default function Stock({ readScope }: { readScope?: number }) {
   );
 }
 
-function MinimumEditor({row, branch, close, saved}: {row: Row; branch: number; close: () => void; saved: () => void}) {
+function MinimumEditor({
+  row,
+  branch,
+  close,
+  saved,
+}: {
+  row: Row;
+  branch: number;
+  close: () => void;
+  saved: () => void;
+}) {
   const [revision, bump] = useState(0);
-  const query = useQuery(`supplies/minimum?branchId=${branch}&warehouseId=${row.warehouseId}&itemId=${row.itemId}`, revision);
+  const query = useQuery(
+    `supplies/minimum?branchId=${branch}&warehouseId=${row.warehouseId}&itemId=${row.itemId}`,
+    revision,
+  );
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  return <Dialog title={`Tồn tối thiểu · ${row.item}`} close={pending ? () => {} : close}>
-    <p>{row.warehouse} · Đơn vị: {row.unit}</p>
-    <State {...query} retry={() => bump(n => n + 1)}>{query.data && <form key={revision} onSubmit={async e => {
-      e.preventDefault(); if(pending) return;
-      const minimumStock = Number(new FormData(e.currentTarget).get("minimumStock"));
-      setPending(true); setError("");
-      try { await api("supplies/minimum", {...query.data, branchId: branch, warehouseId: row.warehouseId, itemId: row.itemId, minimumStock}, "PUT"); saved(); }
-      catch(e) { setError(supplyMessage(e)); } finally { setPending(false); }
-    }}>
-      <label>Tồn tối thiểu<input name="minimumStock" type="number" min="0" max="99999999999999.9999" step="0.0001" required defaultValue={query.data.minimumStock} /></label>
-      {error && <AlertPopup>{error}</AlertPopup>}
-      <div className="actions"><button type="submit" className="primary" disabled={pending}>{pending ? "Đang lưu…" : "Lưu tối thiểu"}</button><button type="button" disabled={pending} onClick={close}>Hủy</button></div>
-    </form>}</State>
-  </Dialog>;
+  return (
+    <Dialog
+      title={`Tồn tối thiểu · ${row.item}`}
+      close={pending ? () => {} : close}
+    >
+      <p>
+        {row.warehouse} · Đơn vị: {row.unit}
+      </p>
+      <State {...query} retry={() => bump((n) => n + 1)}>
+        {query.data && (
+          <form
+            key={revision}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (pending) return;
+              const minimumStock = Number(
+                new FormData(e.currentTarget).get("minimumStock"),
+              );
+              setPending(true);
+              setError("");
+              try {
+                await api(
+                  "supplies/minimum",
+                  {
+                    ...query.data,
+                    branchId: branch,
+                    warehouseId: row.warehouseId,
+                    itemId: row.itemId,
+                    minimumStock,
+                  },
+                  "PUT",
+                );
+                saved();
+              } catch (e) {
+                setError(supplyMessage(e));
+              } finally {
+                setPending(false);
+              }
+            }}
+          >
+            <label>
+              Tồn tối thiểu
+              <input
+                name="minimumStock"
+                type="number"
+                min="0"
+                max="99999999999999.9999"
+                step="0.0001"
+                required
+                defaultValue={query.data.minimumStock}
+              />
+            </label>
+            {error && <AlertPopup>{error}</AlertPopup>}
+            <div className="actions">
+              <button type="submit" className="primary" disabled={pending}>
+                {pending ? "Đang lưu…" : "Lưu tối thiểu"}
+              </button>
+              <button type="button" disabled={pending} onClick={close}>
+                Hủy
+              </button>
+            </div>
+          </form>
+        )}
+      </State>
+    </Dialog>
+  );
 }

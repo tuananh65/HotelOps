@@ -8,7 +8,9 @@ export function positiveId(value: unknown): number {
   if (typeof value !== "string" && typeof value !== "number")
     throw Error("Mã định danh phải là số nguyên dương.");
   if (!/^[1-9]\d*$/.test(String(value)) || !Number.isSafeInteger(Number(value)))
-    throw Error("Mã định danh phải là số nguyên dương trong giới hạn cho phép.");
+    throw Error(
+      "Mã định danh phải là số nguyên dương trong giới hạn cho phép.",
+    );
   return Number(value);
 }
 export function payload(
@@ -81,29 +83,63 @@ export function createDev2Api(
       path = operationPath(operation, parameters);
       data = payload(operation.fields, values, actor);
       if (operation.id === "A004A-021") {
-        if (typeof values.similarReviewToken !== "string" || !values.similarReviewToken || values.similarReviewToken.length > 4096)
+        if (
+          typeof values.similarReviewToken !== "string" ||
+          !values.similarReviewToken ||
+          values.similarReviewToken.length > 4096
+        )
           throw Error("Xem sự cố tương tự trước khi tạo sự cố mới.");
         data.similarReviewToken = values.similarReviewToken;
         if (values.occurrenceLink != null) {
-          if (!isObject(values.occurrenceLink) || typeof values.occurrenceLink.version !== "string"
-            || !/^"[0-9A-F]{16}"$/.test(values.occurrenceLink.version) || typeof values.occurrenceLink.failedCheckKey !== "string"
-            || !values.occurrenceLink.failedCheckKey || values.occurrenceLink.failedCheckKey.length > 64)
+          if (
+            !isObject(values.occurrenceLink) ||
+            typeof values.occurrenceLink.version !== "string" ||
+            !/^"[0-9A-F]{16}"$/.test(values.occurrenceLink.version) ||
+            typeof values.occurrenceLink.failedCheckKey !== "string" ||
+            !values.occurrenceLink.failedCheckKey ||
+            values.occurrenceLink.failedCheckKey.length > 64
+          )
             throw Error("Liên kết lần thực hiện không hợp lệ.");
-          data.occurrenceLink = { runId: positiveId(values.occurrenceLink.runId), version: values.occurrenceLink.version, failedCheckKey: values.occurrenceLink.failedCheckKey };
+          data.occurrenceLink = {
+            runId: positiveId(values.occurrenceLink.runId),
+            version: values.occurrenceLink.version,
+            failedCheckKey: values.occurrenceLink.failedCheckKey,
+          };
         }
         if (values.files != null) {
-          if (!Array.isArray(values.files) || values.files.length > 5 || values.files.some(f => !isObject(f)
-            || typeof f.name !== "string" || typeof f.mimeType !== "string" || typeof f.base64 !== "string"))
+          if (
+            !Array.isArray(values.files) ||
+            values.files.length > 5 ||
+            values.files.some(
+              (f) =>
+                !isObject(f) ||
+                typeof f.name !== "string" ||
+                typeof f.mimeType !== "string" ||
+                typeof f.base64 !== "string",
+            )
+          )
             throw Error("Bằng chứng sự cố không hợp lệ.");
           data.files = values.files;
         }
       }
-      if (["A004A-021", "A004A-043"].includes(operation.id) && (values.internalRequestId != null || values.requestLink != null)) {
-        if (!isObject(values.requestLink) || typeof values.requestLink.version !== "string"
-          || !/^[A-Za-z0-9+/]{11}=$/.test(values.requestLink.version) || typeof values.requestLink.mandatory !== "boolean")
-          throw Error("Cần phiên bản nguồn đã tải và điều kiện hoàn tất rõ ràng.");
+      if (
+        ["A004A-021", "A004A-043"].includes(operation.id) &&
+        (values.internalRequestId != null || values.requestLink != null)
+      ) {
+        if (
+          !isObject(values.requestLink) ||
+          typeof values.requestLink.version !== "string" ||
+          !/^[A-Za-z0-9+/]{11}=$/.test(values.requestLink.version) ||
+          typeof values.requestLink.mandatory !== "boolean"
+        )
+          throw Error(
+            "Cần phiên bản nguồn đã tải và điều kiện hoàn tất rõ ràng.",
+          );
         data.internalRequestId = positiveId(values.internalRequestId);
-        data.requestLink = { version: values.requestLink.version, mandatory: values.requestLink.mandatory };
+        data.requestLink = {
+          version: values.requestLink.version,
+          mandatory: values.requestLink.mandatory,
+        };
       }
     } catch {
       return { ok: false, error: { kind: "invalid-response" } };

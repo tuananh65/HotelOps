@@ -54,7 +54,11 @@ try {
       if (rejectSave)
         return route.fulfill({
           status: 409,
-          json: { title: overtime ? "SHIFT_HOURS_CONFIRMATION_REQUIRED" : "SHIFT_CAPACITY_REACHED" },
+          json: {
+            title: overtime
+              ? "SHIFT_HOURS_CONFIRMATION_REQUIRED"
+              : "SHIFT_CAPACITY_REACHED",
+          },
         });
       return route.fulfill({
         status: 200,
@@ -88,7 +92,8 @@ try {
     else if (path === "workday")
       json = {
         weekStart: yearBoundary ? "2026-12-28" : "2026-11-23",
-        today: "2026-11-23", currentMinute: 360,
+        today: "2026-11-23",
+        currentMinute: 360,
         canManage: manages,
         shifts: [shift],
         assignments: [],
@@ -96,33 +101,67 @@ try {
       };
     else if (path === "workday/calendar")
       json = {
-        markers: yearBoundary ? (url.searchParams.get("year") === "2027" ? [{date:"2027-01-01",name:"Tết Dương lịch",kind:"HOLIDAY"}] : []) : [
-          {
-            date: "2026-11-24",
-            name: "Ngày Văn hóa Việt Nam",
-            kind: "HOLIDAY",
-            source: "https://xaydungchinhsach.chinhphu.vn",
-          },
-        ],
+        markers: yearBoundary
+          ? url.searchParams.get("year") === "2027"
+            ? [{ date: "2027-01-01", name: "Tết Dương lịch", kind: "HOLIDAY" }]
+            : []
+          : [
+              {
+                date: "2026-11-24",
+                name: "Ngày Văn hóa Việt Nam",
+                kind: "HOLIDAY",
+                source: "https://xaydungchinhsach.chinhphu.vn",
+              },
+            ],
         notice: "Mốc lịch tham khảo; không tự ghi nhận nghỉ phép hay nghỉ bù.",
       };
     else if (path === "workday/candidates/batch") {
       const dates = url.searchParams.getAll("dates");
       candidateQueries.push(dates);
       json = {
-        users: employees.map(u => ({...u, hoursToken: `review-${u.userId}-${hoursRevision}-${dates.join()}`,
-          hourWarnings: !overtime ? [] : [
-            {period:"DAY",from:dates[0],to:dates[0],existingMinutes:480,addedMinutes:60,totalMinutes:540,limitMinutes:480},
-            {period:"WEEK",from:dates[0],to:dates.at(-1),existingMinutes:2400,addedMinutes:480,totalMinutes:2880,limitMinutes:2400},
-          ]})),
+        users: employees.map((u) => ({
+          ...u,
+          hoursToken: `review-${u.userId}-${hoursRevision}-${dates.join()}`,
+          hourWarnings: !overtime
+            ? []
+            : [
+                {
+                  period: "DAY",
+                  from: dates[0],
+                  to: dates[0],
+                  existingMinutes: 480,
+                  addedMinutes: 60,
+                  totalMinutes: 540,
+                  limitMinutes: 480,
+                },
+                {
+                  period: "WEEK",
+                  from: dates[0],
+                  to: dates.at(-1),
+                  existingMinutes: 2400,
+                  addedMinutes: 480,
+                  totalMinutes: 2880,
+                  limitMinutes: 2400,
+                },
+              ],
+        })),
         slots: dates.map((workDate) => ({ workDate, remaining: 3 })),
       };
     } else if (path === "workday/configuration")
       json = {
         shifts: [shift],
-        departments: [{ departmentId: 1, name: "Buồng phòng" }, {departmentId:3,name:"Kỹ thuật"}],
-        roles: [{ roleId: 2, name: "Nhân viên" }, {roleId:4,name:"Nhân viên bảo trì"}],
-        departmentRoles: [{ departmentId: 1, roleId: 2 }, {departmentId:3,roleId:4}],
+        departments: [
+          { departmentId: 1, name: "Buồng phòng" },
+          { departmentId: 3, name: "Kỹ thuật" },
+        ],
+        roles: [
+          { roleId: 2, name: "Nhân viên" },
+          { roleId: 4, name: "Nhân viên bảo trì" },
+        ],
+        departmentRoles: [
+          { departmentId: 1, roleId: 2 },
+          { departmentId: 3, roleId: 4 },
+        ],
       };
     await route.fulfill({ status: 200, json });
   });
@@ -217,7 +256,9 @@ try {
   await expect(
     dialog.getByRole("combobox", { name: "Đối tượng", exact: true }),
   ).toBeDisabled();
-  await expect(dialog.getByRole("combobox", {name:"Bắt đầu — giờ",exact:true})).toBeDisabled();
+  await expect(
+    dialog.getByRole("combobox", { name: "Bắt đầu — giờ", exact: true }),
+  ).toBeDisabled();
   await dialog.getByLabel("Tên ca", { exact: true }).fill("Ca sáng mới");
   await dialog.getByRole("button", { name: "Lưu ca", exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -231,11 +272,17 @@ try {
   await expect(target).toBeDisabled();
   await department.selectOption("3");
   await expect(target).toBeEnabled();
-  assert.deepEqual(await target.locator('option').allTextContents(), ["Chọn đối tượng", "Nhân viên bảo trì"]);
+  assert.deepEqual(await target.locator("option").allTextContents(), [
+    "Chọn đối tượng",
+    "Nhân viên bảo trì",
+  ]);
   await target.selectOption("4");
   await department.selectOption("1");
   await expect(target).toHaveValue("");
-  assert.deepEqual(await target.locator('option').allTextContents(), ["Chọn đối tượng", "Nhân viên"]);
+  assert.deepEqual(await target.locator("option").allTextContents(), [
+    "Chọn đối tượng",
+    "Nhân viên",
+  ]);
   await dialog.getByLabel("Tên ca", { exact: true }).fill("Ca chiều");
   await dialog
     .getByRole("combobox", { name: "Bộ phận", exact: true })
@@ -243,33 +290,47 @@ try {
   await dialog
     .getByRole("combobox", { name: "Đối tượng", exact: true })
     .selectOption("2");
-  await dialog.getByRole("combobox", {name:"Bắt đầu — giờ",exact:true}).selectOption("16");
-  await dialog.getByRole("combobox",{name:"Kết thúc — giờ",exact:true}).selectOption("24");
+  await dialog
+    .getByRole("combobox", { name: "Bắt đầu — giờ", exact: true })
+    .selectOption("16");
+  await dialog
+    .getByRole("combobox", { name: "Kết thúc — giờ", exact: true })
+    .selectOption("24");
   await dialog.getByRole("button", { name: "Lưu ca", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   assert.equal(writes[4].body.endMinute, 1440);
   assert.equal(writes[4].path, "workday/shifts");
-  await page.getByRole("button", {name:"Quay lại lịch"}).click();
+  await page.getByRole("button", { name: "Quay lại lịch" }).click();
   overtime = true;
-  await page.getByRole("button", {name:"Phân Ca sáng ngày 2026-11-23",exact:true}).click();
+  await page
+    .getByRole("button", { name: "Phân Ca sáng ngày 2026-11-23", exact: true })
+    .click();
   await dialog.getByLabel("Phạm vi phân ca").selectOption("week");
   await expect(dialog.getByText(/tất cả 7 ngày/)).toBeVisible();
-  await dialog.getByRole("checkbox", {name:/Trần An/}).check();
-  const warning = page.getByRole("dialog", {name:"Cảnh báo vượt giờ",exact:true});
+  await dialog.getByRole("checkbox", { name: /Trần An/ }).check();
+  const warning = page.getByRole("dialog", {
+    name: "Cảnh báo vượt giờ",
+    exact: true,
+  });
   await expect(warning).toContainText("9 giờ");
   await expect(warning).toContainText("48 giờ");
-  await page.screenshot({path:out+"/overtime-confirmation.png"});
+  await page.screenshot({ path: out + "/overtime-confirmation.png" });
   const beforeCancel = writes.length;
-  await warning.getByRole("button",{name:"Hủy",exact:true}).click();
-  assert.equal(writes.length,beforeCancel);
+  await warning.getByRole("button", { name: "Hủy", exact: true }).click();
+  assert.equal(writes.length, beforeCancel);
   await expect(warning).toHaveCount(0);
-  await dialog.getByRole("checkbox", {name:/Tôi đã xem 1 ngày/}).check();
+  await dialog.getByRole("checkbox", { name: /Tôi đã xem 1 ngày/ }).check();
   await expect(submit).toBeDisabled();
-  await dialog.getByRole("button",{name:"Xem cảnh báo vượt giờ",exact:true}).click();
-  const confirmHours = warning.getByRole("button", {name:"Xác nhận",exact:true});
+  await dialog
+    .getByRole("button", { name: "Xem cảnh báo vượt giờ", exact: true })
+    .click();
+  const confirmHours = warning.getByRole("button", {
+    name: "Xác nhận",
+    exact: true,
+  });
   await confirmHours.click();
   await expect(submit).toBeEnabled();
-  await dialog.getByRole("checkbox", {name:/Nguyễn Bình/}).check();
+  await dialog.getByRole("checkbox", { name: /Nguyễn Bình/ }).check();
   await expect(warning).toBeVisible();
   await expect(submit).toBeDisabled();
   await confirmHours.click();
@@ -280,27 +341,39 @@ try {
   await expect(submit).toBeDisabled();
   rejectSave = false;
   await confirmHours.click();
-  await page.screenshot({path:`${out}/weekly-overtime.png`});
+  await page.screenshot({ path: `${out}/weekly-overtime.png` });
   await submit.click();
   await expect(dialog).toHaveCount(0);
   const accepted = writes.at(-1).body;
-  assert.equal(accepted.workDates.length,7);
-  assert.equal(Object.keys(accepted.hoursAcknowledgements).length,2);
-  assert(accepted.hoursAcknowledgements['8'].includes('review-8-2-'));
+  assert.equal(accepted.workDates.length, 7);
+  assert.equal(Object.keys(accepted.hoursAcknowledgements).length, 2);
+  assert(accepted.hoursAcknowledgements["8"].includes("review-8-2-"));
   assert.equal(writes.at(-2).body.operationKey, accepted.operationKey);
 
   yearBoundary = true;
   overtime = false;
   await page.reload();
-  await page.getByRole("button", {name:"Phân Ca sáng ngày 2026-12-28",exact:true}).click();
+  await page
+    .getByRole("button", { name: "Phân Ca sáng ngày 2026-12-28", exact: true })
+    .click();
   await dialog.getByLabel("Phạm vi phân ca").selectOption("week");
-  await expect(dialog.getByText("Tết Dương lịch", {exact:true})).toBeVisible();
-  await dialog.getByRole("checkbox", {name:/Trần An/}).check();
+  await expect(
+    dialog.getByText("Tết Dương lịch", { exact: true }),
+  ).toBeVisible();
+  await dialog.getByRole("checkbox", { name: /Trần An/ }).check();
   await expect(submit).toBeDisabled();
-  await dialog.getByRole("checkbox", {name:/Tôi đã xem 1 ngày/}).check();
+  await dialog.getByRole("checkbox", { name: /Tôi đã xem 1 ngày/ }).check();
   await submit.click();
   await expect(dialog).toHaveCount(0);
-  assert.deepEqual(writes.at(-1).body.workDates,["2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03"]);
+  assert.deepEqual(writes.at(-1).body.workDates, [
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03",
+  ]);
   manages = false;
   await page.reload();
   await expect(page.locator(".topbar h1")).toBeVisible({ timeout: 30000 });
@@ -312,18 +385,32 @@ try {
   const loginContext = await browser.newContext();
   const login = await loginContext.newPage();
   await login.goto(base);
-  await expect(login.locator('.login-card')).toBeVisible();
-  const logo = login.locator('.login-card .brand-logo');
+  await expect(login.locator(".login-card")).toBeVisible();
+  const logo = login.locator(".login-card .brand-logo");
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveJSProperty('complete', true);
+  await expect(logo).toHaveJSProperty("complete", true);
   for (const width of [1440, 375]) {
-    await login.setViewportSize({width,height:950});
-    const cardBox = await login.locator('.login-card').boundingBox();
+    await login.setViewportSize({ width, height: 950 });
+    const cardBox = await login.locator(".login-card").boundingBox();
     const logoBox = await logo.boundingBox();
-    assert(Math.abs(cardBox.x + cardBox.width / 2 - logoBox.x - logoBox.width / 2) < 2, 'login logo centered');
-    assert(await login.locator('.login-page').evaluate(e => getComputedStyle(e).backgroundImage.includes('0.55')), 'darker background overlay');
-    assert(await login.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'login does not overflow');
-    await login.screenshot({path:`${out}/login-${width}.png`});
+    assert(
+      Math.abs(cardBox.x + cardBox.width / 2 - logoBox.x - logoBox.width / 2) <
+        2,
+      "login logo centered",
+    );
+    assert(
+      await login
+        .locator(".login-page")
+        .evaluate((e) => getComputedStyle(e).backgroundImage.includes("0.55")),
+      "darker background overlay",
+    );
+    assert(
+      await login.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "login does not overflow",
+    );
+    await login.screenshot({ path: `${out}/login-${width}.png` });
   }
   await loginContext.close();
   fs.writeFileSync(

@@ -16,9 +16,7 @@ export function InspectionSummary({ row }: { row: Inspection }) {
         {row.result ? label(row.result) : "Chưa kết luận"}
       </Fact>
       <Fact label="Thời điểm ghi nhận">{time(row.at)}</Fact>
-      <Fact label="Danh sách kiểm tra">
-        Phiên bản {row.versionNumber}
-      </Fact>
+      <Fact label="Danh sách kiểm tra">Phiên bản {row.versionNumber}</Fact>
       <Fact label="Lỗi của lượt kiểm tra">
         {row.defectCount ?? "Chưa xác minh"}
       </Fact>
@@ -117,7 +115,9 @@ export function HistoryDetails({
               </p>
             )}
             {d.severityId && (
-              <p className="ops-muted">Mức độ: {referenceLabel(d, "severityId")}</p>
+              <p className="ops-muted">
+                Mức độ: {referenceLabel(d, "severityId")}
+              </p>
             )}
             {d.correctiveAction && <p>Hướng xử lý: {d.correctiveAction}</p>}
             {d.resolutionNote && <p>{d.resolutionNote}</p>}
@@ -135,18 +135,14 @@ export function HistoryDetails({
         {!detail.reworks.length && <p>Chưa có yêu cầu làm lại.</p>}
         {detail.reworks.map((r) => (
           <article key={r.id}>
-            <h4>
-              Công việc làm lại · {label(r.status)}
-            </h4>
+            <h4>Công việc làm lại · {label(r.status)}</h4>
             <p>{r.reason}</p>
             {r.note && <p>{r.note}</p>}
             <p className="ops-muted">
               Người được giao:{" "}
               {detail.housekeepers.find((a) => a.userId === r.assigneeId)
                 ?.name ??
-                (r.assigneeId
-                  ? "Chưa có tên nhân viên"
-                  : "Chưa phân công")}
+                (r.assigneeId ? "Chưa có tên nhân viên" : "Chưa phân công")}
             </p>
             <p className="ops-muted">
               {time(r.requestedAt)} —{" "}

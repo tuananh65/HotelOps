@@ -28,10 +28,17 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
     setError("");
     setNotice("");
   }, [branch]);
-  const roleOptions = (query.data?.roles ?? []).filter((r: Row) =>
-    editor?.departmentId && query.data?.departmentRoles?.some((link: Row) =>
-      link.departmentId === editor.departmentId && link.roleId === r.roleId));
-  const shifts = (query.data?.shifts ?? []).filter((s: Row) => showInactive || s.isActive);
+  const roleOptions = (query.data?.roles ?? []).filter(
+    (r: Row) =>
+      editor?.departmentId &&
+      query.data?.departmentRoles?.some(
+        (link: Row) =>
+          link.departmentId === editor.departmentId && link.roleId === r.roleId,
+      ),
+  );
+  const shifts = (query.data?.shifts ?? []).filter(
+    (s: Row) => showInactive || s.isActive,
+  );
   if (!can("SHIFT_MANAGE"))
     return <Empty>Bạn chưa có quyền cấu hình ca tại chi nhánh này.</Empty>;
   return (
@@ -41,7 +48,11 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
         <p>Bộ phận, đối tượng và giờ ca trong chi nhánh hiện tại</p>
       </PageTitle>
       <div className="toolbar">
-        {close && <button className="back-navigation" onClick={close}>Quay lại lịch</button>}
+        {close && (
+          <button className="back-navigation" onClick={close}>
+            Quay lại lịch
+          </button>
+        )}
         <button
           className="primary"
           disabled={!query.data || query.loading}
@@ -60,7 +71,11 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
         </button>
       </div>
       <label className="workday-check">
-        <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={showInactive}
+          onChange={(e) => setShowInactive(e.target.checked)}
+        />
         Hiện ca đã xóa / ngừng sử dụng
       </label>
       <p>
@@ -68,14 +83,12 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
         thông tin này, hãy tạo ca mới. Chỉ ngừng ca sau khi xử lý các phân công
         chưa kết thúc.
       </p>
-      {notice && (
-        <AlertPopup tone="success">
-          {notice}
-        </AlertPopup>
-      )}
+      {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       <State {...query} retry={() => refresh((x) => x + 1)}>
         {!shifts.length ? (
-          <Empty>{showInactive ? "Chưa có ca làm việc." : "Chưa có ca đang sử dụng."}</Empty>
+          <Empty>
+            {showInactive ? "Chưa có ca làm việc." : "Chưa có ca đang sử dụng."}
+          </Empty>
         ) : (
           <div className="table-scroll">
             <table>
@@ -100,7 +113,9 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                       {shiftTime(s.startMinute)}–{shiftTime(s.endMinute)}
                     </td>
                     <td data-label="Số người">{s.capacity}</td>
-                    <td data-label="Trạng thái">{s.isActive ? "Đang dùng" : "Đã ngừng"}</td>
+                    <td data-label="Trạng thái">
+                      {s.isActive ? "Đang dùng" : "Đã ngừng"}
+                    </td>
                     <td data-label="Thao tác">
                       <button
                         onClick={() => {
@@ -110,11 +125,19 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                       >
                         Sửa {s.name}
                       </button>
-                      {s.isActive && <button
-                        className="shift-delete"
-                        aria-label={`Xóa ca ${s.name} ${shiftTime(s.startMinute)}–${shiftTime(s.endMinute)}`}
-                        onClick={() => { setError(""); setNotice(""); setRemoving(s); }}
-                      >Xóa ca</button>}
+                      {s.isActive && (
+                        <button
+                          className="shift-delete"
+                          aria-label={`Xóa ca ${s.name} ${shiftTime(s.startMinute)}–${shiftTime(s.endMinute)}`}
+                          onClick={() => {
+                            setError("");
+                            setNotice("");
+                            setRemoving(s);
+                          }}
+                        >
+                          Xóa ca
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -123,28 +146,67 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
           </div>
         )}
       </State>
-      {removing && <Dialog className="confirmation-popup" title="Xóa ca làm việc" close={() => { if (!pending) setRemoving(null); }}>
-        <p><strong>{removing.name}</strong> · {shiftTime(removing.startMinute)}–{shiftTime(removing.endMinute)}</p>
-        <p>{removing.department} · {removing.role}</p>
-        <p>Ca sẽ ngừng sử dụng và không thể phân công mới. Lịch sử ca đã làm được giữ nguyên. Chỉ xóa được khi không còn phân công chưa kết thúc.</p>
-        <form onSubmit={async e => {
-          e.preventDefault(); if (pending) return;
-          setPending(true); setError("");
-          try {
-            await api(`workday/shifts/${removing.shiftId}`, action(removing.rowVersion, {
-              branchId: branch, departmentId: removing.departmentId, roleId: removing.roleId,
-              name: removing.name, startMinute: removing.startMinute, endMinute: removing.endMinute,
-              capacity: removing.capacity, isActive: false,
-            }), "PUT");
-            setRemoving(null); setNotice("Đã xóa ca khỏi danh sách đang sử dụng. Lịch sử được giữ nguyên.");
-            refresh(x => x + 1);
-          } catch(err) { setError(workdayMessage(err)); refresh(x => x + 1); }
-          finally { setPending(false); }
-        }}>
-          {error && <AlertPopup>{error}</AlertPopup>}
-          <ConfirmationActions pending={pending} cancel={()=>setRemoving(null)}/>
-        </form>
-      </Dialog>}
+      {removing && (
+        <Dialog
+          className="confirmation-popup"
+          title="Xóa ca làm việc"
+          close={() => {
+            if (!pending) setRemoving(null);
+          }}
+        >
+          <p>
+            <strong>{removing.name}</strong> · {shiftTime(removing.startMinute)}
+            –{shiftTime(removing.endMinute)}
+          </p>
+          <p>
+            {removing.department} · {removing.role}
+          </p>
+          <p>
+            Ca sẽ ngừng sử dụng và không thể phân công mới. Lịch sử ca đã làm
+            được giữ nguyên. Chỉ xóa được khi không còn phân công chưa kết thúc.
+          </p>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (pending) return;
+              setPending(true);
+              setError("");
+              try {
+                await api(
+                  `workday/shifts/${removing.shiftId}`,
+                  action(removing.rowVersion, {
+                    branchId: branch,
+                    departmentId: removing.departmentId,
+                    roleId: removing.roleId,
+                    name: removing.name,
+                    startMinute: removing.startMinute,
+                    endMinute: removing.endMinute,
+                    capacity: removing.capacity,
+                    isActive: false,
+                  }),
+                  "PUT",
+                );
+                setRemoving(null);
+                setNotice(
+                  "Đã xóa ca khỏi danh sách đang sử dụng. Lịch sử được giữ nguyên.",
+                );
+                refresh((x) => x + 1);
+              } catch (err) {
+                setError(workdayMessage(err));
+                refresh((x) => x + 1);
+              } finally {
+                setPending(false);
+              }
+            }}
+          >
+            {error && <AlertPopup>{error}</AlertPopup>}
+            <ConfirmationActions
+              pending={pending}
+              cancel={() => setRemoving(null)}
+            />
+          </form>
+        </Dialog>
+      )}
       {editor && (
         <Dialog
           title={editor.shiftId ? "Sửa ca làm việc" : "Tạo ca làm việc"}
@@ -215,7 +277,13 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                 name="departmentId"
                 required
                 value={editor.departmentId ?? ""}
-                onChange={(e) => setEditor({ ...editor, departmentId: Number(e.target.value), roleId: undefined })}
+                onChange={(e) =>
+                  setEditor({
+                    ...editor,
+                    departmentId: Number(e.target.value),
+                    roleId: undefined,
+                  })
+                }
                 disabled={pending || editor.hasHistory}
               >
                 <option value="" disabled>
@@ -242,16 +310,16 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                 name="roleId"
                 required
                 value={editor.roleId ?? ""}
-                onChange={(e) => setEditor({ ...editor, roleId: Number(e.target.value) })}
+                onChange={(e) =>
+                  setEditor({ ...editor, roleId: Number(e.target.value) })
+                }
                 disabled={pending || editor.hasHistory || !editor.departmentId}
               >
                 <option value="" disabled>
                   Chọn đối tượng
                 </option>
                 {editor.roleId &&
-                  !roleOptions.some(
-                    (r: Row) => r.roleId === editor.roleId,
-                  ) && (
+                  !roleOptions.some((r: Row) => r.roleId === editor.roleId) && (
                     <option value={editor.roleId}>
                       {editor.role} (không còn đủ điều kiện)
                     </option>
@@ -262,11 +330,31 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                   </option>
                 ))}
               </select>
-              {!editor.departmentId && <small>Chọn bộ phận trước khi chọn đối tượng.</small>}
-              {editor.departmentId && !roleOptions.length && !editor.hasHistory && <small>Bộ phận chưa có đối tượng đang hoạt động đủ điều kiện nhận ca.</small>}
+              {!editor.departmentId && (
+                <small>Chọn bộ phận trước khi chọn đối tượng.</small>
+              )}
+              {editor.departmentId &&
+                !roleOptions.length &&
+                !editor.hasHistory && (
+                  <small>
+                    Bộ phận chưa có đối tượng đang hoạt động đủ điều kiện nhận
+                    ca.
+                  </small>
+                )}
             </label>
-            <ShiftTimePicker name="start" label="Bắt đầu" minutes={editor.startMinute} disabled={pending || editor.hasHistory}/>
-            <ShiftTimePicker name="end" label="Kết thúc" minutes={editor.endMinute} allowMidnight disabled={pending || editor.hasHistory}/>
+            <ShiftTimePicker
+              name="start"
+              label="Bắt đầu"
+              minutes={editor.startMinute}
+              disabled={pending || editor.hasHistory}
+            />
+            <ShiftTimePicker
+              name="end"
+              label="Kết thúc"
+              minutes={editor.endMinute}
+              allowMidnight
+              disabled={pending || editor.hasHistory}
+            />
             <label>
               Sức chứa
               <input
@@ -297,11 +385,7 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
             <button className="primary" disabled={pending}>
               Lưu ca
             </button>
-            {error && (
-              <AlertPopup>
-                {error}
-              </AlertPopup>
-            )}
+            {error && <AlertPopup>{error}</AlertPopup>}
           </form>
         </Dialog>
       )}

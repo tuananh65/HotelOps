@@ -14,7 +14,15 @@ const source = ts.transpileModule(
     },
   },
 ).outputText;
-const { resumeTask, pauseTask, readPauseReasons, readTaskProgress, saveTaskProgress, initializeTaskProgress, TaskProgressError } = await import(
+const {
+  resumeTask,
+  pauseTask,
+  readPauseReasons,
+  readTaskProgress,
+  saveTaskProgress,
+  initializeTaskProgress,
+  TaskProgressError,
+} = await import(
   "data:text/javascript;base64," + Buffer.from(source).toString("base64")
 );
 const data = {
@@ -153,7 +161,10 @@ test("stale and unknown outcomes are never retried", async (t) => {
 });
 test("unsafe IDs never reach network", async (t) => {
   t.mock.method(globalThis, "fetch", () => assert.fail("network"));
-  await assert.rejects(readTaskProgress(0, 4, signal), /Định danh công việc không hợp lệ/);
+  await assert.rejects(
+    readTaskProgress(0, 4, signal),
+    /Định danh công việc không hợp lệ/,
+  );
 });
 test("saved evidence must belong to this exact task and use its protected download endpoint", async (t) => {
   const file = {
@@ -199,46 +210,169 @@ test("saved evidence must belong to this exact task and use its protected downlo
   ]);
 });
 
-test('initialization validates definitions before dispatch',async t=>{
- t.mock.method(globalThis,'fetch',()=>assert.fail('network'));
- for(const items of [[],[{label:'A',required:true},{label:' a ',required:false}],[{label:'',required:true}]])
-  await assert.rejects(initializeTaskProgress(2,4,items,'Valid setup reason',signal),/Dữ liệu tiêu chí công việc không hợp lệ/);
+test("initialization validates definitions before dispatch", async (t) => {
+  t.mock.method(globalThis, "fetch", () => assert.fail("network"));
+  for (const items of [
+    [],
+    [
+      { label: "A", required: true },
+      { label: " a ", required: false },
+    ],
+    [{ label: "", required: true }],
+  ])
+    await assert.rejects(
+      initializeTaskProgress(2, 4, items, "Valid setup reason", signal),
+      /Dữ liệu tiêu chí công việc không hợp lệ/,
+    );
 });
-test('initialization uses fresh CSRF and validates created task identity',async t=>{
- const calls=[];
- t.mock.method(globalThis,'fetch',async(url,options)=>{
-  calls.push(url);if(url==='/api/auth/csrf')return Response.json({headerName:'X-CSRF-TOKEN',csrfToken:'synthetic'});
-  assert.equal(url,'/api/branches/2/operational-tasks/4/progress-initialization');assert.equal(options.method,'POST');
-  assert.equal(options.headers['X-CSRF-TOKEN'],'synthetic');assert.deepEqual(JSON.parse(options.body),{items:[{label:'A',required:true}],reason:'Valid setup reason'});
-  return Response.json({id:4,kind:'task',initialized:true},{status:201});
- });
- await initializeTaskProgress(2,4,[{label:' A ',required:true}],' Valid setup reason ',signal);assert.equal(calls.length,2);
+test("initialization uses fresh CSRF and validates created task identity", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push(url);
+    if (url === "/api/auth/csrf")
+      return Response.json({
+        headerName: "X-CSRF-TOKEN",
+        csrfToken: "synthetic",
+      });
+    assert.equal(
+      url,
+      "/api/branches/2/operational-tasks/4/progress-initialization",
+    );
+    assert.equal(options.method, "POST");
+    assert.equal(options.headers["X-CSRF-TOKEN"], "synthetic");
+    assert.deepEqual(JSON.parse(options.body), {
+      items: [{ label: "A", required: true }],
+      reason: "Valid setup reason",
+    });
+    return Response.json(
+      { id: 4, kind: "task", initialized: true },
+      { status: 201 },
+    );
+  });
+  await initializeTaskProgress(
+    2,
+    4,
+    [{ label: " A ", required: true }],
+    " Valid setup reason ",
+    signal,
+  );
+  assert.equal(calls.length, 2);
 });
-test('duplicate initialization is not retried',async t=>{
- const mock=t.mock.method(globalThis,'fetch',async url=>url==='/api/auth/csrf'?Response.json({headerName:'X-CSRF-TOKEN',csrfToken:'synthetic'}):new Response('',{status:409}));
- await assert.rejects(initializeTaskProgress(2,4,[{label:'A',required:true}],'Valid setup reason',signal),e=>e instanceof TaskProgressError&&e.status===409);
- assert.equal(mock.mock.callCount(),2);
+test("duplicate initialization is not retried", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async (url) =>
+    url === "/api/auth/csrf"
+      ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "synthetic" })
+      : new Response("", { status: 409 }),
+  );
+  await assert.rejects(
+    initializeTaskProgress(
+      2,
+      4,
+      [{ label: "A", required: true }],
+      "Valid setup reason",
+      signal,
+    ),
+    (e) => e instanceof TaskProgressError && e.status === 409,
+  );
+  assert.equal(mock.mock.callCount(), 2);
 });
 
-test("resume binds paused snapshot, fresh CSRF and ETag",async()=>{
- const old=globalThis.fetch,calls=[];globalThis.fetch=async(url,options)=>{calls.push({url,options});return calls.length===1?Response.json({headerName:"X-CSRF-TOKEN",csrfToken:"fresh"}):response(data,'"0000000000000002"');};
- try{const result=await resumeTask(2,4,{data:{...data,state:"PAUSED"},etag},signal);assert.equal(result.data.state,"IN_PROGRESS");assert.equal(calls[1].url,"/api/branches/2/operational-tasks/4/resume");assert.equal(calls[1].options.method,"POST");assert.equal(calls[1].options.headers["If-Match"],etag);assert.equal(calls[1].options.headers["X-CSRF-TOKEN"],"fresh");}finally{globalThis.fetch=old;}
+test("resume binds paused snapshot, fresh CSRF and ETag", async () => {
+  const old = globalThis.fetch,
+    calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options });
+    return calls.length === 1
+      ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
+      : response(data, '"0000000000000002"');
+  };
+  try {
+    const result = await resumeTask(
+      2,
+      4,
+      { data: { ...data, state: "PAUSED" }, etag },
+      signal,
+    );
+    assert.equal(result.data.state, "IN_PROGRESS");
+    assert.equal(calls[1].url, "/api/branches/2/operational-tasks/4/resume");
+    assert.equal(calls[1].options.method, "POST");
+    assert.equal(calls[1].options.headers["If-Match"], etag);
+    assert.equal(calls[1].options.headers["X-CSRF-TOKEN"], "fresh");
+  } finally {
+    globalThis.fetch = old;
+  }
 });
-test("resume rejects running state and never retries stale mutation",async()=>{
- const old=globalThis.fetch;let count=0;globalThis.fetch=async()=>++count===1?Response.json({headerName:"X-CSRF-TOKEN",csrfToken:"fresh"}):new Response(null,{status:412});
- try{await assert.rejects(()=>resumeTask(2,4,current,signal));assert.equal(count,0);await assert.rejects(()=>resumeTask(2,4,{data:{...data,state:"PAUSED"},etag},signal));assert.equal(count,2);}finally{globalThis.fetch=old;}
+test("resume rejects running state and never retries stale mutation", async () => {
+  const old = globalThis.fetch;
+  let count = 0;
+  globalThis.fetch = async () =>
+    ++count === 1
+      ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
+      : new Response(null, { status: 412 });
+  try {
+    await assert.rejects(() => resumeTask(2, 4, current, signal));
+    assert.equal(count, 0);
+    await assert.rejects(() =>
+      resumeTask(2, 4, { data: { ...data, state: "PAUSED" }, etag }, signal),
+    );
+    assert.equal(count, 2);
+  } finally {
+    globalThis.fetch = old;
+  }
 });
 
-test('pause binds reason and note to running snapshot with fresh CSRF and ETag',async t=>{
- const calls=[];t.mock.method(globalThis,'fetch',async(url,options)=>{calls.push({url,options});return calls.length===1?Response.json({headerName:'X-CSRF-TOKEN',csrfToken:'fresh'}):response({...data,state:'PAUSED'},'"0000000000000002"');});
- const value=await pauseTask(2,4,current,signal,7,'Synthetic note');assert.equal(value.data.state,'PAUSED');assert.equal(calls[1].url,'/api/branches/2/operational-tasks/4/pause');assert.deepEqual(JSON.parse(calls[1].options.body),{reasonId:7,note:'Synthetic note'});assert.equal(calls[1].options.headers['If-Match'],etag);
+test("pause binds reason and note to running snapshot with fresh CSRF and ETag", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push({ url, options });
+    return calls.length === 1
+      ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
+      : response({ ...data, state: "PAUSED" }, '"0000000000000002"');
+  });
+  const value = await pauseTask(2, 4, current, signal, 7, "Synthetic note");
+  assert.equal(value.data.state, "PAUSED");
+  assert.equal(calls[1].url, "/api/branches/2/operational-tasks/4/pause");
+  assert.deepEqual(JSON.parse(calls[1].options.body), {
+    reasonId: 7,
+    note: "Synthetic note",
+  });
+  assert.equal(calls[1].options.headers["If-Match"], etag);
 });
-test('pause rejects paused snapshot before fetching and does not retry stale write',async t=>{
- let count=0;t.mock.method(globalThis,'fetch',async()=>++count===1?Response.json({headerName:'X-CSRF-TOKEN',csrfToken:'fresh'}):new Response(null,{status:412}));
- await assert.rejects(pauseTask(2,4,{data:{...data,state:'PAUSED'},etag},signal,7,''));assert.equal(count,0);
- await assert.rejects(pauseTask(2,4,current,signal,7,''),e=>e.status===412);assert.equal(count,2);
+test("pause rejects paused snapshot before fetching and does not retry stale write", async (t) => {
+  let count = 0;
+  t.mock.method(globalThis, "fetch", async () =>
+    ++count === 1
+      ? Response.json({ headerName: "X-CSRF-TOKEN", csrfToken: "fresh" })
+      : new Response(null, { status: 412 }),
+  );
+  await assert.rejects(
+    pauseTask(
+      2,
+      4,
+      { data: { ...data, state: "PAUSED" }, etag },
+      signal,
+      7,
+      "",
+    ),
+  );
+  assert.equal(count, 0);
+  await assert.rejects(
+    pauseTask(2, 4, current, signal, 7, ""),
+    (e) => e.status === 412,
+  );
+  assert.equal(count, 2);
 });
-test('pause catalog rejects invalid IDs and accepts backend labels',async t=>{
- t.mock.method(globalThis,'fetch',async()=>Response.json([{id:7,code:'OTHER',label:'Other'}]));assert.deepEqual(await readPauseReasons(2,4,signal),[{id:7,code:'OTHER',label:'Other'}]);
- globalThis.fetch=async()=>Response.json([{id:0,code:'OTHER',label:'Other'}]);await assert.rejects(readPauseReasons(2,4,signal),/Lý do tạm dừng không hợp lệ/);
+test("pause catalog rejects invalid IDs and accepts backend labels", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json([{ id: 7, code: "OTHER", label: "Other" }]),
+  );
+  assert.deepEqual(await readPauseReasons(2, 4, signal), [
+    { id: 7, code: "OTHER", label: "Other" },
+  ]);
+  globalThis.fetch = async () =>
+    Response.json([{ id: 0, code: "OTHER", label: "Other" }]);
+  await assert.rejects(
+    readPauseReasons(2, 4, signal),
+    /Lý do tạm dừng không hợp lệ/,
+  );
 });

@@ -14,7 +14,11 @@ export interface ReworkExecution {
   sourceETag: string;
   inspectionETag: string;
   capability:
-    "READ_ONLY" | "ACCEPT_START" | "RESUME_REWORK" | "SUBMIT_REWORK" | "PROVISIONAL_NOT_ACCEPTED";
+    | "READ_ONLY"
+    | "ACCEPT_START"
+    | "RESUME_REWORK"
+    | "SUBMIT_REWORK"
+    | "PROVISIONAL_NOT_ACCEPTED";
   sourceAuthority: "FE05_COMMITTED_V1";
   conclusion?: {
     reinspectionId: number;
@@ -121,11 +125,29 @@ export async function readRework(
   const terminal = d.state === "COMPLETED" || d.state === "FAILED";
   if (terminal) {
     const c = d.conclusion;
-    if (!c || !validId(c.reinspectionId) || c.reinspectionId === d.inspectionId ||
+    if (
+      !c ||
+      !validId(c.reinspectionId) ||
+      c.reinspectionId === d.inspectionId ||
       c.state !== (d.state === "COMPLETED" ? "PASSED" : "FAILED") ||
       d.capability !== "READ_ONLY" ||
-      !["INACTIVE", "BLOCKED", "READY", "REWORK_REQUIRED", "PENDING_CLEANING", "PENDING_INSPECTION", "CLEANING_IN_PROGRESS", "UNKNOWN"].includes(c.effectiveReadiness) ||
-      !(c.state === "PASSED" ? ["READY", "BLOCKED"] : ["REWORK_REQUIRED", "BLOCKED"]).includes(c.readinessAtConclusion)) invalid();
+      ![
+        "INACTIVE",
+        "BLOCKED",
+        "READY",
+        "REWORK_REQUIRED",
+        "PENDING_CLEANING",
+        "PENDING_INSPECTION",
+        "CLEANING_IN_PROGRESS",
+        "UNKNOWN",
+      ].includes(c.effectiveReadiness) ||
+      !(
+        c.state === "PASSED"
+          ? ["READY", "BLOCKED"]
+          : ["REWORK_REQUIRED", "BLOCKED"]
+      ).includes(c.readinessAtConclusion)
+    )
+      invalid();
   } else if (d.conclusion != null) invalid();
   return d;
 }
@@ -166,7 +188,10 @@ export async function mutateRework(
   validateReworkCommand(action, command);
   scope?.signal.throwIfAborted();
   if (scope && !scope.isCurrent())
-    throw new DOMException("Thao tác làm lại hiện tại không hợp lệ", "AbortError");
+    throw new DOMException(
+      "Thao tác làm lại hiện tại không hợp lệ",
+      "AbortError",
+    );
   const csrf = (await getJson("/auth/csrf", scope?.signal)) as {
     headerName?: string;
     csrfToken?: string;

@@ -39,22 +39,45 @@ export default function WorkdayAssignment({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [operationKey] = useState(() => crypto.randomUUID());
-  const allDates = (period === "month" ? monthDates(slot.date, today) : period === "week" ? weekDates(slot.date, today) : [slot.date])
-    .filter(d => d !== today || slot.endMinute > (slot.currentMinute ?? 0));
+  const allDates = (
+    period === "month"
+      ? monthDates(slot.date, today)
+      : period === "week"
+        ? weekDates(slot.date, today)
+        : [slot.date]
+  ).filter((d) => d !== today || slot.endMinute > (slot.currentMinute ?? 0));
   const dates = allDates.filter(
     (d) =>
       !excluded.includes(d) &&
-      (period === "day" || weekdays.includes(new Date(`${d}T12:00:00`).getDay())),
+      (period === "day" ||
+        weekdays.includes(new Date(`${d}T12:00:00`).getDay())),
   );
   const dateList = dates.join(",");
   const primaryCalendar = useQuery<WorkdayCalendar>(
     `workday/calendar?branchId=${branch}&year=${slot.date.slice(0, 4)}`,
     revision,
   );
-  const otherYear = allDates.find((d) => d.slice(0, 4) !== slot.date.slice(0, 4))?.slice(0, 4);
-  const extraCalendar = useQuery<WorkdayCalendar>(otherYear ? `workday/calendar?branchId=${branch}&year=${otherYear}` : null, revision);
-  const calendar = { loading: primaryCalendar.loading || (!!otherYear && extraCalendar.loading), error: primaryCalendar.error || extraCalendar.error,
-    data: primaryCalendar.data && (!otherYear || extraCalendar.data) ? { ...primaryCalendar.data, markers: [...primaryCalendar.data.markers, ...(extraCalendar.data?.markers ?? [])] } : undefined };
+  const otherYear = allDates
+    .find((d) => d.slice(0, 4) !== slot.date.slice(0, 4))
+    ?.slice(0, 4);
+  const extraCalendar = useQuery<WorkdayCalendar>(
+    otherYear ? `workday/calendar?branchId=${branch}&year=${otherYear}` : null,
+    revision,
+  );
+  const calendar = {
+    loading: primaryCalendar.loading || (!!otherYear && extraCalendar.loading),
+    error: primaryCalendar.error || extraCalendar.error,
+    data:
+      primaryCalendar.data && (!otherYear || extraCalendar.data)
+        ? {
+            ...primaryCalendar.data,
+            markers: [
+              ...primaryCalendar.data.markers,
+              ...(extraCalendar.data?.markers ?? []),
+            ],
+          }
+        : undefined,
+  };
   const candidates = useQuery<{
     users: Row[];
     slots: { workDate: string; remaining: number }[];
@@ -72,10 +95,24 @@ export default function WorkdayAssignment({
   }, [dateList]);
   const available = candidates.data?.users ?? [];
   const selected = users.filter((id) => available.some((u) => u.userId === id));
-  const warnings = available.filter((u) => selected.includes(u.userId)).flatMap((u) =>
-    (u.hourWarnings ?? []).map((w: HourWarning) => ({ ...w, userId: u.userId, fullName: u.fullName })));
-  const hoursFingerprint = JSON.stringify({dates, users: selected.map((id) => ({id, token: available.find((u) => u.userId === id)?.hoursToken}))});
-  const hoursConfirmed = warnings.length === 0 || hoursAcknowledged === hoursFingerprint;
+  const warnings = available
+    .filter((u) => selected.includes(u.userId))
+    .flatMap((u) =>
+      (u.hourWarnings ?? []).map((w: HourWarning) => ({
+        ...w,
+        userId: u.userId,
+        fullName: u.fullName,
+      })),
+    );
+  const hoursFingerprint = JSON.stringify({
+    dates,
+    users: selected.map((id) => ({
+      id,
+      token: available.find((u) => u.userId === id)?.hoursToken,
+    })),
+  });
+  const hoursConfirmed =
+    warnings.length === 0 || hoursAcknowledged === hoursFingerprint;
   const capacity = Math.min(
     ...(candidates.data?.slots.map((s) => s.remaining) ?? [0]),
   );
@@ -125,7 +162,17 @@ export default function WorkdayAssignment({
                 userIds: selected,
                 workDates: dates,
                 holidaysAcknowledged: acknowledged,
-                hoursAcknowledgements: hoursConfirmed ? Object.fromEntries(available.filter((u) => selected.includes(u.userId) && u.hourWarnings?.length).map((u) => [u.userId, u.hoursToken])) : {},
+                hoursAcknowledgements: hoursConfirmed
+                  ? Object.fromEntries(
+                      available
+                        .filter(
+                          (u) =>
+                            selected.includes(u.userId) &&
+                            u.hourWarnings?.length,
+                        )
+                        .map((u) => [u.userId, u.hoursToken]),
+                    )
+                  : {},
               }),
             );
             saved(result.count);
@@ -151,13 +198,19 @@ export default function WorkdayAssignment({
             >
               <option value="day">Ngày đang chọn</option>
               <option value="week">Theo tuần (thứ Hai – Chủ nhật)</option>
-              <option value="month">Theo tháng {slot.date.slice(5, 7)}/{slot.date.slice(0, 4)}</option>
+              <option value="month">
+                Theo tháng {slot.date.slice(5, 7)}/{slot.date.slice(0, 4)}
+              </option>
             </select>
           </label>
           {period !== "day" && (
             <>
               <p>
-                {period === "week" ? "Chọn các ngày trong tuần chứa ngày đã chọn, từ thứ Hai đến Chủ nhật." : "Chọn các ngày trong tháng đã chọn."} Bỏ các ngày đã qua và ca đã hết giờ; có thể chọn thứ hoặc bỏ từng ngày bên dưới.
+                {period === "week"
+                  ? "Chọn các ngày trong tuần chứa ngày đã chọn, từ thứ Hai đến Chủ nhật."
+                  : "Chọn các ngày trong tháng đã chọn."}{" "}
+                Bỏ các ngày đã qua và ca đã hết giờ; có thể chọn thứ hoặc bỏ
+                từng ngày bên dưới.
               </p>
               <div
                 className="workday-weekdays"
@@ -317,19 +370,58 @@ export default function WorkdayAssignment({
               phân ca các ngày này.
             </label>
           )}
-          {warnings.length > 0 && !hoursConfirmed && dismissedHours !== hoursFingerprint && (
-            <ConfirmPopup title="Cảnh báo vượt giờ" confirm={() => { setHoursAcknowledged(hoursFingerprint); setError(""); }} cancel={() => setDismissedHours(hoursFingerprint)} pending={pending}>
-              <h3>Vượt giới hạn phân ca</h3>
-              <p>Giới hạn thông thường: 8 giờ/ngày, 40 giờ/tuần (thứ Hai–Chủ nhật). Tổng dưới đây gồm lịch đã có và lịch đang thêm.</p>
-              <ul>{warnings.map((w) => (
-                <li key={`${w.userId}-${w.period}-${w.from}`}>
-                  <strong>{w.fullName}</strong> · {w.period === "DAY" ? "Ngày" : "Tuần"} {w.from}{w.period === "WEEK" ? ` – ${w.to}` : ""}: {hoursText(w.existingMinutes)} đã có + {hoursText(w.addedMinutes)} thêm = <strong>{hoursText(w.totalMinutes)}</strong> / {hoursText(w.limitMinutes)}.
-                </li>
-              ))}</ul>
-              <p>Xác nhận để tiếp tục phân ca vượt giới hạn cho các nhân viên trên.</p>
-            </ConfirmPopup>
+          {warnings.length > 0 &&
+            !hoursConfirmed &&
+            dismissedHours !== hoursFingerprint && (
+              <ConfirmPopup
+                title="Cảnh báo vượt giờ"
+                confirm={() => {
+                  setHoursAcknowledged(hoursFingerprint);
+                  setError("");
+                }}
+                cancel={() => setDismissedHours(hoursFingerprint)}
+                pending={pending}
+              >
+                <h3>Vượt giới hạn phân ca</h3>
+                <p>
+                  Giới hạn thông thường: 8 giờ/ngày, 40 giờ/tuần (thứ Hai–Chủ
+                  nhật). Tổng dưới đây gồm lịch đã có và lịch đang thêm.
+                </p>
+                <ul>
+                  {warnings.map((w) => (
+                    <li key={`${w.userId}-${w.period}-${w.from}`}>
+                      <strong>{w.fullName}</strong> ·{" "}
+                      {w.period === "DAY" ? "Ngày" : "Tuần"} {w.from}
+                      {w.period === "WEEK" ? ` – ${w.to}` : ""}:{" "}
+                      {hoursText(w.existingMinutes)} đã có +{" "}
+                      {hoursText(w.addedMinutes)} thêm ={" "}
+                      <strong>{hoursText(w.totalMinutes)}</strong> /{" "}
+                      {hoursText(w.limitMinutes)}.
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  Xác nhận để tiếp tục phân ca vượt giới hạn cho các nhân viên
+                  trên.
+                </p>
+              </ConfirmPopup>
+            )}
+          {warnings.length > 0 && (
+            <p role="status">
+              {hoursConfirmed
+                ? "Đã xác nhận số giờ vượt."
+                : "Chưa xác nhận số giờ vượt; chưa thể lưu phân ca."}{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setDismissedHours("");
+                  setHoursAcknowledged("");
+                }}
+              >
+                Xem cảnh báo vượt giờ
+              </button>
+            </p>
           )}
-          {warnings.length > 0 && <p role="status">{hoursConfirmed ? "Đã xác nhận số giờ vượt." : "Chưa xác nhận số giờ vượt; chưa thể lưu phân ca."} <button type="button" onClick={() => { setDismissedHours(""); setHoursAcknowledged(""); }}>Xem cảnh báo vượt giờ</button></p>}
           <p role="status">
             Sẽ tạo {selected.length} người × {dates.length} ngày ={" "}
             {selected.length * dates.length} lượt phân công. Nếu có xung đột,
@@ -354,11 +446,7 @@ export default function WorkdayAssignment({
             Xác nhận phân ca
           </button>
         </fieldset>
-        {error && (
-          <AlertPopup>
-            {error}
-          </AlertPopup>
-        )}
+        {error && <AlertPopup>{error}</AlertPopup>}
       </form>
     </Dialog>
   );

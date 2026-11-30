@@ -25,7 +25,8 @@ function Recovery() {
   return (
     <section aria-label="Khôi phục phiên đăng nhập">
       <p role="alert">
-        Chưa xác minh được phiên và kết quả thao tác trước. Không tự gửi lại yêu cầu.
+        Chưa xác minh được phiên và kết quả thao tác trước. Không tự gửi lại yêu
+        cầu.
       </p>
       <button type="button" onClick={() => void actions.revalidate()}>
         Kiểm tra phiên đăng nhập
@@ -150,7 +151,10 @@ export function StandaloneAuthRouteHost() {
         path="/users/:id/activate"
         element={<ActivateUserFlowBoundary />}
       />
-      <Route path="/users/:id/deactivate" element={<DeactivateUserFlowBoundary />} />
+      <Route
+        path="/users/:id/deactivate"
+        element={<DeactivateUserFlowBoundary />}
+      />
       <Route
         path="/users/:id/branches/add"
         element={<AddUserBranchFlowBoundary />}
@@ -159,7 +163,10 @@ export function StandaloneAuthRouteHost() {
         path="/users/:id/roles/assign"
         element={<AssignUserRoleFlowBoundary />}
       />
-      <Route path="/users/:id/roles/:assignmentId/revoke" element={<RevokeUserRoleFlowBoundary />} />
+      <Route
+        path="/users/:id/roles/:assignmentId/revoke"
+        element={<RevokeUserRoleFlowBoundary />}
+      />
       <Route element={<UsersRouteBoundary />}>
         <Route path="/users" element={<UserDirectoryPage />} />
         <Route path="/users/:id" element={<UserAccessReviewPage />} />

@@ -211,7 +211,10 @@ export function Assignment({
       {visible?.error && <p role="alert">{userMessage(visible.error)}</p>}
       {confirmed && (
         <p role="status">
-          <span>Đã phân công kiểm tra. Mã kiểm tra {referenceLabel(confirmed, "id")}.</span>
+          <span>
+            Đã phân công kiểm tra. Mã kiểm tra {referenceLabel(confirmed, "id")}
+            .
+          </span>
           {access.allows("INSPECTION_PERFORM") &&
             String(confirmed.inspectorId) === state.session?.user.id && (
               <Link to={`/inspections/${branch}/${confirmed.id}/execution`}>
@@ -231,7 +234,8 @@ export function Assignment({
           {data.existingInspectionId !== null && (
             <p role="status">
               <span>
-                Đã có phân công kiểm tra: {referenceLabel(data, "existingInspectionId")}.
+                Đã có phân công kiểm tra:{" "}
+                {referenceLabel(data, "existingInspectionId")}.
               </span>
               {access.allows("INSPECTION_PERFORM") &&
                 String(data.existingInspectorId) === state.session?.user.id && (

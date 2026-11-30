@@ -212,7 +212,11 @@ export function createInspectionApi(
         response.headers.get("ETag") || "",
       );
     } catch {
-      throw new InspectionApiError(503, "Nguồn kiểm tra chưa xác minh", writing);
+      throw new InspectionApiError(
+        503,
+        "Nguồn kiểm tra chưa xác minh",
+        writing,
+      );
     }
   }
   return {
@@ -405,16 +409,10 @@ export function createInspectionApi(
       signal?: AbortSignal,
     ) => {
       if (!confirmed)
-        throw new InspectionApiError(
-          400,
-          "Xác nhận từ chối trước khi gửi",
-        );
+        throw new InspectionApiError(400, "Xác nhận từ chối trước khi gửi");
       const rejectionReason = reason(inputReason);
       if (rejectionReason.length < 10)
-        throw new InspectionApiError(
-          400,
-          "Lý do từ chối cần ít nhất 10 ký tự",
-        );
+        throw new InspectionApiError(400, "Lý do từ chối cần ít nhất 10 ký tự");
       const result = await loaded(
         await request(
           "POST",
@@ -509,10 +507,7 @@ export function createInspectionApi(
       defectId?: number,
     ) => {
       if (!trustedSeverity(options, details.severityId))
-        throw new InspectionApiError(
-          403,
-          "Cần danh mục mức độ từ máy chủ",
-        );
+        throw new InspectionApiError(403, "Cần danh mục mức độ từ máy chủ");
       if (
         !positiveId(details.itemId) ||
         !details.description.trim() ||

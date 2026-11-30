@@ -56,7 +56,7 @@ test("defect errors distinguish input policy, scoped conclusion and uncertain st
         state: "FAILED",
         etag: tag,
       },
-      /^MSG24: Inspection is FAILED/,
+      /^MSG24: Kiểm tra đang ở trạng thái FAILED và các lỗi liên quan không còn được chỉnh sửa\./,
       false,
     ],
     [
@@ -69,7 +69,7 @@ test("defect errors distinguish input policy, scoped conclusion and uncertain st
         state: "PASSED",
         etag: tag,
       },
-      /^MSG24: Inspection is PASSED/,
+      /^MSG24: Kiểm tra đang ở trạng thái PASSED/,
       false,
     ],
     [
@@ -82,7 +82,7 @@ test("defect errors distinguish input policy, scoped conclusion and uncertain st
         state: "FAILED",
         etag: tag,
       },
-      /^Request failed/,
+      /^Yêu cầu thất bại/,
       false,
     ],
     [
@@ -95,13 +95,13 @@ test("defect errors distinguish input policy, scoped conclusion and uncertain st
         state: "FAILED",
         etag: '"1111111111111111"',
       },
-      /^Request failed/,
+      /^Yêu cầu thất bại/,
       false,
     ],
     [
       500,
       { title: "INVALID_ATTACHMENT", messageCode: "MSG23" },
-      /^Request failed/,
+      /^Yêu cầu thất bại/,
       true,
     ],
   ]) {

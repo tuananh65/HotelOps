@@ -477,7 +477,7 @@ export default function RoomStatusBoardScreen() {
       {detail && (
         <RoomStatusDetails
           detail={detail}
-          onChanged={() => setRetry(value => value + 1)}
+          onChanged={() => setRetry((value) => value + 1)}
           canMonitor={scope.branch?.canMonitor === true}
           history={history}
           branchName={scope.branch?.name ?? "Chi nhánh hiện tại"}

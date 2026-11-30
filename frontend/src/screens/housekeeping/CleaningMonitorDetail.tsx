@@ -198,8 +198,8 @@ export default function CleaningMonitorDetail({
           <ul>
             {result.assignments.map((r) => (
               <li key={r.id}>
-                {referenceLabel(r, "assigneeId")} · {displayCode(r.status)} · {r.assignedAtUtc} ·{" "}
-                {r.reason}
+                {referenceLabel(r, "assigneeId")} · {displayCode(r.status)} ·{" "}
+                {r.assignedAtUtc} · {r.reason}
               </li>
             ))}
           </ul>

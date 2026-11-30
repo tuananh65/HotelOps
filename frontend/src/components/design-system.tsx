@@ -40,7 +40,13 @@ export const AppSelect = forwardRef<
   HTMLSelectElement,
   SelectHTMLAttributes<HTMLSelectElement>
 >(function AppSelect({ className = "", ...props }, ref) {
-  return <SearchableSelect {...props} ref={ref} className={`ds-control ${className}`} />;
+  return (
+    <SearchableSelect
+      {...props}
+      ref={ref}
+      className={`ds-control ${className}`}
+    />
+  );
 });
 
 export const AppButton = forwardRef<
@@ -144,7 +150,18 @@ export function StatusBadge({
   children: ReactNode;
   tone?: StatusTone;
 }) {
-  return <span className={`ds-badge ds-badge--${tone ?? "state"}`} style={!tone && typeof children === "string" ? statusColor(children) : undefined}>{children}</span>;
+  return (
+    <span
+      className={`ds-badge ds-badge--${tone ?? "state"}`}
+      style={
+        !tone && typeof children === "string"
+          ? statusColor(children)
+          : undefined
+      }
+    >
+      {children}
+    </span>
+  );
 }
 export function EmptyState({
   title,

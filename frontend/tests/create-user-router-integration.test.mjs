@@ -43,9 +43,10 @@ const problem = (status, fields = {}) => ({
   },
 });
 const unknown =
-  "Account creation outcome could not be confirmed. The account may already exist. Do not submit this request again. Ask an authorized administrator to verify the account and arrange a credential reset if needed.";
+  "Chưa xác nhận tạo tài khoản; tài khoản có thể đã tồn tại. Không gửi lại. Nhờ quản trị viên kiểm tra và đặt lại mật khẩu nếu cần.";
 
 const bundle = await build({
+  loader: { ".css": "empty" },
   stdin: {
     loader: "tsx",
     resolveDir: process.cwd(),
@@ -57,6 +58,7 @@ const bundle = await build({
   import { StandaloneAuthRouteHost as AuthRouteHost } from "./src/auth/StandaloneAuthRouteHost";
   import { createAuthStore } from "./src/auth/authStore";
   import { createAuthApi } from "./src/auth/authApi";
+  import {createCreateUserApi} from "./src/users/createUserApi";
   const scenario = window.scenario, calls = [], waiting = new Map(), unexpected = [];
   const queues = {
     "/api/auth/session": [...(scenario.sessions ?? [{body:${JSON.stringify(session())}}])],
@@ -75,6 +77,11 @@ const bundle = await build({
   const fetcher = async (url, init) => {
     const call = {url, method:init.method, headers:Object.fromEntries(new Headers(init.headers)), body:init.body, credentials:init.credentials, cache:init.cache, redirect:init.redirect, aborted:init.signal?.aborted ?? false};
     init.signal?.addEventListener("abort", () => {call.aborted=true;}, {once:true}); calls.push(call);
+    if(url==='/api/auth/navigation/operation-grants')return respond({body:{grants:(scenario.denyCreate?[]:['USER_MANAGE','ROLE_MANAGE']).map(permission=>({permission,scope:'GLOBAL',branchId:null}))}});
+    if(url==='/api/auth/profile') return respond({status:403,body:{}});
+    if(url==='/api/branches/structure-options')return respond({body:[{id:1,code:'B1',name:'Branch One',isActive:true}]});
+    if(url.startsWith('/api/branches/1/structure?'))return respond({body:{departments:{items:['HK','MT','WH','FO'].map((code,i)=>({id:i+2,code,name:code,isActive:true})),totalCount:4}}});
+    if(url.startsWith('/api/roles?'))return respond({body:{items:['HK_STAFF','HK_SUPERVISOR','MAINTENANCE_STAFF','MAINTENANCE_LEAD','STOREKEEPER','RECEPTION','SYS_ADMIN'].map((code,i)=>({roleId:i+1,roleCode:code,roleName:code,isActive:true})),total:7}});
     const reply = queues[url]?.shift();
     if (!reply) {unexpected.push(url); throw new Error("Unexpected request");}
     if (reply.deferred) return new Promise((resolve,reject) => waiting.set(reply.deferred,{resolve,reject}));
@@ -85,7 +92,7 @@ const bundle = await build({
   const host=<AuthRouteHost/>;
   const root=createRoot(document.getElementById("root"));
   root.render(<StrictMode><BrowserRouter><AuthProvider store={store} fallback={host}>{host}</AuthProvider></BrowserRouter></StrictMode>);
-  window.fixture={calls,unexpected,snapshot:()=>store.getSnapshot(),revalidate:()=>store.revalidate(),login:()=>store.login({username:"creator",password:"test-only"}),
+  window.fixture={invalidRequest:input=>createCreateUserApi(fetcher).createUser(input),calls,unexpected,snapshot:()=>store.getSnapshot(),revalidate:()=>store.revalidate(),login:()=>store.login({username:"creator",password:"test-only"}),
     navigate(path){history.pushState(null,"",path);dispatchEvent(new PopStateEvent("popstate"));},
     finish(tag,reply){const p=waiting.get(tag);if(!p)throw new Error("Missing deferred response");waiting.delete(tag);try{p.resolve(respond(reply));}catch(e){p.reject(e);}},
     unmount(){root.unmount();}
@@ -141,21 +148,22 @@ async function navigate(page, path) {
 }
 async function fill(page) {
   await page
-    .getByRole("heading", { name: "Create user account", exact: true })
+    .getByRole("heading", { name: "Tạo tài khoản nhân viên", exact: true })
     .waitFor();
   for (const [name, value] of Object.entries({
-    "Employee code": " E42 ",
-    Username: " employee42 ",
-    "Full name": " New Employee ",
-    Email: " employee@example.test ",
-    "Branch ID": "1",
-    "Department ID": "2",
+    employeeCode: " E42 ",
+    username: " employee42 ",
+    fullName: " New Employee ",
+    email: "employee@example.test",
   }))
-    await page.getByLabel(name, { exact: true }).fill(value);
+    await page.locator('input[name="' + name + '"]').fill(value);
+  await page.locator('select[name="branchId"]').selectOption("1");
+  await page.locator('select[name="departmentId"]').selectOption("2");
+  await page.locator('select[name="roleCode"]').selectOption("HK_STAFF");
 }
 async function submit(page) {
   await page
-    .getByRole("button", { name: "Create account", exact: true })
+    .getByRole("button", { name: "Tạo tài khoản", exact: true })
     .click();
   await settle(page);
 }
@@ -167,6 +175,7 @@ async function withFlow(scenario, run, path = "/users/new") {
     errors = [],
     logs = [],
     network = [];
+  page.setDefaultTimeout(6000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => logs.push(m.text()));
   await page.route("**/*", (route) => {
@@ -217,7 +226,14 @@ async function withFlow(scenario, run, path = "/users/new") {
     assert.ok(!(await visible(page)).includes(csrfSecret));
     assert.ok(!(await visible(page)).includes("PRIVATE-RAW-TITLE"));
     for (const c of await calls(page)) {
-      assert.equal(c.credentials, "include");
+      assert.equal(
+        c.credentials,
+        ["/api/auth/profile", "/api/auth/navigation/operation-grants"].includes(
+          c.url,
+        )
+          ? "same-origin"
+          : "include",
+      );
       assert.equal(c.cache, "no-store");
       assert.equal(c.headers.authorization, undefined);
       assert.ok(!c.url.includes("reset-credential"));
@@ -263,7 +279,9 @@ for (const [restricted, path] of [
         await page.waitForFunction((path) => location.pathname === path, path);
         assert.equal((await calls(page, "/api/users")).length, 0);
         assert.equal(
-          await page.getByRole("form", { name: "Create user account" }).count(),
+          await page
+            .getByRole("form", { name: "Tạo tài khoản người dùng" })
+            .count(),
           0,
         );
       },
@@ -273,19 +291,21 @@ for (const reply of [{ deferred: "session" }, problem(503)])
   test(`unknown identity hides form: ${reply.status ?? "pending"}`, async () => {
     await withFlow({ sessions: [reply] }, async (page) => {
       assert.equal(
-        await page.getByRole("form", { name: "Create user account" }).count(),
+        await page
+          .getByRole("form", { name: "Tạo tài khoản người dùng" })
+          .count(),
         0,
       );
       assert.equal((await calls(page, "/api/users")).length, 0);
       assert.ok(!(await visible(page)).includes(secret));
     });
   });
-test("form is independent of USER_VIEW and does not infer create permission", async () => {
+test("server grants admit the form independently of USER_VIEW; POST still authorizes creation", async () => {
   await withFlow({ posts: [problem(403)] }, async (page) => {
     await fill(page);
     assert.equal((await calls(page, "/api/users")).length, 0);
     await submit(page);
-    assert.match(await visible(page), /Access denied/);
+    assert.match(await visible(page), /Không có quyền truy cập/);
     assert.equal((await calls(page, "/api/users")).length, 1);
     assert.equal(
       await page.evaluate(() => window.fixture.snapshot().status),
@@ -293,40 +313,60 @@ test("form is independent of USER_VIEW and does not infer create permission", as
     );
   });
 });
-test("required, max lengths and safe IDs validate before bootstrap; six initial roles only", async () => {
+test("required fields, safe IDs and department-specific initial roles validate before dispatch", async () => {
   await withFlow({}, async (page) => {
-    await submit(page);
-    assert.match(await visible(page), /Nhập đủ trường bắt buộc trong giới hạn cho phép; mã chi nhánh và bộ phận phải là số nguyên dương hợp lệ\./);
+    await page
+      .getByRole("form", { name: "Tạo tài khoản người dùng", exact: true })
+      .waitFor();
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Tạo tài khoản", exact: true })
+        .isDisabled(),
+      true,
+    );
+    assert.equal(
+      await page
+        .locator('form[aria-label="Tạo tài khoản người dùng"]')
+        .evaluate((f) => f.checkValidity()),
+      false,
+    );
     assert.equal((await calls(page, "/api/auth/csrf")).length, 0);
     await fill(page);
-    for (const value of ["0", "-1", "1.5", "9007199254740992", "1e2"]) {
-      await page.getByLabel("Branch ID", { exact: true }).fill(value);
-      await submit(page);
+    for (const branchId of [0, -1, 1.5, 9007199254740992, "1e2"]) {
+      const result = await page.evaluate(
+        (input) => window.fixture.invalidRequest(input),
+        { ...request, branchId },
+      );
+      assert.equal(result.outcome, "NOT_DISPATCHED");
       assert.equal((await calls(page, "/api/users")).length, 0);
     }
-    assert.deepEqual(
+    const expected = {
+      2: ["HK_STAFF", "HK_SUPERVISOR"],
+      3: ["MAINTENANCE_STAFF", "MAINTENANCE_LEAD"],
+      4: ["STOREKEEPER"],
+      5: ["RECEPTION"],
+    };
+    for (const [departmentId, roles] of Object.entries(expected)) {
       await page
-        .getByLabel("Vai trò ban đầu", { exact: true })
-        .locator("option")
-        .evaluateAll((nodes) => nodes.map((n) => n.value)),
-      [
-        "HK_STAFF",
-        "HK_SUPERVISOR",
-        "MAINTENANCE_STAFF",
-        "MAINTENANCE_LEAD",
-        "STOREKEEPER",
-        "RECEPTION",
-      ],
-    );
+        .locator('select[name="departmentId"]')
+        .selectOption(departmentId);
+      assert.deepEqual(
+        await page
+          .locator('select[name="roleCode"] option')
+          .evaluateAll((nodes) => nodes.map((n) => n.value).filter(Boolean)),
+        roles,
+      );
+    }
     assert.equal(await page.locator('input[type="password"]').count(), 0);
     assert.equal(
       await page
-        .getByLabel("Mã nhân viên", { exact: true })
+        .locator('input[name="employeeCode"]')
         .getAttribute("maxlength"),
       "40",
     );
   });
 });
+
 test("StrictMode, two submit events, Enter and deferred bootstrap dispatch one attempt", async () => {
   await withFlow(
     { csrf: [{ deferred: "csrf" }], posts: [{ deferred: "post" }] },
@@ -334,7 +374,7 @@ test("StrictMode, two submit events, Enter and deferred bootstrap dispatch one a
       await fill(page);
       assert.equal((await calls(page, "/api/auth/session")).length, 1);
       await page
-        .getByRole("form", { name: "Create user account" })
+        .getByRole("form", { name: "Tạo tài khoản người dùng" })
         .evaluate((form) => {
           form.dispatchEvent(
             new Event("submit", { bubbles: true, cancelable: true }),
@@ -346,7 +386,7 @@ test("StrictMode, two submit events, Enter and deferred bootstrap dispatch one a
       await settle(page);
       assert.equal((await calls(page, "/api/auth/csrf")).length, 1);
       assert.equal((await calls(page, "/api/users")).length, 0);
-      await page.getByLabel("Tên đăng nhập", { exact: true }).press("Enter");
+      await page.locator('input[name="username"]').press("Enter");
       await finish(page, "csrf", {
         body: { csrfToken: csrfSecret, headerName: "X-CSRF-TOKEN" },
       });
@@ -378,10 +418,7 @@ test("confirmed 201 handoff: hidden, explicit reveal/copy, server expiry and ack
       false,
     );
     assert.deepEqual(await page.evaluate(() => window.clipboardWrites), []);
-    assert.match(
-      await visible(page),
-      new RegExp(expiry.replaceAll(".", "\\.")),
-    );
+    assert.equal(await page.locator("time").getAttribute("datetime"), expiry);
     await page
       .getByRole("button", { name: "Hiện mật khẩu", exact: true })
       .click();
@@ -412,7 +449,7 @@ test("confirmed 201 handoff: hidden, explicit reveal/copy, server expiry and ack
     );
     assert.equal(
       await page
-        .getByRole("button", { name: "Create account", exact: true })
+        .getByRole("button", { name: "Tạo tài khoản", exact: true })
         .count(),
       0,
     );
@@ -425,7 +462,10 @@ test("clipboard failure stays safe and allows manual reveal", async () => {
     await page
       .getByRole("button", { name: "Sao chép mật khẩu", exact: true })
       .click();
-    assert.match(await visible(page), /Không sao chép được\. Hiện mật khẩu và bàn giao an toàn bằng cách khác\./);
+    assert.match(
+      await visible(page),
+      /Không sao chép được\. Hiện mật khẩu và bàn giao an toàn bằng cách khác\./,
+    );
     assert.ok(!(await visible(page)).includes(secret));
     await page
       .getByRole("button", { name: "Hiện mật khẩu", exact: true })
@@ -434,27 +474,27 @@ test("clipboard failure stays safe and allows manual reveal", async () => {
   });
 });
 for (const [reply, message] of [
-  [problem(400), "Check the account fields"],
+  [problem(400), "Kiểm tra thông tin tài khoản"],
   [
     problem(400, { code: "CSRF_VALIDATION_FAILED" }),
-    "security check was rejected",
+    "Kiểm tra bảo mật bị từ chối",
   ],
   [
     problem(409, {
       title: "Employee code, username or email already exists",
       duplicateFields: ["username", "email"],
     }),
-    "Already in use: username, email",
+    "Đã được sử dụng: username, email",
   ],
   [
     problem(409, {
       title: "Employee code, username or email already exists",
       duplicateFields: [],
     }),
-    "already in use",
+    "đã được sử dụng",
   ],
-  [problem(409, { title: "LAST_DURABLE_ADMIN" }), "safe administrator access"],
-  [problem(415), "request format"],
+  [problem(409, { title: "LAST_DURABLE_ADMIN" }), "an toàn truy cập quản trị"],
+  [problem(415), "định dạng yêu cầu"],
 ])
   test(`safe rejected mutation: ${reply.status} ${message}`, async () => {
     await withFlow({ posts: [reply] }, async (page) => {
@@ -465,7 +505,7 @@ for (const [reply, message] of [
       assert.equal((await calls(page, "/api/users")).length, 1);
       assert.equal(
         await page
-          .getByRole("button", { name: "Create account", exact: true })
+          .getByRole("button", { name: "Tạo tài khoản", exact: true })
           .count(),
         1,
       );
@@ -488,7 +528,7 @@ for (const reply of [
       assert.ok(!(await visible(page)).includes(secret));
       assert.equal(
         await page
-          .getByRole("button", { name: /Create account|Retry Create/ })
+          .getByRole("button", { name: /Tạo tài khoản|Thử tạo lại/ })
           .count(),
         0,
       );
@@ -499,7 +539,7 @@ test("CSRF bootstrap failure never dispatches POST", async () => {
   await withFlow({ csrf: [problem(503)] }, async (page) => {
     await fill(page);
     await submit(page);
-    assert.match(await visible(page), /Không gửi yêu cầu tạo tài khoản\./);
+    assert.match(await visible(page), /Chưa gửi yêu cầu tạo\./);
     assert.equal((await calls(page, "/api/users")).length, 0);
   });
 });
@@ -557,7 +597,9 @@ for (const nextId of ["7", "8"])
         });
         await settle(page);
         assert.equal(
-          await page.getByRole("form", { name: "Create user account" }).count(),
+          await page
+            .getByRole("form", { name: "Tạo tài khoản người dùng" })
+            .count(),
           0,
         );
         assert.ok(!(await visible(page)).includes(secret));
@@ -566,7 +608,7 @@ for (const nextId of ["7", "8"])
         assert.ok((await visible(page)).includes(unknown));
         assert.equal(
           await page
-            .getByRole("button", { name: "Create account", exact: true })
+            .getByRole("button", { name: "Tạo tài khoản", exact: true })
             .count(),
           0,
         );
@@ -647,15 +689,15 @@ test("late 201 after login identity replacement stays discarded", async () => {
 test("Enter starts one attempt and sends selected initial role without a Users read", async () => {
   await withFlow({}, async (page) => {
     await fill(page);
-    await page
-      .getByLabel("Vai trò ban đầu", { exact: true })
-      .selectOption("RECEPTION");
-    await page.getByLabel("Tên đăng nhập", { exact: true }).press("Enter");
+    await page.locator('select[name="departmentId"]').selectOption("5");
+    await page.locator('select[name="roleCode"]').selectOption("RECEPTION");
+    await page.locator('input[name="username"]').press("Enter");
     await settle(page);
     const post = await calls(page, "/api/users");
     assert.equal(post.length, 1);
     assert.deepEqual(JSON.parse(post[0].body), {
       ...request,
+      departmentId: 5,
       roleCode: "RECEPTION",
     });
     assert.ok(
@@ -705,7 +747,7 @@ for (const stage of ["csrf", "post"]) {
           assert.ok((await visible(page)).includes(unknown));
           assert.equal(
             await page
-              .getByRole("button", { name: "Create account", exact: true })
+              .getByRole("button", { name: "Tạo tài khoản", exact: true })
               .count(),
             0,
           );
@@ -774,7 +816,7 @@ for (const [field, wrong] of Object.entries({
       );
       assert.equal(
         await page
-          .getByRole("button", { name: "Create account", exact: true })
+          .getByRole("button", { name: "Tạo tài khoản", exact: true })
           .count(),
         0,
       );
@@ -790,3 +832,23 @@ for (const [field, wrong] of Object.entries({
       assert.equal((await calls(page, "/api/users")).length, 1);
     });
   });
+
+test("denied creation grants hide form and never dispatch", async () => {
+  await withFlow({ denyCreate: true }, async (page) => {
+    await page
+      .getByText(
+        "Bạn chưa có quyền quản lý người dùng và vai trò trên toàn hệ thống để tạo tài khoản.",
+      )
+      .waitFor();
+    assert.equal(
+      await page
+        .getByRole("form", { name: "Tạo tài khoản người dùng" })
+        .count(),
+      0,
+    );
+    assert.equal(
+      (await calls(page)).filter((c) => c.method === "POST").length,
+      0,
+    );
+  });
+});

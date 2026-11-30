@@ -97,7 +97,8 @@ export function nextCommands(
     )
       result.push("start");
     if (["IN_PROGRESS", "INSPECTING"].includes(status)) result.push("complete");
-    if (kind === "MAINTENANCE" && status === "IN_PROGRESS") result.push("unrepairable");
+    if (kind === "MAINTENANCE" && status === "IN_PROGRESS")
+      result.push("unrepairable");
     if (
       status === "IN_PROGRESS" &&
       ["CLEANING", "REWORK", "MAINTENANCE", "OPERATIONAL"].includes(kind)

@@ -16,8 +16,20 @@ export async function resolve(specifier, context, nextResolve) {
 }
 export async function load(url, context, nextLoad) {
   // SSR-only hook: styles remain checked by the production build.
-  if (url.endsWith(".json")) return {format:"module",shortCircuit:true,source:"export default "+JSON.stringify(JSON.parse(await readFile(new URL(url), "utf8")))};
-  if (url.endsWith(".css")) return {format:"module",shortCircuit:true,source:"export default {};"};
+  if (url.endsWith(".json"))
+    return {
+      format: "module",
+      shortCircuit: true,
+      source:
+        "export default " +
+        JSON.stringify(JSON.parse(await readFile(new URL(url), "utf8"))),
+    };
+  if (url.endsWith(".css"))
+    return {
+      format: "module",
+      shortCircuit: true,
+      source: "export default {};",
+    };
   if (!/\.tsx?$/.test(url)) return nextLoad(url, context);
   return {
     format: "module",

@@ -21,8 +21,16 @@ export interface CreateTaskInput extends PlanFields {
   requestLink?: { version: string; mandatory: boolean };
 }
 export interface TaskRequestContext {
-  requestId: number; branchId: number; departmentId: number; title: string; description: string;
-  priorityId: number | null; roomId: number | null; areaId: number | null; dueAt: string | null; version: string;
+  requestId: number;
+  branchId: number;
+  departmentId: number;
+  title: string;
+  description: string;
+  priorityId: number | null;
+  roomId: number | null;
+  areaId: number | null;
+  dueAt: string | null;
+  version: string;
 }
 export interface PlanningOptions {
   departments: { id: number; name: string }[];
@@ -69,7 +77,8 @@ export function utcPlanTime(local: string, original: string | null = null) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(local))
     throw new Error("Giờ địa phương không hợp lệ");
   const value = new Date(local + "+07:00");
-  if (!Number.isFinite(value.valueOf())) throw new Error("Giờ địa phương không hợp lệ");
+  if (!Number.isFinite(value.valueOf()))
+    throw new Error("Giờ địa phương không hợp lệ");
   return value.toISOString();
 }
 const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
@@ -212,9 +221,12 @@ export function validateTaskCreation(input: CreateTaskInput) {
     (input.roomId !== null && !positive(input.roomId)) ||
     (input.areaId !== null && !positive(input.areaId)) ||
     (input.roomId !== null && input.areaId !== null) ||
-    (input.internalRequestId !== null && (!positive(input.internalRequestId) || !input.requestLink
-      || !/^[A-Za-z0-9+/]{11}=$/.test(input.requestLink.version) || typeof input.requestLink.mandatory !== "boolean"))
-    || (input.internalRequestId === null && input.requestLink !== undefined)
+    (input.internalRequestId !== null &&
+      (!positive(input.internalRequestId) ||
+        !input.requestLink ||
+        !/^[A-Za-z0-9+/]{11}=$/.test(input.requestLink.version) ||
+        typeof input.requestLink.mandatory !== "boolean")) ||
+    (input.internalRequestId === null && input.requestLink !== undefined)
   )
     throw new Error("Định nghĩa công việc không hợp lệ");
 }
@@ -224,7 +236,13 @@ export async function createTask(
   signal: AbortSignal,
 ) {
   validateTaskCreation(input);
-  const response = await planningMutation(base(branch), "POST", input, signal, input.requestLink ? `"${input.requestLink.version}"` : undefined);
+  const response = await planningMutation(
+    base(branch),
+    "POST",
+    input,
+    signal,
+    input.requestLink ? `"${input.requestLink.version}"` : undefined,
+  );
   const body = await response.json();
   const etag = response.headers.get("ETag") ?? "";
   if (

@@ -194,7 +194,12 @@ export default function InventoryDocumentForm({
           Tạo {documentNames[target].toLowerCase()} từ {doc?.documentNo}. Bản
           nháp chưa thay đổi tồn kho.
         </p>
-        {target === "ISSUE" && context?.receivingRoom && <section className="panel"><strong>Địa điểm cấp đồ dùng bền</strong><p>{context.receivingRoom}</p></section>}
+        {target === "ISSUE" && context?.receivingRoom && (
+          <section className="panel">
+            <strong>Địa điểm cấp đồ dùng bền</strong>
+            <p>{context.receivingRoom}</p>
+          </section>
+        )}
         {((target === "ISSUE" && !doc?.sourceWarehouseId) ||
           (target === "RECEIPT" && !doc?.destinationWarehouseId)) &&
           selectWarehouse("warehouseId", "Kho thực hiện", warehouseId, (v) =>
@@ -274,7 +279,10 @@ export default function InventoryDocumentForm({
               rowVersion: doc!.rowVersion,
               itemId,
               unitId: form.line?.unitId || baseItem.baseUnitId,
-              quantity: actualKind === "STOCKTAKE" ? form.line?.actualQty || 1 : Number(quantity),
+              quantity:
+                actualKind === "STOCKTAKE"
+                  ? form.line?.actualQty || 1
+                  : Number(quantity),
               unitCost: form.line?.unitCost ?? null,
               countedQty:
                 actualKind === "STOCKTAKE"
@@ -301,18 +309,21 @@ export default function InventoryDocumentForm({
             ))}
           </select>
         </label>
-        {actualKind !== "STOCKTAKE" && <><label>
-          Số lượng · {unit?.name}
-          <input
-            type="number"
-            min={1}
-            step="1"
-            required
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-          />
-        </label>
-        </>}
+        {actualKind !== "STOCKTAKE" && (
+          <>
+            <label>
+              Số lượng · {unit?.name}
+              <input
+                type="number"
+                min={1}
+                step="1"
+                required
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+              />
+            </label>
+          </>
+        )}
         {actualKind === "STOCKTAKE" && (
           <label>
             Số lượng thực đếm · {unit?.name}
@@ -405,7 +416,7 @@ export default function InventoryDocumentForm({
           required={["cancel", "close", "reject"].includes(form.type)}
         />
       </label>
-      <ConfirmationActions pending={pending} cancel={cancel}/>
+      <ConfirmationActions pending={pending} cancel={cancel} />
     </form>
   );
 }

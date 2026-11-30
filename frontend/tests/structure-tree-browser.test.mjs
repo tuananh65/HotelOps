@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { expect } from "@playwright/test";
 import { structureReply, session, secret } from "./independent-fixtures.mjs";
 import { pageTest, reloadCompositionPage } from "./independent-browser.mjs";
 const calls = (p) =>
   p.evaluate(() =>
-    window.fixture.calls.filter((c) => c.url.includes("/structure")),
+    window.fixture.calls.filter((c) => c.url.includes("/structure?")),
   );
 const settle = (p) =>
   p.evaluate(
@@ -12,22 +13,18 @@ const settle = (p) =>
       new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
 async function load(p, branch = "1") {
-  await p.getByRole("textbox", { name: "Branch ID", exact: true }).fill(branch);
   await p
-    .getByRole("button", { name: "Tải dữ liệu", exact: true })
-    .click();
+    .getByRole("combobox", { name: "Chi nhánh", exact: true })
+    .selectOption(branch);
+  await p.getByRole("button", { name: "Xem cấu trúc", exact: true }).click();
 }
 test("Branch -> Floor -> Area -> Room details uses one progressive request per click", () =>
   pageTest({}, async (p) => {
     await load(p);
-    await p
-      .getByRole("button", { name: "floor: Floor 11", exact: true })
-      .click();
-    await p.getByRole("button", { name: "area: Area 12", exact: true }).click();
-    await p.getByRole("button", { name: "room: 101", exact: true }).click();
-    await p
-      .getByRole("heading", { name: "Phòng đã chọn", exact: true })
-      .waitFor();
+    await p.getByRole("button", { name: "Xem Floor 11", exact: true }).click();
+    await p.getByRole("button", { name: "Xem Area 12", exact: true }).click();
+    await p.getByRole("button", { name: "Xem Phòng 101", exact: true }).click();
+    await p.getByRole("heading", { name: "Phòng", exact: true }).waitFor();
     const urls = (await calls(p)).map(
       (c) => new URL(c.url, "https://offline.test"),
     );
@@ -45,39 +42,32 @@ test("Branch -> Floor -> Area -> Room details uses one progressive request per c
         ["room", "15", null],
       ],
     );
-    await p
-      .getByRole("button", { name: "floor: Floor 11", exact: true })
-      .click();
-    await p
-      .getByRole("heading", { name: "Selected floor", exact: true })
-      .waitFor();
+    await p.getByRole("button", { name: "Floor 11", exact: true }).click();
+    await p.getByRole("heading", { name: "Tầng", exact: true }).waitFor();
   }));
 test("floor rooms switch and pagination preserve node/branch; filter resets page", () =>
   pageTest({}, async (p) => {
     await load(p);
-    await p
-      .getByRole("button", { name: "floor: Floor 11", exact: true })
-      .click();
-    await p.getByText("21 records; page 1 of 2;", { exact: false }).waitFor();
+    await p.getByRole("button", { name: "Xem Floor 11", exact: true }).click();
+    await p.getByText("21 mục", { exact: false }).waitFor();
     await p.getByRole("button", { name: "Trang sau", exact: true }).click();
-    await p
-      .getByRole("button", { name: "area: Area 32", exact: true })
-      .waitFor();
+    await p.getByRole("button", { name: "Xem Area 32", exact: true }).waitFor();
     let u = new URL((await calls(p)).at(-1).url, "https://offline.test");
     assert.equal(u.searchParams.get("nodeType"), "floor");
     assert.equal(u.searchParams.get("nodeId"), "11");
     assert.equal(u.searchParams.get("page"), "2");
+    await p.getByRole("button", { name: /Bộ lọc/ }).click();
     await p
       .getByRole("combobox", { name: "Bộ lọc hoạt động" })
       .selectOption("false");
-    await p
-      .getByRole("button", { name: "area: Area 12", exact: true })
-      .waitFor();
+    await p.getByRole("button", { name: "Xem Area 12", exact: true }).waitFor();
     u = new URL((await calls(p)).at(-1).url, "https://offline.test");
     assert.equal(u.searchParams.get("page"), "1");
     assert.equal(u.searchParams.get("isActive"), "false");
     await p.getByRole("button", { name: "Phòng", exact: true }).click();
-    await p.getByRole("button", { name: "room: 101", exact: true }).waitFor();
+    await p
+      .getByRole("button", { name: "Xem Phòng 101", exact: true })
+      .waitFor();
     u = new URL((await calls(p)).at(-1).url, "https://offline.test");
     assert.equal(u.searchParams.get("nodeId"), "11");
     assert.equal(u.searchParams.get("collection"), "rooms");
@@ -86,24 +76,20 @@ for (const management of [false, true])
   test(`Departments controlled by response availability ${management}`, () =>
     pageTest({ management }, async (p) => {
       await load(p);
-      await p.getByRole("heading", { name: "Selected branch" }).waitFor();
+      await p.getByRole("heading", { name: "Chi nhánh" }).waitFor();
       assert.equal(
-        await p
-          .getByRole("button", { name: "Bộ phận", exact: true })
-          .count(),
+        await p.getByRole("button", { name: "Bộ phận", exact: true }).count(),
         management ? 1 : 0,
       );
       if (management) {
-        await p
-          .getByRole("button", { name: "Bộ phận", exact: true })
-          .click();
+        await p.getByRole("button", { name: "Bộ phận", exact: true }).click();
         await p
           .getByRole("button", {
-            name: "department: Server Department",
+            name: "Xem Server Department",
             exact: true,
           })
           .click();
-        await p.getByRole("heading", { name: "Bộ phận đã chọn" }).waitFor();
+        await p.getByRole("heading", { name: "Bộ phận" }).waitFor();
       }
     }));
 test("empty collection shows zero count without alert", () => {
@@ -114,7 +100,7 @@ test("empty collection shows zero count without alert", () => {
   data.floors.totalCount = 0;
   return pageTest({ structure: { body: data } }, async (p) => {
     await load(p);
-    await p.getByText("No records on this page.").waitFor();
+    await p.getByText("Không có mục phù hợp").waitFor();
     assert.equal(await p.getByRole("alert").count(), 0);
     assert.equal((await calls(p)).length, 1);
   });
@@ -128,7 +114,7 @@ for (const status of [403, 404, 503])
       async (p) => {
         await load(p);
         await p.getByRole("alert").waitFor();
-        assert.equal(await p.getByText("No records on this page.").count(), 0);
+        assert.equal(await p.getByText("Không có mục phù hợp").count(), 0);
         assert.equal(
           await p
             .getByRole("region", { name: "Cấu trúc chi nhánh theo từng cấp" })
@@ -146,7 +132,7 @@ test("401 read revalidates and hides all protected tree data", () =>
       },
     },
     async (p) => {
-      await p.getByRole("textbox", { name: "Branch ID" }).waitFor();
+      await p.getByRole("combobox", { name: "Chi nhánh" }).waitFor();
       await p.evaluate(() => {
         window.fixture.scenario.auth = {
           status: 401,
@@ -169,12 +155,10 @@ test("branch edit aborts old response and removes old tree", () =>
     async (p) => {
       await load(p);
       await p.waitForFunction(() =>
-        window.fixture.calls.some((c) => c.url.includes("/structure")),
+        window.fixture.calls.some((c) => c.url.includes("/structure?")),
       );
       await load(p, "2");
-      await p
-        .getByRole("button", { name: "Branch: Branch 2", exact: true })
-        .waitFor();
+      await p.getByRole("button", { name: "Branch 2", exact: true }).waitFor();
       await p.evaluate(
         (d) => window.fixture.finish("old", { body: d }),
         structureReply(
@@ -183,9 +167,7 @@ test("branch edit aborts old response and removes old tree", () =>
       );
       await settle(p);
       assert.equal(
-        await p
-          .getByRole("button", { name: "Branch: Branch 1", exact: true })
-          .count(),
+        await p.getByRole("button", { name: "Branch 1", exact: true }).count(),
         0,
       );
       assert.equal((await calls(p))[0].aborted, true);
@@ -197,7 +179,7 @@ test("session replacement hides completed tree and late former-owner result", ()
     async (p) => {
       await load(p);
       await p
-        .getByRole("button", { name: "floor: Floor 11", exact: true })
+        .getByRole("button", { name: "Xem Floor 11", exact: true })
         .click();
       await p.waitForFunction(() =>
         window.fixture.calls.some((c) => c.url.includes("nodeType=floor")),
@@ -221,7 +203,7 @@ test("session replacement hides completed tree and late former-owner result", ()
       );
     },
   ));
-test("read-only promotion excludes create/update navigation and mutation endpoints", () =>
+test("branch edit navigation reads current details without issuing mutations", () =>
   pageTest({}, async (p) => {
     await load(p);
     assert.equal(
@@ -231,7 +213,9 @@ test("read-only promotion excludes create/update navigation and mutation endpoin
       0,
     );
     await p.evaluate(() => window.fixture.navigate("/branches/42/edit"));
-    await p.getByText("Không tìm thấy trang", { exact: true }).waitFor();
+    await p
+      .getByRole("heading", { name: "Update preserved", exact: true })
+      .waitFor();
     assert.equal(
       (await p.evaluate(() => window.fixture.calls)).filter(
         (c) => c.method !== "GET",
@@ -244,20 +228,16 @@ test("096 composed Users -> Structure -> browser Back -> refresh stays GET-only"
   pageTest(
     {},
     async (p) => {
-      await p.getByText("No matching accounts.").waitFor();
+      await p.getByText("Không tìm thấy người dùng").waitFor();
       await p.evaluate(() => window.fixture.navigate("/hotel?branchId=2"));
-      assert.equal(
-        await p
-          .getByRole("textbox", { name: "Branch ID", exact: true })
-          .inputValue(),
-        "2",
-      );
-      await load(p, "2");
-      await p
-        .getByRole("button", { name: "Branch: Branch 2", exact: true })
-        .waitFor();
+      // The URL selection appears after the permitted branch options load.
+      await expect(
+        p.getByRole("combobox", { name: "Chi nhánh", exact: true }),
+      ).toHaveValue("2", { timeout: 6000 });
+      await p.getByRole("button", { name: "Xem cấu trúc", exact: true }).click();
+      await p.getByRole("button", { name: "Branch 2", exact: true }).waitFor();
       await p.goBack();
-      await p.getByText("No matching accounts.").waitFor();
+      await p.getByText("Không tìm thấy người dùng").waitFor();
       assert.equal(
         await p
           .getByRole("region", { name: "Cấu trúc chi nhánh theo từng cấp" })
@@ -272,9 +252,9 @@ test("096 composed Users -> Structure -> browser Back -> refresh stays GET-only"
       );
       await reloadCompositionPage(p);
       await p
-        .getByRole("heading", { name: "Danh mục người dùng", exact: true })
+        .getByRole("heading", { name: "Quản lý người dùng", exact: true })
         .waitFor();
-      await p.getByText("No matching accounts.").waitFor();
+      await p.getByText("Không tìm thấy người dùng").waitFor();
     },
     "/users",
   ));
@@ -282,10 +262,10 @@ test("096 late structure response after navigation to Users cannot restore forme
   pageTest({ structure: { deferred: "old" } }, async (p) => {
     await load(p);
     await p.waitForFunction(() =>
-      window.fixture.calls.some((c) => c.url.includes("/structure")),
+      window.fixture.calls.some((c) => c.url.includes("/structure?")),
     );
     await p.evaluate(() => window.fixture.navigate("/users"));
-    await p.getByText("No matching accounts.").waitFor();
+    await p.getByText("Không tìm thấy người dùng").waitFor();
     await p.evaluate(
       (d) => window.fixture.finish("old", { body: d }),
       structureReply(

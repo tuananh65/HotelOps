@@ -123,8 +123,13 @@ export interface AccessReviewScopeDto {
 export interface UserAccessReviewDto {
   readonly departmentMembershipsAvailable: boolean;
   readonly departmentMemberships: readonly {
-    branchId: number; departmentId: number; code: string; name: string;
-    departmentActive: boolean; grantedAtUtc: string; revokedAtUtc: string | null;
+    branchId: number;
+    departmentId: number;
+    code: string;
+    name: string;
+    departmentActive: boolean;
+    grantedAtUtc: string;
+    revokedAtUtc: string | null;
   }[];
   readonly account: UserAccountDetailDto;
   readonly evaluatedAtUtc: string;

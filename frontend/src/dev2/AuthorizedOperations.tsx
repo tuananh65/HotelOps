@@ -6,7 +6,12 @@ import { createHttpClient, isObject } from "../auth/http";
 import { operations } from "./catalog.generated";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 
-type Grant = { branchId: number | null; permission: string; scope: string; branchName?: string | null };
+type Grant = {
+  branchId: number | null;
+  permission: string;
+  scope: string;
+  branchName?: string | null;
+};
 const request = createHttpClient();
 const base: Record<string, string> = {
   incidents: "INCIDENT_VIEW",
@@ -209,7 +214,11 @@ export function AuthorizedOperations({
       </p>
     );
   const branchAccess = {
-    names: Object.fromEntries(snapshot.grants.filter(g => g.branchId !== null && g.branchName).map(g => [g.branchId!, g.branchName!])),
+    names: Object.fromEntries(
+      snapshot.grants
+        .filter((g) => g.branchId !== null && g.branchName)
+        .map((g) => [g.branchId!, g.branchName!]),
+    ),
     ids: [
       ...new Set(
         snapshot.grants

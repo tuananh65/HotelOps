@@ -258,7 +258,8 @@ export function TaskWorkloadPanel({
           </label>
           <label>
             Tìm công việc theo khối lượng
-            <SearchInput suggestions={searchSuggestions(result)}
+            <SearchInput
+              suggestions={searchSuggestions(result)}
               maxLength={150}
               value={form.search}
               onChange={(e) => field("search", e.target.value)}
@@ -338,9 +339,7 @@ export function TaskWorkloadPanel({
       {page && (
         <>
           {page.messageCode === "MSG10" && (
-            <p role="status">
-              Không có khối lượng công việc phù hợp bộ lọc.
-            </p>
+            <p role="status">Không có khối lượng công việc phù hợp bộ lọc.</p>
           )}
           <table aria-label="Khối lượng công việc của nhân viên">
             <thead>

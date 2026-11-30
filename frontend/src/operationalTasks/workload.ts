@@ -166,22 +166,31 @@ export async function readWorkload(
   }
   if (filters.overdueOnly) params.set("overdueOnly", "true");
   if (filters.taskSet !== undefined) {
-    if (!["OPEN", "OVERDUE", "CLOSED_IN_PERIOD", "EFFORT_IN_PERIOD"].includes(filters.taskSet) || employee !== null || filters.employeeId !== undefined)
+    if (
+      !["OPEN", "OVERDUE", "CLOSED_IN_PERIOD", "EFFORT_IN_PERIOD"].includes(
+        filters.taskSet,
+      ) ||
+      employee !== null ||
+      filters.employeeId !== undefined
+    )
       throw Error("Tập công việc không hợp lệ");
     params.set("taskSet", filters.taskSet);
   }
   if (filters.calendar !== undefined) {
-    if (filters.calendar !== "UTC" && filters.calendar !== "Asia/Ho_Chi_Minh") throw Error("Lịch không hợp lệ");
+    if (filters.calendar !== "UTC" && filters.calendar !== "Asia/Ho_Chi_Minh")
+      throw Error("Lịch không hợp lệ");
     params.set("calendar", filters.calendar);
   }
   const response = await planningRequest(
     `/api/branches/${branch}/task-workload${filters.taskSet ? "/tasks" : employee === null ? "" : `/${employee}`}?${params}`,
     signal,
   );
-  const data = (await response.json()) as WorkloadPage | WorkloadDetail | WorkloadTaskPage;
+  const data = (await response.json()) as
+    WorkloadPage | WorkloadDetail | WorkloadTaskPage;
   if (
     !data ||
-    (data.calendar ?? "Asia/Ho_Chi_Minh") !== (filters.calendar ?? "Asia/Ho_Chi_Minh") ||
+    (data.calendar ?? "Asia/Ho_Chi_Minh") !==
+      (filters.calendar ?? "Asia/Ho_Chi_Minh") ||
     data.branchId !== branch ||
     data.page !== page ||
     data.pageSize !== 20 ||
@@ -194,19 +203,40 @@ export async function readWorkload(
   )
     throw Error("Bản chụp khối lượng công việc không hợp lệ");
   if (filters.taskSet) {
-    if (!("taskSet" in data) || data.taskSet !== filters.taskSet || !Array.isArray(data.tasks)
-      || data.tasks.length > 20 || !count(data.totalCount) || data.totalCount < data.tasks.length
-      || data.messageCode !== (data.totalCount === 0 ? "MSG10" : null)
-      || new Set(data.tasks.map(t => t.taskId)).size !== data.tasks.length
-      || data.tasks.some(t => !t || !id(t.taskId) || !id(t.departmentId) || typeof t.code !== "string" || typeof t.title !== "string"
-        || typeof t.department !== "string" || !(taskWorkflowStates as readonly string[]).includes(t.state)
-        || !nullableId(t.priorityId) || t.priority !== null && typeof t.priority !== "string"
-        || !nullableTime(t.deadline) || !nullableTime(t.completedAt) || !nullableId(t.currentAssigneeId)
-        || !nullableId(t.completedBy) || typeof t.overdue !== "boolean"
-        || filters.departmentId !== undefined && t.departmentId !== filters.departmentId
-        || filters.taskSet === "OPEN" && ["CLOSED", "CANCELLED"].includes(t.state)
-        || filters.taskSet === "OVERDUE" && !t.overdue
-        || filters.taskSet === "CLOSED_IN_PERIOD" && (t.state !== "CLOSED" || t.completedAt === null)))
+    if (
+      !("taskSet" in data) ||
+      data.taskSet !== filters.taskSet ||
+      !Array.isArray(data.tasks) ||
+      data.tasks.length > 20 ||
+      !count(data.totalCount) ||
+      data.totalCount < data.tasks.length ||
+      data.messageCode !== (data.totalCount === 0 ? "MSG10" : null) ||
+      new Set(data.tasks.map((t) => t.taskId)).size !== data.tasks.length ||
+      data.tasks.some(
+        (t) =>
+          !t ||
+          !id(t.taskId) ||
+          !id(t.departmentId) ||
+          typeof t.code !== "string" ||
+          typeof t.title !== "string" ||
+          typeof t.department !== "string" ||
+          !(taskWorkflowStates as readonly string[]).includes(t.state) ||
+          !nullableId(t.priorityId) ||
+          (t.priority !== null && typeof t.priority !== "string") ||
+          !nullableTime(t.deadline) ||
+          !nullableTime(t.completedAt) ||
+          !nullableId(t.currentAssigneeId) ||
+          !nullableId(t.completedBy) ||
+          typeof t.overdue !== "boolean" ||
+          (filters.departmentId !== undefined &&
+            t.departmentId !== filters.departmentId) ||
+          (filters.taskSet === "OPEN" &&
+            ["CLOSED", "CANCELLED"].includes(t.state)) ||
+          (filters.taskSet === "OVERDUE" && !t.overdue) ||
+          (filters.taskSet === "CLOSED_IN_PERIOD" &&
+            (t.state !== "CLOSED" || t.completedAt === null)),
+      )
+    )
       throw Error("Tập công việc tính khối lượng không hợp lệ");
   } else if (employee === null) {
     if (

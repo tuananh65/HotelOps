@@ -5,7 +5,9 @@ import { useState } from "react";
 import { api, fields, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
 import { Dialog, Empty, State, useQuery } from "./ui";
-export default function Templates({ embedded = false }: { embedded?: boolean } = {}) {
+export default function Templates({
+  embedded = false,
+}: { embedded?: boolean } = {}) {
   const { branch, can } = useAuth();
   const [revision, bump] = useState(0),
     [form, setForm] = useState(""),
@@ -28,28 +30,31 @@ export default function Templates({ embedded = false }: { embedded?: boolean } =
   }
   return (
     <>
-      {!embedded && <div className="page-heading">
-        <PageTitle>
-          <h1>Mẫu & lịch bảo trì</h1>
-          <p>
-            Mẫu đã công bố được lưu theo phiên bản; công việc đang chạy giữ
-            nguyên checklist.
-          </p>
-        </PageTitle>
-      </div>}
+      {!embedded && (
+        <div className="page-heading">
+          <PageTitle>
+            <h1>Mẫu & lịch bảo trì</h1>
+            <p>
+              Mẫu đã công bố được lưu theo phiên bản; công việc đang chạy giữ
+              nguyên checklist.
+            </p>
+          </PageTitle>
+        </div>
+      )}
       <PageToolbar
         actions={
           <>
-            {can("CHECKLIST_MANAGE", false) && (query.data?.checklistKinds || []).includes("MAINTENANCE") && (
-              <button
-                onClick={() => {
-                  setForm("checklist");
-                  setError("");
-                }}
-              >
-                + Tạo checklist
-              </button>
-            )}
+            {can("CHECKLIST_MANAGE", false) &&
+              (query.data?.checklistKinds || []).includes("MAINTENANCE") && (
+                <button
+                  onClick={() => {
+                    setForm("checklist");
+                    setError("");
+                  }}
+                >
+                  + Tạo checklist
+                </button>
+              )}
             {can("PM_MANAGE", false) && (
               <button
                 onClick={() => {
@@ -63,11 +68,7 @@ export default function Templates({ embedded = false }: { embedded?: boolean } =
           </>
         }
       />
-      {!form && error && (
-        <AlertPopup>
-          {error}
-        </AlertPopup>
-      )}
+      {!form && error && <AlertPopup>{error}</AlertPopup>}
       <State {...query} retry={() => bump((n) => n + 1)}>
         {can("CHECKLIST_MANAGE", false) && (
           <>
@@ -84,19 +85,23 @@ export default function Templates({ embedded = false }: { embedded?: boolean } =
                   </tr>
                 </thead>
                 <tbody>
-                  {fields(query.data?.checklists).filter(r => r.kind === "MAINTENANCE").map((r) => (
-                    <tr key={r.checklistTemplateId}>
-                      <td>{r.code}</td>
-                      <td>{r.name}</td>
-                      <td>{r.kind}</td>
-                      <td>{r.versionNo}</td>
-                      <td>{timestamp(r.publishedAt)}</td>
-                    </tr>
-                  ))}
+                  {fields(query.data?.checklists)
+                    .filter((r) => r.kind === "MAINTENANCE")
+                    .map((r) => (
+                      <tr key={r.checklistTemplateId}>
+                        <td>{r.code}</td>
+                        <td>{r.name}</td>
+                        <td>{r.kind}</td>
+                        <td>{r.versionNo}</td>
+                        <td>{timestamp(r.publishedAt)}</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
-            {!fields(query.data?.checklists).some(r => r.kind === "MAINTENANCE") && <Empty />}
+            {!fields(query.data?.checklists).some(
+              (r) => r.kind === "MAINTENANCE",
+            ) && <Empty />}
           </>
         )}
         <h2>Lịch công việc định kỳ</h2>
@@ -112,48 +117,54 @@ export default function Templates({ embedded = false }: { embedded?: boolean } =
               </tr>
             </thead>
             <tbody>
-              {fields(query.data?.schedules).filter(r => r.kind === "MAINTENANCE").map((r) => (
-                <tr key={r.workTemplateId}>
-                  <td>{r.title}</td>
-                  <td>
-                    Mỗi {r.frequencyInterval}{" "}
-                    {
-                      (
-                        {
-                          DAILY: "ngày",
-                          WEEKLY: "tuần",
-                          MONTHLY: "tháng",
-                        } as Record<string, string>
-                      )[r.frequency]
-                    }
-                  </td>
-                  <td>{timestamp(r.nextDueAt)}</td>
-                  <td>{r.isActive ? "Đang áp dụng" : "Đã dừng"}</td>
-                  <td>
-                    {r.isActive &&
-                      can(
-                        r.kind === "MAINTENANCE" ? "PM_MANAGE" : "TASK_MANAGE",
-                        false,
-                      ) && (
-                        <button
-                          disabled={pending}
-                          onClick={() =>
-                            mutate(
-                              `templates/schedules/${r.workTemplateId}/disable`,
-                              { rowVersion: r.rowVersion },
-                            )
-                          }
-                        >
-                          Dừng lịch
-                        </button>
-                      )}
-                  </td>
-                </tr>
-              ))}
+              {fields(query.data?.schedules)
+                .filter((r) => r.kind === "MAINTENANCE")
+                .map((r) => (
+                  <tr key={r.workTemplateId}>
+                    <td>{r.title}</td>
+                    <td>
+                      Mỗi {r.frequencyInterval}{" "}
+                      {
+                        (
+                          {
+                            DAILY: "ngày",
+                            WEEKLY: "tuần",
+                            MONTHLY: "tháng",
+                          } as Record<string, string>
+                        )[r.frequency]
+                      }
+                    </td>
+                    <td>{timestamp(r.nextDueAt)}</td>
+                    <td>{r.isActive ? "Đang áp dụng" : "Đã dừng"}</td>
+                    <td>
+                      {r.isActive &&
+                        can(
+                          r.kind === "MAINTENANCE"
+                            ? "PM_MANAGE"
+                            : "TASK_MANAGE",
+                          false,
+                        ) && (
+                          <button
+                            disabled={pending}
+                            onClick={() =>
+                              mutate(
+                                `templates/schedules/${r.workTemplateId}/disable`,
+                                { rowVersion: r.rowVersion },
+                              )
+                            }
+                          >
+                            Dừng lịch
+                          </button>
+                        )}
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
-        {!fields(query.data?.schedules).some(r => r.kind === "MAINTENANCE") && <Empty />}
+        {!fields(query.data?.schedules).some(
+          (r) => r.kind === "MAINTENANCE",
+        ) && <Empty />}
       </State>
       {form && (
         <Dialog
@@ -207,7 +218,13 @@ export default function Templates({ embedded = false }: { embedded?: boolean } =
               <select name="kind">
                 {form === "checklist" ? (
                   <>
-                    {(query.data?.checklistKinds || []).filter((kind: string) => kind === "MAINTENANCE").map((kind: string) => <option key={kind} value={kind}>Bảo trì</option>)}
+                    {(query.data?.checklistKinds || [])
+                      .filter((kind: string) => kind === "MAINTENANCE")
+                      .map((kind: string) => (
+                        <option key={kind} value={kind}>
+                          Bảo trì
+                        </option>
+                      ))}
                   </>
                 ) : (
                   <>
@@ -256,11 +273,7 @@ export default function Templates({ embedded = false }: { embedded?: boolean } =
                 </label>
               </>
             )}
-            {error && (
-              <AlertPopup>
-                {error}
-              </AlertPopup>
-            )}
+            {error && <AlertPopup>{error}</AlertPopup>}
             <button className="primary" disabled={pending}>
               {form === "checklist" ? "Công bố checklist" : "Lưu lịch"}
             </button>

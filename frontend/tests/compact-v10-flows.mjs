@@ -560,8 +560,13 @@ try {
         rowVersion: shift.rowVersion,
         operationKey: crypto.randomUUID(),
       });
-      const current = await call("demo_hks", `workday?branchId=${branch}&date=${week.today}`);
-      const started = current.assignments.find(a => a.assignmentId === assigned.fields.assignmentId);
+      const current = await call(
+        "demo_hks",
+        `workday?branchId=${branch}&date=${week.today}`,
+      );
+      const started = current.assignments.find(
+        (a) => a.assignmentId === assigned.fields.assignmentId,
+      );
       expect(started.status).toBe("WORKING");
       await call(
         "demo_hk1",

@@ -46,7 +46,10 @@ export function TaskSubmissionReview({
             : "Kết quả hoàn tất đã nộp chưa khả dụng hoặc quyền đã đổi.",
         );
       });
-    return () => { controller.abort(); onReady?.(false); };
+    return () => {
+      controller.abort();
+      onReady?.(false);
+    };
   }, [branch, task, owner, reload, actions, submission, onReady]);
   return (
     <section
@@ -57,9 +60,16 @@ export function TaskSubmissionReview({
       }
     >
       <h3>
-        {submission && !current ? "Kết quả hoàn tất chu kỳ trước" : "Kết quả hoàn tất đã nộp"}
+        {submission && !current
+          ? "Kết quả hoàn tất chu kỳ trước"
+          : "Kết quả hoàn tất đã nộp"}
       </h3>
-      <button onClick={() => { onReady?.(false); setReload((n) => n + 1); }}>
+      <button
+        onClick={() => {
+          onReady?.(false);
+          setReload((n) => n + 1);
+        }}
+      >
         Tải lại kết quả hoàn tất đã nộp
       </button>
       {error && <p>{userMessage(error)}</p>}

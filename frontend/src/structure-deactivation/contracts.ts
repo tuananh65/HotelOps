@@ -89,7 +89,8 @@ export function decodeRecord(
 export function failureMessage(e: Failure): string {
   if (e.reason === "DISABLED")
     return "Vô hiệu hóa thực tế bị khóa, chờ nghiệm thu backend và trưởng dự án phê duyệt.";
-  if (e.status === 401) return "Phiên đăng nhập không hợp lệ. Xác minh lại trước khi tiếp tục.";
+  if (e.status === 401)
+    return "Phiên đăng nhập không hợp lệ. Xác minh lại trước khi tiếp tục.";
   if (e.status === 403)
     return "Máy chủ từ chối truy cập. Màn hình này không tự cấp quyền.";
   if (e.status === 412)
