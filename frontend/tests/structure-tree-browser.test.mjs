@@ -234,7 +234,9 @@ test("096 composed Users -> Structure -> browser Back -> refresh stays GET-only"
       await expect(
         p.getByRole("combobox", { name: "Chi nhánh", exact: true }),
       ).toHaveValue("2", { timeout: 6000 });
-      await p.getByRole("button", { name: "Xem cấu trúc", exact: true }).click();
+      await p
+        .getByRole("button", { name: "Xem cấu trúc", exact: true })
+        .click();
       await p.getByRole("button", { name: "Branch 2", exact: true }).waitFor();
       await p.goBack();
       await p.getByText("Không tìm thấy người dùng").waitFor();

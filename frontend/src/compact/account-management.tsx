@@ -44,6 +44,14 @@ export default function AccountManagement({
   );
   const account: Row = detail.data?.user.fields || user;
   const self = account.userId === profile.user.fields.userId;
+  const canReset =
+    can("USER_MANAGE") &&
+    profile.roles.some(
+      (role) => role.code === "SYS_ADMIN" && role.branchId == null,
+    ) &&
+    !self &&
+    account.accountStatus === "ACTIVE" &&
+    account.employmentStatus === "ACTIVE";
   function choose(value: string, row: Row | null = null) {
     setCommand(value);
     setRevoking(row);
@@ -73,7 +81,7 @@ export default function AccountManagement({
           adminPassword: data.get("adminPassword"),
           gmailAddress: data.get("gmailAddress"),
           gmailAppPassword: data.get("gmailAppPassword"),
-          reason: "Quản trị viên xác nhận gửi mật khẩu tạm qua Gmail.",
+          reason: data.get("reason"),
         };
         break;
       case "membership":
@@ -191,7 +199,7 @@ export default function AccountManagement({
                       : "Kích hoạt"}
                   </button>
                 )}
-              {!self && account.accountStatus === "ACTIVE" && (
+              {canReset && (
                 <button
                   disabled={pending}
                   className="primary"
@@ -208,9 +216,11 @@ export default function AccountManagement({
             </button>
           )}
         </div>
-        {command === "reset" && (
+        {command === "reset" && canReset && (
           <ResetPasswordForm
             recipient={account.email}
+            emailConfigured={detail.data?.emailConfigured === true}
+            configuredSender={detail.data?.emailSender}
             sender={
               /@(gmail|googlemail)\.com$/i.test(profile.user.fields.email || "")
                 ? profile.user.fields.email

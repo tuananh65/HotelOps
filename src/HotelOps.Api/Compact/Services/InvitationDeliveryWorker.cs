@@ -24,7 +24,8 @@ public sealed class InvitationDeliveryWorker(IServiceScopeFactory scopes,TimePro
         var lease=Guid.NewGuid();
         await using(var transaction=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct)){
             await db.Database.ExecuteSqlRawAsync("DECLARE @r int;EXEC @r=sys.sp_getapplock @Resource='HotelOps.InvitationDelivery',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=5000;IF @r<0 THROW 51991,'Invitation delivery lock unavailable.',1;",ct);
-            invitation=await db.AccountInvitations.Where(x=>x.DeliveryStatus!="SENT"&&x.RevokedAt==null&&x.UsedAt==null&&x.ExpiresAt>now&&x.Attempts<5&&x.NextAttemptAt<=now&&(x.LeaseUntil==null||x.LeaseUntil<=now))
+            // Preserve old recovery rows, but never deliver their self-service reset links.
+            invitation=await db.AccountInvitations.Where(x=>x.CreatedBy!=x.UserId&&x.DeliveryStatus!="SENT"&&x.RevokedAt==null&&x.UsedAt==null&&x.ExpiresAt>now&&x.Attempts<5&&x.NextAttemptAt<=now&&(x.LeaseUntil==null||x.LeaseUntil<=now))
                 .OrderBy(x=>x.InvitationId).FirstOrDefaultAsync(ct);
             if(invitation==null)return false;
             user=await db.Users.AsNoTracking().SingleAsync(x=>x.UserId==invitation.UserId,ct);
