@@ -1,7 +1,7 @@
 param(
  [ValidateSet('Start','Stop','Status')][string]$Action='Status',
  [ValidateSet('All','Development','Production')][string]$Environment='All',
- [string]$DevelopmentDatabase='HotelOpsCompactWorkdayTestLocalDevV2261125',
+ [string]$DevelopmentDatabase='HotelOpsCompactWorkdayTestLocalDev_20261126',
  [string]$ProductionDatabase='HotelOpsCompactDB',
  [string]$DevelopmentPublishDirectory='.artifacts/runtime-development/api'
 )
@@ -55,7 +55,7 @@ function AssertDatabase([string]$connectionString,[string]$expected){
  $db=[System.Data.SqlClient.SqlConnection]::new($connectionString)
  try{
   $db.OpenAsync().GetAwaiter().GetResult()
-  $cmd=$db.CreateCommand();$cmd.CommandText="SELECT CASE WHEN DB_NAME()=@name AND (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0)=57 THEN 1 ELSE 0 END"
+  $cmd=$db.CreateCommand();$cmd.CommandText="SELECT CASE WHEN DB_NAME()=@name AND (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0 AND object_id<>COALESCE(OBJECT_ID(N'dbo.sysdiagrams'),-1))=57 THEN 1 ELSE 0 END"
   [void]$cmd.Parameters.AddWithValue('@name',$expected)
   if($cmd.ExecuteScalar() -ne 1){throw 'Runtime database name/schema mismatch. No migration is performed by this launcher.'}
  }finally{$db.Dispose()}

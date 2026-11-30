@@ -10,6 +10,8 @@ Quyết định BF-03 ngày 27/11/2026: khi ca buồng phòng tự có hiệu l�
 
 ## Quyết định 27/11/2026 — tự động tiêu hao và hoàn trả vật tư
 
+Thông báo quyền thao tác trong ca (30/11/2026): khi chưa có quyền, API `workday/command-access` giữ `canOperate` và `reason` hiện hành, bổ sung `block` chỉ đọc về ca/vật tư của chính nhân viên. Giao diện phân biệt ca cũ chưa kết thúc, ca ở chi nhánh khác, đang chờ hoàn trả (kèm mốc thời gian), vật tư chờ xác minh và điều kiện ca chưa hợp lệ. Lỗi tải trạng thái được báo là lỗi kết nối, không kết luận nhân viên chưa được phân ca. Không tự kết ca hay cấp quyền dựa trên thông báo; nút kết ca và ngoại lệ tiếp tục việc đã bắt đầu giữ quy tắc cũ.
+
 CLEANING/REWORK không còn checklist thực hiện hoặc điều kiện hoàn thành dựa trên checklist. Dữ liệu lịch sử được giữ. Nhân viên gửi hoàn thành với ít nhất một ảnh PNG/JPEG hợp lệ, tối đa 10 MB mỗi ảnh; có thể xem trước, thay hoặc bỏ ảnh chưa gửi và nhập ghi chú. Giám sát tiếp tục xem ảnh và quyết định đạt/không đạt theo luồng kiểm tra/làm lại hiện có.
 
 Quyết định mới nhất: khi nhận CLEANING (hoặc START đồng thời nhận việc), hệ thống trừ đủ vật tư đang giữ theo định mức mỗi khách nhân sức chứa tối đa của loại phòng trong cùng transaction. Không tự xuất thêm từ kho. Thiếu vật tư thì không nhận việc, không ghi dở dang; hiển thị định mức, khả dụng, thiếu và lối yêu cầu bổ sung UC-153 trong ca. Hoàn thành, gửi lại và REWORK không trừ thêm bộ vật tư. Giữ lịch sử tiêu hao hợp lệ, không cộng trừ hồi tố.

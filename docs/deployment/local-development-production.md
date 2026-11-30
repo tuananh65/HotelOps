@@ -1,5 +1,7 @@
 # Development và Production chạy local
 
+Launcher local (30/11/2026): Development mặc định dùng `HotelOpsCompactWorkdayTestLocalDev_20261126`. Bộ đếm schema loại riêng bảng công cụ SSMS `dbo.sysdiagrams`, vẫn yêu cầu đúng tên DB và 57 bảng nghiệp vụ, đồng nhất với SchemaGate. Có thể truyền `-DevelopmentDatabase` để chọn DB local phù hợp guard. Connection string tiếp tục lấy từ .NET User Secrets; launcher không tự migrate.
+
 > Cập nhật26/11/2026: Đã được Owner cho phép và đã áp dụng Note25_11 vào HotelOpsCompactDB cùng Production local https://localhost:5080. Backup CHECKSUM/VERIFYONLY, healthcheck và browser smoke đã đạt. Chi tiết: docs/changes/note-25-11/05_PRODUCTION_DEPLOYMENT.md. Các dòng chưa triển khai bên dưới là trạng thái lịch sử trước cập nhật này.
 
 
@@ -7,7 +9,7 @@ Ngày 25/11/2026, Owner xác nhận cả hai môi trường chạy trên máy lo
 
 | Môi trường | Web | API | Database riêng |
 |---|---|---|---|
-| Development | http://127.0.0.1:5173 | http://127.0.0.1:5081 | HotelOpsCompactWorkdayTestLocalDevV2261125 |
+| Development | http://127.0.0.1:5173 | http://127.0.0.1:5081 | HotelOpsCompactWorkdayTestLocalDev_20261126 |
 | Production local | https://localhost:5080 | Cùng origin | HotelOpsCompactDB |
 
 Development dùng Vite cho frontend và API có `ASPNETCORE_ENVIRONMENT=Development`. Production chạy binary Release, `ASPNETCORE_ENVIRONMENT=Production`, phục vụ frontend đã build từ `wwwroot` bằng Kestrel HTTPS. Không dùng Vite preview làm Production. Cả hai API đang dùng cùng bản Release đã kiểm thử; môi trường Development vẫn cung cấp OpenAPI và frontend hot reload. Sửa C# cần build/publish và khởi động lại.

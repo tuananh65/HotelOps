@@ -1,0 +1,100 @@
+using System.Security.Claims;
+using System.Text.Json;
+using HotelOps.Api.Compact.Data;
+using HotelOps.Api.Compact.Entities;
+using HotelOps.Api.Compact.Infrastructure;
+using HotelOps.Api.Compact.Security;
+using HotelOps.Api.Compact.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace HotelOps.Compact.Tests;
+
+public sealed class ShiftAccessNoticeDatabaseFactAttribute : FactAttribute
+{
+    public ShiftAccessNoticeDatabaseFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HOTELOPS_SHIFT_NOTICE_TEST")))
+            Skip = "Requires a backed-up, isolated audit clone via HOTELOPS_SHIFT_NOTICE_TEST.";
+    }
+}
+
+[Collection("Note2511 SQL")]
+public sealed class ShiftAccessNoticeDatabaseTests
+{
+    private sealed class TestClock : TimeProvider
+    {
+        public DateTime Now;
+        public override DateTimeOffset GetUtcNow() => new(Now, TimeSpan.Zero);
+    }
+
+    [ShiftAccessNoticeDatabaseFact]
+    public async Task OldShiftAndPendingReturnAreExplainedWithoutChangingCommandAuthorization()
+    {
+        var connection = Environment.GetEnvironmentVariable("HOTELOPS_SHIFT_NOTICE_TEST")!;
+        Assert.StartsWith("HotelOpsCompactWorkdayTestAudit", new SqlConnectionStringBuilder(connection).InitialCatalog);
+        await using var db = new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        var ct = timeout.Token;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var candidate = await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId
+            join s in db.WorkdayShifts on new { ur.RoleId, ur.BranchId } equals new { s.RoleId, BranchId = (long?)s.BranchId }
+            join b in db.Branches on s.BranchId equals b.BranchId
+            where r.Code == "HK_STAFF" && r.IsActive && s.IsActive && b.IsActive && ur.RevokedAt == null && ur.ExpiresAt == null
+                && db.Users.Any(u => u.UserId == ur.UserId && u.AccountStatus == "ACTIVE" && u.EmploymentStatus == "ACTIVE" && u.DeletedAt == null)
+                && db.Memberships.Any(m => m.UserId == ur.UserId && m.BranchId == s.BranchId && m.Kind == "EMPLOYMENT" && m.DepartmentId == s.DepartmentId && m.ValidTo == null)
+                && db.Memberships.Any(m => m.UserId == ur.UserId && m.BranchId == s.BranchId && m.Kind == "BRANCH_ACCESS" && m.ValidTo == null)
+                && db.Departments.Any(d => d.DepartmentId == s.DepartmentId && d.IsActive)
+            orderby ur.UserId, s.ShiftId
+            select new { ur.UserId, Shift = s, b.Timezone }).FirstAsync(ct);
+        var date = WorkdayService.LocalDate(DateTimeOffset.UtcNow, candidate.Timezone).AddDays(14);
+        while (await db.WorkdayAssignments.AnyAsync(a => a.UserId == candidate.UserId && (a.WorkDate == date || a.WorkDate == date.AddDays(-1)), ct)) date = date.AddDays(2);
+        var clock = new TestClock { Now = ShiftExpiryService.Boundary(date, candidate.Shift.StartMinute, candidate.Timezone).AddMinutes(1) };
+        await db.WorkdayAssignments.Where(a => a.UserId == candidate.UserId && a.Status == "WORKING")
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, "ENDED").SetProperty(a => a.EndedAt, a => a.StartedAt), ct);
+        await db.StaffSupplyAllocations.Where(a => a.UserId == candidate.UserId && a.Status != "CLOSED")
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, "CLOSED").SetProperty(a => a.ClosedAt, clock.Now), ct);
+        var old = new WorkdayAssignment { ShiftId = candidate.Shift.ShiftId, UserId = candidate.UserId, WorkDate = date.AddDays(-1),
+            Status = "WORKING", StartedAt = clock.Now.AddDays(-1), CreatedAt = clock.Now.AddDays(-2), CreatedBy = candidate.UserId };
+        db.WorkdayAssignments.Add(old);
+        await db.SaveChangesAsync(ct);
+        var actor = new Actor(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(
+            new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, candidate.UserId.ToString())], "test")) } });
+        var access = new Access(db, actor, clock); var atomic = new Atomic(db); var audit = new Audit(db, actor, clock);
+        var notifications = new NotificationService(db, actor, access, atomic, clock);
+        var documents = new DocumentService(db, access, actor, atomic, audit, clock, notifications);
+        var supplies = new StaffSupplyService(db, access, actor, atomic, audit, clock, documents);
+        var service = new WorkdayService(db, access, actor, atomic, audit, clock, new ShiftExpiryService(db, atomic, clock, supplies), supplies);
+        async Task<JsonElement> Read() => JsonSerializer.SerializeToElement(await service.CommandAccess(candidate.Shift.BranchId, ct), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var result = await Read();
+        Assert.False(result.GetProperty("canOperate").GetBoolean());
+        Assert.Equal("ACTIVE_SHIFT_REQUIRED", result.GetProperty("reason").GetString());
+        Assert.Equal("PREVIOUS_SHIFT_OPEN", result.GetProperty("block").GetProperty("code").GetString());
+        Assert.Equal(old.AssignmentId, result.GetProperty("block").GetProperty("assignmentId").GetInt64());
+        Assert.Equal("WORKING", (await db.WorkdayAssignments.AsNoTracking().SingleAsync(a => a.AssignmentId == old.AssignmentId, ct)).Status);
+        old.Status = "ENDED"; old.EndedAt = clock.Now;
+        var allocation = new StaffSupplyAllocation { UserId = candidate.UserId, BranchId = candidate.Shift.BranchId,
+            AssignmentId = old.AssignmentId, Status = "SHORT", CreatedAt = old.StartedAt!.Value };
+        db.StaffSupplyAllocations.Add(allocation); await db.SaveChangesAsync(ct);
+        db.AuditLogs.Add(new AuditLog { EntityType = "StaffSupplyAllocation", EntityKey = allocation.AllocationId.ToString(),
+            Action = "RETURN_SCHEDULED", OperationKey = Guid.NewGuid(), OccurredAt = clock.Now, BranchId = candidate.Shift.BranchId });
+        await db.SaveChangesAsync(ct);
+        var deadline = clock.Now.AddMinutes(5);
+        result = await Read();
+        Assert.False(result.GetProperty("canOperate").GetBoolean());
+        Assert.Equal("SUPPLY_RETURN_PENDING", result.GetProperty("block").GetProperty("code").GetString());
+        Assert.Equal(deadline, result.GetProperty("block").GetProperty("returnDueAt").GetDateTime());
+        clock.Now = deadline.AddSeconds(1);
+        Assert.Equal("SUPPLY_RETURN_PENDING", (await Read()).GetProperty("block").GetProperty("code").GetString());
+        allocation.Status = "CLOSED"; allocation.ClosedAt = clock.Now;
+        db.WorkdayAssignments.Add(new WorkdayAssignment { ShiftId = candidate.Shift.ShiftId, UserId = candidate.UserId, WorkDate = date,
+            Status = "WORKING", StartedAt = clock.Now, CreatedAt = clock.Now, CreatedBy = candidate.UserId });
+        await db.SaveChangesAsync(ct);
+        result = await Read();
+        Assert.True(result.GetProperty("canOperate").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, result.GetProperty("block").ValueKind);
+        await transaction.RollbackAsync(ct);
+    }
+}
