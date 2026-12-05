@@ -59,6 +59,7 @@ public sealed class RoomsController(RoomService service):ControllerBase
 [ApiController,Authorize,Route("api/v2/documents")]
 public sealed class DocumentsController(DocumentService service,WorkService work):ControllerBase
 {
+    [HttpPost("room-allocation")]public Task<object> RoomAllocation(RoomAllocationRequest request,CancellationToken ct)=>service.RequestRoomAllocation(request,ct);
     [HttpGet("transfer-catalog")]public Task<object> TransferCatalog(long branchId,CancellationToken ct)=>service.TransferCatalog(branchId,ct);
     [HttpGet]public Task<object> List(long? branchId,string kind,CancellationToken ct,int page=1,int pageSize=50,string? status=null,string? search=null,string sort="latest",DateTime? from=null,DateTime? to=null)=>service.List(branchId,kind,page,pageSize,ct,status,search,sort,from,to);
     [HttpGet("{id:long}")]public Task<object> Detail(long id,CancellationToken ct)=>service.Detail(id,ct);
@@ -70,8 +71,9 @@ public sealed class DocumentsController(DocumentService service,WorkService work
     [HttpPut("{id:long}/adjustment-batches")]public Task<object> SelectBatches(long id,BatchAdjustmentRequest request,CancellationToken ct)=>service.SelectAdjustmentBatches(id,request,ct);
 }
 [ApiController,Authorize,Route("api/v2/assets")]
-public sealed class AssetsController(AssetService service):ControllerBase
+public sealed class AssetsController(AssetService service,CatalogService catalogs):ControllerBase
 {
+    [HttpPost("register-bulk")]public Task<object> RegisterBulk(BulkAssetRegistrationRequest request,CancellationToken ct)=>service.RegisterBulk(request,catalogs,ct);
     [HttpGet]public Task<object> List(long branchId,CancellationToken ct)=>service.List(branchId,ct);
     [HttpGet("{id:long}")]public Task<object> Detail(long id,CancellationToken ct)=>service.Detail(id,ct);
     [HttpPost("{id:long}/actions/{command}")]public Task<object> Act(long id,string command,AssetActionRequest request,CancellationToken ct)=>service.Act(id,command,request,ct);

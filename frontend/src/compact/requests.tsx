@@ -90,7 +90,7 @@ Object.assign(statuses, {
   ROOM_ISSUE_REJECTED: "Báo cáo đã bị từ chối",
 });
 Object.assign(statuses, {
-  APPROVED: "Đã ghi giảm",
+  APPROVED: "Đã duyệt · Chờ thủ kho xử lý",
   REPLACEMENT_CONFIRMED: "Chờ OM xử lý",
   REPLACEMENT_APPROVED: "Đã đồng ý thay mới",
   REPLACEMENT_REJECTED: "Đã từ chối",
@@ -114,13 +114,13 @@ const textStatus = (value: string) =>
     } as Record<string, string>
   )[value] ||
   value;
-function requestTone(status: string) {
+function requestTone(status: string, completed = false) {
+  if (status === "APPROVED") return completed ? "done" : "progress";
   if (
     [
       "FULFILLED",
       "COMPLETED",
       "CLOSED",
-      "APPROVED",
       "REPLACEMENT_INSTALLED",
       "ROOM_ISSUE_INSPECTION_PASSED",
     ].includes(status)
@@ -515,7 +515,7 @@ export default function Requests() {
                   <tbody>
                     {pageRows.map((r: Row) => (
                       <tr
-                        className={`request-row request-row-${requestTone(r.status)}`}
+                        className={`request-row request-row-${requestTone(r.status, r.completed)}`}
                         key={r.requestKey || `request:${r.workId}`}
                       >
                         <td data-label="Yêu cầu">
@@ -531,9 +531,9 @@ export default function Requests() {
                         </td>
                         <td data-label="Trạng thái">
                           <span
-                            className={`badge request-status request-status-${requestTone(r.status)}`}
+                            className={`badge request-status request-status-${requestTone(r.status, r.completed)}`}
                           >
-                            {textStatus(r.status)}
+                            {r.statusLabel || textStatus(r.status)}
                           </span>
                         </td>
                         <td data-label="Xử lý">

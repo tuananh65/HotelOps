@@ -138,7 +138,7 @@ export default function Workday() {
           <h1>Lịch làm việc</h1>
           <p>
             Ca tự có hiệu lực trong giờ được phân · Nhân viên buồng phòng chủ
-            động kết thúc ca; vật tư tự hoàn trả sau 5 phút
+            động kết thúc ca; vật tư được yêu cầu và hoàn trả riêng qua thủ kho
           </p>
         </PageTitle>
         {data?.canManage && (
@@ -264,25 +264,23 @@ export default function Workday() {
                 }}
               >
                 <p>
-                  Ghi nhận giờ kết thúc thực tế khi xác nhận. Toàn bộ vật tư còn
-                  giữ sẽ tự hoàn trả sau 5 phút; yêu cầu bổ sung chưa cấp sẽ
-                  dừng. Bộ vật tư ca tiếp theo chỉ được cấp sau khi hoàn trả
-                  xong ca này.
+                  Ghi nhận giờ kết thúc thực tế khi xác nhận; yêu cầu bổ sung
+                  chưa cấp sẽ dừng. Vật tư còn giữ không tự hoàn trả hoặc tiêu
+                  hao khi kết thúc ca.
                 </p>
                 {error && <AlertPopup>{error}</AlertPopup>}
               </ConfirmPopup>
             )}
             {(data.pendingReconciliations ?? []).map((shift: Row) => (
               <section key={shift.assignmentId} className="panel" role="status">
-                <h3>{shift.name} · Chờ tự động hoàn trả vật tư</h3>
+                <h3>{shift.name} · Còn vật tư cần đối soát</h3>
                 <p>
-                  Đã kết thúc: {timestamp(shift.endedAt)}. Hệ thống hoàn trả sau
-                  5 phút; bộ vật tư ca tiếp theo chỉ được cấp khi hoàn trả hoàn
-                  tất.
+                  Đã kết thúc: {timestamp(shift.endedAt)}. Liên hệ thủ kho để
+                  đối soát và xác nhận vật tư thực trả.
                 </p>
               </section>
             ))}
-            {can("STAFF_SUPPLY_VIEW", true) && (
+            {(can("STAFF_SUPPLY_VIEW", true) || can("MAINTENANCE_EXECUTE", true)) && (
               <ShiftSupplyBalances
                 branch={branch}
                 userId={profile.user.fields.userId}

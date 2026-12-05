@@ -19,14 +19,25 @@ public sealed class ReusableInventoryService(HotelOpsCompactDbContext db,Access 
     }
     private void Remember(long id,long branch,Guid key,string hash)=>audit.Add("ReusableCommand",id,"APPLIED",branch,after:new{hash},key:key);
     private async Task<bool> Store(long branch,CancellationToken ct)=>await access.HasRole("STOREKEEPER",branch,ct)&&await access.Allows("STOCK_ISSUE_POST",branch,ct:ct);
+    // Approved narrow OM authority: deciding disposal never grants warehouse configuration access.
+    private async Task<bool> CanDecideWriteOff(long branch,CancellationToken ct)
+    {
+        var now=Now;
+        return await access.HasRole("OPERATION_MANAGER",branch,ct)
+            && await db.Branches.AsNoTracking().AnyAsync(b=>b.BranchId==branch&&b.IsActive,ct)
+            && await db.Users.AsNoTracking().AnyAsync(u=>u.UserId==actor.Id&&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null,ct)
+            && await db.UserSessions.AsNoTracking().AnyAsync(s=>s.SessionId==actor.SessionId&&s.UserId==actor.Id&&s.RevokedAt==null&&s.ExpiresAt>now,ct)
+            && await db.Memberships.AsNoTracking().AnyAsync(m=>m.UserId==actor.Id&&m.BranchId==branch&&m.Kind=="BRANCH_ACCESS"&&m.ValidFrom<=now&&(m.ValidTo==null||m.ValidTo>now),ct);
+    }
     public async Task<object> List(long branch,CancellationToken ct){
+        var reservedWriteOffs=ReusableAccounting.ReservedWriteOffs(db);
         var broad=await access.Allows("INVENTORY_VIEW",branch,ct:ct)||await access.Allows("ROOM_SUPPLY_CONFIG",branch,ct:ct);
         if(!broad)await access.Require("STAFF_SUPPLY_VIEW",branch,true,ct);
         var rows=await (from p in db.ReusablePositions.AsNoTracking() join i in db.InventoryItems on p.ItemId equals i.ItemId
             where p.BranchId==branch&&(broad||p.UserId==actor.Id||p.RoomId!=null&&db.WorkItems.Any(w=>w.RoomId==p.RoomId&&!WorkRules.Terminal.Contains(w.Status)&&db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE")))
             orderby i.Name,p.LocationKey,p.Status select new{p.PositionId,p.BranchId,p.ItemId,i.Name,p.WarehouseId,p.UserId,p.RoomId,p.LocationKey,p.Status,p.Quantity,
                 location=p.WarehouseId!=null?db.Warehouses.Where(w=>w.WarehouseId==p.WarehouseId).Select(w=>w.Name).FirstOrDefault():p.RoomId!=null?db.Rooms.Where(r=>r.RoomId==p.RoomId).Select(r=>r.Code).FirstOrDefault():db.Users.Where(u=>u.UserId==p.UserId).Select(u=>u.FullName).FirstOrDefault(),
-                pendingWriteOff=db.ReusableWriteOffs.Where(w=>w.PositionId==p.PositionId&&w.Status=="PENDING").Sum(w=>(decimal?)w.Quantity)??0,rowVersion=Convert.ToBase64String(p.RowVersion)}).ToArrayAsync(ct);
+                pendingWriteOff=reservedWriteOffs.Where(w=>w.PositionId==p.PositionId).Sum(w=>(decimal?)w.Quantity)??0,rowVersion=Convert.ToBase64String(p.RowVersion)}).ToArrayAsync(ct);
         var deadlines=new Dictionary<long,DateOnly?>();var overdue=new HashSet<long>();
         foreach(var item in rows.Select(r=>r.ItemId).Distinct()){
             deadlines[item]=await ReusableShelfLifePolicy.Deadline(db,branch,item,ct);
@@ -63,6 +74,9 @@ public sealed class ReusableInventoryService(HotelOpsCompactDbContext db,Access 
     public Task<object> Move(long id,ReusableMoveRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         await StaffSupplyService.Lock(db,ct);var source=await db.ReusablePositions.SingleOrDefaultAsync(p=>p.PositionId==id,ct)??throw new ApiException(404,"CUSTODY_NOT_FOUND");
         var store=await Store(source.BranchId,ct);
+        if(source.WarehouseId!=null||r.WarehouseId!=null)
+            await access.RequireRolePermission("STOREKEEPER",r.WarehouseId!=null?"STOCK_RETURN_POST":"STOCK_ISSUE_POST",source.BranchId,ct);
+        Output.Require(source.WarehouseId==null||r.WarehouseId==source.WarehouseId,"USE_APPROVED_MATERIAL_REQUEST",409);
         if(store||r.WorkId==null||!await CleaningContinuationAccess.CanFinishExisting(db,actor,clock,r.WorkId.Value,source.BranchId,ct))
             await ShiftCommandAccess.Require(db,actor.Id,source.BranchId,Now,ct);
         if(!store){
@@ -128,7 +142,7 @@ public sealed class ReusableInventoryService(HotelOpsCompactDbContext db,Access 
         await ShiftCommandAccess.Require(db,actor.Id,source.BranchId,Now,ct);
         if(await Already(r.OperationKey,hash,ct))return (object)new{alreadyApplied=true};
         Output.Version(source.RowVersion,r.RowVersion);Output.Reason(r.Reason);Output.Require(source.Status=="DAMAGED","DAMAGED_ITEMS_REQUIRED");
-        var pending=await db.ReusableWriteOffs.Where(w=>w.PositionId==id&&w.Status=="PENDING").SumAsync(w=>(decimal?)w.Quantity,ct)??0;
+        var pending=await ReusableAccounting.ReservedWriteOffs(db).Where(w=>w.PositionId==id).SumAsync(w=>(decimal?)w.Quantity,ct)??0;
         Output.Require(r.Quantity>0&&SupplyMath.ValidQuantity(r.Quantity)&&r.Quantity<=source.Quantity-pending,"WRITE_OFF_QUANTITY_EXCEEDED",400);
         var proposal=new ReusableWriteOff{BranchId=source.BranchId,PositionId=id,Quantity=r.Quantity,Reason=r.Reason,CreatedBy=actor.Id,CreatedAt=Now,OperationKey=r.OperationKey};
         db.ReusableWriteOffs.Add(proposal);await db.SaveChangesAsync(ct);
@@ -137,21 +151,44 @@ public sealed class ReusableInventoryService(HotelOpsCompactDbContext db,Access 
         Remember(proposal.WriteOffId,source.BranchId,r.OperationKey,hash);await db.SaveChangesAsync(ct);return (object)new{proposal.WriteOffId,proposal.Status};
     },ct);
     public async Task<object> WriteOffs(long branch,CancellationToken ct){
-        if(!await Store(branch,ct))await access.RequireRolePermission("OPERATION_MANAGER","ROOM_SUPPLY_CONFIG",branch,ct);
+        if(!await Store(branch,ct))Output.Require(await CanDecideWriteOff(branch,ct),"PERMISSION_DENIED",403);
+        var unposted=ReusableAccounting.UnpostedWriteOffs(db);
+        var canConfirm=await access.HasRole("STOREKEEPER",branch,ct)&&await access.Allows("STOCK_ADJUST_POST",branch,ct:ct);
         return await (from w in db.ReusableWriteOffs.AsNoTracking() join p in db.ReusablePositions on w.PositionId equals p.PositionId join i in db.InventoryItems on p.ItemId equals i.ItemId
-            where w.BranchId==branch orderby w.WriteOffId descending select new{w.WriteOffId,w.PositionId,i.Name,w.Quantity,w.Status,w.Reason,w.CreatedAt,w.CreatedBy,w.DecidedAt,w.DecidedBy,w.DecisionReason,rowVersion=Convert.ToBase64String(w.RowVersion)}).ToArrayAsync(ct);
+            where w.BranchId==branch orderby w.WriteOffId descending select new{w.WriteOffId,w.PositionId,i.Name,w.Quantity,w.Status,w.Reason,w.CreatedAt,w.CreatedBy,w.DecidedAt,w.DecidedBy,w.DecisionReason,
+                physicallyApplied=!unposted.Any(u=>u.WriteOffId==w.WriteOffId),canConfirm=canConfirm&&w.Status=="APPROVED"&&unposted.Any(u=>u.WriteOffId==w.WriteOffId),rowVersion=Convert.ToBase64String(w.RowVersion)}).ToArrayAsync(ct);
     }
     public Task<object> Decide(long id,DecideWriteOffRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         await StaffSupplyService.Lock(db,ct);var proposal=await db.ReusableWriteOffs.SingleOrDefaultAsync(w=>w.WriteOffId==id,ct)??throw new ApiException(404,"WRITE_OFF_NOT_FOUND");
-        await access.RequireRolePermission("OPERATION_MANAGER","ROOM_SUPPLY_CONFIG",proposal.BranchId,ct);
+        Output.Require(await CanDecideWriteOff(proposal.BranchId,ct),"PERMISSION_DENIED",403);
+        await ShiftCommandAccess.Require(db,actor.Id,proposal.BranchId,Now,ct);
         var hash=Payload($"decide:{id}",r);if(await Already(r.OperationKey,hash,ct))return (object)new{proposal.WriteOffId,proposal.Status};
         Output.Version(proposal.RowVersion,r.RowVersion);Output.Require(proposal.Status=="PENDING","WRITE_OFF_ALREADY_DECIDED");Output.Require(proposal.CreatedBy!=actor.Id,"INDEPENDENT_APPROVER_REQUIRED",403);
         if(!r.Approve)Output.Reason(r.Reason);
         proposal.Status=r.Approve?"APPROVED":"REJECTED";proposal.DecidedBy=actor.Id;proposal.DecidedAt=Now;proposal.DecisionReason=r.Reason;await db.SaveChangesAsync(ct);
-        if(r.Approve){var source=await db.ReusablePositions.SingleAsync(p=>p.PositionId==proposal.PositionId,ct);Output.Require(source.Status=="DAMAGED","DAMAGED_ITEMS_REQUIRED");
-            var target=await Accounting.Position(source.BranchId,source.ItemId,"WRITTEN_OFF",source.WarehouseId,source.UserId,source.RoomId,ct);
-            await Accounting.Move(source,target,proposal.Quantity,actor.Id,r.OperationKey,"WRITE_OFF",proposal.Reason,ct);}
         Remember(id,proposal.BranchId,r.OperationKey,hash);notifications.Add(proposal.BranchId,proposal.CreatedBy,"REUSABLE_WRITE_OFF_DECIDED",r.Approve?"Đề nghị ghi giảm đã được xác nhận":"Đề nghị ghi giảm bị từ chối",null,null,r.OperationKey);
         await db.SaveChangesAsync(ct);return (object)new{proposal.WriteOffId,proposal.Status};
+    },ct);
+    public Task<object> Confirm(long id,ConfirmWriteOffRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+        await StaffSupplyService.Lock(db,ct);
+        var proposal=await db.ReusableWriteOffs.SingleOrDefaultAsync(w=>w.WriteOffId==id,ct)??throw new ApiException(404,"WRITE_OFF_NOT_FOUND");
+        await access.RequireRolePermission("STOREKEEPER","STOCK_ADJUST_POST",proposal.BranchId,ct);
+        var hash=Payload($"confirm-write-off:{id}",r);
+        if(await Already(r.OperationKey,hash,ct))return (object)new{proposal.WriteOffId,physicallyApplied=true,alreadyApplied=true};
+        Output.Require(proposal.Status=="APPROVED","APPROVED_WRITE_OFF_REQUIRED");
+        // Historical APPROVED proposals may already have moved stock under their decision command.
+        if(!await ReusableAccounting.UnpostedWriteOffs(db).AnyAsync(w=>w.WriteOffId==id,ct))
+            return (object)new{proposal.WriteOffId,physicallyApplied=true,alreadyApplied=true};
+        Output.Version(proposal.RowVersion,r.RowVersion);Output.Reason(r.Reason);
+        Output.Require(proposal.DecidedBy!=actor.Id,"INDEPENDENT_APPROVER_REQUIRED",403);
+        await ShiftCommandAccess.Require(db,actor.Id,proposal.BranchId,Now,ct);
+        var source=await db.ReusablePositions.SingleAsync(p=>p.PositionId==proposal.PositionId,ct);
+        Output.Require(source.Status=="DAMAGED","DAMAGED_ITEMS_REQUIRED");
+        var target=await Accounting.Position(source.BranchId,source.ItemId,"WRITTEN_OFF",source.WarehouseId,source.UserId,source.RoomId,ct);
+        await Accounting.Move(source,target,proposal.Quantity,actor.Id,proposal.OperationKey,"WRITE_OFF",r.Reason,ct,writeOffId:id);
+        Remember(id,proposal.BranchId,r.OperationKey,hash);
+        audit.Add("ReusableWriteOff",id,"PHYSICALLY_CONFIRMED",proposal.BranchId,after:new{proposal.OperationKey,proposal.Quantity,source.PositionId},key:r.OperationKey);
+        await db.SaveChangesAsync(ct);
+        return (object)new{proposal.WriteOffId,physicallyApplied=true,alreadyApplied=false};
     },ct);
 }

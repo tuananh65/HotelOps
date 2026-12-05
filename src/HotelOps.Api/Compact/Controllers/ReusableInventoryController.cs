@@ -13,4 +13,5 @@ public sealed class ReusableInventoryController(ReusableInventoryService service
     [HttpPost("positions/{id:long}/write-off")]public Task<object> Propose(long id,ReusableWriteOffRequest request,CancellationToken ct)=>service.Propose(id,request,ct);
     [HttpGet("write-offs")]public Task<object> WriteOffs(long branchId,CancellationToken ct)=>service.WriteOffs(branchId,ct);
     [HttpPost("write-offs/{id:long}/decision")]public Task<object> Decide(long id,DecideWriteOffRequest request,CancellationToken ct)=>service.Decide(id,request,ct);
+    [HttpPost("write-offs/{id:long}/confirm")]public Task<object> Confirm(long id,ConfirmWriteOffRequest request,CancellationToken ct)=>service.Confirm(id,request,ct);
 }

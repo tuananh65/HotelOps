@@ -9,7 +9,7 @@ public sealed partial class DocumentService
     // Narrow internal automation; never reachable through generic Create/Act/Derive APIs.
     // SUPPLY_* documents have dedicated DB provenance guards and still use the shared immutable
     // stock ledger, quantity/sign trigger, posted-document immutability and nonnegative-stock lock.
-    internal async Task<Dictionary<long,long>> PostStaffSupply(StaffSupplyAllocation allocation,IReadOnlyList<(StaffSupplyBalance Balance,decimal Quantity)> entries,string purpose,Guid key,long? requestWorkId,CancellationToken ct,long? authorizingUserId=null)
+    internal async Task<Dictionary<long,long>> PostStaffSupply(StaffSupplyAllocation allocation,IReadOnlyList<(StaffSupplyBalance Balance,decimal Quantity)> entries,string purpose,Guid key,long? requestWorkId,CancellationToken ct,long? authorizingUserId=null,string returnCondition="GOOD")
     {
         Output.Require(db.Database.CurrentTransaction!=null,"SUPPLY_TRANSACTION_REQUIRED");Output.Key(key);
         Output.Require(purpose is "INITIAL" or "ADDITIONAL" or "RETURN","INVALID_SUPPLY_PURPOSE",400);
@@ -41,7 +41,7 @@ public sealed partial class DocumentService
             foreach(var (balance,quantity) in group){
                 Output.Require(balance.AllocationId==allocation.AllocationId&&quantity>0&&SupplyMath.ValidQuantity(quantity),"INVALID_SUPPLY_QUANTITY",400);
                 Output.Require(await db.InventoryItems.AnyAsync(i=>i.ItemId==balance.ItemId&&i.BaseUnitId==balance.UnitId&&i.IsActive,ct),"SUPPLY_ITEM_OR_UNIT_UNAVAILABLE");
-                if(incoming)Output.Require(balance.Reserved==0&&quantity==SupplyMath.Remaining(balance),"SUPPLY_RETURN_MISMATCH");
+                if(incoming)Output.Require(quantity<=SupplyMath.Remaining(balance)-balance.Reserved,"SUPPLY_RETURN_MISMATCH");
                 else {var stock=await db.StockMovements.Where(m=>m.WarehouseId==group.Key&&m.ItemId==balance.ItemId).SumAsync(m=>(decimal?)m.SignedBaseQty,ct)??0;Output.Require(stock>=quantity,"STOCK_INSUFFICIENT");}
                 var line=new InventoryDocumentLine{BranchId=allocation.BranchId,DocumentId=document.DocumentId,LineNo=++lineNo,ItemId=balance.ItemId,UnitId=balance.UnitId,UnitKind="UOM",ConversionFactor=1,ActualQty=quantity};
                 db.InventoryDocumentLines.Add(line);lines.Add((balance,line));
@@ -51,7 +51,7 @@ public sealed partial class DocumentService
             foreach(var (balance,line) in lines){
                 var movement=new StockMovement{BranchId=allocation.BranchId,LineId=line.LineId,WarehouseId=group.Key,ItemId=line.ItemId,SignedBaseQty=(incoming?1:-1)*line.ActualQty,CreatedBy=author,OccurredAt=now};
                 db.StockMovements.Add(movement);await db.SaveChangesAsync(ct);
-                await new StockBatchAccounting(db,clock).Post(document,movement,ct,balance.BalanceId);result.Add(balance.BalanceId,line.LineId);
+                await new StockBatchAccounting(db,clock).Post(document,movement,ct,balance.BalanceId,returnCondition);result.Add(balance.BalanceId,line.LineId);
             }
             await db.SaveChangesAsync(ct);
             if(authorizingUserId==null)await Event(document,"SUPPLY_POSTED",key,document.Reason,ct);

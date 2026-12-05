@@ -17,10 +17,10 @@ public sealed class MissingItemsDatabaseTests
     private static readonly Type Accounting = typeof(WorkService).Assembly.GetType("HotelOps.Api.Compact.Services.ReusableAccounting")!;
     private sealed class FixtureClock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2026, 11, 27, 8, 25, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 9, 8, 25, 0, TimeSpan.Zero);
     }
 
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task PendingReportProtectsDirtyAndConfirmedCorrectionLeavesCleanAndOtherTaskUntouched()
     {
         await WithFixture(async (db, room, user, item, first, second, used, dirty, clean, accounting, ct) =>
@@ -71,7 +71,7 @@ public sealed class MissingItemsDatabaseTests
         });
     }
 
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task WholeDirtyHandoverPreservesSourceButPartialTransferMakesRemainderUnreportable()
     {
         await WithFixture(async (db, room, user, item, first, second, used, dirty, clean, accounting, ct) =>
@@ -102,8 +102,8 @@ public sealed class MissingItemsDatabaseTests
     private static async Task WithFixture(Func<HotelOpsCompactDbContext, Room, long, long, WorkItem, WorkItem,
         ReusablePosition, ReusablePosition, ReusablePosition, object, CancellationToken, Task> verify)
     {
-        var connection = Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
-        Assert.Equal("HotelOpsCompactWorkdayTestNormSql20261127", new SqlConnectionStringBuilder(connection).InitialCatalog);
+        var connection = Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
+        Assert.Equal("HotelOpsCompactV3Test20261204", new SqlConnectionStringBuilder(connection).InitialCatalog);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         var ct = timeout.Token;
         await using var db = new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
@@ -140,7 +140,7 @@ public sealed class MissingItemsDatabaseTests
     private static Task Move(object accounting, ReusablePosition source, ReusablePosition destination, decimal quantity,
         long user, string kind, long? work, CancellationToken ct) =>
         (Task)Accounting.GetMethod("Move", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(accounting, [source, destination, quantity, user, Guid.NewGuid(), kind, "Missing custody SQL verification", ct, work, null, true])!;
+            .Invoke(accounting, [source, destination, quantity, user, Guid.NewGuid(), kind, "Missing custody SQL verification", ct, work, null, true, null])!;
     private static Task<MissingDirtySource[]> Available(HotelOpsCompactDbContext db, Room room, long work, long item, CancellationToken ct) =>
         (Task<MissingDirtySource[]>)Custody.GetMethod("Available", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, [db, room.BranchId, room.RoomId, work, item, ct])!;

@@ -24,6 +24,7 @@ export default function RoomIssueReportForm({
   const [note, setNote] = useState("");
   const type = types.find((t) => String(t.referenceId) === typeId);
   const missing = type?.kind === "MISSING";
+  const general = !missing && category === "general";
   const assets = (
     missing ? objects.missingAssets || [] : objects.assets || []
   ).map((item: Row) => ({
@@ -35,13 +36,9 @@ export default function RoomIssueReportForm({
   const reusable = (
     missing ? objects.missingReusableItems || [] : objects.reusableItems || []
   ).map((item: Row) => ({ ...item, key: `item:${item.itemId}` }));
-  const rows: Row[] = missing
-    ? category === "asset"
-      ? assets
-      : reusable
-    : assets;
+  const rows: Row[] = general ? [] : category === "asset" ? assets : reusable;
   const chosen = rows.filter((row) => selected[row.key] !== undefined);
-  const valid =
+  const valid = general ? note.trim().length > 0 :
     chosen.length > 0 &&
     chosen.every((row) => {
       const quantity = Number(selected[row.key]);
@@ -70,7 +67,7 @@ export default function RoomIssueReportForm({
         if (!type || !valid || pending) return;
         submit(
           type,
-          chosen.map((row) => ({
+          general ? [{ assetId: null, itemId: null, quantity: 1, generalIssue: true }] : chosen.map((row) => ({
             assetId: row.assetId || null,
             itemId: row.assetId ? null : row.itemId,
             quantity: Number(selected[row.key]),
@@ -90,6 +87,7 @@ export default function RoomIssueReportForm({
             value={typeId}
             onChange={(event) => {
               setTypeId(event.target.value);
+              if (category === "general") setCategory("reusable");
               setSelected({});
             }}
           >
@@ -110,15 +108,15 @@ export default function RoomIssueReportForm({
           <>
             {!missing && (
               <p className="room-report-guidance">
-                Chỉ báo hỏng tài sản trong phòng. Vật tư thay thế như khăn, ga
-                chỉ được báo ở loại mất/thiếu đồ.
+                Chọn tài sản hoặc vật tư tái sử dụng đang có trong phòng. Báo
+                cáo hỏng không tự động xuất kho hay ghi giảm vật tư.
               </p>
             )}
-            {missing && (
+            {
               <div
                 className="room-report-categories"
                 role="group"
-                aria-label="Nhóm đồ bị thiếu"
+                aria-label="Nhóm đồ vật"
               >
                 <button
                   type="button"
@@ -128,7 +126,7 @@ export default function RoomIssueReportForm({
                     setSelected({});
                   }}
                 >
-                  Vật tư thay thế
+                  Vật tư tái sử dụng
                 </button>
                 <button
                   type="button"
@@ -140,8 +138,13 @@ export default function RoomIssueReportForm({
                 >
                   Tài sản trong phòng
                 </button>
+                {!missing && <button
+                  type="button"
+                  aria-pressed={general}
+                  onClick={() => { setCategory("general"); setSelected({}); }}
+                >Sự cố khác trong phòng</button>}
               </div>
-            )}
+            }
             {missing && (
               <p className="room-report-guidance">
                 {category === "reusable"
@@ -203,7 +206,8 @@ export default function RoomIssueReportForm({
                   )}
                 </div>
               ))}
-              {!rows.length && (
+              {general && <p>Ghi rõ vị trí và sự cố như rò nước, điện hoặc cửa. Không cần chọn tài sản hay vật tư.</p>}
+              {!general && !rows.length && (
                 <p className="room-report-empty">
                   {missing && category === "reusable"
                     ? "Chưa có vật tư thay thế đủ điều kiện báo thiếu cho công việc này. Liên hệ giám sát để kiểm tra dữ liệu cấp và thay đồ."
@@ -212,17 +216,17 @@ export default function RoomIssueReportForm({
               )}
             </div>
             <label>
-              Mô tả tình trạng{type.requireNote ? " (bắt buộc)" : ""}
+              Mô tả tình trạng{general || type.requireNote ? " (bắt buộc)" : ""}
               <textarea
                 value={note}
-                required={type.requireNote === true}
+                required={general || type.requireNote === true}
                 maxLength={2000}
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="Ghi rõ vị trí và tình trạng thực tế…"
               />
             </label>
             <div className="room-report-actions">
-              <span>Đã chọn {chosen.length} loại đồ</span>
+              <span>{general ? "Báo sự cố chung của phòng" : `Đã chọn ${chosen.length} loại đồ`}</span>
               <button className="primary" disabled={pending || !valid}>
                 Gửi báo cáo
               </button>

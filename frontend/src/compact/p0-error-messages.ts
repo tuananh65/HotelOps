@@ -1,5 +1,25 @@
 /** Business errors shared by work, supply, shift and typed request screens. */
 export const p0Errors: Record<string, string> = {
+  ROOM_ISSUE_BROKEN_OBJECT_REQUIRED:
+    "Chọn tài sản hoặc vật tư tái sử dụng thực tế trong phòng để báo hỏng.",
+  INVALID_ROOM_SELECTION:
+    "Chọn từ 1 đến 100 phòng khác nhau trong cùng chi nhánh.",
+  REUSABLE_ITEM_REQUIRED:
+    "Chọn vật tư được phân loại tái sử dụng để cấp vào phòng.",
+  ROOM_ALLOCATION_PENDING:
+    "Phòng còn yêu cầu cho vật tư này đang chờ xử lý. Kiểm tra yêu cầu hiện có trước khi bổ sung đến mục tiêu.",
+  TARGET_QUANTITY_CHANGED:
+    "Số lượng trong phòng đã thay đổi. Tải lại dữ liệu và lập yêu cầu cho phần còn thiếu.",
+  DUPLICATE_ASSET_IDENTITY:
+    "Mã tài sản bị trùng trong danh sách hoặc đã được đăng ký. Kiểm tra từng thiết bị thực tế.",
+  DUPLICATE_ASSET_SERIAL:
+    "Số serial bị trùng trong danh sách hoặc đã được đăng ký.",
+  INVALID_ASSET_REGISTRATION:
+    "Kiểm tra mã tài sản, serial, tình trạng và số lượng thiết bị đã nhập.",
+  ASSET_TYPE_UNAVAILABLE:
+    "Loại tài sản không còn khả dụng. Tải lại danh sách để chọn lại.",
+  USE_APPROVED_MATERIAL_REQUEST:
+    "Cấp vật tư ra khỏi kho cần yêu cầu được thủ kho duyệt và xác nhận xuất kho.",
   MAINTENANCE_ASSIGNEE_NOT_ON_SHIFT:
     "Nhân viên bảo trì không còn trong ca làm việc. Tải lại danh sách và chọn người đang trong ca.",
   MAINTENANCE_HANDOVER_BEFORE_ACCEPT_ONLY:

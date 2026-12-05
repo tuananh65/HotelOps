@@ -158,6 +158,9 @@ export default function RoomIssues({
     (Number(data?.reusableRemedy?.issuedQuantity || 0) !==
       Number(data?.info?.quantity) ||
       (data?.info?.kind === "BROKEN" && remainingReturns > 0));
+  const remainingReplacement = Math.max(0, Number(data?.info?.quantity || 0) - Number(data?.reusableRemedy?.issuedQuantity || 0));
+  const canRequestReplacement = !!data?.canIssueReusable || (reusable && !missingReusable && data?.store && stage === "MATERIAL_REQUESTED"
+    && remainingReplacement > 0 && data.materials.every((d: Row) => ["FULLY_ISSUED", "REJECTED", "CANCELLED", "REMAINDER_CLOSED"].includes(d.status)));
   const technicians = useQuery(
     data?.lead && data?.canCreateRepair
       ? `work/technicians?branchId=${branch}`
@@ -573,8 +576,8 @@ export default function RoomIssues({
                         riêng.
                       </p>
                     )}
-                    {(data.canIssueReusable ||
-                      (data.store && stage === "INSPECTION_FAILED")) && (
+                    {(canRequestReplacement ||
+                      (data.store && ["INSPECTION_FAILED", "MATERIAL_REQUESTED"].includes(stage))) && (
                       <State {...options} retry={() => bump((n) => n + 1)}>
                         <form
                           key={`${id}:${stage}`}
@@ -582,17 +585,17 @@ export default function RoomIssues({
                             e.preventDefault();
                             const f = new FormData(e.currentTarget);
                             act(
-                              data.canIssueReusable
+                              canRequestReplacement
                                 ? "issue-replacement"
                                 : "report-remedy",
                               {
                                 warehouseId:
                                   Number(f.get("warehouseId")) || null,
-                                quantity: data.canIssueReusable
-                                  ? Number(data.info.quantity)
+                                quantity: canRequestReplacement
+                                  ? remainingReplacement
                                   : 0,
                                 returnedQuantity:
-                                  data.info.kind === "BROKEN"
+                                  !canRequestReplacement && data.info.kind === "BROKEN"
                                     ? Number(f.get("returnedQuantity"))
                                     : 0,
                                 note: f.get("note") || null,
@@ -601,8 +604,8 @@ export default function RoomIssues({
                           }}
                         >
                           <h3>
-                            {data.canIssueReusable
-                              ? "Cấp đủ đồ thay thế"
+                            {canRequestReplacement
+                              ? "Tạo yêu cầu cấp đồ thay thế"
                               : "Bổ sung kết quả khắc phục"}
                           </h3>
                           <label>
@@ -622,11 +625,11 @@ export default function RoomIssues({
                             </select>
                           </label>
                           <p>
-                            {data.canIssueReusable
-                              ? `Cấp đủ ${data.info.quantity} đồ sạch thay thế trong một lần.`
-                              : "Đồ thay thế đã cấp đủ; lần này không xuất thêm kho."}
+                            {canRequestReplacement
+                              ? `Tạo yêu cầu ${remainingReplacement} đồ thay thế. Kho duyệt và xác nhận xuất riêng trên phiếu vật tư.`
+                              : "Chỉ gửi kiểm tra sau khi phiếu đã được duyệt và xuất đủ. Ghi nhận số đồ hỏng thực nhận về kho."}
                           </p>
-                          {data.info.kind === "BROKEN" ? (
+                          {!canRequestReplacement && data.info.kind === "BROKEN" ? (
                             <label>
                               Số đồ hỏng thực nhận thêm
                               <input
@@ -640,7 +643,7 @@ export default function RoomIssues({
                               />
                             </label>
                           ) : (
-                            <p>Đồ bị mất: số lượng hoàn trả bằng 0.</p>
+                            <p>Tạo yêu cầu chưa làm thay đổi tồn kho.</p>
                           )}
                           <label>
                             Ghi chú xử lý
@@ -650,8 +653,8 @@ export default function RoomIssues({
                             className="primary"
                             disabled={pending || !canHandle}
                           >
-                            {data.canIssueReusable
-                              ? "Xác nhận cấp đủ và số thực nhận"
+                            {canRequestReplacement
+                              ? "Gửi yêu cầu chờ kho duyệt"
                               : "Gửi lại giám sát kiểm tra"}
                           </button>
                         </form>

@@ -37,8 +37,8 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
     private sealed class Clock(DateTime now):TimeProvider { public override DateTimeOffset GetUtcNow()=>new(now,TimeSpan.Zero); }
     private static HotelOpsCompactDbContext Open()
     {
-        var connection=Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
-        Assert.Equal("HotelOpsCompactWorkdayTestNormSql20261127",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
+        Assert.Matches(@"^HotelOpsCompactV3Test[0-9]+$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
     }
     private static async Task<(long User,long Branch,long Department,DateTime Now)> Attendance(HotelOpsCompactDbContext db,string role,long? branch,CancellationToken ct)
@@ -49,7 +49,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
                 &&ur.BranchId==s.BranchId&&ur.RevokedAt==null&&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
                 &&db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==s.BranchId&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidTo==null)
             orderby s.BranchId,u.UserId select new{s.ShiftId,s.BranchId,s.DepartmentId,u.UserId}).FirstAsync(ct);
-        var date=new DateOnly(2026,12,2);
+        var date=new DateOnly(2026,12,8);
         var zone=await db.Branches.Where(b=>b.BranchId==candidate.BranchId).Select(b=>b.Timezone).SingleAsync(ct);
         var now=TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(9,10)),TimeZoneInfo.FindSystemTimeZoneById(zone));
         // The restored clone can contain an older active shift. End it only inside
@@ -104,7 +104,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         db.WorkAssignments.Add(new WorkAssignment{BranchId=branch,WorkId=work.WorkId,AssigneeUserId=user,AssignedBy=user,AssignmentStatus="ACTIVE",AssignedAt=now,AcceptedAt=started?now:null});
         await db.SaveChangesAsync(ct);return(work,incident,asset);
     }
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task MaintenanceHandoverBlocksAcceptanceAndAssignmentRechecksCurrentShift()
     {
         await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
@@ -132,7 +132,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         var acceptedError=await Assert.ThrowsAsync<ApiException>(()=>worker.Act(work.WorkId,"request-handover",
             new(Convert.ToBase64String(work.RowVersion),Guid.NewGuid(),"Không được bàn giao sau khi nhận"),ct));
         Assert.Equal("MAINTENANCE_HANDOVER_BEFORE_ACCEPT_ONLY",acceptedError.Code);
-        var day=await db.WorkdayAssignments.SingleAsync(a=>a.UserId==staff.User&&a.WorkDate==new DateOnly(2026,12,2)&&a.Status=="WORKING",ct);
+        var day=await db.WorkdayAssignments.SingleAsync(a=>a.UserId==staff.User&&a.WorkDate==new DateOnly(2026,12,8)&&a.Status=="WORKING",ct);
         day.Status="ENDED";day.EndedAt=staff.Now;await db.SaveChangesAsync(ct);
         candidates=JsonSerializer.SerializeToElement(await supervisor.Candidates(staff.Branch,"MAINTENANCE",ct));
         Assert.DoesNotContain(candidates.EnumerateArray(),c=>c.GetProperty("UserId").GetInt64()==staff.User);
@@ -141,7 +141,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         Assert.Equal("MAINTENANCE_ASSIGNEE_NOT_ON_SHIFT",offShift.Code);
         await tx.RollbackAsync(ct);
     }
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task SuccessfulRepairQueuesHousekeepingInspectionWithoutReleasingRoom()
     {
         await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
@@ -185,7 +185,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         }
         Assert.True(await db.WorkChecklistItems.AnyAsync(i=>i.WorkId==work.WorkId&&i.RequiredSnapshot&&i.Outcome==null,ct));
     }
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task FailedRepairStaysReadableAndManagerReplacementRequestsRoomInspection()
     {
         await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;

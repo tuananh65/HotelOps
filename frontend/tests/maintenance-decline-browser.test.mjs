@@ -2,7 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { build } from "esbuild";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 
 const bundle = await build({
   stdin: {
@@ -109,19 +109,17 @@ for (const stale of [false, true])
             exact: true,
           })
           .click();
-        await page
-          .getByRole("button", {
-            name: "Từ chối nhận phân công bảo trì",
-            exact: true,
-          })
-          .waitFor();
-        if (!(await review.isVisible()))
+        // Success closes the dialog; a stale response leaves it open.
+        // Wait for that outcome instead of inspecting visibility mid-request.
+        if (!stale) {
+          await expect(page.getByRole("dialog")).toBeHidden();
           await page
             .getByRole("button", {
               name: "Từ chối nhận phân công bảo trì",
               exact: true,
             })
             .click();
+        }
         await page
           .getByRole("status")
           .filter({
@@ -135,7 +133,8 @@ for (const stale of [false, true])
         assert.deepEqual(calls[0].body, {
           reason: "Cannot safely take this assignment",
         });
-        assert.equal(await review.isDisabled(), true);
+        await expect(review).toBeVisible();
+        await expect(review).toBeDisabled();
       } finally {
         await page.close();
       }

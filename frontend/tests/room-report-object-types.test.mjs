@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
-test("broken reports only assets; missing reports allow replacement materials; switching clears selection", async () => {
+test("V3 broken reports allow actual assets and reusable items; switching clears selection", async () => {
   const bundle = await build({
     stdin: {
       resolveDir: process.cwd(),
@@ -28,12 +28,26 @@ test("broken reports only assets; missing reports allow replacement materials; s
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     await page.getByRole("combobox").selectOption("1");
     await expect(
+      page.getByRole("checkbox", { name: /Khăn mặt/ }),
+    ).toBeVisible();
+    await page.getByRole("checkbox", { name: /Khăn mặt/ }).check();
+    await page.getByRole("button", { name: "Gửi báo cáo" }).click();
+    assert.deepEqual(await page.evaluate(() => window.submitted.lines), [
+      { assetId: null, itemId: 2, quantity: 1 },
+    ]);
+    await page
+      .getByRole("button", { name: "Tài sản trong phòng", exact: true })
+      .click();
+    await expect(
       page.getByRole("checkbox", { name: "Điều hòa" }),
     ).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /Khăn mặt/ })).toHaveCount(
       0,
     );
     await page.getByRole("combobox").selectOption("2");
+    await page
+      .getByRole("button", { name: "Vật tư tái sử dụng", exact: true })
+      .click();
     await page.getByRole("checkbox", { name: /Khăn mặt/ }).check();
     await page.getByRole("button", { name: "Gửi báo cáo" }).click();
     assert.deepEqual(await page.evaluate(() => window.submitted.lines), [
@@ -43,9 +57,12 @@ test("broken reports only assets; missing reports allow replacement materials; s
     await expect(
       page.getByRole("button", { name: "Gửi báo cáo" }),
     ).toBeDisabled();
-    await expect(page.getByRole("checkbox", { name: /Khăn mặt/ })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("checkbox", { name: /Khăn mặt/ }),
+    ).not.toBeChecked();
+    await page
+      .getByRole("button", { name: "Tài sản trong phòng", exact: true })
+      .click();
     await page.getByRole("checkbox", { name: "Điều hòa" }).check();
     await page.getByRole("button", { name: "Gửi báo cáo" }).click();
     assert.deepEqual(await page.evaluate(() => window.submitted.lines), [

@@ -47,6 +47,15 @@ public sealed partial class StaffSupplyService
     public async Task<RoomSupplyAssessmentDto> RoomAssessment(long workId,CancellationToken ct)
     {
         var work=await AssessmentWork(workId,ct);
+        var actual=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED")
+            .OrderByDescending(a=>a.AuditId).FirstOrDefaultAsync(ct);
+        if(actual!=null){
+            var items=await (from l in db.StaffSupplyLedgers.AsNoTracking() join b in db.StaffSupplyBalances on l.BalanceId equals b.BalanceId
+                join i in db.InventoryItems on b.ItemId equals i.ItemId join u in db.ReferenceValues on b.UnitId equals u.ReferenceId
+                where l.WorkId==workId&&l.Kind=="USE" select new{b.ItemId,i.Name,b.UnitId,u.Code,l.Quantity}).ToArrayAsync(ct);
+            return new(workId,work.RoomId!.Value,true,true,null,Convert.ToBase64String(work.RowVersion),null,
+                items.GroupBy(i=>new{i.ItemId,i.Name,i.UnitId,i.Code}).Select(g=>new RoomSupplyAssessmentLine(g.Key.ItemId,g.Key.Name,g.Sum(i=>i.Quantity),null,g.Sum(i=>i.Quantity),0,0,g.Key.UnitId,g.Key.Code,null)).ToArray(),true);
+        }
         var saved=await Confirmation(workId,ct);
         if(saved!=null)return ReadConfirmation(saved).Result with{RowVersion=Convert.ToBase64String(work.RowVersion),ReadOnly=true,Historical=true};
         var posted=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()

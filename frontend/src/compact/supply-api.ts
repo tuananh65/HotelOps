@@ -100,6 +100,27 @@ export function supplyMessage(error: unknown): string {
         ? error
         : "";
   const labels: Record<string, string> = {
+    INVALID_RECEIPT_QUANTITIES:
+      "Số lượng thực nhận phải không âm và có tối đa bốn chữ số thập phân.",
+    ALL_RECEIPT_LINES_REQUIRED:
+      "Phiếu xuất đã thay đổi. Tải lại để xác nhận tất cả dòng vật tư, kể cả dòng nhận bằng không.",
+    RECEIPT_EXCEEDS_OUTSTANDING:
+      "Số lượng nhận vượt phần chưa nhận. Tải lại phiếu để kiểm tra.",
+    EMPLOYEE_ISSUE_REQUIRED:
+      "Chỉ nhận vật tư từ phiếu xuất cá nhân đã được thủ kho ghi sổ.",
+    ISSUE_REVERSED: "Phiếu xuất này đã được đảo; không thể nhận thêm vật tư.",
+    INVALID_RETURN_QUANTITY_OR_CONDITION:
+      "Nhập số lượng trả lớn hơn không và chọn tình trạng hợp lệ.",
+    RETURN_EXCEEDS_AVAILABLE:
+      "Số lượng trả vượt số còn giữ khả dụng. Tải lại số dư trước khi lập đề nghị khác.",
+    RETURN_EXCEEDS_REQUEST:
+      "Số nhận trả vượt phần còn lại của đề nghị. Tải lại danh sách để kiểm tra.",
+    RETURN_CONDITION_REQUIRES_REVIEW:
+      "Vật tư đã báo bẩn, hỏng, hết hạn hoặc cách ly cần được kiểm tra; không thể xác nhận ngay là tốt.",
+    RETURN_REQUEST_NOT_FOUND:
+      "Không tìm thấy đề nghị trả trong phạm vi được phép.",
+    STAFF_WAREHOUSE_MISMATCH:
+      "Vật tư thuộc kho khác với số đang giữ. Liên hệ thủ kho để đối soát.",
     STALE_ROW_VERSION:
       "Cấu hình đã thay đổi. Đóng biểu mẫu và tải lại trước khi sửa.",
     SUPPLY_CONFIGURATION_REQUIRED:

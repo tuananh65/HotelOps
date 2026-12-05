@@ -20,7 +20,7 @@ public sealed class InternalRequestConfigurationDatabaseTests
     private sealed class Accessor : IHttpContextAccessor { public HttpContext? HttpContext { get; set; } }
     private sealed class Clock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow()=>new(2026,11,27,2,10,0,TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow()=>new(2026,12,9,2,10,0,TimeSpan.Zero);
     }
     private static JsonElement Json(object value)=>JsonSerializer.SerializeToElement(value,new JsonSerializerOptions(JsonSerializerDefaults.Web));
     private static async Task<WorkService> Service(HotelOpsCompactDbContext db,long userId)
@@ -37,11 +37,11 @@ public sealed class InternalRequestConfigurationDatabaseTests
         return new(db,access,actor,atomic,audit,clock,notifications,documents,new(db,actor,clock),supplies,requests);
     }
 
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task ConfigurationPersistsRoutingAndRejectsWrongDepartmentOrMissingDescription()
     {
-        var connection=Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
-        Assert.Equal("HotelOpsCompactWorkdayTestNormSql20261127",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")??Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
+        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactWorkdayTestNormSql20261127)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         await using var tx=await db.Database.BeginTransactionAsync();
         var ct=CancellationToken.None;var now=new Clock().GetUtcNow().UtcDateTime;
@@ -53,6 +53,13 @@ public sealed class InternalRequestConfigurationDatabaseTests
         var manager=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId where r.Code=="OPERATION_MANAGER"&&ur.BranchId==sender.BranchId&&ur.RevokedAt==null&&ur.AssignedAt<=now
             &&db.Users.Any(u=>u.UserId==ur.UserId&&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null) select ur.UserId).FirstAsync();
         var otherDepartment=await db.Departments.Where(d=>d.BranchId==sender.BranchId&&d.IsActive&&d.DepartmentId!=sender.DepartmentId).Select(d=>d.DepartmentId).FirstAsync();
+        var shift=await db.WorkdayShifts.FirstAsync(s=>s.BranchId==sender.BranchId&&s.DepartmentId==sender.DepartmentId&&s.RoleId==sender.RoleId&&s.IsActive&&s.StartMinute<=550&&s.EndMinute>550,ct);
+        foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==sender.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){
+            old.Status="ENDED";old.EndedAt=now;
+        }
+        await db.SaveChangesAsync(ct);
+        db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=sender.UserId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=sender.UserId});
+        await db.SaveChangesAsync(ct);
         var om=await Service(db,manager);var staff=await Service(db,sender.UserId);
         var request=new InternalRequestTypeRequest("Rollback routing "+Guid.NewGuid().ToString("N"),"Describe the required support",null,true,
             SenderRoleIds:[sender.RoleId],SenderDepartmentIds:[sender.DepartmentId],RecipientDepartmentIds:[otherDepartment],RequireDescription:true);

@@ -2,7 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { build } from "esbuild";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 
 const bundle = await build({
   stdin: {
@@ -89,13 +89,14 @@ for (const stale of [false, true])
       await review.click();
       assert.equal(calls.length, 0);
       await page.getByRole("button", { name: "Xác nhận đóng hồ sơ" }).click();
-      await page
-        .getByRole("button", { name: "Chấp nhận và đóng hồ sơ", exact: true })
-        .waitFor();
-      if (!(await review.isVisible()))
+      // Success closes the dialog; stale responses keep it open. Await the
+      // committed result before reopening instead of racing the submit.
+      if (!stale) {
+        await expect(page.getByRole("dialog")).toBeHidden();
         await page
           .getByRole("button", { name: "Chấp nhận và đóng hồ sơ", exact: true })
           .click();
+      }
       await page
         .getByText(
           stale
@@ -112,11 +113,8 @@ for (const stale of [false, true])
         note: "Repair is complete",
         submissionAuditId: 77,
       });
-      if (!(await review.isVisible()))
-        await page
-          .getByRole("button", { name: "Chấp nhận và đóng hồ sơ", exact: true })
-          .click();
-      assert.equal(await review.isDisabled(), true);
+      await expect(review).toBeVisible();
+      await expect(review).toBeDisabled();
     } finally {
       await page.close();
     }

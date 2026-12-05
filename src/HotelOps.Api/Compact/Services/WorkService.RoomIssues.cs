@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HotelOps.Api.Compact.Services;
 public sealed partial class WorkService
 {
-    private sealed record IssueData(string Kind,long? ItemId,string ObjectName,decimal Quantity=1,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null,bool Reusable=false,MissingDirtySource[]? DirtySources=null);
+    private sealed record IssueData(string Kind,long? ItemId,string ObjectName,decimal Quantity=1,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null,bool Reusable=false,MissingDirtySource[]? DirtySources=null,bool GeneralIssue=false);
     private Task<bool> IsRoomIssue(long id,CancellationToken ct)=>db.WorkEvents.AnyAsync(e=>e.WorkId==id&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"),ct);
     private async Task<IssueData> IssueInfo(long id,CancellationToken ct) => JsonSerializer.Deserialize<IssueData>(
         await db.WorkEvents.Where(e=>e.WorkId==id&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED")).Select(e=>e.SnapshotJson).SingleAsync(ct)
@@ -53,13 +53,16 @@ public sealed partial class WorkService
         // Reporting identifies the room and object; notes are optional even for
         // older type configurations that previously required them.
         Output.Require(!receptionist||type!.Code.EndsWith("_BROKEN"),"RECEPTION_DAMAGE_REPORT_ONLY",403);
-        Output.Require((request.AssetId!=null) != (request.ItemId!=null),"ROOM_ISSUE_OBJECT_REQUIRED",400);
-        Output.Require(!type!.Code.EndsWith("_BROKEN") || request.AssetId != null,"ROOM_ISSUE_BROKEN_ASSET_REQUIRED",400);
+        Output.Require(request.GeneralIssue
+            ? request.AssetId==null&&request.ItemId==null&&type!.Code.EndsWith("_BROKEN")&&request.Quantity==1
+            : (request.AssetId!=null)!=(request.ItemId!=null),"ROOM_ISSUE_OBJECT_REQUIRED",400);
+        if(request.GeneralIssue)Output.Reason(request.Note);
         await StaffSupplyService.Lock(db,ct);
         var reusable=request.ItemId!=null&&await db.ItemLifecycleProfiles.AnyAsync(p=>p.BranchId==room.BranchId&&p.ItemId==request.ItemId&&p.Classification=="REUSABLE",ct);
-        string? objectName=null;
+        Output.Require(!type!.Code.EndsWith("_BROKEN")||request.AssetId!=null||reusable||request.GeneralIssue,"ROOM_ISSUE_BROKEN_OBJECT_REQUIRED",400);
+        string? objectName=request.GeneralIssue?"Sự cố chung trong phòng":null;
         if(request.AssetId!=null)objectName=await db.Assets.Where(a=>a.AssetId==request.AssetId&&a.RoomId==room.RoomId&&a.BranchId==room.BranchId&&a.IsActive&&a.RetiredAt==null).Select(a=>a.Name).SingleOrDefaultAsync(ct);
-        else objectName=(await RoomIssuedItems(room.BranchId,room.RoomId,ct)).FirstOrDefault(i=>i.ItemId==request.ItemId)?.Name;
+        else if(request.ItemId!=null)objectName=(await RoomIssuedItems(room.BranchId,room.RoomId,ct)).FirstOrDefault(i=>i.ItemId==request.ItemId)?.Name;
         var assessedConsumable=type!.Code.EndsWith("_MISSING")&&request.ItemId!=null&&
             await db.ItemLifecycleProfiles.AnyAsync(p=>p.BranchId==room.BranchId&&p.ItemId==request.ItemId&&p.Classification=="CONSUMABLE",ct);
         MissingDirtySource[]? dirtySources=null;
@@ -89,7 +92,7 @@ public sealed partial class WorkService
         if(assessedConsumable)objectName=await db.InventoryItems.Where(i=>i.ItemId==request.ItemId).Select(i=>i.Name).SingleAsync(ct);
         Output.Require(objectName!=null,"ROOM_ISSUE_OBJECT_NOT_IN_ROOM",409);
         var group=type!.Code.EndsWith("_BROKEN")||request.AssetId!=null?"C":"B";
-        Output.Require(reusable||assessedConsumable||request.AssetId!=null&&type.Code.EndsWith("_MISSING")||await db.SupplyConfigurations.AnyAsync(c=>c.BranchId==room.BranchId&&c.IsCurrent&&c.IsActive&&c.SupplyGroup==group
+        Output.Require(request.GeneralIssue||reusable||assessedConsumable||request.AssetId!=null||await db.SupplyConfigurations.AnyAsync(c=>c.BranchId==room.BranchId&&c.IsCurrent&&c.IsActive&&c.SupplyGroup==group
             &&c.ItemId==request.ItemId&&c.AssetId==request.AssetId,ct),"ROOM_OBJECT_CLASSIFICATION_REQUIRED",409);
         var work=new WorkItem{BranchId=room.BranchId,RoomId=room.RoomId,TurnoverNo=room.TurnoverNo,Kind="INCIDENT",Status="OPEN",WorkNo=Guid.NewGuid().ToString("N"),
             Title=$"{type!.Name} · {objectName} · Phòng {room.Code}",Description=request.Note,AssetId=request.AssetId,CategoryId=type.ReferenceId,CreatedBy=actor.Id,CreatedAt=Now};
@@ -97,7 +100,7 @@ public sealed partial class WorkService
         db.WorkItems.Add(work);await db.SaveChangesAsync(ct);
         if(request.CleaningWorkId!=null)db.WorkLinks.Add(new WorkLink{BranchId=work.BranchId,SourceWorkId=work.WorkId,TargetWorkId=request.CleaningWorkId.Value,Relation="SOURCE",CreatedBy=actor.Id,CreatedAt=Now});
         Event(work,"ROOM_ISSUE_REPORTED",request.OperationKey,request.Note,null);
-        db.WorkEvents.Local.Single(e=>e.WorkId==work.WorkId&&e.EventType=="ROOM_ISSUE_REPORTED").SnapshotJson=JsonSerializer.Serialize(new IssueData(type.Code.EndsWith("_BROKEN")?"BROKEN":"MISSING",request.ItemId,objectName!,request.Quantity,request.Impact,request.CleaningWorkId,detectedBy,reusable,dirtySources));
+        db.WorkEvents.Local.Single(e=>e.WorkId==work.WorkId&&e.EventType=="ROOM_ISSUE_REPORTED").SnapshotJson=JsonSerializer.Serialize(new IssueData(type.Code.EndsWith("_BROKEN")?"BROKEN":"MISSING",request.ItemId,objectName!,request.Quantity,request.Impact,request.CleaningWorkId,detectedBy,reusable,dirtySources,request.GeneralIssue));
         // The report blocks release until independent inspection, without falsifying the current cleaning result.
         db.RoomBlocks.Add(new RoomBlock{RoomId=room.RoomId,BranchId=room.BranchId,SourceWorkId=work.WorkId,Reason=work.Title,BlockedBy=actor.Id,BlockedAt=Now});
         db.Entry(room).Property(r=>r.Code).IsModified=true;

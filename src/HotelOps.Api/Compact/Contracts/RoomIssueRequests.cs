@@ -3,7 +3,8 @@ namespace HotelOps.Api.Compact.Contracts;
 
 public sealed record RoomIssueCreateRequest(long BranchId,long RoomId,long TypeId,long? AssetId,long? ItemId,
     [Required] string RoomRowVersion,Guid OperationKey,[StringLength(2000)] string? Note,
-    decimal Quantity=1,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null);
+    decimal Quantity=1,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool GeneralIssue=false);
 public sealed record RoomIssueTypeRequest(string Kind,[Required,StringLength(120,MinimumLength=1)] string Name,
     bool IsActive,string? RowVersion=null,[StringLength(2000)] string? Description=null,
     RoomIssueImpactOption[]? Impacts=null,bool RequireNote=false,long? ReferenceId=null,bool CreateNew=false);
@@ -14,7 +15,8 @@ public sealed record RoomIssueActionRequest([Required] string RowVersion,Guid Op
     [StringLength(2000)] string? Note=null,long? UserId=null,long? DocumentId=null,string? RoomRowVersion=null,
     long? DepartmentId=null,long? ItemId=null,long? UnitId=null,decimal? Quantity=null,long? WarehouseId=null,bool ExternalRepair=false,long? ChecklistTemplateId=null,decimal ReturnedQuantity=0,long? ReplacementAssetId=null);
 
-public sealed record RoomIssueBatchLine(long? ItemId,long? AssetId,decimal Quantity=1);
+public sealed record RoomIssueBatchLine(long? ItemId,long? AssetId,decimal Quantity=1,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool GeneralIssue=false);
 public sealed record RoomIssueBatchRequest(long BranchId,long RoomId,long TypeId,
     [Required] string RoomRowVersion,Guid OperationKey,[Required] RoomIssueBatchLine[] Lines,
     [StringLength(2000)] string? Note=null,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null);

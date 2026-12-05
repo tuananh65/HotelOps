@@ -5,7 +5,7 @@ using HotelOps.Api.Compact.Infrastructure;
 using HotelOps.Api.Compact.Security;
 using Microsoft.EntityFrameworkCore;
 namespace HotelOps.Api.Compact.Services;
-public sealed class AssetService(HotelOpsCompactDbContext db,Access access,Actor actor,Atomic atomic,Audit audit,TimeProvider clock)
+public sealed partial class AssetService(HotelOpsCompactDbContext db,Access access,Actor actor,Atomic atomic,Audit audit,TimeProvider clock)
 {
     public async Task<object> List(long branchId,CancellationToken ct)
     {

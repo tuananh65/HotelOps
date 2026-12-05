@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { timestamp } from "./api";
 import { State, useQuery } from "./ui";
+import MaterialHandovers, {
+  MaterialReturns,
+  RequestMaterialReturn,
+  RequestReusableReturn,
+} from "./material-handovers";
 import {
   supplyQuantity,
   type SupplyAllocation,
@@ -30,12 +35,24 @@ export default function ShiftSupplyBalances({
   const rows = (query.data || []).filter(
     (row) =>
       assignmentIds.includes(row.assignmentId) ||
+      row.status !== "CLOSED" ||
       row.assignmentId === activeId ||
       pendingReturnIds.includes(row.assignmentId),
   );
   return (
     <details className="panel">
-      <summary>Vật tư theo ca · Đã cấp, đã dùng, đã trả</summary>
+      <summary>Vật tư của tôi · Nhận, sử dụng và hoàn trả</summary>
+      <MaterialHandovers
+        key={`handovers-${branch}-${userId}`}
+        branch={branch}
+        revision={revision + refresh}
+        saved={() => setRefresh((value) => value + 1)}
+      />
+      <MaterialReturns
+        key={`returns-${branch}-${userId}`}
+        branch={branch}
+        revision={revision + refresh}
+      />
       <State {...query} retry={() => setRefresh((value) => value + 1)}>
         {rows.map((row) => (
           <Allocation
@@ -44,6 +61,7 @@ export default function ShiftSupplyBalances({
             pendingReturn={pendingReturnIds.includes(row.assignmentId)}
             active={row.assignmentId === activeId && row.status !== "CLOSED"}
             revision={revision + refresh}
+            saved={() => setRefresh((value) => value + 1)}
           />
         ))}
         {!rows.length && <p>Chưa có lượt cấp vật tư trong các ca đang xem.</p>}
@@ -56,11 +74,13 @@ function Allocation({
   active,
   pendingReturn,
   revision,
+  saved,
 }: {
   allocation: SupplyAllocation;
   active: boolean;
   pendingReturn: boolean;
   revision: number;
+  saved: () => void;
 }) {
   const [showHistory, setShowHistory] = useState(false);
   const history = useQuery<SupplyLedger[]>(
@@ -82,15 +102,15 @@ function Allocation({
       <h3>Vật tư ca · {timestamp(allocation.createdAt)}</h3>
       {allocation.status !== "CLOSED" && allocation.returnDueAt && (
         <p>
-          Dự kiến hoàn trả: {timestamp(allocation.returnDueAt)}. Bộ ca tiếp theo
-          được cấp sau khi hoàn trả xong.
+          Lịch hoàn trả cũ: {timestamp(allocation.returnDueAt)}. Vật tư cần được
+          thủ kho đối soát thực tế.
         </p>
       )}
       <p>
         {allocation.status === "CLOSED"
           ? `Đã đóng lượt cấp · ${timestamp(allocation.closedAt ?? undefined)}`
           : pendingReturn
-            ? "Ca đã kết thúc · Chờ tự động hoàn trả vật tư"
+            ? "Ca đã kết thúc · Còn vật tư cần đối soát với thủ kho"
             : active
               ? "Ca đang hoạt động"
               : "Lượt cấp chưa đóng"}
@@ -100,22 +120,28 @@ function Allocation({
           <thead>
             <tr>
               <th>Vật tư</th>
-              <th>Đã cấp</th>
+              <th>Đã nhận</th>
               <th>Đã dùng</th>
               <th>Đã trả</th>
               <th>Còn giữ</th>
+              <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {allocation.items.map((item) => (
               <tr key={item.balanceId}>
                 <td data-label="Vật tư">{item.name}</td>
-                <td data-label="Đã cấp">
+                <td data-label="Đã nhận">
                   {supplyQuantity(item.initialIssued + item.additionalIssued)}
                 </td>
                 <td data-label="Đã dùng">{supplyQuantity(item.used)}</td>
                 <td data-label="Đã trả">{supplyQuantity(item.returned)}</td>
                 <td data-label="Còn giữ">{supplyQuantity(item.remaining)}</td>
+                <td data-label="Thao tác">
+                  {allocation.status !== "CLOSED" && (
+                    <RequestMaterialReturn balance={item} saved={saved} />
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -133,13 +159,14 @@ function Allocation({
                   DAMAGED: "Đồ hỏng, chưa khả dụng",
                 } as Record<string, string>
               )[item.status] || item.status}
+              <RequestReusableReturn branch={allocation.branchId} item={item} saved={saved} />
             </li>
           ))}
         </ul>
       )}
       {active && (
         <p>
-          <a href="#requests?create=CONSUMABLE_REFILL_REQUEST">
+          <a href="#documents">
             Yêu cầu bổ sung vật tư trong giờ ca
           </a>
         </p>

@@ -19,6 +19,21 @@ public sealed partial class StaffSupplyService
         await access.Require("CLEANING_EXECUTE",work.BranchId,true,ct);
         await HotelOps.Api.Compact.Security.ShiftCommandAccess.Require(db,actor.Id,work.BranchId,Now,ct);
         Output.Require(await db.WorkAssignments.AnyAsync(a=>a.WorkId==workId&&a.AssignmentStatus=="ACTIVE"&&a.AssigneeUserId==actor.Id,ct),"CURRENT_ASSIGNEE_REQUIRED",403);
+        if(!await db.SupplyReservations.AnyAsync(r=>r.WorkId==workId&&r.Status!="RELEASED",ct)){
+            // V3 acceptance changes work ownership, never inventory. Materials are recorded after actual use.
+            if(await db.AuditLogs.AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED",ct))
+                return "ACTUAL_MATERIAL_USE_CONFIRMED";
+            var requirements=await OperationalRequirements(work,ct);
+            foreach(var requirement in requirements){
+                var balances=await (from b in db.StaffSupplyBalances join a in db.StaffSupplyAllocations on b.AllocationId equals a.AllocationId
+                    where a.UserId==actor.Id&&a.BranchId==work.BranchId&&a.Status!="CLOSED"&&b.ItemId==requirement.ItemId select b).ToArrayAsync(ct);
+                decimal available=0;foreach(var balance in balances)available+=await StockBatchAccounting.StaffAvailable(db,balance,Now,ct);
+                Output.Require(available>=requirement.Quantity,"STAFF_SUPPLIES_INSUFFICIENT");
+            }
+            if(!await db.AuditLogs.AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()&&a.Action=="MANUAL_MATERIALS_ACCEPTED",ct))
+                audit.Add("WorkItem",workId,"MANUAL_MATERIALS_ACCEPTED",work.BranchId,after:new{requirements},key:key);
+            await db.SaveChangesAsync(ct);return "MANUAL_RECEIVED_HOLDINGS";
+        }
         return await ConsumeAcceptedWork(work,actor.Id,key,ct);
     },ct);
 
@@ -124,6 +139,10 @@ public sealed partial class StaffSupplyService
     internal async Task<string> ValidateForCompletion(long workId,Guid key,CancellationToken ct)
     {
         Output.Key(key);
+        if(await db.AuditLogs.AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()&&a.Action=="MANUAL_MATERIALS_ACCEPTED",ct)){
+            Output.Require(await db.AuditLogs.AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED",ct),"MATERIAL_CONSUMPTION_REQUIRED");
+            return "ACTUAL_MATERIAL_USE_CONFIRMED";
+        }
         var assessment=await RoomAssessment(workId,ct);
         Output.Require(assessment.Confirmed,"MATERIAL_CONSUMPTION_REQUIRED");
         return "POSTED_CONSUMPTION";

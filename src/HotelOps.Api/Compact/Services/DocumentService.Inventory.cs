@@ -13,7 +13,7 @@ public sealed partial class DocumentService
         var kinds=new List<string>();
         if(d.Kind=="TRANSFER_REQUEST"&&d.Status=="APPROVED"&&d.ClosedAt==null
             &&await access.HasRole("STOREKEEPER",d.BranchId,ct))kinds.Add("TRANSFER");
-        if(d.Kind=="MATERIAL_REQUEST"&&d.Status is "APPROVED" or "PARTIALLY_ISSUED"&&d.ApprovedBy!=actor.Id&&d.ClosedAt==null
+        if(d.Kind=="MATERIAL_REQUEST"&&d.Status is "APPROVED" or "PARTIALLY_ISSUED"&&d.ClosedAt==null
             &&await access.Allows("MR_FULFILL",d.BranchId,ct:ct)&&await access.HasRole("STOREKEEPER",d.BranchId,ct))kinds.Add("ISSUE");
         if(d.Kind=="REPLENISHMENT"&&d.Status is "REQUESTED" or "PARTIALLY_RECEIVED"&&d.ClosedAt==null
             &&await access.Allows("REPLENISHMENT_RECEIVE",d.BranchId,ct:ct))kinds.Add("RECEIPT");
@@ -67,6 +67,7 @@ public sealed partial class DocumentService
         var canApprove=independent&&approvalWriter&&d.CreatedBy!=actor.Id&&d.ApprovedBy==null&&d.Status=="DRAFT";
         var canPost=write&&d.Status=="DRAFT"&&d.PostedAt==null&&d.Kind is "RECEIPT" or "ISSUE" or "RETURN" or "TRANSFER" or "TRANSFER_RECEIPT" or "ADJUSTMENT" or "REVERSAL"
             &&(!independent||d.ApprovedBy!=null&&d.ApprovedBy!=actor.Id);
+        canPost&=await access.HasRole("STOREKEEPER",d.BranchId,ct);
         if(d.Kind=="ISSUE")canPost&=await access.Allows("MR_FULFILL",d.BranchId,ct:ct)&&await access.HasRole("STOREKEEPER",d.BranchId,ct);
         if(d.Kind=="RECEIPT"&&d.SourceDocumentId!=null&&await db.InventoryDocuments.AnyAsync(x=>x.DocumentId==d.SourceDocumentId&&x.Kind=="REPLENISHMENT",ct))canPost&=await access.Allows("REPLENISHMENT_RECEIVE",d.BranchId,ct:ct);
         var children=await db.InventoryDocuments.AsNoTracking().Where(x=>x.SourceDocumentId==d.DocumentId).OrderByDescending(x=>x.DocumentId).Take(50)
@@ -90,6 +91,7 @@ public sealed partial class DocumentService
 
     // Create a linked draft and all selected lines atomically; posting remains a separate confirmation.
     public Task<object> Derive(long id,DeriveDocumentRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+        await StaffSupplyService.Lock(db,ct);
         var source=await Load(id,"read",ct);Output.Version(source.RowVersion,r.RowVersion);Output.Key(r.OperationKey);
         await GuardWorkflowDocumentMutation(source,ct);
         Output.Require(!await db.DocumentEvents.AnyAsync(e=>e.DocumentId==id&&e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey,ct),"OPERATION_ALREADY_APPLIED");

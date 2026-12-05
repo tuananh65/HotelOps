@@ -25,7 +25,8 @@ test("an expired open shift explains manual closure instead of asking for anothe
   assert.match(message, /29\/11\/2026/);
   assert.match(message, /Buổi chiều/);
   assert.match(message, /Kết thúc ca/);
-  assert.match(message, /5 phút/);
+  assert.match(message, /không tự cấp hoặc hoàn trả vật tư/);
+  assert.doesNotMatch(message, /5 phút/);
   assert.doesNotMatch(message, /cần được phân ca/);
 });
 test("return wait uses the supplied deadline and remains pending after it, until backend confirms", () => {

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Json;
 using HotelOps.Api.Compact.Data;
 using HotelOps.Api.Compact.Entities;
@@ -23,21 +24,23 @@ public sealed class WorkdayCandidatesDatabaseFactAttribute : FactAttribute
 
 public sealed class WorkdayCandidateTests
 {
+    private sealed class FixtureAccessor : IHttpContextAccessor { public HttpContext? HttpContext { get; set; } }
     private sealed class CandidateClock(DateTime instant) : TimeProvider
     {
         public DateTime Instant { get; set; } = instant;
         public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(Instant, DateTimeKind.Utc));
     }
 
-    [WorkdayCandidatesDatabaseFact]
+    [V3DatabaseFact]
     public async Task RecoveredMaintenanceStaffCanJoinRemainingShiftWithoutBackdatingTheirRoles()
     {
-        var connection = Environment.GetEnvironmentVariable("HOTELOPS_WORKDAY_CANDIDATE_TEST")!;
-        Assert.Matches("^HotelOpsCompactWorkdayTestCandidates[0-9]+$", new SqlConnectionStringBuilder(connection).InitialCatalog);
+        var connection = Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
+        Assert.Equal("HotelOpsCompactV3Test20261204", new SqlConnectionStringBuilder(connection).InitialCatalog);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var ct = timeout.Token;
         await using var db = new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>()
             .UseSqlServer(connection).Options);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         // The clone contains the exact incident: the restored technical roster and
         // the 16:00–24:00 shift which was still running when recovery took place.
@@ -59,14 +62,16 @@ public sealed class WorkdayCandidateTests
         Assert.InRange(clock.Instant, start, end.AddTicks(-1));
         Assert.All(grants, r => Assert.True(r.AssignedAt > start, "Fixture must reproduce role recovery after shift start."));
 
-        var session = await (from ur in db.UserRoles.AsNoTracking()
+        var manager = await (from ur in db.UserRoles.AsNoTracking()
                              join r in db.Roles on ur.RoleId equals r.RoleId
-                             join s in db.UserSessions on ur.UserId equals s.UserId
+                             join u in db.Users on ur.UserId equals u.UserId
                              where ur.BranchId == shift.BranchId && r.Code == "OPERATION_MANAGER"
-                                 && ur.RevokedAt == null && s.RevokedAt == null && s.ExpiresAt > end
-                             orderby s.SessionId descending
-                             select new { s.UserId, s.SessionId }).FirstAsync(ct);
-        var actor = new Actor(new HttpContextAccessor
+                                 && ur.RevokedAt == null && u.AccountStatus == "ACTIVE"
+                             orderby u.UserId
+                             select u).FirstAsync(ct);
+        var session = new UserSession {UserId=manager.UserId,TokenHash=RandomNumberGenerator.GetBytes(32),SecurityStamp=manager.SecurityStamp,CreatedAt=clock.Instant,ExpiresAt=end.AddDays(2)};
+        db.UserSessions.Add(session);await db.SaveChangesAsync(ct);
+        var actor = new Actor(new FixtureAccessor
         {
             HttpContext = new DefaultHttpContext
             {
@@ -114,5 +119,6 @@ public sealed class WorkdayCandidateTests
         Assert.Equal(eventsBefore, await db.WorkdayEvents.CountAsync(ct));
         Assert.Equal(auditsBefore, await db.AuditLogs.CountAsync(ct));
         Assert.All(db.ChangeTracker.Entries(), entry => Assert.Equal(EntityState.Unchanged, entry.State));
+        await transaction.RollbackAsync(ct);
     }
 }

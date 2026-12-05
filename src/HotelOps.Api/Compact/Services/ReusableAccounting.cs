@@ -5,6 +5,13 @@ using Microsoft.EntityFrameworkCore;
 namespace HotelOps.Api.Compact.Services;
 internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvider clock)
 {
+    // Legacy decisions used their command key; new confirmations use the proposal key.
+    internal static IQueryable<ReusableWriteOff> UnpostedWriteOffs(HotelOpsCompactDbContext db)
+        =>db.ReusableWriteOffs.Where(w=>!db.ReusableMovements.Any(m=>m.Kind=="WRITE_OFF"&&m.SourcePositionId==w.PositionId
+            &&(m.OperationKey==w.OperationKey||db.AuditLogs.Any(a=>a.EntityType=="ReusableCommand"&&a.EntityKey==w.WriteOffId.ToString()
+                &&a.Action=="APPLIED"&&a.OperationKey==m.OperationKey))));
+    internal static IQueryable<ReusableWriteOff> ReservedWriteOffs(HotelOpsCompactDbContext db)
+        =>UnpostedWriteOffs(db).Where(w=>w.Status=="PENDING"||w.Status=="APPROVED");
     internal async Task<ReusablePosition> Position(long branch,long item,string status,long? warehouse,long? user,long? room,CancellationToken ct)
     {
         Output.Require(new[]{warehouse,user,room}.Count(x=>x!=null)==1,"CUSTODY_LOCATION_REQUIRED",400);
@@ -13,7 +20,7 @@ internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvide
         if(position==null){position=new ReusablePosition{BranchId=branch,ItemId=item,WarehouseId=warehouse,UserId=user,RoomId=room,LocationKey=key,Status=status};db.ReusablePositions.Add(position);await db.SaveChangesAsync(ct);}
         return position;
     }
-    internal async Task Move(ReusablePosition? source,ReusablePosition destination,decimal quantity,long actor,Guid key,string kind,string reason,CancellationToken ct,long? work=null,long? documentLine=null,bool postWarehouse=true)
+    internal async Task Move(ReusablePosition? source,ReusablePosition destination,decimal quantity,long actor,Guid key,string kind,string reason,CancellationToken ct,long? work=null,long? documentLine=null,bool postWarehouse=true,long? writeOffId=null)
     {
         Output.Require(quantity>0&&SupplyMath.ValidQuantity(quantity),"INVALID_SUPPLY_QUANTITY",400);
         if(ReusableShelfLifePolicy.RequiresUsableStock(source?.Status,destination.Status))
@@ -27,7 +34,9 @@ internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvide
             Output.Require(correcting||!await ReusableMissingCustody.HasPending(db,source.PositionId,ct),"MISSING_USED_VERIFICATION_PENDING",409);
         }
         if(source!=null){Output.Require(source.BranchId==destination.BranchId&&source.ItemId==destination.ItemId&&source.PositionId!=destination.PositionId,"CUSTODY_SOURCE_MISMATCH");
-            var held=await db.ReusableWriteOffs.Where(w=>w.PositionId==source.PositionId&&w.Status=="PENDING").SumAsync(w=>(decimal?)w.Quantity,ct)??0;
+            if(writeOffId!=null)Output.Require(kind=="WRITE_OFF"&&destination.Status=="WRITTEN_OFF"&&await UnpostedWriteOffs(db)
+                .AnyAsync(w=>w.WriteOffId==writeOffId&&w.PositionId==source.PositionId&&w.Status=="APPROVED"&&w.OperationKey==key&&w.Quantity==quantity,ct),"APPROVED_WRITE_OFF_REQUIRED");
+            var held=await ReservedWriteOffs(db).Where(w=>w.PositionId==source.PositionId&&(writeOffId==null||w.WriteOffId!=writeOffId)).SumAsync(w=>(decimal?)w.Quantity,ct)??0;
             Output.Require(source.Quantity-held>=quantity,"REUSABLE_AVAILABLE_INSUFFICIENT");source.Quantity-=quantity;}
         destination.Quantity+=quantity;
         var entry=new ReusableMovement{BranchId=destination.BranchId,ItemId=destination.ItemId,SourcePositionId=source?.PositionId,DestinationPositionId=destination.PositionId,
@@ -36,15 +45,18 @@ internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvide
         if(postWarehouse){
             var from=source?.Status is "WRITTEN_OFF" or "LEGACY_REVIEW"?null:source?.WarehouseId;
             var to=destination.Status is "WRITTEN_OFF" or "LEGACY_REVIEW"?null:destination.WarehouseId;
-            if(from!=to){if(from!=null)entry.DocumentLineId=await PostPhysical(destination.BranchId,destination.ItemId,from.Value,-quantity,actor,key,reason,ct);
+            if(from!=to){if(from!=null)entry.DocumentLineId=await PostPhysical(destination.BranchId,destination.ItemId,from.Value,-quantity,actor,key,reason,ct,writeOffId);
                 if(to!=null)entry.DocumentLineId=await PostPhysical(destination.BranchId,destination.ItemId,to.Value,quantity,actor,key,reason,ct);}
         }
         await db.SaveChangesAsync(ct);
     }
-    private async Task<long> PostPhysical(long branch,long item,long warehouse,decimal signedQuantity,long actor,Guid key,string reason,CancellationToken ct)
+    private async Task<long> PostPhysical(long branch,long item,long warehouse,decimal signedQuantity,long actor,Guid key,string reason,CancellationToken ct,long? writeOffId=null)
     {
         var incoming=signedQuantity>0;var now=clock.GetUtcNow().UtcDateTime;
-        var document=new InventoryDocument{BranchId=branch,DocumentNo=$"RU-{Guid.NewGuid():N}",Kind=incoming?"REUSABLE_RETURN":"REUSABLE_ISSUE",Status="DRAFT",
+        var approval=writeOffId==null?null:await db.ReusableWriteOffs.SingleAsync(w=>w.WriteOffId==writeOffId&&w.Status=="APPROVED",ct);
+        // Disposal is an approved inventory reduction, not an employee/room material issue.
+        var document=new InventoryDocument{BranchId=branch,DocumentNo=$"RU-{Guid.NewGuid():N}",Kind=approval!=null?"ADJUSTMENT":incoming?"REUSABLE_RETURN":"REUSABLE_ISSUE",Status="DRAFT",
+            ApprovedBy=approval?.DecidedBy,ApprovedAt=approval?.DecidedAt,
             SourceWarehouseId=incoming?null:warehouse,DestinationWarehouseId=incoming?warehouse:null,DestinationBranchId=incoming?branch:null,CreatedBy=actor,CreatedAt=now,Reason=reason};
         db.InventoryDocuments.Add(document);await db.SaveChangesAsync(ct);
         var unit=await db.InventoryItems.Where(i=>i.ItemId==item).Select(i=>i.BaseUnitId).SingleAsync(ct);
@@ -52,7 +64,8 @@ internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvide
         db.InventoryDocumentLines.Add(line);await db.SaveChangesAsync(ct);
         document.Status="POSTED";document.PostedBy=actor;document.PostedAt=now;await db.SaveChangesAsync(ct);
         db.StockMovements.Add(new StockMovement{BranchId=branch,LineId=line.LineId,WarehouseId=warehouse,ItemId=item,SignedBaseQty=signedQuantity,CreatedBy=actor,OccurredAt=now});
-        db.DocumentEvents.Add(new DocumentEvent{BranchId=branch,DocumentId=document.DocumentId,EventType="REUSABLE_MOVEMENT",RevisionNo=1,ActorUserId=actor,OperationKey=key,Reason=reason});
+        db.DocumentEvents.Add(new DocumentEvent{BranchId=branch,DocumentId=document.DocumentId,EventType="REUSABLE_MOVEMENT",RevisionNo=1,ActorUserId=actor,OperationKey=key,Reason=reason,
+            SnapshotJson=approval==null?null:System.Text.Json.JsonSerializer.Serialize(new{writeOffId=approval.WriteOffId,approval.OperationKey,approval.DecidedBy,approval.DecidedAt})});
         await db.SaveChangesAsync(ct);
         return line.LineId;
     }
@@ -92,6 +105,14 @@ internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvide
             return;
         }
         Output.Require(document.Kind is "ISSUE" or "RETURN","USE_REUSABLE_CUSTODY_WORKFLOW",409);
+        if(document.Kind=="ISSUE"&&document.ReceivingRoomId==null){
+            var request=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==document.SourceDocumentId,ct);
+            Output.Require(request.Kind=="MATERIAL_REQUEST","APPROVED_REQUEST_REQUIRED");
+            var source=await Position(document.BranchId,movement.ItemId,"READY",movement.WarehouseId,null,null,ct);
+            var transit=await Position(document.BranchId,movement.ItemId,"IN_TRANSIT",null,request.CreatedBy,null,ct);
+            await Move(source,transit,-movement.SignedBaseQty,movement.CreatedBy,Guid.NewGuid(),"HANDOVER",document.Reason??"Awaiting employee receipt",ct,documentLine:movement.LineId,postWarehouse:false);
+            return;
+        }
         Output.Require(document.ReceivingRoomId!=null&&await db.Rooms.AnyAsync(r=>r.RoomId==document.ReceivingRoomId&&r.BranchId==document.BranchId,ct),"DURABLE_RECEIVING_ROOM_REQUIRED",400);
         var room=await Position(document.BranchId,movement.ItemId,"IN_USE",null,null,document.ReceivingRoomId,ct);
         var warehouse=await Position(document.BranchId,movement.ItemId,document.Kind=="ISSUE"?"READY":"DIRTY",movement.WarehouseId,null,null,ct);

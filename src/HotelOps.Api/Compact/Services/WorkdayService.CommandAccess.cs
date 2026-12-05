@@ -29,22 +29,7 @@ public sealed partial class WorkdayService
             }
             else
             {
-                var allocation = await (from a in db.StaffSupplyAllocations.AsNoTracking()
-                    join d in db.WorkdayAssignments on a.AssignmentId equals d.AssignmentId
-                    join s in db.WorkdayShifts on d.ShiftId equals s.ShiftId
-                    where a.UserId == actor.Id && a.Status != "CLOSED"
-                    orderby a.AllocationId
-                    select new { a.AllocationId, a.AssignmentId, d.WorkDate, s.Name }).FirstOrDefaultAsync(ct);
-                if (allocation != null)
-                {
-                    var allocationKey = allocation.AllocationId.ToString();
-                    var scheduled = await db.AuditLogs.AsNoTracking()
-                        .Where(a => a.EntityType == "StaffSupplyAllocation" && a.EntityKey == allocationKey && a.Action == "RETURN_SCHEDULED")
-                        .OrderBy(a => a.AuditId).Select(a => (DateTime?)a.OccurredAt).FirstOrDefaultAsync(ct);
-                    block = new("SUPPLY_RETURN_PENDING", allocation.AssignmentId, allocation.WorkDate, allocation.Name,
-                        scheduled.HasValue ? StaffSupplyService.ReturnDeadline(scheduled.Value) : null);
-                }
-                else if (await supplies.HasPendingMissingCustody(actor.Id, ct))
+                if (await supplies.HasPendingMissingCustody(actor.Id, ct))
                     block = new("SUPPLY_VERIFICATION_PENDING");
             }
         }

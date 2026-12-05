@@ -39,16 +39,12 @@ export default function ReusableInventory({
     profile.roles.some(
       (r) => r.code === "STOREKEEPER" && r.branchId === branch,
     ) && can("STOCK_ISSUE_POST", false);
-  const manager =
-    profile.roles.some(
-      (r) => r.code === "OPERATION_MANAGER" && r.branchId === branch,
-    ) && can("ROOM_SUPPLY_CONFIG", false);
+  const manager = profile.roles.some(
+    (r) => r.code === "OPERATION_MANAGER" && r.branchId === branch,
+  );
+  const historyAccess = store || (manager && can("ROOM_SUPPLY_CONFIG", false));
   const [revision, bump] = useState(0),
-    [tab, setTab] = useState(
-      manager && !work && initialTab === "write-offs"
-        ? "positions"
-        : initialTab,
-    );
+    [tab, setTab] = useState(initialTab);
   const [action, setAction] = useState<{
     row: Row;
     type: string;
@@ -63,7 +59,8 @@ export default function ReusableInventory({
     store ? `reusable-inventory/destinations?branchId=${branch}` : null,
   );
   const extra = useQuery(
-    (store || manager) && tab !== "positions"
+    (tab === "write-offs" && (store || manager)) ||
+    (tab === "history" && historyAccess)
       ? `reusable-inventory/${tab}?branchId=${branch}`
       : null,
     revision,
@@ -95,8 +92,10 @@ export default function ReusableInventory({
   const transitions = (r: Row) =>
     (next[r.status] || []).filter(
       (s) =>
-        store ||
+        (store &&
+          (!r.warehouseId || !["STAFF_HOLDING", "IN_USE"].includes(s))) ||
         (!!work &&
+          !r.warehouseId &&
           ["IN_USE", "DIRTY", "DAMAGED"].includes(s) &&
           r.status !== "LEGACY_REVIEW"),
     );
@@ -104,17 +103,20 @@ export default function ReusableInventory({
     const target = transitions(row)[0] || "";
     setStatus(target);
     setPlace(
-      target === "STAFF_HOLDING"
-        ? "staff"
-        : ["READY", "LAUNDRY"].includes(target)
-          ? "warehouse"
-          : "room",
+      row.warehouseId
+        ? "warehouse"
+        : target === "STAFF_HOLDING"
+          ? "staff"
+          : ["READY", "LAUNDRY"].includes(target)
+            ? "warehouse"
+            : "room",
     );
     setAction({ row, type, key: crypto.randomUUID() });
     setError("");
   };
-  const locationType =
-    status === "STAFF_HOLDING"
+  const locationType = action?.row.warehouseId
+    ? "warehouse"
+    : status === "STAFF_HOLDING"
       ? "staff"
       : ["READY", "LAUNDRY"].includes(status)
         ? "warehouse"
@@ -143,15 +145,21 @@ export default function ReusableInventory({
         </p>
       )}
       <p>
-        Cấp, thu hồi và giặt không làm giảm tổng sở hữu. Vật tư hỏng chờ OM xác
-        nhận ghi giảm.
+        Cấp, thu hồi và giặt không làm giảm tổng sở hữu. OM duyệt đề nghị ghi
+        giảm; thủ kho xác nhận xử lý thực tế để ghi giảm số lượng.
       </p>
+      {store && (
+        <p>
+          Cấp vật tư từ kho vào phòng hoặc cho nhân viên cần yêu cầu vật tư được
+          duyệt và chứng từ xuất kho.
+        </p>
+      )}
       {(store || manager) && (
         <div className="actions">
           {[
             ["positions", manager && !work ? "Tổng hợp" : "Số dư và vị trí"],
-            ...(!manager || work ? [["write-offs", "Đề nghị ghi giảm"]] : []),
-            ["history", "Lịch sử luân chuyển"],
+            ["write-offs", "Đề nghị ghi giảm"],
+            ...(historyAccess ? [["history", "Lịch sử luân chuyển"]] : []),
           ].map(([value, label]) => (
             <button
               key={value}
@@ -300,7 +308,9 @@ export default function ReusableInventory({
                         : (
                             {
                               PENDING: "Chờ OM xác nhận",
-                              APPROVED: "Đã ghi giảm",
+                              APPROVED: r.physicallyApplied
+                                ? "Đã ghi giảm"
+                                : "Đã duyệt · Chờ thủ kho xử lý",
                               REJECTED: "Đã từ chối",
                             } as Record<string, string>
                           )[r.status]}
@@ -336,6 +346,11 @@ export default function ReusableInventory({
                       {r.decisionReason && <small>{r.decisionReason}</small>}
                     </td>
                     <td>
+                      {store && r.canConfirm && (
+                        <button onClick={() => begin(r, "confirm")}>
+                          Xác nhận xử lý thực tế
+                        </button>
+                      )}
                       {r.documentId && (
                         <button onClick={() => setDocumentId(r.documentId)}>
                           Chứng từ
@@ -402,8 +417,10 @@ export default function ReusableInventory({
               : action.type === "write-off"
                 ? "Đề nghị ghi giảm"
                 : action.type === "approve"
-                  ? "Xác nhận ghi giảm"
-                  : "Từ chối ghi giảm"
+                  ? "Duyệt đề nghị ghi giảm"
+                  : action.type === "confirm"
+                    ? "Xác nhận xử lý thực tế"
+                    : "Từ chối ghi giảm"
           }
           close={() => {
             if (!pending) setAction(null);
@@ -426,6 +443,11 @@ export default function ReusableInventory({
                   await api(
                     `reusable-inventory/write-offs/${action.row.writeOffId}/decision`,
                     { ...base, approve: action.type === "approve" },
+                  );
+                else if (action.type === "confirm")
+                  await api(
+                    `reusable-inventory/write-offs/${action.row.writeOffId}/confirm`,
+                    base,
                   );
                 else if (action.type === "write-off")
                   await api(
@@ -475,6 +497,8 @@ export default function ReusableInventory({
             <p>
               {action.row.name}
               {action.type === "approve" &&
+                ` · Duyệt ${action.row.quantity} đơn vị, chưa thay đổi số lượng tồn.`}
+              {action.type === "confirm" &&
                 ` · ${action.row.quantity} đơn vị sẽ được ghi giảm khỏi tổng sở hữu.`}
             </p>
             {["move", "write-off"].includes(action.type) && (
@@ -508,19 +532,20 @@ export default function ReusableInventory({
                 </label>
                 {!work && (
                   <>
-                    {["DIRTY", "DAMAGED"].includes(status) && (
-                      <label>
-                        Nơi nhận
-                        <select
-                          value={place}
-                          onChange={(e) => setPlace(e.target.value)}
-                        >
-                          <option value="room">Phòng</option>
-                          <option value="warehouse">Kho</option>
-                          <option value="staff">Nhân viên</option>
-                        </select>
-                      </label>
-                    )}
+                    {!action.row.warehouseId &&
+                      ["DIRTY", "DAMAGED"].includes(status) && (
+                        <label>
+                          Nơi nhận
+                          <select
+                            value={place}
+                            onChange={(e) => setPlace(e.target.value)}
+                          >
+                            <option value="room">Phòng</option>
+                            <option value="warehouse">Kho</option>
+                            <option value="staff">Nhân viên</option>
+                          </select>
+                        </label>
+                      )}
                     <label>
                       {locationType === "room"
                         ? "Phòng nhận"
@@ -541,8 +566,10 @@ export default function ReusableInventory({
                         {options
                           .filter(
                             (r) =>
-                              action.row.status !== "LEGACY_REVIEW" ||
-                              r.id === action.row.roomId,
+                              (!action.row.warehouseId ||
+                                r.id === action.row.warehouseId) &&
+                              (action.row.status !== "LEGACY_REVIEW" ||
+                                r.id === action.row.roomId),
                           )
                           .map((r) => (
                             <option key={r.id} value={r.id}>

@@ -2,7 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import {
   tag,
   nextTag,
@@ -1093,12 +1093,16 @@ test("UC023 directory rows open scoped detail and recorded history without enter
         exact: true,
       })
       .click();
-    assert.equal(await p.locator('input[name="recordId"]').inputValue(), "15");
+    await expect(p.locator('input[name="recordId"]')).toHaveValue("15");
     await load(p);
     assert.ok(
       (await calls(p)).some((c) => c.url === "/api/rooms/15?branchId=1"),
     );
     await p.getByRole("link", { name: "Phòng", exact: true }).click();
+    // The route remounts its workspace and collapses the filters. Wait for
+    // the list state before load() inspects the previous detail panel.
+    await expect(p.getByRole("combobox", { name: "Thao tác", exact: true, includeHidden: true })).toHaveValue("browse");
+    await expect(p.getByRole("button", { name: "Bộ lọc", exact: true })).toHaveAttribute("aria-expanded", "false");
     await load(p);
     await p
       .getByRole("link", {

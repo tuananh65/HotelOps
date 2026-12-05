@@ -46,12 +46,12 @@ public sealed class ShiftExpiryService(HotelOpsCompactDbContext db, Atomic atomi
         foreach (var item in candidates)
         {
             var row = item.Assignment;
-            if (working.Contains(row.UserId) || await db.StaffSupplyAllocations.AnyAsync(a => a.UserId == row.UserId && a.Status != "CLOSED", ct)) continue;
+            if (working.Contains(row.UserId)) continue;
             if (supplies != null && await supplies.HasPendingMissingCustody(row.UserId, ct)) continue;
             var before = JsonSerializer.Serialize(Output.Record(row));
             if (!TryStart(row, item.StartMinute, item.EndMinute, item.Timezone, now)) continue;
             working.Add(row.UserId);
-            // Prior custody must be settled before activating another shift or issuing its kit.
+            // Attendance does not allocate or return warehouse materials.
             db.AuditLogs.Add(new AuditLog
             {
                 BranchId = item.BranchId, ActorUserId = null, EntityType = "Workday",
@@ -60,11 +60,9 @@ public sealed class ShiftExpiryService(HotelOpsCompactDbContext db, Atomic atomi
                 AfterJson = JsonSerializer.Serialize(Output.Record(row)), OccurredAt = now
             });
             await db.SaveChangesAsync(ct);
-            Output.Require(supplies!=null,"STAFF_SUPPLY_SERVICE_REQUIRED");
-            await supplies!.AllocateAutomatic(row,ct);
             count++;
         }
-        if(supplies!=null){await supplies.RecoverAcceptedConsumption(null,ct);await supplies.RoutePendingRefillsToStore(ct);}
+        if(supplies!=null)await supplies.RoutePendingRefillsToStore(ct);
         await db.SaveChangesAsync(ct);
         return count;
     }, ct);
@@ -91,7 +89,6 @@ public sealed class ShiftExpiryService(HotelOpsCompactDbContext db, Atomic atomi
         // StaffSupplies while validating those same rows, so acquiring it later can deadlock.
         await StaffSupplyService.Lock(db,ct);
         var now = clock.GetUtcNow().UtcDateTime;
-        if(supplies!=null)await supplies.RecoverAcceptedConsumption(branchId,ct);
         var active = await (from a in db.WorkdayAssignments
             join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
             join b in db.Branches on s.BranchId equals b.BranchId
@@ -118,9 +115,6 @@ public sealed class ShiftExpiryService(HotelOpsCompactDbContext db, Atomic atomi
             count++;
         }
         await db.SaveChangesAsync(ct);
-        if(supplies!=null)await supplies.CloseEndedAllocations(branchId,ct);
-        else Output.Require(!await db.StaffSupplyAllocations.AnyAsync(a=>a.Status!="CLOSED"&&(branchId==null||a.BranchId==branchId)
-            &&db.WorkdayAssignments.Any(d=>d.AssignmentId==a.AssignmentId&&d.Status=="ENDED"),ct),"STAFF_SUPPLY_SERVICE_REQUIRED");
         return count;
     }, ct);
 

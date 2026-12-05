@@ -76,7 +76,8 @@ public sealed partial class DocumentService
         var sourceId=document.Kind=="MATERIAL_REQUEST"?document.DocumentId:document.SourceDocumentId;
         var source=await db.InventoryDocuments.AsNoTracking().SingleOrDefaultAsync(d=>d.DocumentId==sourceId,ct)
             ??throw new ApiException(409,"ROOM_ISSUE_MATERIAL_NOT_FULFILLABLE");
-        Output.Require(source.Kind=="MATERIAL_REQUEST"&&source.SourceWorkId==flow.WorkId&&source.Status is "APPROVED" or "PARTIALLY_ISSUED"
+        Output.Require(source.Kind=="MATERIAL_REQUEST"&&source.SourceWorkId==flow.WorkId
+            &&(source.Status is "APPROVED" or "PARTIALLY_ISSUED"||document.Kind=="MATERIAL_REQUEST"&&source.Status=="PENDING_APPROVAL")
             &&source.ReceivingRoomId!=null&&document.ReceivingRoomId==source.ReceivingRoomId,"ROOM_ISSUE_MATERIAL_NOT_FULFILLABLE");
     }
 }

@@ -89,11 +89,15 @@ function render(overrides = {}) {
     React.createElement(exports.default, { detailOnly: true, selectedId: 9 }),
   );
 }
-test("warehouse receives actual damaged returns and full replacement, not maintenance approval", () => {
+test("warehouse requests replacement for separate approval and physical issue", () => {
   const html = render();
-  assert.match(html, /max="3"[^>]*name="returnedQuantity"/);
+  assert.doesNotMatch(html, /name="returnedQuantity"/);
   assert.match(html, /Main store/);
-  assert.match(html, /Cấp đủ 3 đồ sạch/);
+  assert.match(html, /Tạo yêu cầu cấp đồ thay thế/);
+  assert.match(html, /Tạo yêu cầu 3 đồ thay thế/);
+  assert.match(html, /Kho duyệt và xác nhận xuất riêng trên phiếu vật tư/);
+  assert.match(html, /Gửi yêu cầu chờ kho duyệt/);
+  assert.match(html, /Tạo yêu cầu chưa làm thay đổi tồn kho/);
   assert.doesNotMatch(html, /Xác nhận báo cáo/);
 });
 test("failed inspection allows remaining returns without a second stock issue", () => {
@@ -102,8 +106,12 @@ test("failed inspection allows remaining returns without a second stock issue", 
     canIssueReusable: false,
     reusableRemedy: { issuedQuantity: 3, returnedQuantity: 1 },
   });
-  assert.match(html, /max="2"[^>]*name="returnedQuantity"/);
-  assert.match(html, /lần này không xuất thêm kho/);
+  const returnInput = html.match(/<input\b[^>]*\bname="returnedQuantity"[^>]*>/)?.[0];
+  assert.ok(returnInput);
+  assert.match(returnInput, /\bmax="2"/);
+  assert.match(html, /Chỉ gửi kiểm tra sau khi phiếu đã được duyệt và xuất đủ/);
+  assert.match(html, /Ghi nhận số đồ hỏng thực nhận về kho/);
+  assert.doesNotMatch(html, /Tạo yêu cầu cấp đồ thay thế/);
 });
 test("missing items disclose unresolved accounting and have no return input", () => {
   const html = render({

@@ -8,7 +8,7 @@ public static class ShiftCommandAccess
 {
     public static bool IsBusinessCommand(string method, string path) =>
         method.ToUpperInvariant() is not ("GET" or "HEAD" or "OPTIONS") &&
-        new[]{"/work", "/rooms", "/documents", "/assets", "/requests", "/reusable-inventory", "/inventory-lifecycle", "/evidence", "/cleaning-reconciliation", "/supplies/room-assessments"}
+        new[]{"/work", "/rooms", "/documents", "/assets", "/requests", "/reusable-inventory", "/inventory-lifecycle", "/evidence", "/cleaning-reconciliation", "/supplies/room-assessments", "/supplies/handovers", "/supplies/returns", "/supplies/work"}
             .Any(prefix => path.Equals("/api/v2"+prefix,StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("/api/v2"+prefix+"/",StringComparison.OrdinalIgnoreCase)) &&
         !path.TrimEnd('/').Equals("/api/v2/work/room-issue-types",StringComparison.OrdinalIgnoreCase) &&

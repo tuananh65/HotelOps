@@ -111,7 +111,8 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             ? (await CleaningAfterRemediation(w.BranchId,ct)).Contains(id)?"SC":!openIssues&&await CleaningAfterRework(w.BranchId).ContainsAsync(id,ct)?"DL":null
             :w.Kind=="REWORK"&&w.Status=="PENDING_REINSPECTION"?"DL":null;
         return new {work=Output.Record(w),inspectionVariant,
-            suppliesConsumed=await db.SupplyReservations.AsNoTracking().AnyAsync(r=>r.WorkId==id&&r.Status=="CONSUMED",ct),
+            suppliesConsumed=await db.SupplyReservations.AsNoTracking().AnyAsync(r=>r.WorkId==id&&r.Status=="CONSUMED",ct)
+                ||await db.AuditLogs.AsNoTracking().AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==id.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED",ct),
             assignments=(await db.WorkAssignments.AsNoTracking().Where(x=>x.WorkId==id).ToArrayAsync(ct)).Select(Output.Record),
             context,reviews,roomIssues=await CleaningIssueDetails(w,ct),hasOpenRoomIssues=openIssues,maintenance=await MaintenanceContext(w,ct),capabilities=new{canContinueCleaning=w.Kind is "CLEANING" or "REWORK"&&await HotelOps.Api.Compact.Security.CleaningContinuationAccess.CanFinishExisting(db,actor,clock,id,w.BranchId,ct),canRecordPaperInspection,canConfirmRoomIssue,canReportRoomIssue=await CanReportDuringHousekeeping(w,ct),
                 canRequestHandover,canAcceptHandover,hasPendingHandover,canCoordinateRequest=canCoordinate,canHandleRequest=canHandle,canCoordinateIncident=!readOnlyActor&&w.Kind=="INCIDENT"&&await access.Allows("INCIDENT_TRIAGE",w.BranchId,ct:ct)},

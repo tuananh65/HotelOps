@@ -13,7 +13,7 @@ export function useDomainRequests(
     profile.roles.some((r) => r.code === code && r.branchId === branch);
   const writeOffAccess =
     (role("STOREKEEPER") && can("STOCK_ISSUE_POST", false)) ||
-    (role("OPERATION_MANAGER") && can("ROOM_SUPPLY_CONFIG", false));
+    role("OPERATION_MANAGER");
   const replacementAccess =
     role("OPERATION_MANAGER") && can("ASSET_MANAGE", false);
   const writeOffs = useQuery<Row[]>(
@@ -58,14 +58,26 @@ export function useDomainRequests(
       requestType: "REUSABLE_WRITE_OFF",
       title: `Ghi giảm · ${r.name} · ${r.quantity}`,
       status: r.status,
-      queueRole: r.status === "PENDING" ? "OPERATION_MANAGER" : null,
+      statusLabel:
+        r.status === "APPROVED"
+          ? r.physicallyApplied
+            ? "Đã ghi giảm"
+            : "Đã duyệt · Chờ thủ kho xử lý"
+          : undefined,
+      queueRole:
+        r.status === "PENDING"
+          ? "OPERATION_MANAGER"
+          : r.status === "APPROVED" && !r.physicallyApplied
+            ? "STOREKEEPER"
+            : null,
       createdBy: r.createdBy,
       updatedAt: r.decidedAt || r.createdAt,
       actionable:
-        role("OPERATION_MANAGER") &&
-        r.status === "PENDING" &&
-        r.createdBy !== userId,
-      completed: r.status === "APPROVED",
+        (role("STOREKEEPER") && !!r.canConfirm) ||
+        (role("OPERATION_MANAGER") &&
+          r.status === "PENDING" &&
+          r.createdBy !== userId),
+      completed: r.status === "APPROVED" && !!r.physicallyApplied,
       rejected: r.status === "REJECTED",
     })),
     ...(replacements.data || []).map((r) => ({

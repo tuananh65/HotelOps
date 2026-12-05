@@ -44,7 +44,7 @@ internal sealed class StockBatchAccounting(HotelOpsCompactDbContext db,TimeProvi
     private static IEnumerable<StockBatch> Ordered(IEnumerable<StockBatch> batches,ItemLifecycleProfile profile)=>profile.ExpiryPolicy=="REQUIRED"
         ?batches.OrderBy(x=>x.ExpiresOn).ThenBy(x=>x.ReceivedAt).ThenBy(x=>x.BatchId)
         :batches.OrderBy(x=>x.ReceivedAt).ThenBy(x=>x.BatchId);
-    internal async Task Post(InventoryDocument document,StockMovement movement,CancellationToken ct,long? staffBalanceId=null)
+    internal async Task Post(InventoryDocument document,StockMovement movement,CancellationToken ct,long? staffBalanceId=null,string returnCondition="GOOD")
     {
         Output.Require(db.Database.CurrentTransaction!=null,"INVENTORY_TRANSACTION_REQUIRED");await StaffSupplyService.Lock(db,ct);
         var profile=await db.ItemLifecycleProfiles.SingleOrDefaultAsync(p=>p.BranchId==movement.BranchId&&p.ItemId==movement.ItemId,ct);
@@ -58,10 +58,17 @@ internal sealed class StockBatchAccounting(HotelOpsCompactDbContext db,TimeProvi
         if(document.Kind=="SUPPLY_RETURN"){
             Output.Require(staffBalanceId!=null,"STAFF_BATCH_SOURCE_REQUIRED");
             var held=await db.StaffBatchBalances.Where(h=>h.BalanceId==staffBalanceId&&h.Quantity>0).OrderBy(h=>h.BatchId).ToArrayAsync(ct);
-            Output.Require(held.Sum(x=>x.Quantity)==amount,"STAFF_BATCH_RECONCILIATION_REQUIRED");
-            foreach(var hold in held){var batch=await db.StockBatches.SingleAsync(b=>b.BatchId==hold.BatchId,ct);
+            Output.Require(held.Sum(x=>x.Quantity)>=amount,"STAFF_BATCH_RECONCILIATION_REQUIRED");
+            foreach(var hold in held){if(amount==0)break;var batch=await db.StockBatches.SingleAsync(b=>b.BatchId==hold.BatchId,ct);
                 Output.Require(batch.WarehouseId==movement.WarehouseId&&batch.ItemId==movement.ItemId,"BATCH_SOURCE_MISMATCH");
-                AddEntry(batch,movement,hold.Quantity);batch.WarehouseQuantity+=hold.Quantity;hold.Quantity=0;
+                var take=Math.Min(hold.Quantity,amount);hold.Quantity-=take;amount-=take;
+                if(returnCondition!="GOOD"){
+                    batch=new StockBatch{BranchId=batch.BranchId,WarehouseId=batch.WarehouseId,ItemId=batch.ItemId,OriginBatchId=batch.BatchId,
+                        LotNumber=batch.LotNumber,ReceivedAt=batch.ReceivedAt,ExpiresOn=batch.ExpiresOn,ReceivedQuantity=take,
+                        ReceiptLineId=movement.LineId,Status="QUARANTINED",CreatedAt=Now};
+                    db.StockBatches.Add(batch);await db.SaveChangesAsync(ct);
+                }
+                AddEntry(batch,movement,take);batch.WarehouseQuantity+=take;
                 // Expired/quarantined returns remain unavailable. Returning never invents new expiry.
                 if(batch.ExpiresOn<Today)batch.Status="EXPIRED";
             }
@@ -129,6 +136,24 @@ internal sealed class StockBatchAccounting(HotelOpsCompactDbContext db,TimeProvi
         Output.Require(ledger==split,"BATCH_LEDGER_RECONCILIATION_FAILED");
     }
     private void AddEntry(StockBatch batch,StockMovement movement,decimal quantity)=>db.StockBatchEntries.Add(new StockBatchEntry{BatchId=batch.BatchId,MovementId=movement.MovementId,Kind="WAREHOUSE",Quantity=quantity,OccurredAt=Now});
+    internal async Task Receive(StaffSupplyLedger ledger,CancellationToken ct)
+    {
+        var issued=await (from e in db.StockBatchEntries join m in db.StockMovements on e.MovementId equals m.MovementId
+            where m.LineId==ledger.DocumentLineId&&m.SignedBaseQty<0&&e.Kind=="WAREHOUSE" orderby e.EntryId select e).ToArrayAsync(ct);
+        var remaining=ledger.Quantity;
+        foreach(var entry in issued){
+            var accepted=await (from e in db.StockBatchEntries join l in db.StaffSupplyLedgers on e.LedgerId equals l.LedgerId
+                where e.BatchId==entry.BatchId&&e.Kind=="STAFF_RECEIPT"&&l.DocumentLineId==ledger.DocumentLineId
+                select (decimal?)e.Quantity).SumAsync(ct)??0;
+            var take=Math.Min(remaining,-entry.Quantity-accepted);if(take<=0)continue;
+            var holding=await db.StaffBatchBalances.SingleOrDefaultAsync(h=>h.BalanceId==ledger.BalanceId&&h.BatchId==entry.BatchId,ct);
+            if(holding==null){holding=new StaffBatchBalance{BalanceId=ledger.BalanceId,BatchId=entry.BatchId};db.StaffBatchBalances.Add(holding);}
+            holding.Quantity+=take;remaining-=take;
+            db.StockBatchEntries.Add(new StockBatchEntry{BatchId=entry.BatchId,LedgerId=ledger.LedgerId,Kind="STAFF_RECEIPT",Quantity=take,OccurredAt=Now});
+            if(remaining==0)break;
+        }
+        Output.Require(remaining==0,"RECEIPT_BATCH_PROVENANCE_REQUIRED");await db.SaveChangesAsync(ct);
+    }
     internal async Task Consume(StaffSupplyLedger ledger,CancellationToken ct)
     {
         var balance=await db.StaffSupplyBalances.SingleAsync(b=>b.BalanceId==ledger.BalanceId,ct);

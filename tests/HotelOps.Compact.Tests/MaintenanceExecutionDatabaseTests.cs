@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
 using HotelOps.Api.Compact.Contracts;
@@ -21,7 +21,7 @@ namespace HotelOps.Compact.Tests;
 public sealed class MaintenanceExecutionDatabaseTests
 {
     private sealed class Accessor : IHttpContextAccessor { public HttpContext? HttpContext { get; set; } }
-    private sealed class Clock : TimeProvider { public override DateTimeOffset GetUtcNow()=>new(2026,11,27,2,10,0,TimeSpan.Zero); }
+    private sealed class Clock : TimeProvider { public override DateTimeOffset GetUtcNow()=>new(2026,12,9,2,10,0,TimeSpan.Zero); }
     private sealed class EnvironmentStub(string root) : IWebHostEnvironment
     {
         public string ApplicationName { get; set; }="HotelOps.Api";
@@ -35,9 +35,9 @@ public sealed class MaintenanceExecutionDatabaseTests
     private static ActionRequest Action(WorkItem work,string? reason="SQL rollback verification",long? user=null,long[]? photos=null)=>new(Convert.ToBase64String(work.RowVersion),Guid.NewGuid(),reason,UserId:user,AttachmentIds:photos);
     private static HotelOpsCompactDbContext Open()
     {
-        var connection=Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
+        var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
         var builder=new SqlConnectionStringBuilder(connection);
-        Assert.Equal("HotelOpsCompactWorkdayTestNormSql20261127",builder.InitialCatalog);Assert.True(builder.IntegratedSecurity);
+        Assert.Equal("HotelOpsCompactV3Test20261204",builder.InitialCatalog);Assert.True(builder.IntegratedSecurity);
         return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
     }
     private static async Task<(long User,WorkdayShift Shift,WorkdayAssignment Day)> Attendance(HotelOpsCompactDbContext db,string role,long? branch,CancellationToken ct,long? except=null)
@@ -49,13 +49,15 @@ public sealed class MaintenanceExecutionDatabaseTests
                 &&ur.BranchId==s.BranchId&&ur.RevokedAt==null&&ur.AssignedAt<=now&&u.UserId!=except&&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
                 &&db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==s.BranchId&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=now&&m.ValidTo==null)
             orderby s.BranchId,u.UserId select new{s,u.UserId}).FirstAsync(ct);
-        var date=new DateOnly(2026,11,27);
+        var date=new DateOnly(2026,12,9);
+        foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING"&&a.WorkDate!=date).ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
+        await db.SaveChangesAsync(ct);
         var day=await db.WorkdayAssignments.SingleOrDefaultAsync(a=>a.ShiftId==candidate.s.ShiftId&&a.UserId==candidate.UserId&&a.WorkDate==date,ct);
         if(day==null){day=new(){ShiftId=candidate.s.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now};db.WorkdayAssignments.Add(day);}
         day.Status="WORKING";day.StartedAt=now;day.EndedAt=null;await db.SaveChangesAsync(ct);
         return(candidate.UserId,candidate.s,day);
     }
-    private static async Task<(WorkService Work,DocumentService Documents,EvidenceService Evidence)> Services(HotelOpsCompactDbContext db,long id,string root,CancellationToken ct)
+    private static async Task<(WorkService Work,DocumentService Documents,EvidenceService Evidence,StaffSupplyService Supplies)> Services(HotelOpsCompactDbContext db,long id,string root,CancellationToken ct)
     {
         var clock=new Clock();var now=clock.GetUtcNow().UtcDateTime;var user=await db.Users.SingleAsync(u=>u.UserId==id,ct);
         var session=new UserSession{UserId=id,TokenHash=RandomNumberGenerator.GetBytes(32),SecurityStamp=user.SecurityStamp,CreatedAt=now,ExpiresAt=now.AddDays(1)};
@@ -66,7 +68,7 @@ public sealed class MaintenanceExecutionDatabaseTests
         var requests=new RequestWorkflowService(db,access,actor,atomic,audit,clock,supplies,documents,notifications);
         var environment=new EnvironmentStub(root);var config=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{["Compact:EvidenceDirectory"]=root}).Build();
         var work=new WorkService(db,access,actor,atomic,audit,clock,notifications,documents,new(db,actor,clock),supplies,requests,environment,config);
-        return(work,documents,new(db,access,actor,atomic,audit,work,documents,environment,config,clock));
+        return(work,documents,new(db,access,actor,atomic,audit,work,documents,environment,config,clock),supplies);
     }
     private static async Task<WorkItem> NewWork(HotelOpsCompactDbContext db,long user,WorkdayShift shift,CancellationToken ct)
     {
@@ -76,7 +78,7 @@ public sealed class MaintenanceExecutionDatabaseTests
     }
     private static async Task Lock(HotelOpsCompactDbContext db,CancellationToken ct)=>await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'HotelOps.StaffSupplies',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=60000; IF @r<0 THROW 51999,'Fixture lock unavailable',1;",ct);
 
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task ShiftEligibilityIdleOrderAndSupervisorHandoverAreEnforcedInSql()
     {
         await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
@@ -119,7 +121,7 @@ public sealed class MaintenanceExecutionDatabaseTests
         await tx.RollbackAsync(ct);db.ChangeTracker.Clear();Assert.Equal(initial,await db.WorkItems.CountAsync(ct));
     }
 
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task RealPhotosGateBothOutcomesAndFailureRoutesThroughLeadToManager()
     {
         await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
@@ -130,6 +132,25 @@ public sealed class MaintenanceExecutionDatabaseTests
             var worker=await Services(db,staff.User,root,ct);var supervisor=await Services(db,lead.User,root,ct);
             var managerId=await(from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId where ur.BranchId==staff.Shift.BranchId&&ur.RevokedAt==null&&r.Code=="OPERATION_MANAGER"&&u.AccountStatus=="ACTIVE" select u.UserId).FirstAsync(ct);
             var manager=await Services(db,managerId,root,ct);
+            // Populate the listing through approved physical issue and actual receipt, never INITIAL/config fixtures.
+            var hk=await Attendance(db,"HK_STAFF",staff.Shift.BranchId,ct);
+            var store=await Attendance(db,"STOREKEEPER",staff.Shift.BranchId,ct);
+            var requester=await Services(db,hk.User,root,ct);var keeper=await Services(db,store.User,root,ct);
+            var batch=await(from b in db.StockBatches join p in db.ItemLifecycleProfiles on new{b.BranchId,b.ItemId} equals new{p.BranchId,p.ItemId}
+                where b.BranchId==staff.Shift.BranchId&&b.Status=="READY"&&b.WarehouseQuantity>=1&&p.Classification=="CONSUMABLE"&&p.ExpiryPolicy=="NONE"
+                orderby b.BatchId select b).FirstAsync(ct);
+            var unit=await db.InventoryItems.Where(i=>i.ItemId==batch.ItemId).Select(i=>i.BaseUnitId).SingleAsync(ct);
+            var created=(ResourceDto)await requester.Documents.Create(new(staff.Shift.BranchId,"MATERIAL_REQUEST",hk.Shift.DepartmentId,batch.WarehouseId,null,null,null,null,"Actual listing regression",null),ct);
+            var mr=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(created.Fields["documentId"]),ct);
+            await requester.Documents.Line(mr.DocumentId,null,new(Convert.ToBase64String(mr.RowVersion),batch.ItemId,unit,1,null,null),ct);
+            await requester.Documents.Act(mr.DocumentId,"submit",new(Convert.ToBase64String(mr.RowVersion),Guid.NewGuid()),ct);
+            var requestedLine=await db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==mr.DocumentId,ct);
+            await keeper.Documents.Act(mr.DocumentId,"approve",new(Convert.ToBase64String(mr.RowVersion),Guid.NewGuid(),ApprovedLines:[new(requestedLine.LineId,1)]),ct);
+            var derived=(ResourceDto)await keeper.Documents.Derive(mr.DocumentId,new(Convert.ToBase64String(mr.RowVersion),Guid.NewGuid(),"ISSUE",batch.WarehouseId,"Actual issued listing fixture",[new(requestedLine.LineId,1)]),ct);
+            var issue=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(derived.Fields["documentId"]),ct);
+            await keeper.Documents.Act(issue.DocumentId,"post",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid()),ct);
+            var issuedLine=await db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==issue.DocumentId,ct);
+            await requester.Supplies.Receive(issue.DocumentId,new(Guid.NewGuid(),[new(issuedLine.LineId,1)]),ct);
             var listing=Json(await manager.Documents.StaffIssues(staff.Shift.BranchId,1,100,null,null,null,ct));
             Assert.True(listing.GetProperty("total").GetInt32()>0);Assert.NotEmpty(listing.GetProperty("items").EnumerateArray());
             var empty=Json(await manager.Documents.StaffIssues(staff.Shift.BranchId,1,25,"no-match-"+Guid.NewGuid(),null,null,ct));Assert.Equal(0,empty.GetProperty("total").GetInt32());
@@ -142,7 +163,10 @@ public sealed class MaintenanceExecutionDatabaseTests
                 var data=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAQSURBVChTY/jPwPCfYRQAAAobAf8DJmCxAAAAAElFTkSuQmCC");
                 using var stream=new MemoryStream(data);var upload=Json(await worker.Evidence.Upload(staff.Shift.BranchId,work.WorkId,null,null,new FormFile(stream,0,data.Length,"file","repair.png"){Headers=new HeaderDictionary(),ContentType="image/png"},ct));
                 await db.SaveChangesAsync(ct);var photoId=upload.GetProperty("fields").GetProperty("attachmentId").GetInt64();
-                var photo=await db.Attachments.SingleAsync(a=>a.AttachmentId==photoId,ct);var path=Path.Combine(root,photo.StorageKey);
+                var photo=await db.Attachments.SingleAsync(a=>a.AttachmentId==photoId,ct);
+                // SQL default timestamps use real UTC; the rollback fixture runs at a controlled future shift.
+                photo.CreatedAt=new Clock().GetUtcNow().UtcDateTime;await db.SaveChangesAsync(ct);
+                var path=Path.Combine(root,photo.StorageKey);
                 await File.WriteAllBytesAsync(path,[1,2,3],ct);
                 Assert.Equal("EVIDENCE_INTEGRITY_FAILURE",(await Assert.ThrowsAsync<ApiException>(()=>worker.Work.Act(work.WorkId,outcome,Action(work,photos:[photoId]),ct))).Code);
                 await File.WriteAllBytesAsync(path,data,ct);

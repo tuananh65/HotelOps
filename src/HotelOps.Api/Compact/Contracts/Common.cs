@@ -37,7 +37,7 @@ public sealed record GrantRequest(long PermissionId, string DataScope);
 public sealed record CreateDocumentRequest(long BranchId, [Required] string Kind,
     long? DepartmentId, long? SourceWarehouseId, long? DestinationWarehouseId, long? SourceDocumentId,
     long? SourceWorkId, string? SupplierName, string? Reason, DateOnly? ExpectedOn, Guid? OperationKey = null,
-    long? DestinationBranchId = null);
+    long? DestinationBranchId = null, long? ReceivingRoomId = null);
 public sealed record DocumentLineRequest(string RowVersion, long ItemId, long UnitId,
     decimal Quantity, decimal? UnitCost, long? SourceLineId, decimal? CountedQty = null);
 public sealed record DeriveDocumentRequest(string RowVersion, Guid OperationKey, string Kind,

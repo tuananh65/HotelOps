@@ -48,11 +48,7 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         var pendingReconciliations=new List<object>();
         foreach(var row in activeRows){
             var endBlockedReason=await supplies.EndBlocker(row.AssignmentId,ct);
-            var returnScheduled=await (from allocation in db.StaffSupplyAllocations.AsNoTracking()
-                join log in db.AuditLogs on allocation.AllocationId.ToString() equals log.EntityKey
-                where allocation.AssignmentId==row.AssignmentId&&log.EntityType=="StaffSupplyAllocation"&&log.Action=="RETURN_SCHEDULED"
-                orderby log.AuditId select (DateTime?)log.OccurredAt).FirstOrDefaultAsync(ct);
-            var view=new {row.AssignmentId,row.ShiftId,row.BranchId,row.Name,row.WorkDate,row.Status,row.StartedAt,row.EndedAt,row.RowVersion,returnDueAt=returnScheduled?.AddMinutes(5),canEnd=row.Status=="WORKING"&&endBlockedReason==null,endBlockedReason};
+            var view=new {row.AssignmentId,row.ShiftId,row.BranchId,row.Name,row.WorkDate,row.Status,row.StartedAt,row.EndedAt,row.RowVersion,returnDueAt=(DateTime?)null,canEnd=row.Status=="WORKING"&&endBlockedReason==null,endBlockedReason};
             if(row.Status=="WORKING")active=view;else pendingReconciliations.Add(view);
         }
         var zone=await db.Branches.Where(b=>b.BranchId==branch).Select(b=>b.Timezone).SingleAsync(ct);

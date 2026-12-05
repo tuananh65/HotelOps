@@ -749,6 +749,83 @@ export default function Rooms({
           {error && !command && <AlertPopup>{error}</AlertPopup>}
           <h3>Lịch sử phòng</h3>
           <State {...history}>
+            {history.data?.canViewAssets && (
+              <>
+                <h3>Tài sản cố định</h3>
+                {history.data.assets.length === 0 ? (
+                  <p>Chưa có tài sản đang sử dụng trong phòng.</p>
+                ) : (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Tài sản</th>
+                        <th>Mã</th>
+                        <th>Loại</th>
+                        <th>Tình trạng</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {history.data.assets.map((a: Row) => (
+                        <tr key={a.assetId}>
+                          <td>{a.name}</td>
+                          <td>{a.assetCode}</td>
+                          <td>{a.typeName || "Chưa phân loại"}</td>
+                          <td>
+                            <Badge value={a.conditionCode} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {history.data.assetQuantities.map((a: Row, index: number) => (
+                  <p key={index}>
+                    {a.typeName || "Chưa phân loại"} · {label(a.conditionCode)}:{" "}
+                    {a.quantity}
+                  </p>
+                ))}
+              </>
+            )}
+            {history.data?.canViewSupplies && (
+              <>
+                <h3>Vật tư tái sử dụng trong phòng</h3>
+                <p>
+                  Số lượng theo vị trí thực tế; không phải tồn có thể cấp của
+                  kho. Hàng chờ đối soát chưa được xác nhận sử dụng.
+                </p>
+                {history.data.reusableItems.length === 0 ? (
+                  <p>Chưa có vị trí vật tư được ghi nhận.</p>
+                ) : (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Vật tư</th>
+                        <th>Nhóm</th>
+                        <th>Tình trạng</th>
+                        <th>Số lượng</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {history.data.reusableItems.map((p: Row) => (
+                        <tr key={p.positionId}>
+                          <td>{p.name}</td>
+                          <td>{p.category || "Chưa phân loại"}</td>
+                          <td>
+                            <Badge value={p.status} />
+                          </td>
+                          <td>{p.quantity}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                <p>
+                  Vật tư tiêu hao được theo dõi qua chứng từ và vật tư nhân viên
+                  giữ; không suy ra tồn tiêu hao trong phòng.
+                </p>
+              </>
+            )}
+            <h3>Sự kiện phòng</h3>
             <History rows={fields(history.data?.events)} />
           </State>
         </Dialog>

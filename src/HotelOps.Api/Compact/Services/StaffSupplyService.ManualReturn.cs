@@ -1,0 +1,69 @@
+using System.Text.Json;
+using HotelOps.Api.Compact.Contracts;
+using HotelOps.Api.Compact.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace HotelOps.Api.Compact.Services;
+
+public sealed partial class StaffSupplyService
+{
+    public async Task<object> Returns(long branchId,CancellationToken ct)
+    {
+        var keeper=await access.HasRole("STOREKEEPER",branchId,ct)&&await access.Allows("STOCK_RETURN_POST",branchId,ct:ct);
+        if(!keeper)await OwnHoldingAccess(branchId,ct);
+        var rows=await db.AuditLogs.AsNoTracking().Where(a=>a.BranchId==branchId&&a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED"&&(keeper||a.ActorUserId==actor.Id))
+            .OrderByDescending(a=>a.AuditId).Take(100).ToArrayAsync(ct);
+        var result=new List<object>();
+        foreach(var row in rows){
+            var request=JsonSerializer.Deserialize<RequestMaterialReturnRequest>(row.AfterJson!)!;
+            var confirmations=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==row.AuditId.ToString()&&a.Action=="CONFIRMED").Select(a=>a.AfterJson).ToArrayAsync(ct);
+            var confirmed=confirmations.Sum(j=>JsonDocument.Parse(j!).RootElement.GetProperty("quantity").GetDecimal());
+            var itemName=request.PositionId!=null
+                ?await (from p in db.ReusablePositions join i in db.InventoryItems on p.ItemId equals i.ItemId where p.PositionId==request.PositionId select i.Name).SingleAsync(ct)
+                :await (from b in db.StaffSupplyBalances join i in db.InventoryItems on b.ItemId equals i.ItemId where b.BalanceId==request.BalanceId select i.Name).SingleAsync(ct);
+            result.Add(new{returnId=row.AuditId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,userId=row.ActorUserId,itemName,canConfirm=keeper&&confirmed<request.Quantity});
+        }
+        return result;
+    }
+    public Task<object> RequestReturn(RequestMaterialReturnRequest input,CancellationToken ct)=>atomic.Run<object>(async()=>{
+        Output.Key(input.OperationKey);await Lock(db,ct);Output.Reason(input.Reason);
+        Output.Require(input.Quantity>0&&SupplyMath.ValidQuantity(input.Quantity)&&input.Condition is "GOOD" or "DAMAGED" or "DIRTY" or "EXPIRED" or "QUARANTINED","INVALID_RETURN_QUANTITY_OR_CONDITION",400);
+        if(input.PositionId!=null)return await RequestReusableReturn(input,ct);
+        Output.Require(input.WarehouseId==null,"INVALID_RETURN_SOURCE",400);
+        var balance=await db.StaffSupplyBalances.SingleOrDefaultAsync(b=>b.BalanceId==input.BalanceId,ct)??throw new ApiException(404,"SUPPLY_BALANCE_NOT_FOUND");
+        var allocation=await LoadAllocation(balance.AllocationId,ct);
+        await OwnHoldingAccess(allocation.BranchId,ct);Output.Require(allocation.UserId==actor.Id,"SUPPLY_OWNER_REQUIRED",403);
+        var payload=JsonSerializer.Serialize(input);
+        var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
+        if(prior!=null){Output.Require(prior.AfterJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{returnId=prior.AuditId,alreadyApplied=true};}
+        Output.Require(allocation.Status!="CLOSED"&&input.Quantity<=SupplyMath.Remaining(balance)-balance.Reserved,"RETURN_EXCEEDS_AVAILABLE");
+        audit.Add("MaterialReturn",balance.BalanceId,"REQUESTED",allocation.BranchId,after:input,key:input.OperationKey);
+        await db.SaveChangesAsync(ct);
+        var id=await db.AuditLogs.Where(a=>a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey).Select(a=>a.AuditId).SingleAsync(ct);
+        return new{returnId=id,alreadyApplied=false};
+    },ct);
+
+    public Task<object> ConfirmReturn(long returnId,ConfirmMaterialReturnRequest input,CancellationToken ct)=>atomic.Run<object>(async()=>{
+        Output.Key(input.OperationKey);await Lock(db,ct);
+        var requested=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.AuditId==returnId&&a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED",ct)
+            ??throw new ApiException(404,"RETURN_REQUEST_NOT_FOUND");
+        var request=JsonSerializer.Deserialize<RequestMaterialReturnRequest>(requested.AfterJson!)!;
+        if(request.PositionId!=null)return await ConfirmReusableReturn(requested,request,input,ct);
+        var balance=await db.StaffSupplyBalances.SingleAsync(b=>b.BalanceId==request.BalanceId,ct);
+        var allocation=await LoadAllocation(balance.AllocationId,ct);
+        await access.RequireRolePermission("STOREKEEPER","STOCK_RETURN_POST",allocation.BranchId,ct);
+        var payload=JsonSerializer.Serialize(new{returnId,input});
+        var retry=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="MaterialReturn"&&a.Action=="CONFIRMED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
+        if(retry!=null){Output.Require(retry.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{returnId,alreadyApplied=true};}
+        Output.Require(input.Quantity>0&&SupplyMath.ValidQuantity(input.Quantity)&&input.Condition is "GOOD" or "DAMAGED" or "DIRTY" or "EXPIRED" or "QUARANTINED","INVALID_RETURN_QUANTITY_OR_CONDITION",400);
+        Output.Require(input.Condition!="GOOD"||request.Condition=="GOOD","RETURN_CONDITION_REQUIRES_REVIEW");
+        var confirmations=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==returnId.ToString()&&a.Action=="CONFIRMED").Select(a=>a.AfterJson).ToArrayAsync(ct);
+        var confirmed=confirmations.Sum(j=>JsonDocument.Parse(j!).RootElement.GetProperty("quantity").GetDecimal());
+        Output.Require(input.Quantity<=request.Quantity-confirmed,"RETURN_EXCEEDS_REQUEST");
+        Output.Require(allocation.Status!="CLOSED"&&input.Quantity<=SupplyMath.Remaining(balance)-balance.Reserved,"RETURN_EXCEEDS_AVAILABLE");
+        var lines=await documents.PostStaffSupply(allocation,[(balance,input.Quantity)],"RETURN",input.OperationKey,null,ct,returnCondition:input.Condition);
+        balance.Returned+=input.Quantity;Ledger(balance,"RETURN",input.Quantity,input.OperationKey,documentLineId:lines[balance.BalanceId]);
+        audit.Add("MaterialReturn",returnId,"CONFIRMED",allocation.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),after:new{quantity=input.Quantity,input.Condition,lineId=lines[balance.BalanceId]},key:input.OperationKey);
+        await db.SaveChangesAsync(ct);return new{returnId,alreadyApplied=false};
+    },ct);
+}

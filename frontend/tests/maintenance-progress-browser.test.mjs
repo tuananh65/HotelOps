@@ -2,7 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { build } from "esbuild";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 
 const bundle = await build({
   stdin: {
@@ -155,13 +155,13 @@ for (const mode of ["materials", "note-only", "stale"])
       await review.click();
       assert.equal(calls.length, 0);
       await page.getByRole("button", { name: "Xác nhận tiến độ" }).click();
-      await page
-        .getByRole("button", { name: "Tiến độ bảo trì", exact: true })
-        .waitFor();
-      if (!(await review.isVisible()))
+      // Only a confirmed success closes the dialog. Stale errors stay inside it.
+      if (mode !== "stale") {
+        await expect(page.getByRole("dialog")).toBeHidden();
         await page
           .getByRole("button", { name: "Tiến độ bảo trì", exact: true })
           .click();
+      }
       await page
         .getByText(
           mode === "stale"
@@ -186,11 +186,8 @@ for (const mode of ["materials", "note-only", "stale"])
                 { stockDocumentLineId: 101, uomId: 1, usedQty: 1 },
               ],
       });
-      if (!(await review.isVisible()))
-        await page
-          .getByRole("button", { name: "Tiến độ bảo trì", exact: true })
-          .click();
-      assert.equal(await review.isDisabled(), true);
+      await expect(review).toBeVisible();
+      await expect(review).toBeDisabled();
     } finally {
       await page.close();
     }

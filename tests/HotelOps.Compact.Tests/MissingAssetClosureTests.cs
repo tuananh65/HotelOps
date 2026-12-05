@@ -16,17 +16,17 @@ namespace HotelOps.Compact.Tests;
 [Collection("Note2511 SQL")]
 public sealed class MissingAssetClosureTests
 {
-    private sealed class Clock:TimeProvider { public override DateTimeOffset GetUtcNow()=>new(2026,11,27,8,25,0,TimeSpan.Zero); }
+    private sealed class Clock:TimeProvider { public override DateTimeOffset GetUtcNow()=>new(2026,12,9,2,10,0,TimeSpan.Zero); }
     private sealed class Accessor:IHttpContextAccessor { public HttpContext? HttpContext {get;set;} }
     private static JsonElement Json(object value)=>JsonSerializer.SerializeToElement(value,new JsonSerializerOptions{PropertyNamingPolicy=JsonNamingPolicy.CamelCase});
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public Task PurchaseRejectionDeliveryReinspectionAndClosureUseActualRegisteredAssets()=>VerifyClosure(false);
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public Task PassedAssetInspectionRetainsExplicitSafetyHold()=>VerifyClosure(true);
     private async Task VerifyClosure(bool safety)
     {
-        var connection=Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
-        var builder=new SqlConnectionStringBuilder(connection);Assert.Equal("HotelOpsCompactWorkdayTestNormSql20261127",builder.InitialCatalog);Assert.True(builder.IntegratedSecurity);
+        var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
+        var builder=new SqlConnectionStringBuilder(connection);Assert.Equal("HotelOpsCompactV3Test20261204",builder.InitialCatalog);Assert.True(builder.IntegratedSecurity);
         using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         var initialMovements=await db.ReusableMovements.CountAsync(ct);
@@ -35,9 +35,20 @@ public sealed class MissingAssetClosureTests
         await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'HotelOps.Workday',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=60000; IF @r<0 THROW 51999,'Fixture unavailable',1;",ct);
         await (Task)typeof(StaffSupplyService).GetMethod("Lock",BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,[db,ct])!;
         var clock=new Clock();var now=clock.GetUtcNow().UtcDateTime;
-        var day=await(from d in db.WorkdayAssignments join s in db.WorkdayShifts on d.ShiftId equals s.ShiftId join r in db.Roles on s.RoleId equals r.RoleId
-            where d.WorkDate==new DateOnly(2026,11,27)&&d.Status=="WORKING"&&r.Code=="HK_STAFF" orderby d.UserId select d).FirstAsync(ct);
-        var allocation=await db.StaffSupplyAllocations.SingleAsync(a=>a.AssignmentId==day.AssignmentId,ct);var branch=allocation.BranchId;
+        async Task<(WorkdayAssignment Day,long Branch)> Attendance(string role,long? requestedBranch=null){
+            var candidate=await(from s in db.WorkdayShifts join r in db.Roles on s.RoleId equals r.RoleId
+                join ur in db.UserRoles on r.RoleId equals ur.RoleId join u in db.Users on ur.UserId equals u.UserId
+                where r.Code==role&&r.IsActive&&s.IsActive&&s.StartMinute<=550&&s.EndMinute>550
+                    &&(requestedBranch==null||s.BranchId==requestedBranch)&&ur.BranchId==s.BranchId&&ur.RevokedAt==null&&ur.AssignedAt<=now
+                    &&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
+                    &&db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==s.BranchId&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=now&&m.ValidTo==null)
+                orderby s.BranchId,u.UserId select new{s,u.UserId}).FirstAsync(ct);
+            foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
+            await db.SaveChangesAsync(ct);
+            var attendance=new WorkdayAssignment{ShiftId=candidate.s.ShiftId,UserId=candidate.UserId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=candidate.UserId};
+            db.WorkdayAssignments.Add(attendance);await db.SaveChangesAsync(ct);return(attendance,candidate.s.BranchId);
+        }
+        var (day,branch)=await Attendance("HK_STAFF");
         async Task<(WorkService Work,StaffSupplyService Supplies)> Services(long id){
             var user=await db.Users.SingleAsync(u=>u.UserId==id,ct);var session=new UserSession{UserId=id,TokenHash=RandomNumberGenerator.GetBytes(32),SecurityStamp=user.SecurityStamp,CreatedAt=now,ExpiresAt=now.AddHours(12)};
             db.UserSessions.Add(session);await db.SaveChangesAsync(ct);
@@ -47,8 +58,7 @@ public sealed class MissingAssetClosureTests
             return(new(db,access,actor,atomic,audit,clock,notifications,documents,new(db,actor,clock),supplies,new(db,access,actor,atomic,audit,clock,supplies,documents,notifications)),supplies);
         }
         var staff=await Services(day.UserId);
-        var supervisorId=await(from d in db.WorkdayAssignments join s in db.WorkdayShifts on d.ShiftId equals s.ShiftId join r in db.Roles on s.RoleId equals r.RoleId
-            where s.BranchId==branch&&d.WorkDate==day.WorkDate&&d.Status=="WORKING"&&r.Code=="HOUSEKEEPING_SUPERVISOR" select d.UserId).FirstAsync(ct);
+        var supervisorId=(await Attendance("HOUSEKEEPING_SUPERVISOR",branch)).Day.UserId;
         var supervisor=await Services(supervisorId);
         var managerId=await(from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId where ur.BranchId==branch&&ur.RevokedAt==null&&r.Code=="OPERATION_MANAGER"&&db.Users.Any(u=>u.UserId==ur.UserId&&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null) select ur.UserId).FirstAsync(ct);
         var manager=await Services(managerId);

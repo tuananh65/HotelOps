@@ -4,6 +4,7 @@ import CleaningCompletionReport, {
   RelatedCleaningReport,
 } from "./cleaning-completion-report";
 import MaintenanceResultReport from "./maintenance-result-report";
+import WorkMaterialUse, { type WorkMaterialDraft } from "./work-material-use";
 import { ReplacementPanel } from "./asset-replacement";
 import PageTitle from "./page-title";
 import "./housekeeping-mobile.css";
@@ -160,6 +161,7 @@ export default function Work({
       new URLSearchParams(location.hash.split("?")[1]).get("search") || "",
     ),
     [parentDraft, setParentDraft] = useState<Row | null>(null);
+  const materialDraft = useRef<WorkMaterialDraft | null>(null);
   const [cleaningRoom, setCleaningRoom] = useState<Row | null>(null);
   const requestTypes = useQuery(
     kind === "INTERNAL_REQUEST" && creating
@@ -2219,6 +2221,9 @@ export default function Work({
                         workId={item.workId}
                       />
                     ))}
+                {["CLEANING", "REWORK", "MAINTENANCE"].includes(w.kind) && ownAssignment && canExecute && ["IN_PROGRESS", "ON_HOLD"].includes(w.status) && (
+                  <WorkMaterialUse key={w.workId} draftRef={materialDraft} workId={w.workId} canContinueAfterShift={detail.data?.capabilities?.canContinueCleaning === true} saved={() => bump((n) => n + 1)} />
+                )}
                 {w.kind === "CLEANING" && detail.data?.suppliesConsumed && (
                   <p className="hint">
                     Vật tư đã được ghi nhận tiêu hao cho công việc này.

@@ -1,0 +1,95 @@
+using System.Text.Json;
+using HotelOps.Api.Compact.Contracts;
+using HotelOps.Api.Compact.Entities;
+using HotelOps.Api.Compact.Infrastructure;
+using HotelOps.Api.Compact.Services;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace HotelOps.Compact.Tests;
+
+public sealed partial class V3IntegrationTests
+{
+    private static async Task<long> ResumedAttendance(Fixture f,string role)
+    {
+        var user=await f.Login(role);var now=f.Clock.GetUtcNow().UtcDateTime;
+        var shift=await (from s in f.Db.WorkdayShifts join r in f.Db.Roles on s.RoleId equals r.RoleId
+            where s.BranchId==f.Branch&&s.IsActive&&r.Code==role&&s.StartMinute<=550&&s.EndMinute>550
+                &&f.Db.Memberships.Any(m=>m.UserId==user&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidTo==null)
+            select s).FirstAsync();
+        foreach(var day in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync())
+        {day.Status="ENDED";day.EndedAt=now;}
+        await f.Db.SaveChangesAsync();
+        f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=new(2026,12,8),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=user});
+        await f.Db.SaveChangesAsync();return user;
+    }
+
+    [V3DatabaseFact]
+    public async Task MaintenanceFailedIndependentInspectionReopensActualRepairAndAcceptsAdditionalUse()
+    {
+        await using var f=await Open();using var storage=new ExecutionEvidence();
+        f.Clock=new Clock(new DateTime(2026,12,8,2,10,0,DateTimeKind.Utc));
+        var worker=await ResumedAttendance(f,"MAINTENANCE_STAFF");
+        await ResumedAttendance(f,"MAINTENANCE_SUPERVISOR");
+        var inspector=await ResumedAttendance(f,"HOUSEKEEPING_SUPERVISOR");
+        await ResumedAttendance(f,"RECEPTION");
+        var asset=await f.Db.Assets.FirstAsync(a=>a.BranchId==f.Branch&&a.IsActive&&a.RoomId!=null);
+        var room=await f.Db.Rooms.SingleAsync(r=>r.RoomId==asset.RoomId);
+        var type=await f.Db.ReferenceValues.SingleAsync(r=>r.Kind=="WORK_CATEGORY"&&r.Code=="ROOM_ISSUE_"+f.Branch+"_BROKEN"&&r.IsActive);
+        var created=(ResourceDto)await f.Work.CreateRoomIssue(new(f.Branch,room.RoomId,type.ReferenceId,asset.AssetId,null,Convert.ToBase64String(room.RowVersion),Guid.NewGuid(),"Equipment fails operational check"),Ct);
+        var incident=await f.Db.WorkItems.SingleAsync(w=>w.WorkId==Convert.ToInt64(created.Fields["workId"]));
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
+        await f.Work.ActRoomIssue(incident.WorkId,"approve",new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),"Fault confirmed independently"),Ct);
+        await f.Login("MAINTENANCE_SUPERVISOR");
+        await f.Work.ActRoomIssue(incident.WorkId,"create-repair",new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),"Assign physical repair",UserId:worker),Ct);
+        var repair=await f.Db.WorkItems.SingleAsync(w=>w.ParentWorkId==incident.WorkId&&w.Kind=="MAINTENANCE");
+        await f.Login("MAINTENANCE_STAFF");var services=storage.Services(f);
+        await services.Work.Act(repair.WorkId,"accept",ExecutionAction(repair),Ct);
+        var item=await (from b in f.Db.StockBatches join p in f.Db.ItemLifecycleProfiles on new{b.BranchId,b.ItemId} equals new{p.BranchId,p.ItemId}
+            where b.WarehouseId==f.Warehouse&&b.Status=="READY"&&b.WarehouseQuantity>=5&&p.Classification=="CONSUMABLE"&&p.ExpiryPolicy=="NONE" orderby b.ItemId select b.ItemId).FirstAsync();
+        var requestJson=JsonSerializer.SerializeToElement(await f.Supplies.RequestWorkMaterials(repair.WorkId,new(Guid.NewGuid(),f.Warehouse,await f.Department(),item,5,"Materials for initial and remedial repair"),Ct));
+        var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==requestJson.GetProperty("documentId").GetInt64());
+        var requested=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);
+        await f.Login("STOREKEEPER");
+        await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),ApprovedLines:[new(requested.LineId,5)]),Ct);
+        var derived=(ResourceDto)await f.Documents.Derive(request.DocumentId,new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"ISSUE",f.Warehouse,"Physical handover",[new(requested.LineId,5)]),Ct);
+        var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(derived.Fields["documentId"]));
+        await f.Documents.Act(issue.DocumentId,"post",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid()),Ct);
+        var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==issue.DocumentId);
+        await f.Login("MAINTENANCE_STAFF");services=storage.Services(f);
+        var receipt=JsonSerializer.SerializeToElement(await f.Supplies.Receive(issue.DocumentId,new(Guid.NewGuid(),[new(line.LineId,5)]),Ct));
+        var balance=await f.Db.StaffSupplyBalances.SingleAsync(b=>b.AllocationId==receipt.GetProperty("allocationId").GetInt64());
+        var stock=await f.Db.StockMovements.CountAsync();
+        await f.Supplies.RecordUse(repair.WorkId,new(Guid.NewGuid(),[new(balance.BalanceId,2)],"Initial repair consumed two"),Ct);
+        var firstPhoto=await ExecutionPhoto(f,services.Evidence,repair);
+        await services.Work.Act(repair.WorkId,"complete",ExecutionAction(repair,[firstPhoto]),Ct);
+        Assert.Equal("COMPLETED",repair.Status);Assert.Equal("RESOLVED",incident.Status);
+        Assert.False(await f.Db.WorkAssignments.AnyAsync(a=>a.WorkId==repair.WorkId&&a.AssignmentStatus=="ACTIVE"));
+
+        await f.Login("HOUSEKEEPING_SUPERVISOR");Assert.NotEqual(worker,inspector);
+        await f.Work.ActRoomIssue(incident.WorkId,"inspection-fail",new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),"Independent functional check still fails"),Ct);
+        Assert.Equal("PENDING",repair.Status);Assert.Null(repair.CompletedAt);Assert.Equal("IN_PROGRESS",incident.Status);
+        Assert.True(await f.Db.WorkEvents.AnyAsync(e=>e.WorkId==repair.WorkId&&e.EventType=="REPAIR_REINSPECTION_FAILED"&&e.ActorUserId==inspector));
+        Assert.Equal(2,balance.Used);Assert.Equal(stock,await f.Db.StockMovements.CountAsync());
+
+        // Completion closes the original assignment; a real supervisor reassignment is required.
+        await f.Login("MAINTENANCE_SUPERVISOR");
+        await f.Work.Act(repair.WorkId,"assign",new(Convert.ToBase64String(repair.RowVersion),Guid.NewGuid(),"Reassign after failed independent inspection",UserId:worker),Ct);
+        await f.Login("MAINTENANCE_STAFF");services=storage.Services(f);
+        await services.Work.Act(repair.WorkId,"accept",ExecutionAction(repair),Ct);
+        Assert.Equal("IN_PROGRESS",repair.Status);
+        var additional=new RecordMaterialUseRequest(Guid.NewGuid(),[new(balance.BalanceId,1)],"One additional unit for correction",Additional:true);
+        await f.Supplies.RecordUse(repair.WorkId,additional,Ct);await f.Supplies.RecordUse(repair.WorkId,additional,Ct);
+        Assert.Equal(3,balance.Used);Assert.Equal(2,SupplyMath.Remaining(balance));
+        var secondPhoto=await ExecutionPhoto(f,services.Evidence,repair);
+        var completion=ExecutionAction(repair,[secondPhoto]);
+        await services.Work.Act(repair.WorkId,"complete",completion,Ct);await services.Work.Act(repair.WorkId,"complete",completion,Ct);
+        Assert.Equal("COMPLETED",repair.Status);
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
+        await f.Work.ActRoomIssue(incident.WorkId,"inspection-pass",new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),"Independent correction check passed",RoomRowVersion:Convert.ToBase64String(room.RowVersion)),Ct);
+        Assert.Equal("CLOSED",repair.Status);Assert.Equal("CLOSED",incident.Status);Assert.Equal(inspector,repair.VerifiedBy);
+        Assert.Equal(2,await f.Db.WorkEvents.CountAsync(e=>e.WorkId==repair.WorkId&&e.EventType=="COMPLETE"));
+        Assert.Equal(stock,await f.Db.StockMovements.CountAsync());Assert.Equal(3,balance.Used);
+        Assert.Equal(2,await f.Db.StaffBatchBalances.Where(b=>b.BalanceId==balance.BalanceId).SumAsync(b=>b.Quantity));
+    }
+}

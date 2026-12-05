@@ -19,17 +19,17 @@ public sealed class Note2511TransferDatabaseTests
 {
     private sealed class Context:IHttpContextAccessor { public HttpContext? HttpContext {get;set;} }
     private sealed class Clock(DateTime instant):TimeProvider { public override DateTimeOffset GetUtcNow()=>new(instant,TimeSpan.Zero); }
-    [Note2511DatabaseFact]
+    [V3DatabaseFact]
     public async Task SourceManagerApprovesAndPartialReceiptKeepsShortageInTransit()
     {
-        var connection=Environment.GetEnvironmentVariable("HOTELOPS_NOTE2511_TEST")!;
-        Assert.Equal("HotelOpsCompactWorkdayTestNote2511260145",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")??Environment.GetEnvironmentVariable("HOTELOPS_NOTE2511_TEST")!;
+        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactWorkdayTestNote2511260145)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         using var limit=new CancellationTokenSource(TimeSpan.FromMinutes(4));var ct=limit.Token;
         await using var tx=await db.Database.BeginTransactionAsync(ct);
         var warehouses=await db.Warehouses.Where(w=>w.IsActive).OrderBy(w=>w.BranchId).ToArrayAsync(ct);
         var source=warehouses[0];var target=warehouses.First(w=>w.BranchId!=source.BranchId);
-        var now=new DateTime(2026,11,27,2,10,0,DateTimeKind.Utc);
+        var now=new DateTime(2026,12,9,2,10,0,DateTimeKind.Utc);
         async Task<DocumentService> Service(string role,long branch)
         {
             var user=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId
@@ -40,7 +40,11 @@ public sealed class Note2511TransferDatabaseTests
                     where s.BranchId==branch&&s.IsActive&&r.Code==role&&s.StartMinute<=550&&s.EndMinute>550
                       &&db.Memberships.Any(m=>m.UserId==user.UserId&&m.BranchId==branch&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidTo==null)
                     select s).FirstAsync(ct);
-                db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user.UserId,WorkDate=new(2026,11,27),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=user.UserId});
+                foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==user.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){
+                    old.Status="ENDED";old.EndedAt=now;
+                }
+                await db.SaveChangesAsync(ct);
+                db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user.UserId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=user.UserId});
             }
             var session=new UserSession{UserId=user.UserId,TokenHash=RandomNumberGenerator.GetBytes(32),SecurityStamp=user.SecurityStamp,CreatedAt=now,ExpiresAt=now.AddHours(2)};
             db.UserSessions.Add(session);await db.SaveChangesAsync(ct);
@@ -52,7 +56,7 @@ public sealed class Note2511TransferDatabaseTests
         var sender=await Service("STOREKEEPER",source.BranchId);var receiver=await Service("STOREKEEPER",target.BranchId);
         var sourceManager=await Service("OPERATION_MANAGER",source.BranchId);var destinationManager=await Service("OPERATION_MANAGER",target.BranchId);
         var batch=await db.StockBatches.FirstAsync(b=>b.WarehouseId==source.WarehouseId&&b.Status=="READY"&&b.WarehouseQuantity-b.ReservedQuantity>=4
-            &&(b.ExpiresOn==null||b.ExpiresOn>new DateOnly(2026,11,27))
+            &&(b.ExpiresOn==null||b.ExpiresOn>new DateOnly(2026,12,9))
             &&db.ItemLifecycleProfiles.Any(p=>p.BranchId==source.BranchId&&p.ItemId==b.ItemId&&p.Classification=="CONSUMABLE"&&p.ExpiryPolicy!="UNKNOWN"),ct);
         var item=await db.InventoryItems.SingleAsync(i=>i.ItemId==batch.ItemId,ct);
         async Task<decimal> Stock(long warehouse)=>await db.StockMovements.Where(m=>m.WarehouseId==warehouse&&m.ItemId==item.ItemId).SumAsync(m=>m.SignedBaseQty,ct);

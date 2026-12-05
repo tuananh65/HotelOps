@@ -20,6 +20,9 @@ public sealed partial class WorkService
         if (!await db.WorkEvents.AnyAsync(e => e.WorkId == issue.WorkId && e.EventType == "ROOM_ISSUE_REPORTED", ct)
             || await IssueStage(issue.WorkId, ct) != "ROOM_ISSUE_MATERIAL_REQUESTED"
             || await CurrentIssueMaterial(issue.WorkId, ct) != source.DocumentId) return result;
+        // Reusable replacement still needs a separate physical recovery of the old item.
+        // Posting the replacement must not implicitly confirm that recovery or inspection.
+        if ((await IssueInfo(issue.WorkId, ct)).Reusable) return result;
         await ActRoomIssue(issue.WorkId, "report-remedy", new RoomIssueActionRequest(
             Convert.ToBase64String(issue.RowVersion), Guid.NewGuid(),
             $"Đã cấp đủ vật tư theo chứng từ {document.DocumentNo}; chuyển giám sát kiểm tra thực tế.",

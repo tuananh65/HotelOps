@@ -36,7 +36,7 @@ public sealed class StaffSupplyBalance
 {
     public long BalanceId { get; set; }
     public long AllocationId { get; set; }
-    public long ConfigurationId { get; set; }
+    public long? ConfigurationId { get; set; }
     public long ItemId { get; set; }
     public long WarehouseId { get; set; }
     public long UnitId { get; set; }

@@ -53,7 +53,7 @@ export default function ShiftClose() {
       <button onClick={() => setOpen(true)}>Kết thúc ca</button>
       {open && (
         <Dialog
-          title="Kết thúc ca và hoàn trả vật tư"
+          title="Kết thúc ca"
           className="confirmation-popup"
           close={() => {
             if (!pending) {
@@ -91,8 +91,8 @@ export default function ShiftClose() {
             {(query.data?.pendingReconciliations ?? []).map(
               (item: { assignmentId: number; name: string }) => (
                 <p key={item.assignmentId} role="status">
-                  {item.name}: đang chờ tự động hoàn trả vật tư sau 5 phút. Bộ
-                  vật tư ca tiếp theo được cấp sau khi hoàn trả xong.
+                  {item.name}: còn vật tư cần đối soát với thủ kho. Kết thúc ca
+                  không tự hoàn trả vật tư.
                 </p>
               ),
             )}
@@ -109,9 +109,9 @@ export default function ShiftClose() {
           confirm={endShift}
         >
           <p>
-            Ghi nhận giờ kết thúc thực tế. Vật tư còn giữ được hoàn trả sau 5
-            phút; yêu cầu bổ sung chưa cấp sẽ dừng. Chỉ nhận bộ ca tiếp theo sau
-            khi hoàn trả xong.
+            Ghi nhận giờ kết thúc thực tế; yêu cầu bổ sung chưa cấp sẽ dừng. Vật
+            tư còn giữ được giữ nguyên để đối soát và hoàn trả có xác nhận của
+            thủ kho.
           </p>
           {error && <AlertPopup tone="error">{error}</AlertPopup>}
         </ConfirmPopup>

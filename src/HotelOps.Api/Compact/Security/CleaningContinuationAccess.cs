@@ -13,7 +13,8 @@ public static class CleaningContinuationAccess
         var p=path.TrimEnd('/').ToLowerInvariant().Split('/',StringSplitOptions.RemoveEmptyEntries);
         if(!method.Equals("POST",StringComparison.OrdinalIgnoreCase)||p.Length<3||p[0]!="api"||p[1]!="v2")return false;
         return p[2]=="work"&&p.Length==6&&long.TryParse(p[3],out _)&&p[4]=="actions"&&p[5] is "complete" or "pause" or "resume" or "request-handover"
-            ||p[2]=="evidence"&&(p.Length==3||p.Length==5&&long.TryParse(p[3],out _)&&p[4]=="invalidate");
+            ||p[2]=="evidence"&&(p.Length==3||p.Length==5&&long.TryParse(p[3],out _)&&p[4]=="invalidate")
+            ||p[2]=="supplies"&&p.Length==6&&p[3]=="work"&&long.TryParse(p[4],out _)&&p[5]=="use";
     }
 
     public static async Task<bool> AllowsRequest(HotelOpsCompactDbContext db,Actor actor,TimeProvider clock,long branch,CancellationToken ct)
@@ -29,6 +30,7 @@ public static class CleaningContinuationAccess
             workId=long.Parse(p[3]);
             if(p[^1]=="request-handover")return await CanRequestHandover(db,actor,clock,workId.Value,branch,ct);
         }
+        else if(p[2].Equals("supplies",StringComparison.OrdinalIgnoreCase))workId=long.Parse(p[4]);
         else if(p.Length==5)
             workId=await db.Attachments.AsNoTracking().Where(a=>a.AttachmentId==long.Parse(p[3])&&a.BranchId==branch&&a.InvalidatedAt==null).Select(a=>a.WorkId).SingleOrDefaultAsync(ct);
         else if(request.HasFormContentType)
@@ -59,6 +61,11 @@ public static class CleaningContinuationAccess
             where ledger.WorkId==consumptionWorkId&&ledger.Kind=="USE"&&ledger.Quantity>0&&ledger.OccurredAt<=now
                 &&allocation.BranchId==branchId
             select ledger.LedgerId).AnyAsync(ct);
+        // V3 manual acceptance establishes the material workflow before any use,
+        // including a valid zero-use confirmation. Existing start/shift/owner checks remain.
+        hasConsumption=hasConsumption||await db.AuditLogs.AsNoTracking().AnyAsync(a=>a.BranchId==branchId&&a.EntityType=="WorkItem"
+            &&a.EntityKey==consumptionWorkId.ToString()&&a.OccurredAt<=now
+            &&(a.Action=="MANUAL_MATERIALS_ACCEPTED"||a.Action=="WORK_MATERIALS_CONFIRMED"),ct);
         if(!hasConsumption){
             var saved=await db.AuditLogs.AsNoTracking().Where(a=>a.BranchId==branchId&&a.EntityType=="WorkItem"
                 &&a.EntityKey==consumptionWorkId.ToString()&&(a.Action=="SUPPLIES_CONSUMED_AT_ACCEPTANCE"||a.Action=="SUPPLIES_CONFIRMED"))

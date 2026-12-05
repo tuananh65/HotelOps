@@ -81,3 +81,31 @@ public sealed class LegacyCleaningShiftDatabaseTests
         await transaction.RollbackAsync(ct);
     }
 }
+
+public sealed partial class V3IntegrationTests
+{
+    [V3DatabaseFact]
+    public async Task V3PreviouslyStartedCleaningUsesActualCurrentHoldingsAndPreservesOtherWorkHistory()
+    {
+        await using var f=await Open();var user=await ManualShift(f);var balance=await ReceiveFive(f);
+        var previous=await ManualCleaning(f,user);
+        await f.Supplies.RecordUse(previous.WorkId,new(Guid.NewGuid(),[new(balance.BalanceId,1)]),Ct);
+        var history=await f.Db.StaffSupplyLedgers.AsNoTracking().Where(l=>l.WorkId==previous.WorkId).OrderBy(l=>l.LedgerId)
+            .Select(l=>new{l.LedgerId,l.Quantity,l.BalanceId,l.ReservationId,l.OperationKey}).ToArrayAsync();
+        Assert.NotEmpty(history);
+        var work=await ManualCleaning(f,user);work.ActualStartAt=f.Clock.GetUtcNow().UtcDateTime.AddDays(-1);
+        await f.Db.SaveChangesAsync();
+        var movements=await f.Db.StockMovements.CountAsync();var allocations=await f.Db.StaffSupplyAllocations.CountAsync();
+        var guard=typeof(WorkService).GetMethod("RequireExistingCleaningExecution",BindingFlags.Instance|BindingFlags.NonPublic)!;
+        await (Task)guard.Invoke(f.Work,[work.WorkId,f.Branch,Ct])!;
+        var acceptance=typeof(StaffSupplyService).GetMethod("ConsumeForAcceptance",BindingFlags.Instance|BindingFlags.NonPublic)!;
+        Assert.Equal("MANUAL_RECEIVED_HOLDINGS",await (Task<string>)acceptance.Invoke(f.Supplies,[work.WorkId,Guid.NewGuid(),Ct])!);
+        Assert.False(await f.Db.StaffSupplyLedgers.AnyAsync(l=>l.WorkId==work.WorkId&&l.Kind=="USE"));
+        var use=new RecordMaterialUseRequest(Guid.NewGuid(),[new(balance.BalanceId,2)],"Actual current-shift usage on carried work");
+        await f.Supplies.RecordUse(work.WorkId,use,Ct);await f.Supplies.RecordUse(work.WorkId,use,Ct);
+        Assert.Equal(2,await f.Db.StaffSupplyLedgers.Where(l=>l.WorkId==work.WorkId&&l.Kind=="USE").SumAsync(l=>l.Quantity));
+        Assert.Equal(history,await f.Db.StaffSupplyLedgers.AsNoTracking().Where(l=>l.WorkId==previous.WorkId).OrderBy(l=>l.LedgerId)
+            .Select(l=>new{l.LedgerId,l.Quantity,l.BalanceId,l.ReservationId,l.OperationKey}).ToArrayAsync());
+        Assert.Equal(allocations,await f.Db.StaffSupplyAllocations.CountAsync());Assert.Equal(movements,await f.Db.StockMovements.CountAsync());
+    }
+}

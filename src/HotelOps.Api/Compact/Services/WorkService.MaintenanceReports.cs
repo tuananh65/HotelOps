@@ -13,6 +13,7 @@ public sealed partial class WorkService
         Output.Require(work.Kind=="MAINTENANCE"&&work.Status=="IN_PROGRESS","WORK_NOT_EXECUTING");
         Output.Require(assignment!=null&&assignment.WorkId==work.WorkId&&assignment.BranchId==work.BranchId
             &&assignment.AssigneeUserId==actor.Id&&assignment.AssignmentStatus=="ACTIVE"&&assignment.AcceptedAt!=null,"CURRENT_ASSIGNEE_REQUIRED",403);
+        await supplies.ValidateMaintenanceMaterials(work,ct);
         var ids=request.AttachmentIds?.ToArray()??[];
         ValidateMaintenancePhotoIds(ids);
         var execution=await EvidenceService.CleaningExecution(db,work.WorkId,assignment!,ct);

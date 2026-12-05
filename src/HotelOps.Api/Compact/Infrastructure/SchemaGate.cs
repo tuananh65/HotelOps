@@ -13,14 +13,17 @@ public static class SchemaGate
                 AND EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='HotelOpsCompactSchema' AND CONVERT(nvarchar(20),value)='3.0.0')
                 AND (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0 AND object_id<>COALESCE(OBJECT_ID(N'dbo.sysdiagrams'),-1))=57
                 AND (SELECT COUNT(*) FROM sys.foreign_keys)=234
-                AND (SELECT COUNT(*) FROM sys.check_constraints)=116
-                AND (SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1)=38
+                AND (SELECT COUNT(*) FROM sys.check_constraints)=117
+                AND (SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1)=41
+                AND EXISTS(SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(N'dbo.staff_supply_balances') AND name='configuration_id' AND is_nullable=1)
+                AND OBJECT_ID(N'dbo.TR_supply_manual_receipt',N'TR') IS NOT NULL
+                AND EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.staff_supply_ledger') AND name='UX_supply_ledger_stock_once' AND is_unique=1 AND has_filter=1)
                 AND NOT EXISTS(SELECT 1 FROM sys.foreign_keys WHERE is_disabled=1 OR is_not_trusted=1)
                 AND NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE is_disabled=1 OR is_not_trusted=1)
                 AND NOT EXISTS(SELECT 1 FROM sys.triggers WHERE parent_class=1 AND is_disabled=1)
                 THEN 1 ELSE 0 END
                 """;
-            if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=1)throw new InvalidOperationException("Compact v2 schema required; HTTP listener was not started. No schema changes were attempted.");
+            if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=1)throw new InvalidOperationException("Compact V3 manual receipt schema required; HTTP listener was not started. No schema changes were attempted.");
             // Compile an empty query for every scalar mapping, including all six views.
             foreach(var entity in db.Model.GetEntityTypes())
             {

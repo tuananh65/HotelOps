@@ -1,4 +1,6 @@
 import Transfers from "./transfers";
+import RoomAllocation from "./room-allocation";
+import { MaterialReturns } from "./material-handovers";
 import { AlertPopup } from "./alert-popup";
 import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
@@ -74,6 +76,7 @@ function DocumentList({
   readScope?: number;
   historyTitle?: boolean;
 }) {
+  const [roomAllocation, setRoomAllocation] = useState(false);
   const { branch, can, profile } = useAuth(),
     visible = types.filter(
       (t) => can(t[2]) && (!materialOnly || t[0] === "MATERIAL_REQUEST"),
@@ -209,6 +212,23 @@ function DocumentList({
   }
   return (
     <>
+      {roomAllocation && (
+        <RoomAllocation
+          key={branch}
+          branch={branch}
+          close={() => {
+            setRoomAllocation(false);
+            bump((n) => n + 1);
+          }}
+        />
+      )}
+      {readScope === undefined &&
+        can("MR_CREATE", true) &&
+        can("ROOM_VIEW") && (
+          <button onClick={() => setRoomAllocation(true)}>
+            Yêu cầu vật tư cho nhiều phòng
+          </button>
+        )}
       <div className="page-heading">
         <PageTitle>
           <h1>
@@ -221,6 +241,9 @@ function DocumentList({
           <p>Duyệt yêu cầu và ghi sổ kho là hai bước riêng biệt</p>
         </PageTitle>
       </div>
+      {!materialOnly && readScope === undefined && can("STOCK_RETURN_POST") && profile.roles.some(role => role.code === "STOREKEEPER" && (role.branchId == null || role.branchId === branch)) && (
+        <MaterialReturns key={branch} branch={branch} revision={revision} storekeeper />
+      )}
       {!materialOnly &&
         readScope === undefined &&
         can("INVENTORY_VIEW", false) && (
@@ -419,6 +442,7 @@ function DocumentList({
                   destinationWarehouseId: num("destinationWarehouseId"),
                   sourceDocumentId: num("sourceDocumentId"),
                   sourceWorkId: num("sourceWorkId"),
+                  receivingRoomId: num("receivingRoomId"),
                   supplierName: f.get("supplierName") || null,
                   reason: f.get("reason") || null,
                   expectedOn: f.get("expectedOn") || null,
@@ -451,6 +475,19 @@ function DocumentList({
                     ))}
                 </select>
               </label>
+              {kind === "MATERIAL_REQUEST" && can("ROOM_VIEW") && (
+                <label>
+                  Phòng nhận vật tư tái sử dụng
+                  <select name="receivingRoomId" defaultValue="">
+                    <option value="">Không chỉ định phòng</option>
+                    {options.data?.rooms?.map((r: Row) => (
+                      <option key={r.roomId} value={r.roomId}>
+                        {r.code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {kind === "MATERIAL_REQUEST" && can("MAINTENANCE_VIEW") && (
                 <State {...maintenanceSources}>
                   <label>

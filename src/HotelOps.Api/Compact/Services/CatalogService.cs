@@ -107,7 +107,8 @@ public sealed class CatalogService(HotelOpsCompactDbContext db,Access access,Ato
                 if(id!=null)duplicates=duplicates.Where(x=>EF.Property<long>(x,primaryKey)!=id.Value);
                 if(spec.Scoped)duplicates=duplicates.Where(x=>EF.Property<long>(x,"BranchId")==branchId);
                 if(row is ReferenceValue rv)duplicates=duplicates.Where(x=>EF.Property<string>(x,"Kind")==rv.Kind);
-                Output.Require(!await duplicates.AnyAsync(ct),"DUPLICATE_NAME");
+                // Several physical assets may share a type/name; AssetCode identifies each unit.
+                if(row is not Asset)Output.Require(!await duplicates.AnyAsync(ct),"DUPLICATE_NAME");
             }
             if(row is Warehouse warehouse&&warehouse.IsActive)
                 Output.Require(!await db.Warehouses.AsNoTracking().AnyAsync(w=>w.BranchId==warehouse.BranchId&&w.IsActive&&w.WarehouseId!=warehouse.WarehouseId,ct),"BRANCH_ALREADY_HAS_ACTIVE_WAREHOUSE");

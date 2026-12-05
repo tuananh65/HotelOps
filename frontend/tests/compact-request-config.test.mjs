@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
@@ -42,7 +43,14 @@ const bundle = await build({
   define: { "process.env.NODE_ENV": '"test"', "import.meta.env": "{}" },
 });
 test("OM edits sender department, recipient mode and required content without losing them on toggle; creator sees route", async () => {
-  const browser = await chromium.launch({ headless: true });
+  const executablePath = [
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  ].find(existsSync);
+  const browser = await chromium.launch({
+    headless: true,
+    ...(executablePath ? { executablePath } : {}),
+  });
   try {
     const page = await browser.newPage();
     const writes = [],

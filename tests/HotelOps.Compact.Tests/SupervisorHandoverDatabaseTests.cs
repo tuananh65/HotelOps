@@ -21,14 +21,14 @@ public sealed class SupervisorHandoverDatabaseTests
 {
     private sealed class FixtureClock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2026,11,27,8,25,0,TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => new(2026,12,9,8,25,0,TimeSpan.Zero);
     }
 
-    [TaskSupplyDatabaseFact]
+    [V3DatabaseFact]
     public async Task PendingSupervisorRequestBlocksAcceptanceStartAndLegacyHandoverWithoutConsumption()
     {
-        var connection=Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
-        Assert.Equal("HotelOpsCompactWorkdayTestNormSql20261127",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
+        Assert.Equal("HotelOpsCompactV3Test20261204",new SqlConnectionStringBuilder(connection).InitialCatalog);
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(120));var ct=timeout.Token;
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         await using var transaction=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
@@ -40,10 +40,12 @@ public sealed class SupervisorHandoverDatabaseTests
                 where ur.RoleId == shift.RoleId && ur.BranchId == shift.BranchId && ur.RevokedAt == null
                     && u.AccountStatus == "ACTIVE" && u.EmploymentStatus == "ACTIVE" && u.DeletedAt == null
                 orderby u.UserId select u.UserId).FirstAsync(ct);
-            var day = await db.WorkdayAssignments.SingleAsync(d => d.ShiftId==shift.ShiftId && d.UserId==staffId
-                && d.WorkDate==new DateOnly(2026,11,27) && d.Status=="WORKING",ct);
             var clock = new FixtureClock();
             var now = clock.GetUtcNow().UtcDateTime;
+            foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==staffId&&a.Status=="WORKING").ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
+            await db.SaveChangesAsync(ct);
+            var day = new WorkdayAssignment {ShiftId=shift.ShiftId,UserId=staffId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=staffId};
+            db.WorkdayAssignments.Add(day);
             var user = await db.Users.SingleAsync(u => u.UserId == day.UserId, ct);
             var session = new UserSession { UserId=user.UserId, TokenHash=RandomNumberGenerator.GetBytes(32),
                 SecurityStamp=user.SecurityStamp, CreatedAt=now, ExpiresAt=now.AddHours(12) };

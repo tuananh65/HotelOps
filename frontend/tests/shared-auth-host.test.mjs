@@ -825,11 +825,13 @@ test("real AuthApi/store StrictMode login revalidates before return URL and stri
     repliesAfterLogin({ status: 200, body: realSession }),
   );
   await p.waitForURL(origin + "/profile");
+  await p.waitForFunction(() => window.calls.includes("/api/auth/profile"));
   assert.deepEqual(await p.evaluate(() => window.calls), [
     "/api/auth/session",
     "/api/auth/csrf",
     "/api/auth/login",
     "/api/auth/session",
+    "/api/auth/profile",
   ]);
   assert.equal(
     (await p.locator("body").innerText()).includes("SYNTHETIC-ONLY-CSRF"),

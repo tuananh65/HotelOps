@@ -14,6 +14,22 @@ public sealed partial class WorkService
     {
         var issued=await db.ReusableMovements.Where(m=>m.WorkId==work.WorkId&&m.ItemId==info.ItemId&&m.Kind=="REPLACEMENT")
             .SumAsync(m=>(decimal?)m.Quantity,ct)??0;
+        // Retain historical replacements; new deliveries must have approved request and posted issue provenance.
+        var deliveries=from m in db.StockMovements.AsNoTracking()
+            join l in db.InventoryDocumentLines on m.LineId equals l.LineId
+            join d in db.InventoryDocuments on l.DocumentId equals d.DocumentId
+            join source in db.InventoryDocuments on d.SourceDocumentId equals source.DocumentId
+            where source.Kind=="MATERIAL_REQUEST"&&source.SourceWorkId==work.WorkId&&source.ApprovedBy!=null
+                &&d.Kind=="ISSUE"&&d.PostedAt!=null&&d.ReceivingRoomId==work.RoomId&&d.BranchId==work.BranchId
+                &&m.ItemId==info.ItemId&&m.SignedBaseQty<0&&!db.StockMovements.Any(r=>r.ReversalOfMovementId==m.MovementId)
+            select new{l.LineId,Quantity=-m.SignedBaseQty};
+        issued+=await deliveries.SumAsync(x=>(decimal?)x.Quantity,ct)??0;
+        issued-=await (from m in db.StockMovements.AsNoTracking()
+            join l in db.InventoryDocumentLines on m.LineId equals l.LineId
+            join d in db.InventoryDocuments on l.DocumentId equals d.DocumentId
+            where d.Kind=="RETURN"&&d.PostedAt!=null&&m.ItemId==info.ItemId&&m.SignedBaseQty>0
+                &&deliveries.Any(x=>x.LineId==l.SourceLineId)&&!db.StockMovements.Any(r=>r.ReversalOfMovementId==m.MovementId)
+            select (decimal?)m.SignedBaseQty).SumAsync(ct)??0;
         var returned=await db.ReusableMovements.Where(m=>m.WorkId==work.WorkId&&m.ItemId==info.ItemId&&m.Kind=="DAMAGE")
             .SumAsync(m=>(decimal?)m.Quantity,ct)??0;
         return new(issued,returned,info.Kind=="MISSING");
@@ -54,16 +70,22 @@ public sealed partial class WorkService
         var remedy=await ReusableRemedy(work,info,ct);
         string next,flow,recipient;
         var finished=false;
+        long? materialId=null;
         switch(command){
             case "issue-replacement":
+                Output.Require(stage is "ROOM_ISSUE_REPORTED" or "ROOM_ISSUE_REPLACEMENT_REOPENED" or "ROOM_ISSUE_MATERIAL_REQUESTED","ROOM_ISSUE_WRONG_STAGE");
+                var remaining=info.Quantity-remedy.IssuedQuantity;
+                ReusableIncidentRules.RequireFullIssue(remaining,request.Quantity,0);
+                Output.Require(request.ReturnedQuantity==0,"RETURN_AFTER_PHYSICAL_ISSUE",400);
+                materialId=await documents.CreateReusableReplacement(work,info.ItemId!.Value,remaining,request,ct);
+                next="MATERIAL_REQUESTED";flow="PENDING_STOREKEEPER";recipient="STOREKEEPER";
+                break;
             case "report-remedy":
-                Output.Require(command=="issue-replacement"?stage is "ROOM_ISSUE_REPORTED" or "ROOM_ISSUE_REPLACEMENT_REOPENED":stage=="ROOM_ISSUE_INSPECTION_FAILED","ROOM_ISSUE_WRONG_STAGE");
-                if(command=="issue-replacement"){
-                    ReusableIncidentRules.RequireFullIssue(info.Quantity,request.Quantity,remedy.IssuedQuantity);
-                    await access.Require("STOCK_ISSUE_POST",work.BranchId,ct:ct);
-                }else Output.Require(remedy.IssuedQuantity==info.Quantity&&(request.Quantity==null||request.Quantity==0),"REUSABLE_REPLACEMENT_ALREADY_ISSUED");
+                Output.Require(stage is "ROOM_ISSUE_MATERIAL_REQUESTED" or "ROOM_ISSUE_INSPECTION_FAILED","ROOM_ISSUE_WRONG_STAGE");
+                Output.Require(remedy.IssuedQuantity==info.Quantity&&(request.Quantity==null||request.Quantity==0),"ROOM_ISSUE_MATERIAL_NOT_FULFILLED");
                 ReusableIncidentRules.RequireReturn(info.Kind,info.Quantity,remedy.ReturnedQuantity,request.ReturnedQuantity);
-                if(command=="issue-replacement"||request.ReturnedQuantity>0){
+                if(request.ReturnedQuantity>0)await access.RequireRolePermission("STOREKEEPER","STOCK_RETURN_POST",work.BranchId,ct);
+                if(request.ReturnedQuantity>0){
                     Output.Require(request.WarehouseId!=null&&await db.Warehouses.AnyAsync(w=>w.WarehouseId==request.WarehouseId&&w.BranchId==work.BranchId&&w.IsActive,ct),"WAREHOUSE_NOT_FOUND",400);
                     var accounting=new ReusableAccounting(db,clock);
                     var room=await accounting.Position(work.BranchId,info.ItemId!.Value,"IN_USE",null,null,work.RoomId,ct);
@@ -71,10 +93,6 @@ public sealed partial class WorkService
                     if(request.ReturnedQuantity>0){
                         var damaged=await accounting.Position(work.BranchId,info.ItemId.Value,"DAMAGED",request.WarehouseId,null,null,ct);
                         await accounting.Move(room,damaged,request.ReturnedQuantity,actor.Id,Guid.NewGuid(),"DAMAGE",request.Note??work.Title,ct,work:work.WorkId);
-                    }
-                    if(command=="issue-replacement"){
-                        var ready=await accounting.Position(work.BranchId,info.ItemId.Value,"READY",request.WarehouseId,null,null,ct);
-                        await accounting.Move(ready,room,info.Quantity,actor.Id,Guid.NewGuid(),"REPLACEMENT",request.Note??work.Title,ct,work:work.WorkId);
                     }
                 }
                 work.Status="RESOLVED";next="INSPECTION_REQUESTED";flow="PENDING_REINSPECTION";recipient="HOUSEKEEPING_SUPERVISOR";
@@ -93,6 +111,7 @@ public sealed partial class WorkService
                 await access.Require("INSPECTION_PERFORM",work.BranchId,ct:ct);
                 Output.Require(stage=="ROOM_ISSUE_INSPECTION_REQUESTED","ROOM_ISSUE_WRONG_STAGE");
                 Output.Require(work.CreatedBy!=actor.Id&&!await db.ReusableMovements.AnyAsync(m=>m.WorkId==work.WorkId&&m.ActorUserId==actor.Id,ct),"INDEPENDENT_VERIFIER_REQUIRED",403);
+                Output.Require(!await db.InventoryDocuments.AnyAsync(d=>d.SourceWorkId==work.WorkId&&d.Kind=="ISSUE"&&d.PostedBy==actor.Id,ct),"INDEPENDENT_VERIFIER_REQUIRED",403);
                 if(command=="inspection-fail"){
                     RequireInspectionNote(request.Note);work.Status="IN_PROGRESS";next="INSPECTION_FAILED";flow="REWORK_REQUIRED";recipient="STOREKEEPER";
                 }else{
@@ -107,7 +126,7 @@ public sealed partial class WorkService
         }
         Event(work,"ROOM_ISSUE_"+next,request.OperationKey,request.Note,before);
         db.ChangeTracker.Entries<WorkEvent>().Single(e=>e.State==EntityState.Added&&e.Entity.WorkId==work.WorkId&&e.Entity.OperationKey==request.OperationKey)
-            .Entity.SnapshotJson=JsonSerializer.Serialize(new{PayloadHash=payloadHash,request.Quantity,request.ReturnedQuantity,request.WarehouseId,LossAccountingReviewRequired=info.Kind=="MISSING"});
+            .Entity.SnapshotJson=JsonSerializer.Serialize(new{PayloadHash=payloadHash,DocumentId=materialId,request.Quantity,request.ReturnedQuantity,request.WarehouseId,LossAccountingReviewRequired=info.Kind=="MISSING"});
         db.Entry(work).Property(w=>w.Title).IsModified=true;
         audit.Add("WorkItem",work.WorkId,"ROOM_ISSUE_"+next,work.BranchId,new{status=before,stage},new{work.Status,request.Quantity,request.ReturnedQuantity},request.OperationKey);
         if(!finished)await NotifyIssueRole(work,recipient,"ROOM_ISSUE_"+next,request.OperationKey,ct);

@@ -18,7 +18,18 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
                 inspectionStatus=db.WorkItems.Where(w=>w.ParentWorkId==r.CurrentCleaningWorkId&&w.Kind=="INSPECTION"&&w.TurnoverNo==r.TurnoverNo).OrderByDescending(w=>w.WorkId).Select(w=>w.Status).FirstOrDefault(),
                 isBlocked=v.Readiness=="BLOCKED"}).ToArrayAsync(ct);}
     public async Task<object> History(long id,CancellationToken ct){var r=await db.Rooms.FindAsync([id],ct)??throw new ApiException(404,"ROOM_NOT_FOUND");await access.Require("ROOM_VIEW",r.BranchId,ct:ct);
-        return new{events=(await db.RoomEvents.AsNoTracking().Where(x=>x.RoomId==id).OrderByDescending(x=>x.RoomEventId).Take(200).ToArrayAsync(ct)).Select(Output.Record),blocks=(await db.RoomBlocks.AsNoTracking().Where(x=>x.RoomId==id).ToArrayAsync(ct)).Select(Output.Record)};}
+        var canViewAssets=await access.Allows("ASSET_VIEW",r.BranchId,ct:ct);
+        var canViewSupplies=await access.Allows("INVENTORY_VIEW",r.BranchId,ct:ct)||await access.Allows("ROOM_SUPPLY_CONFIG",r.BranchId,ct:ct);
+        var assets=await db.Assets.AsNoTracking().Where(a=>canViewAssets&&a.RoomId==id&&a.BranchId==r.BranchId&&a.IsActive)
+            .OrderBy(a=>a.Name).ThenBy(a=>a.AssetCode).Select(a=>new{a.AssetId,a.AssetCode,a.Name,a.AssetTypeId,a.ConditionCode,
+                typeName=db.ReferenceValues.Where(t=>t.ReferenceId==a.AssetTypeId).Select(t=>t.Name).FirstOrDefault()}).ToArrayAsync(ct);
+        var reusableItems=await (from p in db.ReusablePositions.AsNoTracking() join i in db.InventoryItems on p.ItemId equals i.ItemId
+            where canViewSupplies&&p.RoomId==id&&p.BranchId==r.BranchId&&p.WarehouseId==null&&p.UserId==null&&p.Quantity>0&&p.Status!="WRITTEN_OFF"
+            orderby i.Name,p.Status select new{p.PositionId,p.ItemId,i.Name,p.Status,p.Quantity,
+                category=db.ReferenceValues.Where(c=>c.ReferenceId==i.CategoryId).Select(c=>c.Name).FirstOrDefault()}).ToArrayAsync(ct);
+        return new{canViewAssets,canViewSupplies,assets,reusableItems,
+            assetQuantities=assets.GroupBy(a=>new{a.AssetTypeId,a.typeName,a.ConditionCode}).Select(g=>new{g.Key.AssetTypeId,g.Key.typeName,g.Key.ConditionCode,quantity=g.Count()}),
+            events=(await db.RoomEvents.AsNoTracking().Where(x=>x.RoomId==id).OrderByDescending(x=>x.RoomEventId).Take(200).ToArrayAsync(ct)).Select(Output.Record),blocks=(await db.RoomBlocks.AsNoTracking().Where(x=>x.RoomId==id).ToArrayAsync(ct)).Select(Output.Record)};}
     public Task<object> Act(long id,string action,RoomActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         var room=await db.Rooms.SingleOrDefaultAsync(x=>x.RoomId==id,ct)??throw new ApiException(404,"ROOM_NOT_FOUND");
         await access.Require("ROOM_VIEW",room.BranchId,ct:ct);

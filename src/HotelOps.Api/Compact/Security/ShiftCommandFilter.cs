@@ -28,7 +28,13 @@ public sealed class ShiftCommandFilter(HotelOpsCompactDbContext db,Actor actor,T
         {
             branch=resource switch
             {
-                "work" or "requests" or "supplies"=>await db.WorkItems.Where(x=>x.WorkId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
+                "work" or "requests"=>await db.WorkItems.Where(x=>x.WorkId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
+                "supplies" when parts.Length>3&&(parts[3].Equals("work",StringComparison.OrdinalIgnoreCase)||parts[3].Equals("room-assessments",StringComparison.OrdinalIgnoreCase))
+                    =>await db.WorkItems.AsNoTracking().Where(x=>x.WorkId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
+                "supplies" when parts.Length>3&&parts[3].Equals("handovers",StringComparison.OrdinalIgnoreCase)
+                    =>await db.InventoryDocuments.AsNoTracking().Where(x=>x.DocumentId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
+                "supplies" when parts.Length>3&&parts[3].Equals("returns",StringComparison.OrdinalIgnoreCase)
+                    =>await db.AuditLogs.AsNoTracking().Where(x=>x.AuditId==key&&x.EntityType=="MaterialReturn"&&x.Action=="REQUESTED").Select(x=>x.BranchId).SingleOrDefaultAsync(ct),
                 "rooms"=>await db.Rooms.Where(x=>x.RoomId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
                 "documents"=>await db.InventoryDocuments.Where(x=>x.DocumentId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
                 "assets"=>await db.Assets.Where(x=>x.AssetId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),

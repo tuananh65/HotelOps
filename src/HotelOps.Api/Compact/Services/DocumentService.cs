@@ -31,7 +31,17 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         if(d.Kind=="MATERIAL_REQUEST"&&action is "create" or "submit" or "cancel")
             Output.Require(d.CreatedBy==actor.Id,"DOCUMENT_OWNER_REQUIRED",403);
         if(d.Kind=="MATERIAL_REQUEST"&&action is "approve" or "reject" or "request-information" or "close")await ApprovalAuthority(d,ct);
+        else if(d.Kind=="MATERIAL_REQUEST"&&d.CreatedBy==actor.Id&&action is "read" or "create" or "submit" or "cancel"
+            &&!await access.Allows(Permission(d.Kind,action),d.BranchId,true,ct:ct))
+            await MaintenanceRequestAccess(d.BranchId,d.SourceWorkId,action=="read",ct);
         else await access.Require(Permission(d.Kind,action),d.BranchId,d.CreatedBy==actor.Id,ct);return d;
+    }
+    // Assigned technicians request for their own job; no branch-wide MR or stock grant.
+    private async Task MaintenanceRequestAccess(long branch,long? workId,bool read,CancellationToken ct)
+    {
+        await access.Require("MAINTENANCE_EXECUTE",branch,true,ct);
+        Output.Require(workId!=null&&await db.WorkItems.AnyAsync(w=>w.WorkId==workId&&w.BranchId==branch&&w.Kind=="MAINTENANCE"
+            &&(read||!WorkRules.Terminal.Contains(w.Status))&&db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&(read||a.AssignmentStatus=="ACTIVE")),ct),"SOURCE_WORK_UNAVAILABLE",403);
     }
     public async Task<object> List(long? branchId,string kind,int page,int pageSize,CancellationToken ct,string? status=null,string? search=null,string sort="latest",DateTime? from=null,DateTime? to=null){
         var permission=Permission(kind,"read");var all=await access.Allows(permission,branchId,ct:ct);if(!all)await access.Require(permission,branchId,true,ct);
@@ -70,13 +80,22 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         Output.Require(r.Kind!="REPLENISHMENT","USE_REQUEST_WORKFLOW",403);
         if(r.SourceDocumentId is long workflowSource)await GuardWorkflowDocumentMutation(await db.InventoryDocuments.SingleOrDefaultAsync(d=>d.DocumentId==workflowSource,ct)??throw new ApiException(404,"DOCUMENT_NOT_FOUND"),ct);
         if(TransferKind(r.Kind))await ValidateTransferCreate(r,ct);
-        else {await access.Require(Permission(r.Kind,"create"),r.BranchId,true,ct);Output.Require(r.DestinationBranchId==null||r.DestinationBranchId==r.BranchId,"SOURCE_BRANCH_MISMATCH");}
+        else {if(r.Kind=="MATERIAL_REQUEST"&&!await access.Allows("MR_CREATE",r.BranchId,true,ct:ct)){
+                Output.Require(r.SourceDocumentId==null&&r.ReceivingRoomId==null,"PERSONAL_MAINTENANCE_REQUEST_REQUIRED",403);
+                await MaintenanceRequestAccess(r.BranchId,r.SourceWorkId,false,ct);
+            }else await access.Require(Permission(r.Kind,"create"),r.BranchId,true,ct);Output.Require(r.DestinationBranchId==null||r.DestinationBranchId==r.BranchId,"SOURCE_BRANCH_MISMATCH");}
         if(r.OperationKey!=null){Output.Key(r.OperationKey.Value);Output.Require(!await db.DocumentEvents.AnyAsync(e=>e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey,ct),"OPERATION_ALREADY_APPLIED");}
         if(r.Kind=="MATERIAL_REQUEST"){
             var now=clock.GetUtcNow().UtcDateTime;
             Output.Require(r.DepartmentId!=null&&await db.Memberships.AnyAsync(m=>m.UserId==actor.Id&&m.BranchId==r.BranchId&&m.DepartmentId==r.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=now&&(m.ValidTo==null||m.ValidTo>now),ct),"REQUESTER_DEPARTMENT_MEMBERSHIP_REQUIRED");
         }
         long? receivingRoomId=null;
+        if(r.ReceivingRoomId is long roomId){
+            Output.Require(r.Kind=="MATERIAL_REQUEST"&&r.SourceDocumentId==null,"ROOM_DESTINATION_REQUIRES_MATERIAL_REQUEST",400);
+            await access.Require("ROOM_VIEW",r.BranchId,ct:ct);
+            Output.Require(await db.Rooms.AnyAsync(room=>room.RoomId==roomId&&room.BranchId==r.BranchId&&room.IsActive,ct),"ROOM_UNAVAILABLE");
+            receivingRoomId=roomId;
+        }
         if(r.SourceDocumentId!=null){var source=await Load(r.SourceDocumentId.Value,"read",ct);Output.Require(source.BranchId==r.BranchId||r.Kind=="TRANSFER_RECEIPT"&&source.Kind=="TRANSFER"&&source.DestinationBranchId==r.BranchId,"SOURCE_BRANCH_MISMATCH");receivingRoomId=source.BranchId==r.BranchId?source.ReceivingRoomId:null;}
         if(r.SourceWarehouseId!=null)Output.Require(await db.Warehouses.AnyAsync(w=>w.WarehouseId==r.SourceWarehouseId&&w.BranchId==r.BranchId&&w.IsActive,ct),"WAREHOUSE_UNAVAILABLE");
         if(r.DestinationWarehouseId!=null)Output.Require(await db.Warehouses.AnyAsync(w=>w.WarehouseId==r.DestinationWarehouseId&&w.BranchId==(r.DestinationBranchId??r.BranchId)&&w.IsActive,ct),"WAREHOUSE_UNAVAILABLE");
@@ -119,6 +138,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         await db.SaveChangesAsync(ct);await Event(d,"LINE_SAVED",Guid.NewGuid(),null,ct);return (object)new{document=Output.Record(d),line=Output.Record(line)};
     },ct);
     public Task<object> Act(long id,string action,ActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+        await StaffSupplyService.Lock(db,ct);
         var d=await Load(id,action,ct);Output.Version(d.RowVersion,r.RowVersion);Output.Key(r.OperationKey);
         Output.Require(!await db.DocumentEvents.AnyAsync(e=>e.DocumentId==id&&e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey,ct),"OPERATION_ALREADY_APPLIED");
         var lines=await db.InventoryDocumentLines.Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct);var now=clock.GetUtcNow().UtcDateTime;
@@ -166,6 +186,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
     },ct);
     private async Task Post(InventoryDocument d,InventoryDocumentLine[] lines,ActionRequest r,CancellationToken ct)
     {
+        await access.RequireRolePermission("STOREKEEPER",Permission(d.Kind,"post"),d.BranchId,ct);
         await StaffSupplyService.Lock(db,ct);
         Output.Require(d.Status=="DRAFT"&&d.PostedAt==null,"DOCUMENT_ALREADY_POSTED");
         Output.Require(d.Kind is "RECEIPT" or "ISSUE" or "RETURN" or "TRANSFER" or "TRANSFER_RECEIPT" or "ADJUSTMENT" or "REVERSAL","DOCUMENT_NOT_POSTABLE");
@@ -191,6 +212,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         if(d.Kind is "ISSUE" or "RETURN" or "TRANSFER_RECEIPT" or "ADJUSTMENT" or "REVERSAL")Output.Require(source!=null,"SOURCE_DOCUMENT_REQUIRED");
         if(d.Kind=="ISSUE"){
             Output.Require(source!.Kind=="MATERIAL_REQUEST"&&source.BranchId==d.BranchId&&source.ApprovedBy!=null&&source.Status is "APPROVED" or "PARTIALLY_ISSUED"&&source.ClosedAt==null,"APPROVED_REQUEST_REQUIRED");
+            Output.Require(source.SourceWarehouseId==d.SourceWarehouseId,"SOURCE_WAREHOUSE_MISMATCH");
             if(source.ApprovedBy==actor.Id)await access.RequireRolePermission("STOREKEEPER","MR_APPROVE_L1",d.BranchId,ct);
         }
         if(d.Kind is "TRANSFER" or "TRANSFER_RECEIPT")await ValidateTransferPost(d,source,lines,ct);
@@ -205,10 +227,21 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         // Direct API creation must retain receipt/discrepancy evidence too, not only Derive.
         if(d.Kind=="TRANSFER_RECEIPT")Output.Reason(r.Reason??d.Reason);
         if(d.Kind=="RETURN")Output.Require(source!.Kind=="ISSUE"&&source.PostedAt!=null&&source.SourceWarehouseId==d.DestinationWarehouseId,"RETURN_SOURCE_MISMATCH");
+        if(d.Kind=="RETURN"&&source?.ReceivingRoomId==null)throw new ApiException(409,"USE_STAFF_RETURN_CONFIRMATION");
+        if(d.Kind=="REVERSAL"&&source?.Kind=="ISSUE"&&source.ReceivingRoomId==null)throw new ApiException(409,"USE_STAFF_RETURN_CONFIRMATION");
         if(d.Kind=="ADJUSTMENT")Output.Require(source!.Kind=="STOCKTAKE"&&source.Status=="COUNTED"&&source.SourceWarehouseId==warehouse,"STOCKTAKE_REQUIRED");
         var pending=new List<StockMovement>();
         foreach(var l in lines){
             var qty=l.ActualQty*l.ConversionFactor;Output.Require(qty>0,"POSITIVE_QUANTITY_REQUIRED",400);
+            if(d.Kind=="ISSUE"&&source?.ReceivingRoomId is long receivingRoom){
+                Output.Require(await db.Rooms.AnyAsync(room=>room.RoomId==receivingRoom&&room.BranchId==d.BranchId&&room.IsActive,ct),"ROOM_UNAVAILABLE");
+                var targetJson=await db.DocumentEvents.Where(e=>e.DocumentId==source.DocumentId&&e.EventType=="ROOM_ALLOCATION_TARGET").Select(e=>e.SnapshotJson).SingleOrDefaultAsync(ct);
+                if(targetJson!=null){
+                    using var target=System.Text.Json.JsonDocument.Parse(targetJson);
+                    var current=await db.ReusablePositions.Where(p=>p.BranchId==d.BranchId&&p.RoomId==receivingRoom&&p.ItemId==l.ItemId&&p.Status=="IN_USE").SumAsync(p=>(decimal?)p.Quantity,ct)??0;
+                    Output.Require(lines.Where(line=>line.ItemId==l.ItemId).Sum(line=>line.ActualQty*line.ConversionFactor)<=Math.Max(0,target.RootElement.GetProperty("target").GetDecimal()-current),"TARGET_QUANTITY_CHANGED",409);
+                }
+            }
             Output.Require(await db.InventoryItems.AnyAsync(i=>i.ItemId==l.ItemId&&i.IsActive,ct),"ITEM_INACTIVE");
             var sign=incoming?1m:-1m;long? reverse=null;
             var original=l.SourceLineId==null?null:await db.InventoryDocumentLines.SingleOrDefaultAsync(x=>x.LineId==l.SourceLineId&&x.DocumentId==d.SourceDocumentId&&x.ItemId==l.ItemId,ct);

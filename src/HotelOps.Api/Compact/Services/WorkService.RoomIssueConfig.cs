@@ -59,8 +59,7 @@ public sealed partial class WorkService
             var context=await db.WorkItems.AsNoTracking().SingleOrDefaultAsync(w=>w.WorkId==workId&&w.BranchId==branch&&w.RoomId==roomId,ct);
             Output.Require(context!=null&&await CanReportDuringHousekeeping(context,ct),"ROOM_REPORT_EXECUTION_REQUIRED",403);
         }
-        var assets=await db.Assets.AsNoTracking().Where(a=>a.RoomId==roomId&&a.BranchId==branch&&a.IsActive&&a.RetiredAt==null
-                &&db.SupplyConfigurations.Any(c=>c.BranchId==branch&&c.AssetId==a.AssetId&&c.IsCurrent&&c.IsActive&&c.SupplyGroup=="C"))
+        var assets=await db.Assets.AsNoTracking().Where(a=>a.RoomId==roomId&&a.BranchId==branch&&a.IsActive&&a.RetiredAt==null)
             .OrderBy(a=>a.Name).Select(a=>new{a.AssetId,a.Name,a.AssetCode}).ToArrayAsync(ct);
         var assignedItems=await RoomIssuedItems(branch,roomId,ct);
         var durableIds=await db.SupplyConfigurations.AsNoTracking().Where(c=>c.BranchId==branch&&c.IsCurrent&&c.IsActive&&c.SupplyGroup=="B"&&c.ItemId!=null).Select(c=>c.ItemId!.Value).ToArrayAsync(ct);

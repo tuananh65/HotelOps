@@ -84,8 +84,8 @@ public sealed class Note2511DatabaseTests
     private sealed class Clock(DateTime instant):TimeProvider { public override DateTimeOffset GetUtcNow()=>new(instant,TimeSpan.Zero); }
     private static HotelOpsCompactDbContext Open()
     {
-        var connection=Environment.GetEnvironmentVariable("HOTELOPS_NOTE2511_TEST")!;
-        Assert.Matches("^HotelOpsCompactWorkdayTest(?:Note2511|Auto)[0-9]+$",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")??Environment.GetEnvironmentVariable("HOTELOPS_NOTE2511_TEST")!;
+        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactWorkdayTest(?:Note2511|Auto)[0-9]+)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
     }
     private static async Task<(WorkdayAssignment Day,WorkdayShift Shift,DateTime Now)> Prepare(HotelOpsCompactDbContext db,string code,CancellationToken ct)
@@ -96,15 +96,19 @@ public sealed class Note2511DatabaseTests
                 &&db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==s.BranchId&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidTo==null)
             select new{s.ShiftId,u.UserId}).FirstAsync(ct);
         var shift=await db.WorkdayShifts.SingleAsync(s=>s.ShiftId==candidate.ShiftId,ct);
-        var date=new DateOnly(2026,12,1);
+        var date=new DateOnly(2026,12,9);
         var zone=await db.Branches.Where(b=>b.BranchId==shift.BranchId).Select(b=>b.Timezone).SingleAsync(ct);
         var now=TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue).AddMinutes(shift.StartMinute+10),TimeZoneInfo.FindSystemTimeZoneById(zone));
-        await new ShiftExpiryService(db,new Atomic(db),new Clock(now)).CloseExpired(null,ct);
+        // Only attendance fixtures change, inside the caller's rollback transaction.
+        foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){
+            old.Status="ENDED";old.EndedAt=now;
+        }
+        await db.SaveChangesAsync(ct);
         var day=new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now,Status="PLANNED"};
         db.WorkdayAssignments.Add(day);await db.SaveChangesAsync(ct);
         return(day,shift,now);
     }
-    [Note2511DatabaseFact]
+    [V3DatabaseFact]
     public async Task SixOperationalRolesRequireActualCurrentBranchAttendance()
     {
         await using var db=Open();using var limit=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=limit.Token;
@@ -125,7 +129,7 @@ public sealed class Note2511DatabaseTests
         }
         await tx.RollbackAsync(ct);
     }
-    [Note2511DatabaseFact]
+    [V3DatabaseFact]
     public async Task ReceiptPostsOnceRejectsStaleVersionAndRollsBackFixture()
     {
         await using var db=Open();using var limit=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=limit.Token;
@@ -137,7 +141,7 @@ public sealed class Note2511DatabaseTests
             db.UserSessions.Add(session);await db.SaveChangesAsync(ct);
             var context=new DefaultHttpContext{User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,user.UserId.ToString()),new Claim("session_id",session.SessionId.ToString())],"fixture"))};
             context.Request.Method="POST";context.Request.Path="/api/v2/documents";
-            var actor=new Actor(new HttpContextAccessor{HttpContext=context});var clock=new Clock(now);var access=new Access(db,actor,clock);var atomic=new Atomic(db);var audit=new Audit(db,actor,clock);
+            var actor=new Actor(new FixtureAccessor{HttpContext=context});var clock=new Clock(now);var access=new Access(db,actor,clock);var atomic=new Atomic(db);var audit=new Audit(db,actor,clock);
             var notify=new NotificationService(db,actor,access,atomic,clock);var service=new DocumentService(db,access,actor,atomic,audit,clock,notify);
             var warehouse=await db.Warehouses.Where(w=>w.BranchId==shift.BranchId&&w.IsActive).FirstAsync(ct);
             var emptyDraft=(ResourceDto)await service.Create(new(shift.BranchId,"RECEIPT",null,null,warehouse.WarehouseId,null,null,null,null,null,Guid.NewGuid()),ct);
@@ -148,7 +152,7 @@ public sealed class Note2511DatabaseTests
             await service.Act(emptyId,"cancel",new(Convert.ToBase64String(emptyDocument.RowVersion),Guid.NewGuid(),"Cancel empty receipt draft"),ct);
             Assert.Equal("CANCELLED",emptyDocument.Status);
             Assert.Equal(movementsBeforeCancel,await db.StockMovements.CountAsync(ct));
-            var item=await db.InventoryItems.Where(i=>i.IsActive&&db.ItemLifecycleProfiles.Any(p=>p.ItemId==i.ItemId&&p.BranchId==shift.BranchId&&p.Classification=="CONSUMABLE")).FirstAsync(ct);
+            var item=await db.InventoryItems.Where(i=>i.IsActive&&db.ItemLifecycleProfiles.Any(p=>p.ItemId==i.ItemId&&p.BranchId==shift.BranchId&&p.Classification=="CONSUMABLE"&&p.ExpiryPolicy=="NONE")).FirstAsync(ct);
             var before=await db.StockMovements.Where(m=>m.WarehouseId==warehouse.WarehouseId&&m.ItemId==item.ItemId).SumAsync(m=>(decimal?)m.SignedBaseQty,ct)??0;
             var created=(ResourceDto)await service.Create(new(shift.BranchId,"RECEIPT",null,null,warehouse.WarehouseId,null,null,"Isolated SQL fixture","Note2511 receipt verification",null,Guid.NewGuid()),ct);
             var id=(long)created.Fields["documentId"]!;var doc=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,ct);
