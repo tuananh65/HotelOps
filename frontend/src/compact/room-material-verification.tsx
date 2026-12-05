@@ -72,9 +72,8 @@ export default function RoomMaterialVerification({
     >
       <h3>Vật tư dọn phòng</h3>
       <p>
-        Tiêu hao tự động khi nhận việc hoặc bắt đầu đồng thời nhận việc, theo
-        định mức mỗi khách × sức chứa tối đa của phòng. Hoàn thành không trừ
-        thêm vật tư.
+        Ghi nhận lượng thực dùng từ vật tư đã nhận, đối chiếu định mức phòng và
+        lượng còn dùng được. Hoàn thành không trừ thêm vật tư.
       </p>
       <State {...query} retry={() => setRefresh((value) => value + 1)}>
         {data && (
