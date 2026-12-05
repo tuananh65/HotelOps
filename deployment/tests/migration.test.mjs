@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync,spawnSync} from 'node:child_process';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 const run=(...args)=>execFileSync(process.execPath,['deployment/render-migration.mjs',...args],{encoding:'utf8'});
 test('schema-only cannot target production or an injected identifier',()=>{
  for(const db of ['HotelOpsCompactDB',"HotelOpsCompactTest';DROP DATABASE x;--"])
@@ -30,11 +31,51 @@ test('fresh V2 schema includes lifecycle, assessment, invitations and maintenanc
  for(const table of ['item_lifecycle_profiles','stock_batches','stock_batch_entries','staff_batch_balances','reusable_positions','reusable_movements','reusable_write_offs','account_invitations'])
   assert.ok(sql.includes(`CREATE TABLE dbo.${table}(`),table);
  assert.match(sql,/VALUES\('MAINTENANCE_STAFF',N'Nhân viên bảo trì',1\)/);
- assert.match(sql,/V2 schema table count mismatch/);
+ assert.match(sql,/V3 schema table count mismatch/);
  assert.ok(!sql.includes('-- v2-recover-maintenance.sql'));
  assert.ok(!sql.includes('-- v2-kettle-pending-assets.sql'));
  assert.ok(!sql.includes('Approved mapping identity does not match this baseline'));
  assert.ok(!sql.includes('HotelOpsCompactWorkdayTestV22611250010'));
  const health=fs.readFileSync('deployment/healthcheck.sh','utf8');
  assert.match(health,/x\.tables===57/);
+});
+
+test('fresh CI applies the official V3 delta after all V2 prerequisites, without docs artifacts',()=>{
+ const sql=run('schema-only','HotelOpsCompactCiTest');
+ assert.ok(sql.indexOf('-- database/patches/20261205_compact_v3_manual_materials.sql')>sql.indexOf('-- v2-reusable-shift-configuration.sql'));
+ assert.match(sql,/ALTER TABLE dbo\.staff_supply_balances ALTER COLUMN configuration_id bigint NULL/);
+ for(const object of ['TR_supply_manual_receipt','tr_warehouse_v2_authority','tr_warehouse_v2_movement','CK_warehouse_v2_approved_quantity'])
+  assert.ok(sql.includes(object),object);
+ assert.ok(!sql.includes('docs/verification'));
+ assert.ok(!sql.includes('KienPC'));
+ assert.ok(!sql.includes('$(DatabaseName)'));
+ assert.ok(!sql.includes('REUSABLE_WRITE_OFF_APPROVE'));
+ assert.ok(!sql.includes('DEMO-V3-'));
+});
+
+test('V3 upgrade is an exact-target guarded transaction without replaying foundation or seeds',()=>{
+ const sql=run('v3','HotelOpsCompactCiTest');
+ assert.match(sql,/DB_NAME\(\) COLLATE Latin1_General_100_BIN2<>N'HotelOpsCompactCiTest'/);
+ assert.match(sql,/BEGIN TRY/);assert.match(sql,/BEGIN CATCH/);assert.match(sql,/ROLLBACK TRANSACTION/);
+ assert.match(sql,/V3_CONTRACT_ALREADY_PRESENT/);
+ assert.match(sql,/Check definitions differ from the reviewed contract/);
+ assert.match(sql,/Trigger definitions differ from the reviewed contract/);
+ assert.ok(!sql.includes('-- 01_Schema.sql'));
+ assert.ok(!sql.includes('INSERT roles('));assert.ok(!sql.includes('INSERT permissions('));
+ assert.ok(!sql.includes('DISABLE TRIGGER'));assert.ok(!sql.includes('NOCHECK'));
+ for(const mode of ['schema-only','v3'])
+  assert.notEqual(spawnSync(process.execPath,['deployment/render-migration.mjs',mode,"HotelOpsCompactTest';DROP DATABASE x;--"]).status,0);
+ const entry=fs.readFileSync('deployment/migrate-database.sh','utf8');
+ assert.match(entry,/--v3\) mode=v3/);assert.match(entry,/--apply-reviewed/);assert.match(entry,/backup-database/);
+});
+
+test('published V3 mutation batches retain the accepted contract without a docs dependency',()=>{
+ const patch=fs.readFileSync('database/patches/20261205_compact_v3_manual_materials.sql','utf8').replace(/\r\n/g,'\n');
+ const batches=[...patch.matchAll(/EXEC sys.sp_executesql N'((?:''|[^'])*)';/g)]
+  .map(match=>match[1].replaceAll("''","'")).slice(-4);
+ assert.equal(batches.length,4);
+ // SHA256 of the four approved batches, LF-normalized and joined by \nGO\n.
+ assert.equal(createHash('sha256').update(batches.join('\nGO\n')).digest('hex'),
+  '473927730eb407162509a91f8620894d5c142589121aaff8d6538bc45e116819');
+ assert.ok(!/\b(?:INSERT|UPDATE|DELETE|CREATE TABLE)\s+dbo\./i.test(patch));
 });

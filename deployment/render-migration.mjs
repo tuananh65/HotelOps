@@ -3,7 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const [mode,database]=process.argv.slice(2);
-if(!['schema-only','p0'].includes(mode)||!/^HotelOpsCompact[A-Za-z0-9_]{0,90}$/.test(database??''))throw Error('Explicit Compact target and migration mode required');
+if(!['schema-only','p0','v3'].includes(mode)||!/^HotelOpsCompact[A-Za-z0-9_]{0,90}$/.test(database??''))throw Error('Explicit Compact target and migration mode required');
 if(mode==='schema-only'&&!/^HotelOpsCompact.*Test/.test(database))throw Error('Empty schema creation is restricted to isolated TEST');
 const base=['01_Schema.sql','02_Integrity.sql','03_DocumentGuards.sql','04_Level2.sql','06_Workday.sql','enable-room-reservations.sql','enable-paper-inspection.sql','enable-room-remediation.sql','add-department-description.sql'];
 const p0=['p0-role-migration.sql','p0-supplies.sql','p0-store-policy.sql','p0-readiness.sql','p0-workflow-guards.sql','p0-requests.sql','p0-room-request-backfill.sql','p0-supply-defaults.sql','p0-finalize.sql'];
@@ -12,7 +12,7 @@ const p0=['p0-role-migration.sql','p0-supplies.sql','p0-store-policy.sql','p0-re
 const v2=['v2-checklist-permissions.sql','v2-room-assessment.sql','v2-assessment-guards.sql','v2-invitations.sql','v2-inventory-batches.sql','v2-reusable-inventory.sql','v2-reusable-legacy-settlement.sql','v2-reusable-shift-configuration.sql'];
 // Schema-only CI never seeds users, passwords, branches or stock. Historical 07–10
 // installers contain demo-specific data conversion and must not be replayed.
-const files=mode==='p0'?p0:[...base,...p0.filter(f=>f!=='p0-supply-defaults.sql'),...v2];
+const files=mode==='v3'?[]:mode==='p0'?p0:[...base,...p0.filter(f=>f!=='p0-supply-defaults.sql'),...v2];
 let result=`:ON ERROR EXIT\nUSE [${database}];\nGO\nSET XACT_ABORT ON; BEGIN TRANSACTION;\nIF DB_NAME()<>N'${database}' THROW 51900,'Wrong deployment database',1;\nGO\n`;
 if(mode==='p0')result+='SELECT user_id,username,password_hash,security_stamp INTO #users_before FROM users;\nSELECT * INTO #stock_before FROM stock_movements;\nSELECT work_event_id INTO #events_before FROM work_events;\nSELECT audit_id INTO #audit_before FROM audit_logs;\nGO\n';
 for(const file of files){
@@ -53,7 +53,11 @@ GO\n`;
  }
  result+=`\n-- ${file}\n${source}\nGO\n`;
 }
-if(mode==='schema-only')result+=`IF (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0)<>57 THROW 51990,'V2 schema table count mismatch',1;
+if(mode==='schema-only'||mode==='v3'){
+ const patch='database/patches/20261205_compact_v3_manual_materials.sql';
+ result+=`\n-- ${patch}\n`+fs.readFileSync(path.join(root,patch),'utf8').replaceAll('$(DatabaseName)',database)+'\nGO\n';
+}
+if(mode==='schema-only')result+=`IF (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0)<>57 THROW 51990,'V3 schema table count mismatch',1;
 IF EXISTS(SELECT 1 FROM users) OR EXISTS(SELECT 1 FROM inventory_items) OR EXISTS(SELECT 1 FROM stock_movements)
  THROW 51990,'Fresh schema must not contain operational seed data',1;
 GO\n`;
