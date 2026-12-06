@@ -1,4 +1,10 @@
-# HotelOps — Database documentation (DRAFT)
+# HotelOps — Database documentation
+
+> Nguồn hiện hành từ 06/12/2026: chỉ sử dụng `F:/DO AN FILE/FinalDB.sql` do người dùng cung cấp hoặc bản sao được kiểm chứng từ nguồn đó. SHA-256: `0488C0C74E3E0456607252402DE54F2AB8EF8485B92995E5254C8CCDBED30AFA`. Backend đang chạy là `src/HotelOps.Api/Compact`, schema nền V3 có 57 bảng. Các hướng dẫn V1/V2 bên dưới là lịch sử, không dùng để dựng lại database hiện hành. Xem [báo cáo thay database](../../plans/reports/database-261206-1950-main-db-refresh.md) và [kế hoạch nâng cấp phân ca/điều phối](../../plans/261206-2008-housekeeping-dispatch/plan.md). Mọi nâng cấp cần backup và SQL Database First được kiểm chứng; không chạy lại seed cũ hoặc tạo EF migrations.
+
+## Tài liệu lịch sử — draft trước Compact
+
+Hướng dẫn nâng cấp hiện hành: [phân ca và điều phối buồng phòng](housekeeping-dispatch.md).
 
 **Read this before writing database-dependent backend code.** These files are a non-executing, source-derived summary of the three uploaded SQL scripts. Their status is **provisional** and they have **not been run** or validated against the actual developer database.
 

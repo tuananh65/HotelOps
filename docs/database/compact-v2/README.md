@@ -1,4 +1,6 @@
-> Cập nhật 22/11/2026: bản hiện tại là Compact 2.1.0, 40 bảng, có Workday độc lập. Xem [WORKDAY-INTEGRATION.md](WORKDAY-INTEGRATION.md). Nội dung bên dưới lưu mô tả bản 2.0 để đối chiếu.
+> Nguồn hiện hành từ 06/12/2026 là **FinalDB.sql do người dùng cung cấp**, schema nền V3 có 57 bảng. Xem [nguồn database hiện hành](../README.md). Các lệnh cài đặt V1/V2 bên dưới chỉ là lịch sử, không áp dụng cho database hiện hành.
+
+> Ghi nhận lịch sử ngày 22/11/2026: Compact 2.1.0 có 40 bảng và Workday độc lập. Xem [WORKDAY-INTEGRATION.md](WORKDAY-INTEGRATION.md). Nội dung bên dưới lưu mô tả bản 2.0 để đối chiếu.
 
 # HotelOps Compact v2 — Level 2 Balanced
 

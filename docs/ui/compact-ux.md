@@ -1,5 +1,18 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định 06/12/2026 — phân ca và điều phối theo cặp tầng
+
+Quyết định này thay thế các quy tắc cũ về thời gian giao phòng và giới hạn việc chưa nhận. Ca HK kế tiếp giao nhau 60 phút; mỗi lịch nhân viên/ca/ngày có cặp tầng bằng ID thực. Thời gian bàn giao cuối ca là 10 phút, tính riêng và chỉ trừ một lần. Mẫu ca đã có lịch sử giữ nguyên giờ; tạo mẫu mới và lịch tương lai để chuyển sang khoảng giao nhau mới.
+
+- Giám sát xem hàng chờ theo cặp tầng, nhân viên phụ trách và ca làm; phòng chưa giao vẫn hiển thị dù chưa có nhân viên phù hợp. Giữ tab trạng thái, tìm kiếm, phân trang và lịch sử hiện có.
+- Form chọn phòng và thời lượng 20/25/30 phút trước khi chọn nhân viên. Đổi phòng/thời lượng tải lại ứng viên và bỏ lựa chọn cũ. Hiển thị giờ bắt đầu/kết thúc dự kiến theo múi giờ chi nhánh; người đang dọn có thể nhận việc tiếp theo nhưng không được hiển thị như sẵn sàng bắt đầu ngay.
+- Mỗi nhân viên có tối đa một việc đang làm và một việc chưa bắt đầu, kể cả đã nhận. CLEANING, REWORK và hỗ trợ cùng tính vào giới hạn; chờ kiểm tra không chiếm chỗ dọn. Công việc quá hạn chưa hoàn thành hoặc thiếu ước tính hợp lệ chặn nhận mới; không tự dời deadline.
+- Dự báo xếp lần lượt hàng chờ trên toàn bộ tải backend. Giới hạn một việc tiếp theo chỉ áp dụng khi giao thật. Phòng chưa chọn thời lượng được ghi rõ **ước tính 30 phút**; đang bận không đồng nghĩa quá tải.
+- **Ưu tiên — tìm nhân viên hỗ trợ** chỉ xuất hiện cho phòng vượt khả năng xử lý và ngoài khoảng giao ca. Người tầng khác vẫn phải cùng chi nhánh, đủ quyền/ca, còn chỗ và đủ thời gian. Không đổi tầng phụ trách ban đầu, không tự đổi thứ tự việc đã giao.
+- Nhân viên có **Đang thực hiện**, **Công việc tiếp theo**, **Phòng chờ của tầng phụ trách**. Hàng chờ chỉ để tham khảo, không có nút tự lấy/giao phòng. Việc đã bắt đầu và ngoại lệ hoàn thành quá giờ tiếp tục theo quyền hiện có.
+
+Nguồn nghiệp vụ: [yêu cầu đầy đủ](../../plans/261206-2008-housekeeping-dispatch/requirements.md). Nguồn database và hướng dẫn nâng cấp: [FinalDB và patch phân ca](../database/housekeeping-dispatch.md). Không thay đổi luồng vật tư V3 bằng các ghi chú vật tư lịch sử bên dưới.
+
 ## Quyết định 26/11/2026 — ca tự có hiệu lực
 
 Quyết định này thay thế yêu cầu bấm bắt đầu ca trong các ghi chú lịch sử bên dưới. Sau khi quản lý phân ca, nhân viên đủ điều kiện tự có ca `WORKING` trong khung giờ được phân theo múi giờ chi nhánh. Không còn nút bắt đầu ca ở lịch hoặc chi tiết. Quyền thao tác vẫn phụ thuộc vai trò, chi nhánh, bộ phận, tài khoản và giờ ca; không mở quyền ngoài giờ.

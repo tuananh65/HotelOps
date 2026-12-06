@@ -1,5 +1,19 @@
 # Development và Production chạy local
 
+> Nâng cấp phân ca/điều phối 06/12/2026: Development đã áp dụng [delta housekeeping](../database/housekeeping-dispatch.md) trên chính nguồn FinalDB sau backup và kiểm thử clone. Schema vẫn V3/57 bảng, có thêm marker `HotelOpsHousekeepingDispatch=1.0.0`; catalog hiện tại là 237 FK,119 CHECK,44 trigger. Đối chiếu trước/sau giữ nguyên số dòng và giá trị các cột gốc của cả 57 bảng. Lịch cũ thiếu tầng giữ NULL; cần lập lịch mới có cặp tầng để giao phòng mới. Xem [summary và kiểm chứng](../../plans/reports/summary-261206-housekeeping-dispatch.md). Production không thay đổi và không được chạy binary mới này trước khi nâng cấp được phê duyệt. Dùng lệnh Debug Development bên dưới; các số đếm 41 trigger/117 check/234 FK ở ghi chú restore là trạng thái trước delta.
+
+> Cập nhật 06/12/2026: Code local đã fast-forward tới `origin/main` (`ca94944d`). Database Development `localhost / HotelOpsCompactWorkdayTestLocalDev_20261126` đã được thay toàn bộ bằng file người dùng cung cấp `FinalDB.sql`, sau backup COPY_ONLY/CHECKSUM và VERIFYONLY. DBCC và SchemaGate V3 đạt: 57 bảng, 7 view, 41 trigger, 117 check, 234 FK; 15 tài sản, 30 vật tư active, tổng tồn 9560. Tài khoản và dữ liệu hiện tại lấy từ file mới; dữ liệu Development cũ nằm trong backup. User Secrets không đổi. `HotelOpsCompactDB` và runtime Production local không được thay trong lượt này. Các số liệu và lệnh dùng binary Release cũ bên dưới là lịch sử; không dùng binary V2 với database Development V3.
+
+Lượt này đã build bản Debug mới và kiểm tra API rồi dừng. Để chạy Development bằng đúng code vừa cập nhật (frontend Vite tại 5173, API tại 5081), dùng:
+
+```powershell
+dotnet build HotelOps.slnx
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local/run-local.ps1 -Action Start -Environment Development -DevelopmentPublishDirectory src/HotelOps.Api/bin/Debug/net10.0
+```
+
+Xem [báo cáo thay database V3 và vị trí backup](../../plans/reports/database-261206-1950-main-db-refresh.md). Snapshot chứa dữ liệu được giữ ngoài Git; không đưa `FinalDB.sql`, backup hoặc credential vào repository.
+
+
 Launcher local (30/11/2026): Development mặc định dùng `HotelOpsCompactWorkdayTestLocalDev_20261126`. Bộ đếm schema loại riêng bảng công cụ SSMS `dbo.sysdiagrams`, vẫn yêu cầu đúng tên DB và 57 bảng nghiệp vụ, đồng nhất với SchemaGate. Có thể truyền `-DevelopmentDatabase` để chọn DB local phù hợp guard. Connection string tiếp tục lấy từ .NET User Secrets; launcher không tự migrate.
 
 > Cập nhật26/11/2026: Đã được Owner cho phép và đã áp dụng Note25_11 vào HotelOpsCompactDB cùng Production local https://localhost:5080. Backup CHECKSUM/VERIFYONLY, healthcheck và browser smoke đã đạt. Chi tiết: docs/changes/note-25-11/05_PRODUCTION_DEPLOYMENT.md. Các dòng chưa triển khai bên dưới là trạng thái lịch sử trước cập nhật này.

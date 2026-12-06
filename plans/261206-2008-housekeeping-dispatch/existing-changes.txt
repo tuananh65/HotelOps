@@ -1,0 +1,10 @@
+﻿docs/deployment/local-development-production.md
+docs/user-guide/6-workflows-data-preparation.md
+docs/user-guide/6-workflows-test-data.md
+docs/user-guide/6-workflows.md
+docs/user-guide/Huong-dan-demo-HotelOps.docx
+docs/user-guide/Kich-ban-6-luong-don-khach-buoi-chieu.docx
+docs/user-guide/Test-6-luong-tung-buoc.docx
+docs/user-guide/demo-su-co-bao-tri-va-vat-tu.md
+docs/user-guide/kich-ban-6-luong-don-khach-buoi-chieu.md
+docs/user-guide/test-6-luong-tung-buoc.md
