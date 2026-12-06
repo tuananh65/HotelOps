@@ -18,7 +18,7 @@ public sealed partial class V3IntegrationTests
         var date=new DateOnly(2026,12,8);var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);
         f.Clock=new Clock(now);
         foreach(var old in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=now;}
-        f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=user,CreatedAt=now});
+        f.Db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(f.Db,new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=user,CreatedAt=now}));
         await f.Db.SaveChangesAsync();await f.Login("HK_STAFF");return user;
     }
 

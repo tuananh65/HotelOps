@@ -7,6 +7,7 @@ import { ConfirmationActions, Dialog, Empty, State, useQuery } from "./ui";
 import { shiftTime, workdayMessage } from "./workday-scheduling";
 import "./workday.css";
 import ShiftTimePicker from "./shift-time-picker";
+import { successorStart } from "./workday-floor-pairs";
 
 export default function WorkdaySettings({ close }: { close?: () => void }) {
   const { branch, can } = useAuth();
@@ -38,6 +39,22 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
   );
   const shifts = (query.data?.shifts ?? []).filter(
     (s: Row) => showInactive || s.isActive,
+  );
+  const selectedRole = roleOptions.find(
+    (r: Row) => r.roleId === editor?.roleId,
+  );
+  const housekeepingRole =
+    (selectedRole?.roleCode ?? editor?.roleCode) === "HK_STAFF";
+  const predecessors = (query.data?.shifts ?? []).filter(
+    (s: Row) =>
+      s.isActive &&
+      s.shiftId !== editor?.shiftId &&
+      s.roleId === editor?.roleId &&
+      s.departmentId === editor?.departmentId &&
+      s.endMinute - s.startMinute > 60,
+  );
+  const predecessor = predecessors.find(
+    (s: Row) => s.shiftId === editor?.previousShiftId,
   );
   if (!can("SHIFT_MANAGE"))
     return <Empty>Bạn chưa có quyền cấu hình ca tại chi nhánh này.</Empty>;
@@ -241,7 +258,13 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                       : Number(form.get("roleId")),
                     startMinute: editor.hasHistory
                       ? editor.startMinute
-                      : minutes("start"),
+                      : predecessor
+                        ? successorStart(predecessor.endMinute)
+                        : minutes("start"),
+                    previousShiftId:
+                      !editor.hasHistory && housekeepingRole
+                        ? editor.previousShiftId || null
+                        : null,
                     endMinute: editor.hasHistory
                       ? editor.endMinute
                       : minutes("end"),
@@ -282,6 +305,7 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                     ...editor,
                     departmentId: Number(e.target.value),
                     roleId: undefined,
+                    previousShiftId: undefined,
                   })
                 }
                 disabled={pending || editor.hasHistory}
@@ -311,7 +335,11 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                 required
                 value={editor.roleId ?? ""}
                 onChange={(e) =>
-                  setEditor({ ...editor, roleId: Number(e.target.value) })
+                  setEditor({
+                    ...editor,
+                    roleId: Number(e.target.value),
+                    previousShiftId: undefined,
+                  })
                 }
                 disabled={pending || editor.hasHistory || !editor.departmentId}
               >
@@ -342,11 +370,44 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                   </small>
                 )}
             </label>
+            {!editor.hasHistory && housekeepingRole && (
+              <label>
+                Ca buồng phòng liền trước
+                <select
+                  value={editor.previousShiftId ?? ""}
+                  disabled={pending}
+                  onChange={(e) =>
+                    setEditor({
+                      ...editor,
+                      previousShiftId: Number(e.target.value) || undefined,
+                    })
+                  }
+                >
+                  <option value="">Ca đầu tiên / không nối ca</option>
+                  {predecessors.map((s: Row) => (
+                    <option key={s.shiftId} value={s.shiftId}>
+                      {s.name} · {shiftTime(s.startMinute)}–
+                      {shiftTime(s.endMinute)}
+                    </option>
+                  ))}
+                </select>
+                <small>
+                  Ca kế tiếp bắt đầu trước khi ca trước kết thúc 60 phút. Đây là
+                  giao ca giữa hai nhóm nhân viên; 10 phút bàn giao vẫn dành
+                  riêng cuối mỗi ca.
+                </small>
+              </label>
+            )}
             <ShiftTimePicker
+              key={`start-${editor.shiftId ?? "new"}-${predecessor?.shiftId ?? "manual"}`}
               name="start"
               label="Bắt đầu"
-              minutes={editor.startMinute}
-              disabled={pending || editor.hasHistory}
+              minutes={
+                predecessor
+                  ? successorStart(predecessor.endMinute)
+                  : editor.startMinute
+              }
+              disabled={pending || editor.hasHistory || !!predecessor}
             />
             <ShiftTimePicker
               name="end"

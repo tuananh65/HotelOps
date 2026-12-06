@@ -6,6 +6,7 @@ namespace HotelOps.Api.Compact.Controllers;
 [ApiController,Authorize,Route("api/v2/workday")]
 public sealed class WorkdayController(WorkdayService service):ControllerBase
 {
+    [HttpGet("floor-pairs")] public Task<object> FloorPairs(long branchId,CancellationToken ct)=>service.FloorPairs(branchId,ct);
     [HttpGet("command-access")] public Task<object> CommandAccess(long branchId,CancellationToken ct)=>service.CommandAccess(branchId,ct);
     [HttpGet("personnel")] public Task<PersonnelRow[]> Personnel(long branchId,CancellationToken ct)=>service.Personnel(branchId,ct);
     [HttpGet("personal-summary")] public Task<AttendanceSummaryDto> PersonalSummary(long branchId,CancellationToken ct)=>service.PersonalSummary(branchId,ct);

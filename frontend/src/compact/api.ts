@@ -1,4 +1,5 @@
 import { p0Errors } from "./p0-error-messages";
+import { dispatchErrors } from "./cleaning-dispatch";
 export type Row = Record<string, any>;
 export type Resource = { type: string; fields: Row };
 export type Page<T = Resource> = {
@@ -98,6 +99,7 @@ export async function downloadEvidence(id: number, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 const errors: Record<string, string> = {
+  ...dispatchErrors,
   HOUSEKEEPING_HANDOVER_BEFORE_ACCEPT_ONLY:
     "Chỉ được đề nghị bàn giao trước khi nhận hoặc bắt đầu công việc.",
   HANDOVER_REQUEST_PENDING:
@@ -175,7 +177,7 @@ const errors: Record<string, string> = {
   CLEANING_ASSIGNEE_NOT_ON_SHIFT:
     "Nhân viên được chọn hiện không trong ca. Vui lòng chọn lại nhân viên đang làm việc.",
   CLEANING_ASSIGNEE_HAS_UNACCEPTED_WORK:
-    "Nhân viên còn công việc chờ nhận. Chỉ giao thêm sau khi nhân viên nhận công việc đó.",
+    "Nhân viên đã có công việc tiếp theo; phải bắt đầu hoặc xử lý công việc này trước khi nhận thêm.",
   INVALID_TASK_PERIOD:
     "Khoảng thống kê không hợp lệ. Chọn ngày, tuần hoặc tháng.",
   USE_BRANCH_CONTACT_FORM:

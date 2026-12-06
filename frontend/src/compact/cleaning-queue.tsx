@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
 import { Badge, Empty, Pager, State, useQuery } from "./ui";
+import CleaningDispatchBoard from "./cleaning-dispatch-board";
+import type { WaitingRoom } from "./cleaning-dispatch";
 const groups = [
   ["all", "Tất cả", []],
   ["rooms", "Phòng cần dọn", ["PENDING_CLEANING"]],
@@ -24,6 +26,7 @@ export default function CleaningQueue({
   onSort,
   onSearch,
   actions,
+  dispatch,
 }: {
   revision: number;
   open: (row: Row) => void;
@@ -33,6 +36,7 @@ export default function CleaningQueue({
   onSort?: (value: string) => void;
   onSearch?: (value: string) => void;
   actions?: ReactNode;
+  dispatch: (room: WaitingRoom, support: boolean) => void;
 }) {
   const { branch, can } = useAuth();
   const [queue, setQueue] = useState("all"),
@@ -94,6 +98,13 @@ export default function CleaningQueue({
         )}
         {actions}
       </div>
+      {["all", "rooms"].includes(queue) && (
+        <CleaningDispatchBoard
+          revision={revision}
+          search={search}
+          dispatch={dispatch}
+        />
+      )}
       {
         <State {...query} retry={() => bump((n) => n + 1)}>
           <div className="table-scroll">

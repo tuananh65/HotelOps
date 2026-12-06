@@ -12,6 +12,8 @@ import {
   type WorkdayCalendar,
 } from "./workday-scheduling";
 import "./workday.css";
+import type { FloorPair } from "./cleaning-dispatch";
+import { floorAssignments } from "./workday-floor-pairs";
 
 export default function WorkdayAssignment({
   slot,
@@ -39,6 +41,18 @@ export default function WorkdayAssignment({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [operationKey] = useState(() => crypto.randomUUID());
+  const requiresFloorPair =
+    slot.requiresFloorPair === true || slot.roleCode === "HK_STAFF";
+  const [floorSelections, setFloorSelections] = useState<
+    Record<string, string>
+  >({});
+  const floors = useQuery<{
+    floorPairs: FloorPair[];
+    unavailableReason?: string;
+  }>(
+    requiresFloorPair ? `workday/floor-pairs?branchId=${branch}` : null,
+    revision,
+  );
   const allDates = (
     period === "month"
       ? monthDates(slot.date, today)
@@ -95,6 +109,17 @@ export default function WorkdayAssignment({
   }, [dateList]);
   const available = candidates.data?.users ?? [];
   const selected = users.filter((id) => available.some((u) => u.userId === id));
+  const selectedFloors = requiresFloorPair
+    ? floorAssignments(
+        selected,
+        dates,
+        floorSelections,
+        floors.data?.floorPairs ?? [],
+      )
+    : [];
+  const floorsReady =
+    !requiresFloorPair ||
+    (!floors.loading && !floors.error && !!selectedFloors);
   const warnings = available
     .filter((u) => selected.includes(u.userId))
     .flatMap((u) =>
@@ -118,6 +143,19 @@ export default function WorkdayAssignment({
   );
   const markers = calendar.data?.markers ?? [];
   const holidayDates = dates.filter((d) => markers.some((m) => m.date === d));
+  const canSubmit =
+    !pending &&
+    floorsReady &&
+    selected.length > 0 &&
+    dates.length > 0 &&
+    !candidates.loading &&
+    !candidates.error &&
+    !!calendar.data &&
+    !calendar.loading &&
+    !calendar.error &&
+    selected.length <= capacity &&
+    hoursConfirmed &&
+    (holidayDates.length === 0 || acknowledged);
   const toggleUser = (id: number) =>
     setUsers((old) =>
       old.includes(id) ? old.filter((x) => x !== id) : [...old, id],
@@ -137,20 +175,7 @@ export default function WorkdayAssignment({
         className="workday-assignment"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (
-            pending ||
-            !selected.length ||
-            !dates.length ||
-            candidates.loading ||
-            candidates.error ||
-            !calendar.data ||
-            calendar.loading ||
-            calendar.error ||
-            selected.length > capacity ||
-            !hoursConfirmed ||
-            (holidayDates.length > 0 && !acknowledged)
-          )
-            return;
+          if (!canSubmit) return;
           setPending(true);
           setError("");
           try {
@@ -161,6 +186,7 @@ export default function WorkdayAssignment({
                 shiftId: slot.shiftId,
                 userIds: selected,
                 workDates: dates,
+                floorAssignments: selectedFloors,
                 holidaysAcknowledged: acknowledged,
                 hoursAcknowledgements: hoursConfirmed
                   ? Object.fromEntries(
@@ -359,6 +385,54 @@ export default function WorkdayAssignment({
               </details>
             </State>
           )}
+          {requiresFloorPair && selected.length > 0 && (
+            <State {...floors} retry={() => refresh((x) => x + 1)}>
+              <h3>Cặp tầng phụ trách theo nhân viên / ngày</h3>
+              <p>
+                Mỗi phân công lưu riêng phạm vi phụ trách. Lịch sử đã ghi không
+                thay đổi; nhiều người có thể cùng phụ trách một cặp tầng.
+              </p>
+              {floors.data?.unavailableReason && (
+                <p role="alert">{floors.data.unavailableReason}</p>
+              )}
+              {!floors.data?.floorPairs.length && (
+                <Empty>Chưa có cặp tầng hợp lệ trong cấu trúc chi nhánh.</Empty>
+              )}
+              <div className="workday-floor-assignments">
+                {selected.map((userId) =>
+                  dates.map((date) => {
+                    const key = `${userId}:${date}`;
+                    const userName = available.find(
+                      (user) => user.userId === userId,
+                    )?.fullName;
+                    return (
+                      <label key={key}>
+                        {userName} · {date}
+                        <select
+                          aria-label={`${userName} · ${date}`}
+                          required
+                          value={floorSelections[key] ?? ""}
+                          onChange={(e) =>
+                            setFloorSelections((old) => ({
+                              ...old,
+                              [key]: e.target.value,
+                            }))
+                          }
+                        >
+                          <option value="">Chọn cặp tầng</option>
+                          {floors.data?.floorPairs.map((pair) => (
+                            <option key={pair.key} value={pair.key}>
+                              {pair.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    );
+                  }),
+                )}
+              </div>
+            </State>
+          )}
           {holidayDates.length > 0 && (
             <label className="workday-check">
               <input
@@ -427,22 +501,7 @@ export default function WorkdayAssignment({
             {selected.length * dates.length} lượt phân công. Nếu có xung đột,
             toàn bộ lượt lưu sẽ bị từ chối.
           </p>
-          <button
-            className="primary"
-            disabled={
-              pending ||
-              !selected.length ||
-              !dates.length ||
-              candidates.loading ||
-              !!candidates.error ||
-              !calendar.data ||
-              calendar.loading ||
-              !!calendar.error ||
-              selected.length > capacity ||
-              !hoursConfirmed ||
-              (holidayDates.length > 0 && !acknowledged)
-            }
-          >
+          <button className="primary" disabled={!canSubmit}>
             Xác nhận phân ca
           </button>
         </fieldset>

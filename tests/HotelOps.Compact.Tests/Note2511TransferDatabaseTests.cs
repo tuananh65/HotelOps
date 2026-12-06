@@ -23,7 +23,7 @@ public sealed class Note2511TransferDatabaseTests
     public async Task SourceManagerApprovesAndPartialReceiptKeepsShortageInTransit()
     {
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")??Environment.GetEnvironmentVariable("HOTELOPS_NOTE2511_TEST")!;
-        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactWorkdayTestNote2511260145)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactDispatchTest202612062008|HotelOpsCompactWorkdayTestNote2511260145)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         using var limit=new CancellationTokenSource(TimeSpan.FromMinutes(4));var ct=limit.Token;
         await using var tx=await db.Database.BeginTransactionAsync(ct);

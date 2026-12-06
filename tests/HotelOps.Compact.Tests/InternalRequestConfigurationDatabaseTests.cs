@@ -41,7 +41,7 @@ public sealed class InternalRequestConfigurationDatabaseTests
     public async Task ConfigurationPersistsRoutingAndRejectsWrongDepartmentOrMissingDescription()
     {
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")??Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
-        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactWorkdayTestNormSql20261127)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactDispatchTest202612062008|HotelOpsCompactWorkdayTestNormSql20261127)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         await using var tx=await db.Database.BeginTransactionAsync();
         var ct=CancellationToken.None;var now=new Clock().GetUtcNow().UtcDateTime;

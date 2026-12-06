@@ -9,13 +9,13 @@ public record VersionRequest([Required] string RowVersion);
 public record ActionRequest([Required] string RowVersion, Guid OperationKey, string? Reason = null,
     long? UserId = null, long? RelatedId = null, decimal? Progress = null, DateTime? DueAt = null,
     IReadOnlyList<ApprovedLineRequest>? ApprovedLines = null, long? PriorityId = null, long? SeverityId = null, long? CategoryId = null,
-    [Range(10,30)] int? DurationMinutes = null, IReadOnlyList<long>? AttachmentIds = null);
+    [Range(10,30)] int? DurationMinutes = null, IReadOnlyList<long>? AttachmentIds = null, bool IsCrossFloorSupport = false);
 public sealed record ApprovedLineRequest(long LineId, decimal Quantity);
 public sealed record CreateWorkRequest(long BranchId, [Required] string Kind,
     [Required, StringLength(250,MinimumLength=1)] string Title, string? Description,
     long? DepartmentId, long? RoomId, long? LocationId, long? AssetId, long? ParentWorkId,
     long? ChecklistTemplateId, long? PriorityId, long? SeverityId, long? CategoryId, DateTime? DueAt, long? RequesterDepartmentId = null,
-    string? RoomRowVersion = null, long? AssigneeUserId = null, [Range(10,30)] int? DurationMinutes = null);
+    string? RoomRowVersion = null, long? AssigneeUserId = null, [Range(10,30)] int? DurationMinutes = null, bool IsCrossFloorSupport = false);
 public sealed record ChecklistResultRequest(string RowVersion, [Required] string Outcome, string? Note);
 public sealed record FindingRequest(string RowVersion, [Required] string Description,
     long? WorkChecklistItemId, long? SeverityId, long? ReworkWorkId);

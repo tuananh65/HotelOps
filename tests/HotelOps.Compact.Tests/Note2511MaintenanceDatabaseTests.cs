@@ -38,7 +38,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
     private static HotelOpsCompactDbContext Open()
     {
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
-        Assert.Matches(@"^HotelOpsCompactV3Test[0-9]+$",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        Assert.Matches(@"^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactDispatchTest202612062008)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
     }
     private static async Task<(long User,long Branch,long Department,DateTime Now)> Attendance(HotelOpsCompactDbContext db,string role,long? branch,CancellationToken ct)

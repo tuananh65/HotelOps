@@ -39,6 +39,28 @@ export const hoursText = (minutes: number) =>
   `${Math.floor(minutes / 60)} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ""}`;
 
 const errors: Record<string, string> = {
+  HOUSEKEEPING_FLOORS_UNAVAILABLE:
+    "Chi nhánh chưa có tầng hoạt động để phân công.",
+  HOUSEKEEPING_FLOOR_ORDER_INVALID:
+    "Cần khai báo số tầng duy nhất cho các tầng hoạt động trước khi phân ca.",
+  HOUSEKEEPING_FLOOR_PAIR_INVALID:
+    "Cặp tầng không còn hợp lệ. Tải lại và chọn cặp tầng trong chi nhánh.",
+  HOUSEKEEPING_FLOOR_ASSIGNMENTS_REQUIRED:
+    "Chọn cặp tầng cho từng nhân viên và từng ngày phân ca.",
+  FLOOR_ASSIGNMENT_OUT_OF_SELECTION:
+    "Phân tầng phải thuộc đúng nhân viên/ngày đang phân ca.",
+  FLOOR_ASSIGNMENT_DUPLICATE:
+    "Mỗi nhân viên/ngày chỉ được có một cặp tầng trong ca này.",
+  FLOOR_ASSIGNMENTS_HOUSEKEEPING_ONLY:
+    "Chỉ phân cặp tầng cho ca nhân viên buồng phòng.",
+  PREVIOUS_SHIFT_HOUSEKEEPING_ONLY:
+    "Chỉ chọn ca liền trước khi cấu hình ca buồng phòng.",
+  HOUSEKEEPING_PREVIOUS_SHIFT_INVALID:
+    "Chọn ca liền trước đang hoạt động, cùng bộ phận và đối tượng.",
+  HOUSEKEEPING_PREVIOUS_SHIFT_REQUIRED:
+    "Chọn ca buồng phòng liền trước để cấu hình giao ca 60 phút.",
+  HOUSEKEEPING_SHIFT_OVERLAP_60_REQUIRED:
+    "Ca kế tiếp phải bắt đầu trước giờ kết thúc ca trước 60 phút và kết thúc sau ca trước. Tạo mẫu ca mới nếu mẫu cũ đã có lịch sử.",
   SHIFT_DATES_REQUIRED: "Chọn từ 1 đến 31 ngày để phân ca.",
   SHIFT_DUPLICATE_DATES: "Danh sách ngày có ngày bị lặp.",
   SHIFT_ONE_MONTH_REQUIRED: "Chọn các ngày trong cùng một tháng.",

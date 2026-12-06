@@ -6,7 +6,8 @@ require_stopped_api
 case "${1:-}" in
   --p0) mode=p0 ;;
   --v3) mode=v3 ;;
-  *) echo 'Use the reviewed --p0 or --v3 migration' >&2; exit 1 ;;
+  --housekeeping) mode=housekeeping ;;
+  *) echo 'Use the reviewed --p0, --v3 or --housekeeping migration' >&2; exit 1 ;;
 esac
 [[ "$(schema)" == 2.1.0 || "$(schema)" == 3.0.0 ]] || { echo 'Unexpected schema baseline' >&2; exit 1; }
 bundle=$(mktemp); trap 'rm -f "$bundle"' EXIT

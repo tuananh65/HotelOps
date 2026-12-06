@@ -20,7 +20,7 @@ public sealed partial class V3IntegrationTests
         var old=await f.Db.WorkdayAssignments.SingleAsync(a=>a.UserId==user&&a.Status=="WORKING");
         var now=f.Clock.GetUtcNow().UtcDateTime.AddDays(1);
         old.Status="ENDED";old.EndedAt=now.AddDays(-1).AddHours(1);
-        f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=old.ShiftId,UserId=user,WorkDate=old.WorkDate.AddDays(1),Status="WORKING",StartedAt=now,CreatedBy=user,CreatedAt=now});
+        f.Db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(f.Db,new WorkdayAssignment{ShiftId=old.ShiftId,UserId=user,WorkDate=old.WorkDate.AddDays(1),Status="WORKING",StartedAt=now,CreatedBy=user,CreatedAt=now}));
         await f.Db.SaveChangesAsync();f.Clock=new Clock(now);await f.Login("HK_STAFF");
         var second=await Receive(3);Assert.NotEqual(first,second);
         var movements=await f.Db.ReusableMovements.CountAsync();var stock=await f.Db.StockMovements.CountAsync();

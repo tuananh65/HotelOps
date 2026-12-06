@@ -37,7 +37,7 @@ public sealed class MaintenanceExecutionDatabaseTests
     {
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
         var builder=new SqlConnectionStringBuilder(connection);
-        Assert.Equal("HotelOpsCompactV3Test20261204",builder.InitialCatalog);Assert.True(builder.IntegratedSecurity);
+        Assert.Contains(builder.InitialCatalog,new[]{"HotelOpsCompactV3Test20261204","HotelOpsCompactDispatchTest202612062008"});Assert.True(builder.IntegratedSecurity);
         return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
     }
     private static async Task<(long User,WorkdayShift Shift,WorkdayAssignment Day)> Attendance(HotelOpsCompactDbContext db,string role,long? branch,CancellationToken ct,long? except=null)
@@ -52,10 +52,11 @@ public sealed class MaintenanceExecutionDatabaseTests
         var date=new DateOnly(2026,12,9);
         foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING"&&a.WorkDate!=date).ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
         await db.SaveChangesAsync(ct);
-        var day=await db.WorkdayAssignments.SingleOrDefaultAsync(a=>a.ShiftId==candidate.s.ShiftId&&a.UserId==candidate.UserId&&a.WorkDate==date,ct);
-        if(day==null){day=new(){ShiftId=candidate.s.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now};db.WorkdayAssignments.Add(day);}
+        var selectedShift=role=="HK_STAFF"?await DispatchRegressionFixture.CreateHousekeepingSuccessor(db,candidate.s,ct):candidate.s;
+        var day=await db.WorkdayAssignments.SingleOrDefaultAsync(a=>a.ShiftId==selectedShift.ShiftId&&a.UserId==candidate.UserId&&a.WorkDate==date,ct);
+        if(day==null){day=new(){ShiftId=selectedShift.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now};db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,day,ct));}
         day.Status="WORKING";day.StartedAt=now;day.EndedAt=null;await db.SaveChangesAsync(ct);
-        return(candidate.UserId,candidate.s,day);
+        return(candidate.UserId,selectedShift,day);
     }
     private static async Task<(WorkService Work,DocumentService Documents,EvidenceService Evidence,StaffSupplyService Supplies)> Services(HotelOpsCompactDbContext db,long id,string root,CancellationToken ct)
     {

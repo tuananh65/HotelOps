@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelOps.Api.Compact.Services;
 
-public sealed record AssignShiftRequest(long ShiftId,long UserId,DateOnly WorkDate,string RowVersion,Guid OperationKey,string? HoursAcknowledgement=null);
+public sealed record AssignShiftRequest(long ShiftId,long UserId,DateOnly WorkDate,string RowVersion,Guid OperationKey,string? HoursAcknowledgement=null,long? FirstFloorLocationId=null,long? SecondFloorLocationId=null);
 public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access access,Actor actor,Atomic atomic,Audit audit,TimeProvider clock,ShiftExpiryService expiry,StaffSupplyService supplies)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -33,10 +33,14 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         var start=date.AddDays(-(((int)date.DayOfWeek+6)%7));var end=start.AddDays(7);
         var shifts=await (from s in db.WorkdayShifts.AsNoTracking() join d in db.Departments on s.DepartmentId equals d.DepartmentId
             join r in db.Roles on s.RoleId equals r.RoleId where s.BranchId==branch
-            orderby d.Name,s.RoleId,s.StartMinute select new {s.ShiftId,s.DepartmentId,department=d.Name,s.RoleId,role=r.Name,s.Name,s.StartMinute,s.EndMinute,s.Capacity,s.IsActive,s.RowVersion}).ToArrayAsync(ct);
+            orderby d.Name,s.RoleId,s.StartMinute select new {s.ShiftId,s.DepartmentId,department=d.Name,s.RoleId,role=r.Name,roleCode=r.Code,requiresFloorPair=r.Code=="HK_STAFF",s.Name,s.StartMinute,s.EndMinute,s.Capacity,s.IsActive,s.RowVersion}).ToArrayAsync(ct);
         var assignments=await (from a in db.WorkdayAssignments.AsNoTracking() join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
             join u in db.Users on a.UserId equals u.UserId where s.BranchId==branch && a.WorkDate>=start && a.WorkDate<end && (manages||a.UserId==actor.Id)
             orderby a.WorkDate,s.StartMinute,u.FullName select new {a.AssignmentId,a.ShiftId,a.UserId,u.FullName,a.WorkDate,a.Status,a.StartedAt,a.EndedAt,a.RowVersion,
+                a.FirstFloorLocationId,a.SecondFloorLocationId,
+                floorPairLabel=a.FirstFloorLocationId==null ? "Chưa ghi nhận tầng phụ trách" :
+                    db.Locations.Where(l=>l.LocationId==a.FirstFloorLocationId).Select(l=>l.Name).FirstOrDefault()
+                    +(a.SecondFloorLocationId==null ? "" : " – "+db.Locations.Where(l=>l.LocationId==a.SecondFloorLocationId).Select(l=>l.Name).FirstOrDefault()),
                 expiredWithoutStart=a.Status=="CANCELLED"&&db.AuditLogs.Any(log=>log.EntityType=="Workday"&&log.EntityKey==a.AssignmentId.ToString()
                     &&log.BranchId==branch&&log.ActorUserId==null&&log.Action==ShiftExpiryService.ExpiredWithoutStartAction)}).ToArrayAsync(ct);
         // Expired attendance remains actionable only for outstanding stock reconciliation.
@@ -93,13 +97,18 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         Output.Require(request.WorkDate>=today&&request.WorkDate<=today.AddDays(366),"SHIFT_DATE_OUT_OF_RANGE",400);
         await RequireShiftNotEnded(shift,[request.WorkDate],ct);
         Output.Require(shift.IsActive,"SHIFT_INACTIVE");
+        Output.Require(request.FirstFloorLocationId!=null||request.SecondFloorLocationId==null,"HOUSEKEEPING_FLOOR_PAIR_INVALID",400);
+        var floors=await FloorSelection(shift,[request.UserId],[request.WorkDate],request.FirstFloorLocationId is long first
+            ? [new(request.UserId,request.WorkDate,first,request.SecondFloorLocationId)] : null,ct);
         Output.Require(await (await EligibleQuery(shift,request.WorkDate,ct)).AnyAsync(u=>u.UserId==request.UserId,ct),"SHIFT_EMPLOYEE_NOT_ELIGIBLE",409);
         await access.EligibleFor(request.UserId,shift.BranchId,"ATTENDANCE_RECORD",ct);
         Output.Require(await db.WorkdayAssignments.CountAsync(a=>a.ShiftId==shift.ShiftId&&a.WorkDate==request.WorkDate&&a.Status!="CANCELLED",ct)<shift.Capacity,"SHIFT_CAPACITY_REACHED");
         Output.Require(!await (from a in db.WorkdayAssignments join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId where a.UserId==request.UserId&&a.WorkDate==request.WorkDate&&a.Status!="CANCELLED"&&s.StartMinute<shift.EndMinute&&s.EndMinute>shift.StartMinute select a.AssignmentId).AnyAsync(ct),"SHIFT_OVERLAP");
         var hours=(await HoursReviews(shift,[request.WorkDate],[request.UserId],ct))[request.UserId];
         ConfirmHours(hours,request.HoursAcknowledgement);
-        var row=new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=request.UserId,WorkDate=request.WorkDate,CreatedBy=actor.Id,CreatedAt=Now};
+        var selected=floors.GetValueOrDefault((request.UserId,request.WorkDate));
+        var row=new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=request.UserId,WorkDate=request.WorkDate,CreatedBy=actor.Id,CreatedAt=Now,
+            FirstFloorLocationId=selected?.FirstFloorLocationId,SecondFloorLocationId=selected?.SecondFloorLocationId};
         db.WorkdayAssignments.Add(row);await db.SaveChangesAsync(ct);
         Event(row,"ASSIGN",request.OperationKey,HoursReason(hours, row.WorkDate));audit.Add("Workday",row.AssignmentId,"ASSIGN",shift.BranchId,null,
             hours.Warnings.Length==0?(object)Output.Record(row):new{assignment=Output.Record(row),hoursOverride=hours.Warnings},request.OperationKey);

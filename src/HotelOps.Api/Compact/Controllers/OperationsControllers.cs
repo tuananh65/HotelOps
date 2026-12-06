@@ -7,6 +7,8 @@ namespace HotelOps.Api.Compact.Controllers;
 [ApiController,Authorize,Route("api/v2/work")]
 public sealed class WorkController(WorkService service):ControllerBase
 {
+    [HttpGet("cleaning-dispatch")]public Task<CleaningDispatchDto> CleaningDispatch(long branchId,long roomId,int durationMinutes,CancellationToken ct,long? workId=null,long? parentWorkId=null,bool support=false)=>service.CleaningDispatch(branchId,roomId,durationMinutes,ct,workId,parentWorkId,support);
+    [HttpGet("cleaning-dispatch-board")]public Task<CleaningDispatchBoardDto> CleaningDispatchBoard(long branchId,CancellationToken ct,bool personal=false)=>service.CleaningDispatchBoard(branchId,personal,ct);
     [HttpGet("replacements")]public Task<object> Replacements(long branchId,CancellationToken ct)=>service.ReplacementQueue(branchId,ct);
     [HttpGet("{id:long}/replacement")]public Task<object> Replacement(long id,CancellationToken ct)=>service.ReplacementDetail(id,ct);
     [HttpPost("{id:long}/replacement/{command}")]public Task<object> ReplaceAsset(long id,string command,ReplacementRequest request,CancellationToken ct)=>service.ReplaceAsset(id,command,request,ct);

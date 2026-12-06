@@ -24,8 +24,9 @@ public sealed partial class V3IntegrationTests
     {
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_CONCURRENCY_TEST")!;
         var name=new SqlConnectionStringBuilder(connection).InitialCatalog;
-        Assert.Matches("^HotelOpsCompactV3Test[0-9]+$",name);
+        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactDispatchTest20261206200802)$",name);
         Assert.NotEqual("HotelOpsCompactV3Test20261204",name);
+        Assert.NotEqual("HotelOpsCompactDispatchTest202612062008",name);
         return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
     }
 

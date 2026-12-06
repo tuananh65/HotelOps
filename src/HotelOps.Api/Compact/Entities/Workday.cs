@@ -20,6 +20,8 @@ public sealed class WorkdayAssignment
     public long ShiftId { get; set; }
     public long UserId { get; set; }
     public DateOnly WorkDate { get; set; }
+    public long? FirstFloorLocationId { get; set; }
+    public long? SecondFloorLocationId { get; set; }
     public string Status { get; set; } = "PLANNED";
     public DateTime? StartedAt { get; set; }
     public DateTime? EndedAt { get; set; }

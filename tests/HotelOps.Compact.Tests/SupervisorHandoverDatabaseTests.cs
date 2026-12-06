@@ -28,7 +28,7 @@ public sealed class SupervisorHandoverDatabaseTests
     public async Task PendingSupervisorRequestBlocksAcceptanceStartAndLegacyHandoverWithoutConsumption()
     {
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
-        Assert.Equal("HotelOpsCompactV3Test20261204",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        Assert.Contains(new SqlConnectionStringBuilder(connection).InitialCatalog,new[]{"HotelOpsCompactV3Test20261204","HotelOpsCompactDispatchTest202612062008"});
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(120));var ct=timeout.Token;
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         await using var transaction=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
@@ -36,6 +36,7 @@ public sealed class SupervisorHandoverDatabaseTests
             var shift = await (from s in db.WorkdayShifts join r in db.Roles on s.RoleId equals r.RoleId
                 where s.IsActive && r.Code == "HK_STAFF" && s.StartMinute == 480 && s.EndMinute == 960
                 orderby s.ShiftId select s).FirstAsync(ct);
+            shift = await DispatchRegressionFixture.CreateHousekeepingSuccessor(db,shift,ct);
             var staffId = await (from ur in db.UserRoles join u in db.Users on ur.UserId equals u.UserId
                 where ur.RoleId == shift.RoleId && ur.BranchId == shift.BranchId && ur.RevokedAt == null
                     && u.AccountStatus == "ACTIVE" && u.EmploymentStatus == "ACTIVE" && u.DeletedAt == null
@@ -45,7 +46,7 @@ public sealed class SupervisorHandoverDatabaseTests
             foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==staffId&&a.Status=="WORKING").ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
             await db.SaveChangesAsync(ct);
             var day = new WorkdayAssignment {ShiftId=shift.ShiftId,UserId=staffId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=staffId};
-            db.WorkdayAssignments.Add(day);
+            db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,day,ct));
             var user = await db.Users.SingleAsync(u => u.UserId == day.UserId, ct);
             var session = new UserSession { UserId=user.UserId, TokenHash=RandomNumberGenerator.GetBytes(32),
                 SecurityStamp=user.SecurityStamp, CreatedAt=now, ExpiresAt=now.AddHours(12) };
@@ -66,8 +67,8 @@ public sealed class SupervisorHandoverDatabaseTests
                 Title="Isolated per-task supply verification",RoomId=room.RoomId,TurnoverNo=room.TurnoverNo,
                 CreatedBy=user.UserId,CreatedAt=now,DueAt=now.AddMinutes(30)};
             db.WorkItems.Add(work);await db.SaveChangesAsync(ct);
-            db.WorkAssignments.Add(new WorkAssignment{BranchId=shift.BranchId,WorkId=work.WorkId,AssigneeUserId=user.UserId,
-                AssignedBy=user.UserId,AssignmentStatus="ACTIVE",AssignedAt=now});await db.SaveChangesAsync(ct);
+            db.WorkAssignments.Add(await DispatchRegressionFixture.WithCleaningProvenance(db,new WorkAssignment{BranchId=shift.BranchId,WorkId=work.WorkId,AssigneeUserId=user.UserId,
+                AssignedBy=user.UserId,AssignmentStatus="ACTIVE",AssignedAt=now},ct));await db.SaveChangesAsync(ct);
 
         var requests=new RequestWorkflowService(db,access,actor,atomic,audit,clock,supplies,documents,notifications);
         var service=new WorkService(db,access,actor,atomic,audit,clock,notifications,documents,new RoomReadinessService(db,actor,clock),supplies,requests);
@@ -94,7 +95,7 @@ public sealed class SupervisorHandoverDatabaseTests
         await db.SaveChangesAsync(ct);
         var reassigned=new WorkAssignment{BranchId=work.BranchId,WorkId=work.WorkId,AssigneeUserId=user.UserId,
             AssignedBy=user.UserId,AssignmentStatus="ACTIVE",AssignedAt=now.AddSeconds(1)};
-        db.WorkAssignments.Add(reassigned);await db.SaveChangesAsync(ct);
+        db.WorkAssignments.Add(await DispatchRegressionFixture.WithCleaningProvenance(db,reassigned,ct));await db.SaveChangesAsync(ct);
         Assert.False(await CleaningContinuationAccess.HasPendingHandover(db,work.WorkId,ct));
         Assert.True(await CleaningContinuationAccess.CanRequestHandover(db,actor,clock,work.WorkId,work.BranchId,ct));
         reassigned.AcceptedAt=now.AddSeconds(2);await db.SaveChangesAsync(ct);

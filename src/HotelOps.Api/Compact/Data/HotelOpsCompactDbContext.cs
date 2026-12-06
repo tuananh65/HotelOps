@@ -1445,7 +1445,10 @@ public partial class HotelOpsCompactDbContext : DbContext
         {
             entity.HasKey(e => e.AssignmentId);
 
-            entity.ToTable("work_assignments", tb => tb.HasTrigger("TR_work_assignments_open_time"));
+            entity.ToTable("work_assignments", tb => { tb.HasTrigger("TR_work_assignments_open_time"); tb.HasTrigger("TR_work_assignment_dispatch_scope"); });
+            entity.Property(e => e.WorkdayAssignmentId).HasColumnName("workday_assignment_id");
+            entity.Property(e => e.IsCrossFloorSupport).HasColumnName("is_cross_floor_support");
+            entity.HasOne<WorkdayAssignment>().WithMany().HasForeignKey(e=>e.WorkdayAssignmentId).OnDelete(DeleteBehavior.NoAction);
 
             entity.HasIndex(e => new { e.AssignmentId, e.BranchId }, "UX_work_assignments_assignment_id_branch_id").IsUnique();
 

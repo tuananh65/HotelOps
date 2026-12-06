@@ -17,7 +17,9 @@ test("room materials are read-only and refresh availability after refill notific
 test("completion remains photo validated without manual material readiness", async () => {
   const work = await read("work.tsx");
   const completion = await read("cleaning-completion-report.tsx");
-  assert.doesNotMatch(work, /materialReady|setMaterialReady|onReady=/);
+  assert.doesNotMatch(work, /materialReady|setMaterialReady/);
+  // Dispatch readiness is independent from completion/material validation.
+  assert.doesNotMatch(completion, /onReady|materialReady|setMaterialReady/);
   assert.match(work, /CleaningCompletionReport/);
   assert.doesNotMatch(completion, /STAFF_SUPPLIES_INSUFFICIENT/);
   assert.match(completion, /attachmentIds: draft.current.map/);

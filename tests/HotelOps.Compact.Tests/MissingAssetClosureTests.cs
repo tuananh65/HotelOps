@@ -26,7 +26,7 @@ public sealed class MissingAssetClosureTests
     private async Task VerifyClosure(bool safety)
     {
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
-        var builder=new SqlConnectionStringBuilder(connection);Assert.Equal("HotelOpsCompactV3Test20261204",builder.InitialCatalog);Assert.True(builder.IntegratedSecurity);
+        var builder=new SqlConnectionStringBuilder(connection);Assert.Contains(builder.InitialCatalog,new[]{"HotelOpsCompactV3Test20261204","HotelOpsCompactDispatchTest202612062008"});Assert.True(builder.IntegratedSecurity);
         using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         var initialMovements=await db.ReusableMovements.CountAsync(ct);
@@ -45,8 +45,9 @@ public sealed class MissingAssetClosureTests
                 orderby s.BranchId,u.UserId select new{s,u.UserId}).FirstAsync(ct);
             foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
             await db.SaveChangesAsync(ct);
-            var attendance=new WorkdayAssignment{ShiftId=candidate.s.ShiftId,UserId=candidate.UserId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=candidate.UserId};
-            db.WorkdayAssignments.Add(attendance);await db.SaveChangesAsync(ct);return(attendance,candidate.s.BranchId);
+            var selectedShift=role=="HK_STAFF"?await DispatchRegressionFixture.CreateHousekeepingSuccessor(db,candidate.s,ct):candidate.s;
+            var attendance=new WorkdayAssignment{ShiftId=selectedShift.ShiftId,UserId=candidate.UserId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=candidate.UserId};
+            db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,attendance,ct));await db.SaveChangesAsync(ct);return(attendance,candidate.s.BranchId);
         }
         var (day,branch)=await Attendance("HK_STAFF");
         async Task<(WorkService Work,StaffSupplyService Supplies)> Services(long id){
@@ -68,7 +69,7 @@ public sealed class MissingAssetClosureTests
         async Task<string> RoomVersion()=>Convert.ToBase64String(await db.Rooms.AsNoTracking().Where(r=>r.RoomId==room.RoomId).Select(r=>r.RowVersion).SingleAsync(ct));
         var cleaning=new WorkItem{BranchId=branch,RoomId=room.RoomId,TurnoverNo=room.TurnoverNo,Kind="CLEANING",Status="IN_PROGRESS",WorkNo=Guid.NewGuid().ToString("N"),Title="Rollback asset closure",CreatedAt=now,CreatedBy=day.UserId,ActualStartAt=now};
         db.WorkItems.Add(cleaning);await db.SaveChangesAsync(ct);
-        db.WorkAssignments.Add(new(){BranchId=branch,WorkId=cleaning.WorkId,AssigneeUserId=day.UserId,AssignedBy=supervisorId,AssignedAt=now,AcceptedAt=now,AssignmentStatus="ACTIVE"});await db.SaveChangesAsync(ct);
+        db.WorkAssignments.Add(await DispatchRegressionFixture.WithCleaningProvenance(db,new WorkAssignment{BranchId=branch,WorkId=cleaning.WorkId,AssigneeUserId=day.UserId,AssignedBy=supervisorId,AssignedAt=now,AcceptedAt=now,AssignmentStatus="ACTIVE"},ct));await db.SaveChangesAsync(ct);
         var missing=await db.Assets.FirstAsync(a=>a.RoomId==room.RoomId&&a.BranchId==branch&&a.IsActive&&a.AssetTypeId!=null,ct);
         var result=Json(await staff.Work.CreateRoomIssueBatch(new(branch,room.RoomId,type.ReferenceId,await RoomVersion(),Guid.NewGuid(),[new(null,missing.AssetId)],Impact:safety?"SAFETY":"READINESS",CleaningWorkId:cleaning.WorkId),ct));
         var id=result.GetProperty("workIds")[0].GetInt64();

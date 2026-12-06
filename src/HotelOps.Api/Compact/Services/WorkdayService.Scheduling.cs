@@ -83,6 +83,7 @@ public sealed partial class WorkdayService
         var dates = SchedulingDates(request.WorkDates, await Today(shift.BranchId, ct));
         Output.Require(request.UserIds is { Length: > 0 and <= 100 } && request.UserIds.All(id => id > 0)
             && request.UserIds.Distinct().Count() == request.UserIds.Length, "SHIFT_EMPLOYEES_REQUIRED", 400);
+        var floors = await FloorSelection(shift, request.UserIds, dates, request.FloorAssignments, ct);
         Output.Require(!await db.WorkdayEvents.AnyAsync(e => e.OperationKey == request.OperationKey, ct), "DUPLICATE_RECORD");
         Output.Require(request.HolidaysAcknowledged || !dates.Any(d => WorkdayCalendar.Markers(d.Year).Any(m => m.Date == d)),
             "SHIFT_HOLIDAY_ACKNOWLEDGEMENT_REQUIRED", 400);
@@ -97,7 +98,9 @@ public sealed partial class WorkdayService
         // Validate the complete selection before adding anything; Atomic + the shared lock also cover single assignment/actions.
         var rows = dates.SelectMany(date => request.UserIds.Order().Select(id => new WorkdayAssignment
         {
-            ShiftId = shift.ShiftId, UserId = id, WorkDate = date, CreatedBy = actor.Id, CreatedAt = Now
+            ShiftId = shift.ShiftId, UserId = id, WorkDate = date, CreatedBy = actor.Id, CreatedAt = Now,
+            FirstFloorLocationId = floors.GetValueOrDefault((id, date))?.FirstFloorLocationId,
+            SecondFloorLocationId = floors.GetValueOrDefault((id, date))?.SecondFloorLocationId
         })).ToArray();
         db.WorkdayAssignments.AddRange(rows);
         await db.SaveChangesAsync(ct);
@@ -123,14 +126,14 @@ public sealed partial class WorkdayService
         var roles = await db.Roles.AsNoTracking().Where(r => r.IsActive && db.RolePermissions.Any(g => g.RoleId == r.RoleId
             && (g.DataScope == "ALL" || g.DataScope == "BRANCH" || g.DataScope == "OWN")
             && db.Permissions.Any(p => p.PermissionId == g.PermissionId && p.Code == "ATTENDANCE_RECORD" && p.IsActive)))
-            .OrderBy(r => r.Name).Select(r => new { r.RoleId, r.Name }).ToArrayAsync(ct);
+            .OrderBy(r => r.Name).Select(r => new { r.RoleId, r.Name, r.Code, roleCode = r.Code, requiresFloorPair = r.Code == "HK_STAFF" }).ToArrayAsync(ct);
         var departmentRoles = await DepartmentRoles(branch).Distinct().ToArrayAsync(ct);
         var shifts = await (from s in db.WorkdayShifts.AsNoTracking()
                             join d in db.Departments on s.DepartmentId equals d.DepartmentId
                             join r in db.Roles on s.RoleId equals r.RoleId
                             where s.BranchId == branch orderby d.Name, s.Name
                             select new { s.ShiftId, s.DepartmentId, s.RoleId, s.Name, s.StartMinute, s.EndMinute,
-                                s.Capacity, s.IsActive, s.RowVersion, department = d.Name, role = r.Name,
+                                s.Capacity, s.IsActive, s.RowVersion, department = d.Name, role = r.Name, roleCode = r.Code, requiresFloorPair = r.Code == "HK_STAFF",
                                 hasHistory = db.WorkdayAssignments.Any(a => a.ShiftId == s.ShiftId) }).ToArrayAsync(ct);
         return new { departments, roles, departmentRoles, shifts };
     }
@@ -151,6 +154,7 @@ public sealed partial class WorkdayService
         var hasHistory = id != null && await db.WorkdayAssignments.AnyAsync(a => a.ShiftId == id, ct);
         Output.Require(!hasHistory || (row.DepartmentId == request.DepartmentId && row.RoleId == request.RoleId
             && row.StartMinute == request.StartMinute && row.EndMinute == request.EndMinute), "SHIFT_HISTORY_DEFINITION_LOCKED");
+        await ValidateHousekeepingDefinition(id, request, hasHistory, ct);
         // Allow an existing definition to be deactivated even if its old role/department is already inactive.
         if (id == null || request.IsActive)
         {

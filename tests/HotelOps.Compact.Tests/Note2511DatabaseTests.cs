@@ -85,7 +85,7 @@ public sealed class Note2511DatabaseTests
     private static HotelOpsCompactDbContext Open()
     {
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")??Environment.GetEnvironmentVariable("HOTELOPS_NOTE2511_TEST")!;
-        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactWorkdayTest(?:Note2511|Auto)[0-9]+)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactDispatchTest202612062008|HotelOpsCompactWorkdayTest(?:Note2511|Auto)[0-9]+)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
     }
     private static async Task<(WorkdayAssignment Day,WorkdayShift Shift,DateTime Now)> Prepare(HotelOpsCompactDbContext db,string code,CancellationToken ct)
@@ -105,7 +105,7 @@ public sealed class Note2511DatabaseTests
         }
         await db.SaveChangesAsync(ct);
         var day=new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now,Status="PLANNED"};
-        db.WorkdayAssignments.Add(day);await db.SaveChangesAsync(ct);
+        db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,day,ct));await db.SaveChangesAsync(ct);
         return(day,shift,now);
     }
     [V3DatabaseFact]

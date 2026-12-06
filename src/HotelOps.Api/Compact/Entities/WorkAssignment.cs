@@ -12,6 +12,8 @@ public partial class WorkAssignment
     public long WorkId { get; set; }
 
     public long AssigneeUserId { get; set; }
+    public long? WorkdayAssignmentId { get; set; }
+    public bool? IsCrossFloorSupport { get; set; }
 
     public long AssignedBy { get; set; }
 

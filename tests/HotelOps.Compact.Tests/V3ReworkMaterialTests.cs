@@ -39,8 +39,8 @@ public sealed partial class V3IntegrationTests
         var rework=new WorkItem{BranchId=f.Branch,RoomId=parent.RoomId,TurnoverNo=parent.TurnoverNo,ParentWorkId=parent.WorkId,
             Kind="REWORK",Status="PENDING_ACCEPTANCE",WorkNo="V3REWORK-"+Guid.NewGuid().ToString("N"),Title="Actual rework material test",CreatedBy=inspector,CreatedAt=now};
         f.Db.WorkItems.Add(rework);await f.Db.SaveChangesAsync();
-        f.Db.WorkAssignments.Add(new WorkAssignment{BranchId=f.Branch,WorkId=rework.WorkId,AssigneeUserId=user,AssignedBy=inspector,
-            AssignmentStatus="ACTIVE",AssignedAt=now});await f.Db.SaveChangesAsync();
+        f.Db.WorkAssignments.Add(await DispatchRegressionFixture.WithCleaningProvenance(f.Db,new WorkAssignment{BranchId=f.Branch,WorkId=rework.WorkId,AssigneeUserId=user,AssignedBy=inspector,
+            AssignmentStatus="ACTIVE",AssignedAt=now}));await f.Db.SaveChangesAsync();
         await f.Login("HK_STAFF");services=storage.Services(f);
         await services.Work.Act(rework.WorkId,"accept",ExecutionAction(rework),Ct);
         await services.Work.Act(rework.WorkId,"start",ExecutionAction(rework),Ct);

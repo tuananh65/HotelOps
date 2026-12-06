@@ -72,7 +72,7 @@ public sealed partial class V3IntegrationTests
     }
     private static async Task<Fixture> Open(){
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
-        Assert.Matches("^HotelOpsCompactV3Test[0-9]+$",new SqlConnectionStringBuilder(connection).InitialCatalog);
+        Assert.Matches("^(?:HotelOpsCompactV3Test[0-9]+|HotelOpsCompactDispatchTest202612062008)$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         var transaction=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var fixture=new Fixture(db,transaction);fixture.Branch=await db.Branches.Where(b=>b.IsActive).MinAsync(b=>b.BranchId);
@@ -89,7 +89,7 @@ public sealed partial class V3IntegrationTests
         f.Clock=new Clock(now);
         foreach(var old in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=now;}
         var day=new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,CreatedBy=user,CreatedAt=now};
-        f.Db.WorkdayAssignments.Add(day);await f.Db.SaveChangesAsync();
+        f.Db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(f.Db,day));await f.Db.SaveChangesAsync();
         var moves=await f.Db.StockMovements.CountAsync();var reusable=await f.Db.ReusableMovements.CountAsync();var allocations=await f.Db.StaffSupplyAllocations.CountAsync();
         var service=new ShiftExpiryService(f.Db,f.Atomic,f.Clock,f.Supplies);
         await service.Synchronize(Ct);Assert.Equal("WORKING",day.Status);Assert.Equal(now,day.StartedAt);

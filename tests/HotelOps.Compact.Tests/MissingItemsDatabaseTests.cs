@@ -103,7 +103,7 @@ public sealed class MissingItemsDatabaseTests
         ReusablePosition, ReusablePosition, ReusablePosition, object, CancellationToken, Task> verify)
     {
         var connection = Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
-        Assert.Equal("HotelOpsCompactV3Test20261204", new SqlConnectionStringBuilder(connection).InitialCatalog);
+        Assert.Contains(new SqlConnectionStringBuilder(connection).InitialCatalog,new[]{"HotelOpsCompactV3Test20261204","HotelOpsCompactDispatchTest202612062008"});
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         var ct = timeout.Token;
         await using var db = new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);

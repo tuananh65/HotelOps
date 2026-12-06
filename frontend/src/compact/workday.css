@@ -97,3 +97,56 @@ button.shift-delete:hover:not(:disabled) {
   flex: 1;
   min-width: 0;
 }
+.workday-floor-assignments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  max-height: 420px;
+  overflow: auto;
+}
+.cleaning-dispatch-board,
+.cleaning-dispatch-fields,
+.dispatch-floor-group {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cleaning-dispatch-board {
+  margin-block: 12px;
+}
+.dispatch-personal-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.dispatch-room-list,
+.dispatch-staff-list {
+  list-style: none;
+  padding: 0;
+  margin-block: 8px;
+}
+.dispatch-room-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--border, #d4e2df);
+}
+.dispatch-room-list small,
+.dispatch-staff-list small {
+  display: block;
+  margin-top: 4px;
+}
+.dispatch-staff-list li {
+  margin-bottom: 10px;
+}
+.dispatch-room-list .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cleaning-dispatch-fields select {
+  max-width: 100%;
+  width: 100%;
+}

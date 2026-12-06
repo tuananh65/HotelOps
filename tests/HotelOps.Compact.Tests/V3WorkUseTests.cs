@@ -18,8 +18,8 @@ public sealed partial class V3IntegrationTests
         var work=new WorkItem{BranchId=f.Branch,RoomId=room.RoomId,TurnoverNo=room.TurnoverNo,Kind="CLEANING",Status=status,
             WorkNo="V3USE-"+Guid.NewGuid().ToString("N"),Title="Actual material usage fixture",CreatedBy=user,CreatedAt=now};
         f.Db.WorkItems.Add(work);await f.Db.SaveChangesAsync();
-        f.Db.WorkAssignments.Add(new WorkAssignment{BranchId=f.Branch,WorkId=work.WorkId,AssigneeUserId=user,AssignedBy=user,
-            AssignmentStatus="ACTIVE",AssignedAt=now,AcceptedAt=status=="ASSIGNED"?null:now});
+        f.Db.WorkAssignments.Add(await DispatchRegressionFixture.WithCleaningProvenance(f.Db,new WorkAssignment{BranchId=f.Branch,WorkId=work.WorkId,AssigneeUserId=user,AssignedBy=user,
+            AssignmentStatus="ACTIVE",AssignedAt=now,AcceptedAt=status=="ASSIGNED"?null:now}));
         await f.Db.SaveChangesAsync();return work;
     }
 

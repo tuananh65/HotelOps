@@ -16,7 +16,7 @@ public sealed partial class V3IntegrationTests
     public async Task ConcurrentEmployeeReceiptWithSameKeyCreditsHoldingExactlyOnce()
     {
         await using var db=RaceDb();
-        Assert.Equal("HotelOpsCompactV3Test2026120402",db.Database.GetDbConnection().Database);
+        Assert.Contains(db.Database.GetDbConnection().Database,new[]{"HotelOpsCompactV3Test2026120402","HotelOpsCompactDispatchTest20261206200802"});
         await using var setup=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,Ct);
         var f=new Fixture(db,setup){Branch=await db.Branches.Where(b=>b.IsActive).MinAsync(b=>b.BranchId)};
         f.Warehouse=await db.Warehouses.Where(w=>w.BranchId==f.Branch&&w.IsActive).Select(w=>w.WarehouseId).SingleAsync();
@@ -27,7 +27,7 @@ public sealed partial class V3IntegrationTests
         var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);
         f.Clock=new Clock(now);
         foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=now;}
-        db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=user,CreatedAt=now});
+        db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=user,CreatedAt=now}));
         await db.SaveChangesAsync();await f.Login("HK_STAFF");
         var(issue,line)=await ManualIssue(f,2);await f.Login("HK_STAFF");
         var movements=await db.StockMovements.CountAsync();

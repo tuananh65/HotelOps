@@ -79,3 +79,26 @@ test('published V3 mutation batches retain the accepted contract without a docs 
   '473927730eb407162509a91f8620894d5c142589121aaff8d6538bc45e116819');
  assert.ok(!/\b(?:INSERT|UPDATE|DELETE|CREATE TABLE)\s+dbo\./i.test(patch));
 });
+
+test('housekeeping delta follows V3 and repeat upgrades skip the frozen V3 count guard',()=>{
+ for(const mode of ['schema-only','v3','housekeeping']) {
+  const sql=run(mode,'HotelOpsCompactCiTest');
+  assert.match(sql,/20261206_housekeeping_dispatch.sql/);
+  assert.match(sql,/HOUSEKEEPING_DISPATCH_CONTRACT_PRESENT/);
+  assert.match(sql,/first_floor_location_id bigint NULL,second_floor_location_id bigint NULL/);
+  assert.match(sql,/workday_assignment_id bigint NULL,is_cross_floor_support bit NULL/);
+  for(const trigger of ['TR_workday_shift_definition','TR_workday_floor_scope','TR_work_assignment_dispatch_scope']) assert.ok(sql.includes(trigger));
+  assert.ok(!sql.includes('$(DatabaseName)'));
+  if(mode!=='housekeeping') {
+   assert.ok(sql.indexOf('-- database/patches/20261206_housekeeping_dispatch.sql')>sql.indexOf('-- database/patches/20261205_compact_v3_manual_materials.sql'));
+   assert.match(sql,/IF NOT EXISTS\(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'HotelOpsHousekeepingDispatch'\)/);
+  } else {
+   assert.ok(!sql.includes('20261205_compact_v3_manual_materials.sql'));
+   assert.ok(!sql.includes('-- 01_Schema.sql'));
+  }
+ }
+ const delta=fs.readFileSync('database/patches/20261206_housekeeping_dispatch.sql','utf8');
+ assert.ok(!/\b(?:UPDATE|DELETE FROM|INSERT INTO)\s+dbo\./i.test(delta));
+ assert.match(delta,/<>237/);assert.match(delta,/<>119/);assert.match(delta,/<>44/);
+ assert.match(fs.readFileSync('deployment/migrate-database.sh','utf8'),/--housekeeping\) mode=housekeeping/);
+});

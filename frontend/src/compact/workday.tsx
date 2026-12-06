@@ -280,7 +280,8 @@ export default function Workday() {
                 </p>
               </section>
             ))}
-            {(can("STAFF_SUPPLY_VIEW", true) || can("MAINTENANCE_EXECUTE", true)) && (
+            {(can("STAFF_SUPPLY_VIEW", true) ||
+              can("MAINTENANCE_EXECUTE", true)) && (
               <ShiftSupplyBalances
                 branch={branch}
                 userId={profile.user.fields.userId}
@@ -385,6 +386,13 @@ export default function Workday() {
                                   }}
                                 >
                                   <strong>{a.fullName}</strong>
+                                  {(s.requiresFloorPair ||
+                                    s.roleCode === "HK_STAFF") && (
+                                    <small>
+                                      {a.floorPairLabel ||
+                                        "Chưa ghi nhận tầng (lịch cũ)"}
+                                    </small>
+                                  )}
                                   <Badge value={assignmentStatus(a)} />
                                 </button>
                               ))}
@@ -440,6 +448,12 @@ export default function Workday() {
                           })}
                         </span>
                         <h3>{s?.name}</h3>
+                        {(s?.requiresFloorPair ||
+                          s?.roleCode === "HK_STAFF") && (
+                          <p>
+                            {a.floorPairLabel || "Chưa ghi nhận tầng (lịch cũ)"}
+                          </p>
+                        )}
                         <p>
                           {time(s.startMinute)}–{time(s.endMinute)}
                         </p>
@@ -492,6 +506,18 @@ export default function Workday() {
           }}
         >
           <h3>{detail.fullName}</h3>
+          {(detail.floorPairLabel ||
+            data?.shifts?.some(
+              (s: Row) =>
+                s.shiftId === detail.shiftId &&
+                (s.requiresFloorPair || s.roleCode === "HK_STAFF"),
+            )) && (
+            <p>
+              Cặp tầng phụ trách:{" "}
+              {detail.floorPairLabel || "Chưa ghi nhận tầng (lịch cũ)"}. Phạm vi
+              được giữ nguyên trong lịch sử.
+            </p>
+          )}
           <p>
             {detail.workDate} · <Badge value={assignmentStatus(detail)} />
           </p>
