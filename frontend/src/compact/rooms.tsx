@@ -48,6 +48,21 @@ export default function Rooms({
     const timer = window.setInterval(() => bump((x) => x + 1), 30000);
     return () => window.clearInterval(timer);
   }, [command, pending]);
+  // Stays change outside this app (PMS), so room statuses are re-read often and
+  // as soon as the tab is shown again.
+  const [live, tick] = useState(0);
+  useEffect(() => {
+    if (command || pending) return;
+    const refresh = () => {
+      if (!document.hidden) tick((x) => x + 1);
+    };
+    const timer = window.setInterval(refresh, 5000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [command, pending]);
   const [table, setTable] = useState(false),
     [cleanliness, setCleanliness] = useState(""),
     [occupancy, setOccupancy] = useState(""),
@@ -61,6 +76,8 @@ export default function Rooms({
         ? `insights/owner/rooms?${readScope ? `branchId=${readScope}` : ""}`
         : `rooms?branchId=${branch}`,
       revision,
+      true,
+      live,
     ),
     room = query.data?.find((r) => r.roomId === selected),
     history = useQuery(selected ? `rooms/${selected}/history` : null, revision);

@@ -104,6 +104,21 @@ try {
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
   }
+
+  // Booking đổi trạng thái: bảng phòng tự đọc lại ngầm, không khóa màn hình.
+  const first = page.locator(".room-tile").first();
+  await page.evaluate(() => {
+    window.lockedDuringRefresh = false;
+    new MutationObserver(() => {
+      if (document.querySelector(".query-state[inert]"))
+        window.lockedDuringRefresh = true;
+    }).observe(document.body, { attributes: true, subtree: true });
+  });
+  Object.assign(rooms[0], { operationalStatus: "RESERVED", isReserved: true });
+  await expect(first.locator(".badge").first()).toHaveText("Đã đặt", {
+    timeout: 8000,
+  });
+  assert.equal(await page.evaluate(() => window.lockedDuringRefresh), false);
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
   console.log(
