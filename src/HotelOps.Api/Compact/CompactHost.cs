@@ -57,7 +57,8 @@ public static class CompactHost
         builder.Services.AddScoped<HotelOps.Api.Compact.Controllers.WorkspaceService>();
         builder.Services.AddHostedService<OperationsWorker>();
         builder.Services.AddAuthentication(SessionAuthentication.SchemeName)
-            .AddScheme<AuthenticationSchemeOptions,SessionAuthentication>(SessionAuthentication.SchemeName,_=>{});
+            .AddScheme<AuthenticationSchemeOptions,SessionAuthentication>(SessionAuthentication.SchemeName,_=>{})
+            .AddScheme<AuthenticationSchemeOptions,PmsApiKeyAuthentication>(PmsApiKeyAuthentication.SchemeName,_=>{});
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<ShiftCommandFilter>();
         builder.Services.AddControllers(options=>options.Filters.AddService<ShiftCommandFilter>()).ConfigureApplicationPartManager(m=>m.FeatureProviders.Add(new CompactControllersOnly()));

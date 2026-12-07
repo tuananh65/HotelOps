@@ -1,5 +1,11 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định 07/12/2026 — chế độ PMS Integrated (tùy chọn, mặc định tắt)
+
+Khi HotelOps chạy cùng PMS bên ngoài (Booking Simulator), đặt `VITE_PMS_INTEGRATED=true` trong `frontend/.env.local` (hoặc biến môi trường lúc `npm run dev` / `npm run build`; Vite đọc lúc khởi động nên phải chạy lại). Khi đó màn Tình trạng phòng ẩn **Đặt phòng, Hủy đặt phòng, Khách đến nhận phòng, Trả phòng, Chuyển phòng** và nói rõ các thao tác này làm trên Booking Simulator. Trạng thái Đã đặt/Có khách/vệ sinh/bảo trì, lịch sử, chặn phòng, tạo việc dọn, báo sự cố giữ nguyên. Không đặt biến thì giao diện như hoạt động độc lập; các quyết định lễ tân bên dưới vẫn áp dụng.
+
+Cờ chỉ đổi giao diện: API `rooms/{id}/actions/*`, quyền và điều kiện ca lễ tân không đổi vì PMS vẫn gọi chúng bằng tài khoản lễ tân, nên lễ tân vẫn cần được phân ca. Phòng đang Đã đặt/Có khách mà PMS không có booking tương ứng sẽ không trả/hủy được trên giao diện khi cờ bật: hoàn tất chúng trước khi bật, hoặc tắt cờ tạm thời. Kiểm tra giao diện: chạy Vite có cờ tại cổng 5186 rồi `node tests/compact-pms-integrated.mjs` (API giả lập).
+
 ## Quyết định 06/12/2026 — phân ca và điều phối theo cặp tầng
 
 Quyết định này thay thế các quy tắc cũ về thời gian giao phòng và giới hạn việc chưa nhận. Ca HK kế tiếp giao nhau 60 phút; mỗi lịch nhân viên/ca/ngày có cặp tầng bằng ID thực. Thời gian bàn giao cuối ca là 10 phút, tính riêng và chỉ trừ một lần. Mẫu ca đã có lịch sử giữ nguyên giờ; tạo mẫu mới và lịch tương lai để chuyển sang khoảng giao nhau mới.

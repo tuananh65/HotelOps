@@ -15,6 +15,7 @@ import {
   label,
 } from "./ui";
 import { useCatalogRows } from "./use-catalog-rows";
+import { pmsIntegrated } from "./pms-mode";
 import { SlidersHorizontal } from "lucide-react";
 import "./room-actions.css";
 export default function Rooms({
@@ -124,6 +125,7 @@ export default function Rooms({
     (r) =>
       r.code === "RECEPTION" && (r.branchId === branch || r.branchId === null),
   );
+  const stayDesk = reception && !pmsIntegrated;
   const staff =
     profile.roles.length > 0 &&
     profile.roles
@@ -464,6 +466,12 @@ export default function Rooms({
               room.readiness !== "READY" && <Badge value={room.readiness} />}
           </div>
           {roomInfo(room)}
+          {reception && pmsIntegrated && (
+            <p>
+              Đặt phòng, hủy đặt, nhận phòng, trả phòng và chuyển phòng được
+              thực hiện trên Booking Simulator.
+            </p>
+          )}
           {reception && room.canOperate !== true && (
             <p role="status">
               Bạn cần được phân ca và đang trong giờ làm việc để thay đổi trạng
@@ -565,7 +573,7 @@ export default function Rooms({
                 Việc dọn phòng & checklist của tôi
               </a>
             )}
-            {reception &&
+            {stayDesk &&
               room.canOperate === true &&
               !room.isOccupied &&
               !reserved(room) &&
@@ -578,7 +586,7 @@ export default function Rooms({
                   Đặt phòng
                 </button>
               )}
-            {reception &&
+            {stayDesk &&
               room.canOperate === true &&
               reserved(room) &&
               can("ROOM_CHECKIN") && (
@@ -599,7 +607,7 @@ export default function Rooms({
                   </button>
                 </>
               )}
-            {reception &&
+            {stayDesk &&
               room.canOperate === true &&
               room.isOccupied &&
               can("ROOM_CHECKOUT") && (
@@ -610,7 +618,7 @@ export default function Rooms({
                   Trả phòng
                 </button>
               )}
-            {reception &&
+            {stayDesk &&
               room.canOperate === true &&
               (room.isOccupied || reserved(room)) &&
               can("ROOM_OCCUPANCY_MOVE") && (
