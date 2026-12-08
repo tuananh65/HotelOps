@@ -20,6 +20,24 @@ Backend chỉ tin proxy `172.30.40.2`, giới hạn một hop. Nếu subnet Dock
 
 ## 3. DNS và HTTPS
 
+### Booking Simulator trên máy phát triển gọi HotelOps AWS
+
+Booking gọi một chiều từ backend tới `https://hotelops.ap.vn/api/v2/pms`, bằng header `X-Pms-Api-Key`; không cần mở cổng máy phát triển cho AWS gọi vào. Booking đọc `Integration:HotelOps:BaseUrl` và `Integration:HotelOps:ApiKey` trong .NET User Secrets khi chạy Development. Không đặt khóa trong frontend hoặc repository.
+
+Service `api` của Compose nhận `PmsIntegration__ApiKey` từ `${PMS_API_KEY:-}`. Giá trị trống vô hiệu hóa tích hợp; khóa hợp lệ tối thiểu 32 ký tự. User Secrets trên Windows không tự chuyển sang EC2. Phải đặt cùng khóa trong file cấu hình riêng thực sự được dùng khi tạo container, rồi tạo lại API theo quy trình release. Không chỉ restart container cũ vì môi trường đã được chốt khi tạo.
+
+Trước khi cập nhật trên EC2, xác định container bằng label project `hotelops`, service `api`; kiểm tra các label `com.docker.compose.project.config_files`, `com.docker.compose.project.working_dir` và, nếu có, `com.docker.compose.project.environment_file`. Nếu label env-file không có thì chưa xác định được file thực tế: đối chiếu lệnh vận hành/service và `ENV_FILE`; không mặc định mọi bản cài đều dùng `/opt/hotelops/shared/production.env`. Không in toàn bộ `docker inspect`, `docker compose config` hoặc file môi trường vì có thể chứa khóa và mật khẩu.
+
+Chạy Booking riêng sau khi đã cấu hình User Secrets:
+
+```powershell
+dotnet run --project F:/Booking/src/BookingSimulator.Api --launch-profile http
+# Terminal khác, trong F:/Booking/web; cài dependencies theo lockfile nếu máy chưa có.
+npm run dev -- --host 127.0.0.1
+```
+
+Web ở `http://localhost:5174`, backend ở `http://localhost:5220`. Không dùng `START.bat`/`start-integrated.ps1` cho đích AWS: script đó chỉ nhận HotelOps localhost và còn chuẩn bị DB local. Khởi động lại Booking API sau khi đổi BaseUrl. Kiểm tra bằng GET `/api/rooms` của Booking: AWS 401 nghĩa là tuyến đã nhận yêu cầu nhưng chưa chấp nhận khóa, và Booking ánh xạ lỗi này thành 502. Không dùng thao tác đặt/nhận/trả phòng để thử kết nối vì đó là ghi vào dữ liệu AWS.
+
 - Record A của `hotelops.ap.vn` trỏ Elastic IP của EC2. Security Group mở 80/443; SSH nếu cần phải giới hạn nguồn, SSM không cần mở SSH. Không mở 1433 hoặc 8080.
 - Trước khi chạy frontend lần đầu, cấp chứng chỉ bằng Certbot standalone khi cổng 80 còn trống: `sudo certbot certonly --standalone -d hotelops.ap.vn`. Đây là thao tác hạ tầng thực tế, chỉ chạy sau khi DNS đã đúng.
 - Sau khi Nginx hoạt động, cấu hình gia hạn Certbot dùng webroot `/var/www/certbot` và reload Nginx khi gia hạn thành công. Mount toàn bộ `/etc/letsencrypt` để các symlink trong `live/` trỏ được đến `archive/`.
