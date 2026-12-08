@@ -7,8 +7,23 @@ export type CalendarMarker = {
   source: string;
 };
 export type WorkdayCalendar = { markers: CalendarMarker[]; notice: string };
-export const shiftTime = (minutes: number) =>
-  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+export const shiftTime = (minutes: number) => {
+  if (minutes === 1440) return "24:00";
+  const clock = minutes % 1440;
+  return `${String(Math.floor(clock / 60)).padStart(2, "0")}:${String(clock % 60).padStart(2, "0")}${minutes > 1440 ? " (ngày hôm sau)" : ""}`;
+};
+
+export function assignmentTouchesDate(
+  workDate: string,
+  endMinute: number,
+  date: string,
+) {
+  if (workDate === date) return true;
+  if (endMinute <= 1440) return false;
+  const next = new Date(`${workDate}T12:00:00`);
+  next.setDate(next.getDate() + 1);
+  return dateKey(next) === date;
+}
 
 export function monthDates(date: string, today: string): string[] {
   const first = new Date(`${date.slice(0, 7)}-01T12:00:00`);
@@ -39,6 +54,12 @@ export const hoursText = (minutes: number) =>
   `${Math.floor(minutes / 60)} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ""}`;
 
 const errors: Record<string, string> = {
+  HOUSEKEEPING_CYCLE_INVALID:
+    "Bộ ca buồng phòng phải có đúng 3 ca, phủ đủ 24 giờ và giao nhau đúng 60 phút ở cả ba lần giao ca, kể cả qua ngày.",
+  SHIFT_CONFIGURATION_CHANGED:
+    "Mẫu ca buồng phòng đã thay đổi. Tải lại mẫu ca, kiểm tra danh sách thay thế rồi xác nhận lại.",
+  HOUSEKEEPING_CYCLE_REQUIRED:
+    "Hãy dùng Thiết lập 3 ca buồng phòng để lưu trọn bộ ca, bảo đảm đủ 24 giờ và giao ca 60 phút.",
   HOUSEKEEPING_FLOORS_UNAVAILABLE:
     "Chi nhánh chưa có tầng hoạt động để phân công.",
   HOUSEKEEPING_FLOOR_ORDER_INVALID:
@@ -75,13 +96,13 @@ const errors: Record<string, string> = {
     "Xác nhận đã xem các mốc lễ trong những ngày phân ca.",
   SHIFT_NAME_REQUIRED: "Nhập tên ca, tối đa 150 ký tự.",
   INVALID_SHIFT_DEFINITION:
-    "Giờ kết thúc phải sau giờ bắt đầu trong cùng ngày; sức chứa từ 1 đến 100.",
+    "Giờ kết thúc phải sau giờ bắt đầu, thời lượng tối đa 24 giờ; chọn ngày hôm sau cho ca qua đêm. Sức chứa từ 1 đến 100.",
   SHIFT_HISTORY_DEFINITION_LOCKED:
     "Ca đã có lịch sử: giữ bộ phận, đối tượng và giờ ca. Hãy tạo ca mới nếu cần thay đổi.",
   SHIFT_DEPARTMENT_INVALID: "Bộ phận phải đang hoạt động trong chi nhánh này.",
   SHIFT_ROLE_INVALID: "Đối tượng phải đang hoạt động và có quyền ghi nhận ca.",
   SHIFT_HAS_OPEN_ASSIGNMENTS:
-    "Ca còn phân công chưa kết thúc. Hãy xử lý các phân công trước khi ngừng ca.",
+    "Ca còn phân công chưa kết thúc. Hãy xử lý các phân công trước khi ngừng ca hoặc thay thế bộ 3 ca; lịch hiện tại chưa được thay đổi.",
   SHIFT_CAPACITY_BELOW_ASSIGNED:
     "Sức chứa mới thấp hơn số người đã phân trong một ngày.",
   SHIFT_DEFINITION_EXISTS: "Đã có ca cùng bộ phận, đối tượng và khung giờ.",

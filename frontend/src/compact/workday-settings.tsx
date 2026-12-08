@@ -8,11 +8,13 @@ import { shiftTime, workdayMessage } from "./workday-scheduling";
 import "./workday.css";
 import ShiftTimePicker from "./shift-time-picker";
 import { successorStart } from "./workday-floor-pairs";
+import WorkdayHousekeepingCycle from "./workday-housekeeping-cycle";
 
 export default function WorkdaySettings({ close }: { close?: () => void }) {
   const { branch, can } = useAuth();
   const [revision, refresh] = useState(0);
   const [editor, setEditor] = useState<Row | null>(null);
+  const [cycle, setCycle] = useState(false);
   const [removing, setRemoving] = useState<Row | null>(null);
   const [showInactive, setShowInactive] = useState(false);
   const [pending, setPending] = useState(false);
@@ -24,6 +26,7 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
   );
   useEffect(() => {
     setEditor(null);
+    setCycle(false);
     setRemoving(null);
     setShowInactive(false);
     setError("");
@@ -85,6 +88,12 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
           }}
         >
           Tạo ca
+        </button>
+        <button
+          disabled={!query.data || query.loading}
+          onClick={() => setCycle(true)}
+        >
+          Thiết lập 3 ca buồng phòng
         </button>
       </div>
       <label className="workday-check">
@@ -163,6 +172,20 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
           </div>
         )}
       </State>
+      {cycle && query.data && (
+        <WorkdayHousekeepingCycle
+          key={branch}
+          configuration={query.data}
+          close={() => setCycle(false)}
+          saved={() => {
+            setCycle(false);
+            setNotice(
+              "Đã lưu bộ 3 ca buồng phòng. Hãy phân nhân viên cho các ngày cần làm việc.",
+            );
+            refresh((x) => x + 1);
+          }}
+        />
+      )}
       {removing && (
         <Dialog
           className="confirmation-popup"
@@ -240,6 +263,27 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                 const [h, m] = String(form.get(name)).split(":").map(Number);
                 return h * 60 + m;
               };
+              const startMinute = editor.hasHistory
+                ? editor.startMinute
+                : predecessor
+                  ? successorStart(predecessor.endMinute)
+                  : minutes("start");
+              const endMinute = editor.hasHistory
+                ? editor.endMinute
+                : minutes("end");
+              if (
+                !Number.isInteger(startMinute) ||
+                !Number.isInteger(endMinute) ||
+                startMinute < 0 ||
+                startMinute >= 1440 ||
+                endMinute <= startMinute ||
+                endMinute - startMinute > 1440
+              ) {
+                setError(
+                  "Giờ kết thúc phải sau giờ bắt đầu và ca không dài quá 24 giờ. Chọn ngày hôm sau nếu ca qua đêm.",
+                );
+                return;
+              }
               setPending(true);
               setError("");
               try {
@@ -256,18 +300,12 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                     roleId: editor.hasHistory
                       ? editor.roleId
                       : Number(form.get("roleId")),
-                    startMinute: editor.hasHistory
-                      ? editor.startMinute
-                      : predecessor
-                        ? successorStart(predecessor.endMinute)
-                        : minutes("start"),
+                    startMinute,
                     previousShiftId:
                       !editor.hasHistory && housekeepingRole
                         ? editor.previousShiftId || null
                         : null,
-                    endMinute: editor.hasHistory
-                      ? editor.endMinute
-                      : minutes("end"),
+                    endMinute,
                     capacity: Number(form.get("capacity")),
                     isActive: form.has("active"),
                   }),

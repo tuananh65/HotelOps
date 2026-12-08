@@ -6,21 +6,29 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class WorkService
 {
-    // A planned shift or an unclosed shift from yesterday is not current attendance.
+    // WorkDate is the start date; yesterday's overnight duty remains current until its real end.
     private async Task<IQueryable<WorkdayAssignment>> CurrentCleaningShift(long branchId, CancellationToken ct)
     {
         var timezone = await db.Branches.AsNoTracking().Where(b => b.BranchId == branchId)
             .Select(b => b.Timezone).SingleAsync(ct);
         var instant = clock.GetUtcNow();
         var local = TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.FindSystemTimeZoneById(timezone));
-        var date = DateOnly.FromDateTime(local.DateTime);
+        return CleaningShiftsAt(db.WorkdayAssignments.AsNoTracking(), db.WorkdayShifts,
+            branchId, local.DateTime, instant.UtcDateTime);
+    }
+
+    internal static IQueryable<WorkdayAssignment> CleaningShiftsAt(IQueryable<WorkdayAssignment> assignments,
+        IQueryable<WorkdayShift> shifts, long branchId, DateTime local, DateTime utc)
+    {
+        var date = DateOnly.FromDateTime(local);
+        var previousDate = date.AddDays(-1);
         var minute = local.Hour * 60 + local.Minute;
-        var utc = instant.UtcDateTime;
-        return from a in db.WorkdayAssignments.AsNoTracking()
-            join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
-            where s.BranchId == branchId && s.IsActive && a.WorkDate == date
+        return from a in assignments
+            join s in shifts on a.ShiftId equals s.ShiftId
+            where s.BranchId == branchId && s.IsActive
                 && a.Status == "WORKING" && a.StartedAt != null && a.StartedAt <= utc && a.EndedAt == null
-                && s.StartMinute <= minute && minute < s.EndMinute
+                && (a.WorkDate == date && s.StartMinute <= minute && minute < s.EndMinute
+                    || a.WorkDate == previousDate && s.StartMinute <= minute + 1440 && minute + 1440 < s.EndMinute)
             select a;
     }
 

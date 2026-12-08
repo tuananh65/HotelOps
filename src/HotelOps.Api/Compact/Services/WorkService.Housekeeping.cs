@@ -43,10 +43,12 @@ public sealed partial class WorkService
         var candidates = await CandidateRows(branchId, "CLEANING", ct);
         var zone = await db.Branches.AsNoTracking().Where(b => b.BranchId == branchId).Select(b => b.Timezone).SingleAsync(ct);
         var day = date ?? WorkdayService.LocalDate(clock.GetUtcNow(), zone);
+        var previousDay = day.AddDays(-1);
         var ids = candidates.Select(c => c.UserId).ToArray();
         var shifts = await (from a in db.WorkdayAssignments.AsNoTracking() join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
-            where s.BranchId == branchId && ids.Contains(a.UserId) && a.WorkDate == day && a.Status != "CANCELLED"
-            select new { a.UserId, a.Status, s.Name, s.StartMinute, s.EndMinute, a.StartedAt, a.EndedAt }).ToArrayAsync(ct);
+            where s.BranchId == branchId && ids.Contains(a.UserId)
+                && (a.WorkDate == day || a.WorkDate == previousDay && s.EndMinute > 1440) && a.Status != "CANCELLED"
+            select new { a.UserId, a.WorkDate, a.Status, s.Name, s.StartMinute, s.EndMinute, a.StartedAt, a.EndedAt }).ToArrayAsync(ct);
         var work = await (from a in db.WorkAssignments.AsNoTracking() join w in db.WorkItems on a.WorkId equals w.WorkId
             where w.BranchId == branchId && (w.Kind == "CLEANING" || w.Kind == "REWORK") && ids.Contains(a.AssigneeUserId)
             select new { a.AssigneeUserId, a.AssignmentStatus, w.WorkId, w.Status, w.CompletedAt }).ToArrayAsync(ct);

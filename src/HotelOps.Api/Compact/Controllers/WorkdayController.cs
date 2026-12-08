@@ -15,6 +15,7 @@ public sealed class WorkdayController(WorkdayService service):ControllerBase
     [HttpGet("candidates/batch")] public Task<WorkdayCandidatesDto> BatchCandidates(long shiftId,[FromQuery] DateOnly[] dates,CancellationToken ct)=>service.BatchCandidates(shiftId,dates,ct);
     [HttpPost("assignments/batch")] public Task<object> AssignBatch(AssignShiftsRequest request,CancellationToken ct)=>service.AssignBatch(request,ct);
     [HttpGet("configuration")] public Task<object> Configuration(long branchId,CancellationToken ct)=>service.Configuration(branchId,ct);
+    [HttpPost("housekeeping-cycle")] public Task<object> SaveHousekeepingCycle(SaveHousekeepingCycleRequest request,CancellationToken ct)=>service.SaveHousekeepingCycle(request,ct);
     [HttpPost("shifts")] public Task<object> CreateShift(SaveWorkdayShiftRequest request,CancellationToken ct)=>service.SaveShift(null,request,ct);
     [HttpPut("shifts/{id:long}")] public Task<object> UpdateShift(long id,SaveWorkdayShiftRequest request,CancellationToken ct)=>service.SaveShift(id,request,ct);
     [HttpGet("calendar")] public Task<object> Calendar(long branchId,int year,CancellationToken ct)=>service.Calendar(branchId,year,ct);

@@ -49,11 +49,7 @@ public sealed partial class WorkdayService
         var slots = new List<WorkdaySlotDto>();
         foreach (var date in workDates)
         {
-            var busy = from a in db.WorkdayAssignments.AsNoTracking()
-                       join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
-                       where a.WorkDate == date && a.Status != "CANCELLED"
-                           && s.StartMinute < shift.EndMinute && s.EndMinute > shift.StartMinute
-                       select a.UserId;
+            var busy = await BusyUsers(shift, date, ct);
             var eligible = await (await EligibleQuery(shift, date, ct)).Where(u => !busy.Contains(u.UserId))
                 .OrderBy(u => u.FullName).Select(u => new WorkdayCandidateDto(u.UserId, u.EmployeeCode, u.FullName)).ToArrayAsync(ct);
             users = users == null ? eligible : users.Where(u => eligible.Any(e => e.UserId == u.UserId)).ToArray();
@@ -144,17 +140,19 @@ public sealed partial class WorkdayService
         await access.Require("SHIFT_MANAGE", request.BranchId, ct: ct);
         Output.Key(request.OperationKey);
         Output.Require(!string.IsNullOrWhiteSpace(request.Name) && request.Name.Trim().Length <= 150, "SHIFT_NAME_REQUIRED", 400);
-        Output.Require(request.StartMinute >= 0 && request.EndMinute <= 1440 && request.StartMinute < request.EndMinute
+        var housekeeping = await db.Roles.AnyAsync(r => r.RoleId == request.RoleId && r.Code == "HK_STAFF", ct);
+        Output.Require(request.StartMinute is >= 0 and < 1440 && request.EndMinute <= (housekeeping ? request.StartMinute + 1440 : 1440) && request.StartMinute < request.EndMinute
             && request.Capacity is >= 1 and <= 100, "INVALID_SHIFT_DEFINITION", 400);
         var row = id == null ? new WorkdayShift { BranchId = request.BranchId }
             : await db.WorkdayShifts.SingleOrDefaultAsync(s => s.ShiftId == id && s.BranchId == request.BranchId, ct)
                 ?? throw new ApiException(404, "SHIFT_NOT_FOUND");
         if (id != null) Output.Version(row.RowVersion, request.RowVersion ?? "");
+        await ProtectHousekeepingCycle(id == null ? null : row, request, ct);
         var before = id == null ? null : Output.Record(row);
         var hasHistory = id != null && await db.WorkdayAssignments.AnyAsync(a => a.ShiftId == id, ct);
         Output.Require(!hasHistory || (row.DepartmentId == request.DepartmentId && row.RoleId == request.RoleId
             && row.StartMinute == request.StartMinute && row.EndMinute == request.EndMinute), "SHIFT_HISTORY_DEFINITION_LOCKED");
-        await ValidateHousekeepingDefinition(id, request, hasHistory, ct);
+        await ValidateHousekeepingDefinition(id, request, ct);
         // Allow an existing definition to be deactivated even if its old role/department is already inactive.
         if (id == null || request.IsActive)
         {
@@ -168,11 +166,16 @@ public sealed partial class WorkdayService
             Output.Require(departmentRoles.Any(x => x.DepartmentId == request.DepartmentId && x.RoleId == request.RoleId),
                 "SHIFT_ROLE_DEPARTMENT_MISMATCH", 400);
         }
-        // Reconcile elapsed assignments under the same transaction/Workday lock before
-        // checking blockers; future assignments and genuinely active attendance still block.
-        if (id != null && !request.IsActive) await expiry.CloseExpired(request.BranchId, ct);
-        Output.Require(request.IsActive || !await db.WorkdayAssignments.AnyAsync(a => a.ShiftId == id
-            && (a.Status == "PLANNED" || a.Status == "WORKING"), ct), "SHIFT_HAS_OPEN_ASSIGNMENTS");
+        if (id != null && !request.IsActive)
+        {
+            if (housekeeping) await RequireRetirableShift(row, ct);
+            else
+            {
+                await expiry.CloseExpired(request.BranchId, ct);
+                Output.Require(!await db.WorkdayAssignments.AnyAsync(a => a.ShiftId == id
+                    && (a.Status == "PLANNED" || a.Status == "WORKING"), ct), "SHIFT_HAS_OPEN_ASSIGNMENTS");
+            }
+        }
         Output.Require(!await db.WorkdayAssignments.Where(a => a.ShiftId == id && a.Status != "CANCELLED")
             .GroupBy(a => a.WorkDate).AnyAsync(g => g.Count() > request.Capacity, ct), "SHIFT_CAPACITY_BELOW_ASSIGNED");
         Output.Require(!await db.WorkdayShifts.AnyAsync(s => s.ShiftId != id && s.BranchId == request.BranchId

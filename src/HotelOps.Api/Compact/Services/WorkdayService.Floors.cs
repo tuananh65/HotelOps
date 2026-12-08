@@ -21,13 +21,10 @@ public sealed partial class WorkdayService
         var housekeeping = await db.Roles.AnyAsync(r => r.RoleId == shift.RoleId && r.Code == "HK_STAFF", ct);
         if (housekeeping)
         {
-            // Existing attendance keeps its original hours. New duty cannot reuse a
-            // legacy successive template that does not implement the agreed overlap.
-            var earlier = await db.WorkdayShifts.AsNoTracking().Where(s => s.ShiftId != shift.ShiftId
-                && s.BranchId == shift.BranchId && s.DepartmentId == shift.DepartmentId && s.RoleId == shift.RoleId
-                && s.IsActive && s.StartMinute < shift.StartMinute).ToArrayAsync(ct);
-            Output.Require(earlier.Length == 0 || earlier.Any(s => shift.StartMinute == s.EndMinute - 60 && shift.EndMinute > s.EndMinute),
-                "HOUSEKEEPING_SHIFT_OVERLAP_60_REQUIRED", 400);
+            var cycle = await db.WorkdayShifts.AsNoTracking().Where(s => s.BranchId == shift.BranchId
+                && s.DepartmentId == shift.DepartmentId && s.RoleId == shift.RoleId && s.IsActive).ToArrayAsync(ct);
+            Output.Require(IsHousekeepingCycle(cycle.Select(s => (s.StartMinute, s.EndMinute))),
+                "HOUSEKEEPING_CYCLE_REQUIRED", 400);
         }
         var pairs = housekeeping ? await HousekeepingFloorPairs.Load(db, shift.BranchId, ct) : [];
         return ValidateFloorSelection(housekeeping, users, dates, entries, pairs);
@@ -49,15 +46,7 @@ public sealed partial class WorkdayService
         return result;
     }
 
-    public static void ValidateSuccessiveHousekeepingShift(WorkdayShift previous, long branch, long department, long role, int start, int end)
-    {
-        Output.Require(previous.IsActive && previous.BranchId == branch && previous.DepartmentId == department && previous.RoleId == role,
-            "HOUSEKEEPING_PREVIOUS_SHIFT_INVALID", 400);
-        Output.Require(start == previous.EndMinute - 60 && start > previous.StartMinute && end > previous.EndMinute,
-            "HOUSEKEEPING_SHIFT_OVERLAP_60_REQUIRED", 400);
-    }
-
-    private async Task ValidateHousekeepingDefinition(long? id, SaveWorkdayShiftRequest request, bool hasHistory, CancellationToken ct)
+    private async Task ValidateHousekeepingDefinition(long? id, SaveWorkdayShiftRequest request, CancellationToken ct)
     {
         var housekeeping = await db.Roles.AnyAsync(r => r.RoleId == request.RoleId && r.Code == "HK_STAFF", ct);
         if (!housekeeping)
@@ -65,20 +54,10 @@ public sealed partial class WorkdayService
             Output.Require(request.PreviousShiftId == null, "PREVIOUS_SHIFT_HOUSEKEEPING_ONLY", 400);
             return;
         }
-        // Historical hours remain immutable, and metadata/deactivation edits cannot reinterpret them.
-        if (hasHistory || !request.IsActive) return;
-        if (request.PreviousShiftId is long previousId)
-        {
-            Output.Require(previousId != id, "HOUSEKEEPING_PREVIOUS_SHIFT_INVALID", 400);
-            var previous = await db.WorkdayShifts.AsNoTracking().SingleOrDefaultAsync(s => s.ShiftId == previousId, ct)
-                ?? throw new ApiException(400, "HOUSEKEEPING_PREVIOUS_SHIFT_INVALID");
-            ValidateSuccessiveHousekeepingShift(previous, request.BranchId, request.DepartmentId, request.RoleId, request.StartMinute, request.EndMinute);
-        }
-        else
-        {
-            Output.Require(!await db.WorkdayShifts.AnyAsync(s => s.ShiftId != id && s.BranchId == request.BranchId
-                && s.DepartmentId == request.DepartmentId && s.RoleId == request.RoleId && s.IsActive
-                && s.StartMinute < request.StartMinute, ct), "HOUSEKEEPING_PREVIOUS_SHIFT_REQUIRED", 400);
-        }
+        if (!request.IsActive) return;
+        var unchanged = id != null && await db.WorkdayShifts.AsNoTracking().AnyAsync(s => s.ShiftId == id
+            && s.IsActive && s.BranchId == request.BranchId && s.DepartmentId == request.DepartmentId && s.RoleId == request.RoleId
+            && s.StartMinute == request.StartMinute && s.EndMinute == request.EndMinute, ct);
+        Output.Require(unchanged, "HOUSEKEEPING_CYCLE_REQUIRED");
     }
 }

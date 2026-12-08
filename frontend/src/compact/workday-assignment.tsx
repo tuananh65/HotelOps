@@ -171,6 +171,9 @@ export default function WorkdayAssignment({
         {slot.name} · {slot.date} · {shiftTime(slot.startMinute)}–
         {shiftTime(slot.endMinute)}
       </p>
+      <p className="muted">
+        Ngày phân công là ngày bắt đầu ca, kể cả ca kết thúc vào ngày hôm sau.
+      </p>
       <form
         className="workday-assignment"
         onSubmit={async (e) => {

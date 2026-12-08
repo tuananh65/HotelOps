@@ -56,7 +56,7 @@ public sealed class HousekeepingDispatchReviewTests
         await using var f = await Open();
         var seed = await OverloadedReassignment(f);
         await f.Login(f.Manager);
-        var later = await f.NewShift("HK_STAFF", 480, 780, f.Shift.ShiftId);
+        var later = await f.NewShift("HK_STAFF", 480, 1020, f.Shift.ShiftId);
         await f.AddDuty(await f.NewUser("HK_STAFF"), later, f.Pairs[1], working: false);
         f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
         await f.Login(f.Supervisor);
@@ -93,19 +93,21 @@ public sealed class HousekeepingDispatchReviewTests
     {
         await using var f = await Open();
         await f.Login(f.Manager);
-        var longer = await f.NewShift("HK_STAFF", 0, 600);
         var helper = await f.NewUser("HK_STAFF");
-        await f.AddDuty(helper, longer, f.Pairs[1]);
-        f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
+        await f.AddDuty(helper, f.Shift, f.Pairs[1]);
+        f.Clock.Now = new DateTime(2026, 12, 6, 7, 55, 0, DateTimeKind.Utc);
         await f.Login(f.Supervisor);
-        var target = await f.Create(await f.NewRoom());
+        var current = await f.Create(await f.NewRoom());
+        await f.Start(current);
+        var target = await f.Create(await f.NewRoom(), duration: 20);
+        // The original pair is busy until 08:25, while the helper is free. Both use the canonical 09:00 end.
         f.Clock.Now = f.Clock.Now.AddMinutes(5);
         foreach (var duration in new[] { 20, 25 })
         {
             var ordinary = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId!.Value, duration, Ct, target.WorkId)).Candidates);
             Assert.Equal(f.Staff, ordinary.UserId);
-            Assert.Equal(f.Clock.Now, ordinary.ExpectedStartAt);
-            Assert.Equal(f.Clock.Now.AddMinutes(duration), ordinary.ExpectedEndAt);
+            Assert.Equal(current.DueAt, ordinary.ExpectedStartAt);
+            Assert.Equal(current.DueAt!.Value.AddMinutes(duration), ordinary.ExpectedEndAt);
             var support = await f.Work.CleaningDispatch(f.Branch, target.RoomId.Value, duration, Ct, target.WorkId, support: true);
             Assert.False(support.CanRequestAssistance);
             Assert.Contains(support.RejectionReasons, r => r.Code == "CLEANING_SUPPORT_NOT_REQUIRED");

@@ -5,6 +5,7 @@ import { Badge, Empty, Pager, State, useQuery } from "./ui";
 import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 import StatusLight from "./status-light";
+import { shiftTime } from "./workday-scheduling";
 
 export default function HousekeepingStaff() {
   const { branch, can } = useAuth();
@@ -29,8 +30,6 @@ export default function HousekeepingStaff() {
         : b[sort] - a[sort],
     );
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 25)));
-  const time = (n: number) =>
-    `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
   return (
     <>
       <PageTitle>
@@ -105,7 +104,11 @@ export default function HousekeepingStaff() {
                     {r.shifts.length
                       ? r.shifts.map((s: Row, i: number) => (
                           <div key={i}>
-                            {s.name} · {time(s.startMinute)}–{time(s.endMinute)}{" "}
+                            {s.name} · {shiftTime(s.startMinute)}–
+                            {shiftTime(s.endMinute)}{" "}
+                            {s.workDate &&
+                              s.workDate !== query.data?.date &&
+                              `· bắt đầu ngày ${s.workDate} `}
                             <Badge value={s.status} />
                             <small>
                               {s.startedAt && `Vào ${timestamp(s.startedAt)}`}

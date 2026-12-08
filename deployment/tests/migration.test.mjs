@@ -102,3 +102,18 @@ test('housekeeping delta follows V3 and repeat upgrades skip the frozen V3 count
  assert.match(delta,/<>237/);assert.match(delta,/<>119/);assert.match(delta,/<>44/);
  assert.match(fs.readFileSync('deployment/migrate-database.sh','utf8'),/--housekeeping\) mode=housekeeping/);
 });
+
+test('overnight cycle follows dispatch and repeat upgrades validate the new contract',()=>{
+ for(const mode of ['schema-only','v3','housekeeping']) {
+  const sql=run(mode,'HotelOpsCompactCiTest');
+  assert.ok(sql.indexOf('-- database/patches/20261207_housekeeping_cycle.sql')>sql.indexOf('-- database/patches/20261206_housekeeping_dispatch.sql'));
+  assert.match(sql,/IF NOT EXISTS\(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'HotelOpsHousekeepingCycle'\)/);
+  assert.match(sql,/HOUSEKEEPING_CYCLE_CONTRACT_PRESENT/);
+  assert.match(sql,/Cycle trigger definitions differ from reviewed contract/);
+  assert.match(sql,/end_minute<=start_minute\+1440/);
+  assert.ok(!sql.includes('$(DatabaseName)'));
+ }
+ const delta=fs.readFileSync('database/patches/20261207_housekeeping_cycle.sql','utf8');
+ assert.ok(!/\b(?:UPDATE|DELETE FROM|INSERT INTO)\s+dbo\./i.test(delta));
+ assert.ok(!delta.includes('DISABLE TRIGGER')); assert.ok(!delta.includes('NOCHECK'));
+});

@@ -88,29 +88,52 @@ public sealed class HousekeepingSchedulingTests
         Assert.Empty(WorkdayService.ValidateFloorSelection(false, [10], [Day], null, []));
     }
 
-    [Theory]
-    [InlineData(240, 540, true)]
-    [InlineData(250, 540, false)]
-    [InlineData(290, 540, false)]
-    [InlineData(300, 540, false)]
-    [InlineData(239, 540, false)]
-    [InlineData(240, 300, false)]
-    public void SuccessorOverlapsExactlySixtyMinutesNotTenMinuteHandover(int start, int end, bool valid)
+    private static HousekeepingCycleShiftRequest[] Cycle => [new("Night", 0, 540, 4), new("Day", 480, 1020, 4), new("Evening", 960, 1500, 4)];
+
+    [Fact]
+    public void CanonicalCycleCoversEveryMinuteWithExactlyOneHourAtEveryHandover()
     {
-        var previous = new WorkdayShift { BranchId = 4, DepartmentId = 3, RoleId = 2, StartMinute = 60, EndMinute = 300, IsActive = true };
-        if (valid) WorkdayService.ValidateSuccessiveHousekeepingShift(previous, 4, 3, 2, start, end);
-        else Assert.Equal("HOUSEKEEPING_SHIFT_OVERLAP_60_REQUIRED", Assert.Throws<ApiException>(() =>
-            WorkdayService.ValidateSuccessiveHousekeepingShift(previous, 4, 3, 2, start, end)).Code);
+        WorkdayService.ValidateHousekeepingCycle(Cycle.Reverse().ToArray());
+        var coverage = Enumerable.Range(0, 1440).Select(minute => Cycle.Count(s =>
+            (minute >= s.StartMinute && minute < s.EndMinute) || minute + 1440 < s.EndMinute)).ToArray();
+        Assert.All(coverage, count => Assert.InRange(count, 1, 2));
+        Assert.Equal(180, coverage.Count(count => count == 2));
+        Assert.All(Cycle, shift => Assert.Equal(540, shift.EndMinute - shift.StartMinute));
+        Assert.Equal(new[] {60, 60, 60}, Cycle.Select((shift, i) => shift.EndMinute - (Cycle[(i + 1) % 3].StartMinute + (i == 2 ? 1440 : 0))).ToArray());
+    }
+
+    [Theory]
+    [InlineData(0, -1)] [InlineData(0, 1)]
+    [InlineData(1, -1)] [InlineData(1, 1)]
+    [InlineData(2, -1)] [InlineData(2, 1)]
+    public void FiftyNineAndSixtyOneMinuteOverlapAreRejectedAtEveryBoundary(int index, int delta)
+    {
+        var shifts = Cycle;
+        shifts[index] = shifts[index] with { EndMinute = shifts[index].EndMinute + delta };
+        Assert.Equal("HOUSEKEEPING_CYCLE_INVALID", Assert.Throws<ApiException>(() => WorkdayService.ValidateHousekeepingCycle(shifts)).Code);
     }
 
     [Fact]
-    public void SuccessorCannotBorrowPredecessorFromAnotherScopeOrInactiveTemplate()
+    public void CycleRejectsMissingExtraDuplicatedNullOrInvalidDefinitions()
     {
-        var previous = new WorkdayShift { BranchId = 4, DepartmentId = 3, RoleId = 2, StartMinute = 60, EndMinute = 300, IsActive = true };
-        Assert.Throws<ApiException>(() => WorkdayService.ValidateSuccessiveHousekeepingShift(previous, 5, 3, 2, 240, 540));
-        Assert.Throws<ApiException>(() => WorkdayService.ValidateSuccessiveHousekeepingShift(previous, 4, 9, 2, 240, 540));
-        Assert.Throws<ApiException>(() => WorkdayService.ValidateSuccessiveHousekeepingShift(previous, 4, 3, 8, 240, 540));
-        previous.IsActive = false;
-        Assert.Throws<ApiException>(() => WorkdayService.ValidateSuccessiveHousekeepingShift(previous, 4, 3, 2, 240, 540));
+        foreach (var shifts in new HousekeepingCycleShiftRequest[]?[] {null, [], Cycle[..2], [..Cycle, Cycle[0]], [Cycle[0], Cycle[0], Cycle[2]], [Cycle[0], null!, Cycle[2]]})
+            Assert.Equal("HOUSEKEEPING_CYCLE_INVALID", Assert.Throws<ApiException>(() => WorkdayService.ValidateHousekeepingCycle(shifts)).Code);
+        var invalid = Cycle; invalid[0] = invalid[0] with { Capacity = 0 };
+        Assert.Equal("INVALID_SHIFT_DEFINITION", Assert.Throws<ApiException>(() => WorkdayService.ValidateHousekeepingCycle(invalid)).Code);
+        invalid = Cycle; invalid[1] = invalid[1] with { Name = " " };
+        Assert.Equal("SHIFT_NAME_REQUIRED", Assert.Throws<ApiException>(() => WorkdayService.ValidateHousekeepingCycle(invalid)).Code);
+    }
+
+    [Fact]
+    public void CompleteActiveSnapshotAndEveryVersionMustMatch()
+    {
+        byte[] version = [1, 2, 3, 4, 5, 6, 7, 8];
+        WorkdayShift[] active = [new() { ShiftId = 11, RowVersion = version }, new() { ShiftId = 13, RowVersion = version }];
+        WorkdayShiftVersion[] snapshot = [new(13, Convert.ToBase64String(version)), new(11, Convert.ToBase64String(version))];
+        WorkdayService.ValidateCycleSnapshot(active, snapshot);
+        foreach (var invalid in new WorkdayShiftVersion[]?[] { null, [], snapshot[..1], [..snapshot, snapshot[0]], [snapshot[0], new(99, snapshot[0].RowVersion)] })
+            Assert.Equal("SHIFT_CONFIGURATION_CHANGED", Assert.Throws<ApiException>(() => WorkdayService.ValidateCycleSnapshot(active, invalid)).Code);
+        snapshot[0] = snapshot[0] with { RowVersion = Convert.ToBase64String(new byte[8]) };
+        Assert.Equal("STALE_ROW_VERSION", Assert.Throws<ApiException>(() => WorkdayService.ValidateCycleSnapshot(active, snapshot)).Code);
     }
 }

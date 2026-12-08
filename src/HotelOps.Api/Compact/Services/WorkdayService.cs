@@ -30,12 +30,12 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         var manages=await ReadScope(branch,ct);
         Output.Require(date.Year is >=2000 and <=2100,"INVALID_WORKDAY_DATE",400);
         await expiry.Synchronize(ct);
-        var start=date.AddDays(-(((int)date.DayOfWeek+6)%7));var end=start.AddDays(7);
+        var start=date.AddDays(-(((int)date.DayOfWeek+6)%7));var end=start.AddDays(7);var carryDate=start.AddDays(-1);
         var shifts=await (from s in db.WorkdayShifts.AsNoTracking() join d in db.Departments on s.DepartmentId equals d.DepartmentId
             join r in db.Roles on s.RoleId equals r.RoleId where s.BranchId==branch
             orderby d.Name,s.RoleId,s.StartMinute select new {s.ShiftId,s.DepartmentId,department=d.Name,s.RoleId,role=r.Name,roleCode=r.Code,requiresFloorPair=r.Code=="HK_STAFF",s.Name,s.StartMinute,s.EndMinute,s.Capacity,s.IsActive,s.RowVersion}).ToArrayAsync(ct);
         var assignments=await (from a in db.WorkdayAssignments.AsNoTracking() join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
-            join u in db.Users on a.UserId equals u.UserId where s.BranchId==branch && a.WorkDate>=start && a.WorkDate<end && (manages||a.UserId==actor.Id)
+            join u in db.Users on a.UserId equals u.UserId where s.BranchId==branch && (a.WorkDate>=start || (a.WorkDate==carryDate && s.EndMinute>1440)) && a.WorkDate<end && (manages||a.UserId==actor.Id)
             orderby a.WorkDate,s.StartMinute,u.FullName select new {a.AssignmentId,a.ShiftId,a.UserId,u.FullName,a.WorkDate,a.Status,a.StartedAt,a.EndedAt,a.RowVersion,
                 a.FirstFloorLocationId,a.SecondFloorLocationId,
                 floorPairLabel=a.FirstFloorLocationId==null ? "Chưa ghi nhận tầng phụ trách" :
@@ -67,8 +67,7 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         Output.Require(shift.IsActive,"SHIFT_INACTIVE");
         await RequireShiftNotEnded(shift,[date],ct);
         var users=await (await EligibleQuery(shift,date,ct)).OrderBy(u=>u.FullName).Select(u=>new {u.UserId,u.EmployeeCode,u.FullName,u.Phone}).ToArrayAsync(ct);
-        var busy=await (from a in db.WorkdayAssignments.AsNoTracking() join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
-            where a.WorkDate==date && a.Status!="CANCELLED" && s.StartMinute<shift.EndMinute && s.EndMinute>shift.StartMinute select a.UserId).ToArrayAsync(ct);
+        var busy=await BusyUsers(shift,date,ct);
         return users.Where(u=>!busy.Contains(u.UserId)).ToArray();
     }
     private async Task<IQueryable<User>> EligibleQuery(WorkdayShift shift,DateOnly date,CancellationToken ct)
@@ -103,7 +102,7 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         Output.Require(await (await EligibleQuery(shift,request.WorkDate,ct)).AnyAsync(u=>u.UserId==request.UserId,ct),"SHIFT_EMPLOYEE_NOT_ELIGIBLE",409);
         await access.EligibleFor(request.UserId,shift.BranchId,"ATTENDANCE_RECORD",ct);
         Output.Require(await db.WorkdayAssignments.CountAsync(a=>a.ShiftId==shift.ShiftId&&a.WorkDate==request.WorkDate&&a.Status!="CANCELLED",ct)<shift.Capacity,"SHIFT_CAPACITY_REACHED");
-        Output.Require(!await (from a in db.WorkdayAssignments join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId where a.UserId==request.UserId&&a.WorkDate==request.WorkDate&&a.Status!="CANCELLED"&&s.StartMinute<shift.EndMinute&&s.EndMinute>shift.StartMinute select a.AssignmentId).AnyAsync(ct),"SHIFT_OVERLAP");
+        Output.Require(!(await BusyUsers(shift,request.WorkDate,ct)).Contains(request.UserId),"SHIFT_OVERLAP");
         var hours=(await HoursReviews(shift,[request.WorkDate],[request.UserId],ct))[request.UserId];
         ConfirmHours(hours,request.HoursAcknowledgement);
         var selected=floors.GetValueOrDefault((request.UserId,request.WorkDate));

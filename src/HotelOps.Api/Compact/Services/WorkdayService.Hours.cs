@@ -36,7 +36,9 @@ public sealed partial class WorkdayService
     {
         var first = WeekStart(dates.Min()); var last = WeekStart(dates.Max()).AddDays(6);
         // Sum the employee's schedule across departments/branches, without exposing other branch records.
-        // ENDED still counts toward assigned hours; CANCELLED does not.
+        // ENDED still counts toward assigned hours; CANCELLED does not. WorkDate is the
+        // start date: an overnight 9-hour shift contributes all 540 minutes to that day/week,
+        // including the 60-minute overlap; neither overlap nor the handover buffer is deducted.
         var existing = await (from a in db.WorkdayAssignments.AsNoTracking()
             join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
             where userIds.Contains(a.UserId) && a.Status != "CANCELLED" && a.WorkDate >= first && a.WorkDate <= last
