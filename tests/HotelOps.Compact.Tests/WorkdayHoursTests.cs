@@ -20,6 +20,22 @@ public sealed class WorkdayHoursTests
         Assert.Equal(2700,week.TotalMinutes); Assert.Equal(2400,week.LimitMinutes);
         Assert.Empty(WorkdayService.HourWarnings([new(sunday,540)],[sunday.AddDays(1)],480));
     }
+    [Fact]
+    public void HousekeepingNineHourShiftDoesNotRequireDailyConfirmation()
+    {
+        Assert.Empty(WorkdayService.HourWarnings([], [new DateOnly(2026, 12, 8)], 540, enforceDailyLimit: false));
+    }
+
+    [Fact]
+    public void HousekeepingStillRequiresConfirmationForFortyFiveHourWeek()
+    {
+        var dates = Enumerable.Range(0, 5).Select(new DateOnly(2026, 12, 7).AddDays).ToArray();
+        var warning = Assert.Single(WorkdayService.HourWarnings([], dates, 540, enforceDailyLimit: false));
+        Assert.Equal("WEEK", warning.Period);
+        Assert.Equal(2700, warning.TotalMinutes);
+        Assert.Equal(2400, warning.LimitMinutes);
+    }
+
     private static readonly DateOnly Monday = new(2026, 11, 23);
     [Fact]
     public void ExactlyEightPerDayAndFortyPerWeekNeedsNoOverride() => Assert.Empty(

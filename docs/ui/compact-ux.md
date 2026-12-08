@@ -10,7 +10,7 @@ Cờ chỉ đổi giao diện: API `rooms/{id}/actions/*`, quyền và điều k
 
 Mỗi nhóm nhân viên buồng phòng theo chi nhánh/bộ phận dùng đúng ba mẫu: **00:00–09:00**, **08:00–17:00**, **16:00–01:00 ngày hôm sau**. Giao ca 60 phút tại 00:00–01:00, 08:00–09:00 và 16:00–17:00. Cấu hình lưu nguyên bộ qua **Thiết lập 3 ca buồng phòng**; sửa riêng một ca không được phá vỡ bộ ba đã thiết lập.
 
-Ngày trên lịch là ngày bắt đầu ca. Giờ kết thúc ngày sau phải có nhãn rõ, không hiển thị 25:00. Lịch cá nhân và điều phối vẫn nhận biết ca của hôm trước sau nửa đêm; một nhân viên không được phân hai ca trùng nhau dù khác ngày. Mỗi ca tính đủ 9 giờ vào ngày/tuần bắt đầu theo quy ước hiện hành, giữ xác nhận vượt 8 giờ/ngày hoặc 40 giờ/tuần.
+Ngày trên lịch là ngày bắt đầu ca. Giờ kết thúc ngày sau phải có nhãn rõ, không hiển thị 25:00. Lịch cá nhân và điều phối vẫn nhận biết ca của hôm trước sau nửa đêm; một nhân viên không được phân hai ca trùng nhau dù khác ngày. Mỗi ca tính đủ 9 giờ vào ngày/tuần bắt đầu theo quy ước hiện hành. Theo quyết định ngày 08/12/2026, riêng nhân viên buồng phòng (HK_STAFF) không cảnh báo/xác nhận vượt 8 giờ/ngày; vẫn xác nhận vượt 40 giờ/tuần. Giám sát buồng phòng và các đối tượng khác giữ cả hai cảnh báo.
 
 Mẫu đã có lịch sử giữ nguyên giờ. Khi thay bộ, chỉ ngừng mẫu cũ nếu mọi lịch mở của mẫu đó đã qua giờ kết thúc; lịch còn trong giờ hoặc tương lai chặn thay bộ. Không tự kết/hủy lịch cũ; vẫn cho phép đóng ca, xử lý vật tư và tiếp tục công việc đã bắt đầu theo quyền hiện có. Thời gian dự phòng bàn giao công việc 10 phút không thay đổi.
 
