@@ -102,13 +102,15 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
     {
         await access.Eligible(assignment.UserId,shift.BranchId,ct);
         Output.Require(await db.Roles.AnyAsync(r=>r.RoleId==shift.RoleId&&r.Code=="HK_STAFF"&&r.IsActive,ct),"HOUSEKEEPING_SHIFT_REQUIRED");
-        Output.Require(assignment.StartedAt!=null&&shift.IsActive&&
+        Output.Require(assignment.StartedAt!=null&&assignment.StartedAt<=Now&&
             ((assignment.Status=="WORKING"&&assignment.EndedAt==null)||(allowFinishing&&assignment.Status=="ENDED"&&assignment.EndedAt!=null)),"ACTIVE_SHIFT_REQUIRED");
         var now=Now;
         Output.Require(await (from ur in db.UserRoles join role in db.Roles on ur.RoleId equals role.RoleId where ur.UserId==assignment.UserId&&ur.BranchId==shift.BranchId&&ur.RevokedAt==null&&ur.AssignedAt<=now&&(ur.ExpiresAt==null||ur.ExpiresAt>now)&&role.Code=="HK_STAFF"&&role.IsActive select ur.UserRoleId).AnyAsync(ct),"HK_STAFF_REQUIRED",403);
         var zone=TimeZoneInfo.FindSystemTimeZoneById(await db.Branches.Where(x=>x.BranchId==shift.BranchId).Select(x=>x.Timezone).SingleAsync(ct));
         var start=TimeZoneInfo.ConvertTimeToUtc(assignment.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(shift.StartMinute),zone);
         var end=TimeZoneInfo.ConvertTimeToUtc(assignment.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(shift.EndMinute),zone);
+        // Only finishing an expired duty may use a retired template; new supply activity still requires an active template.
+        Output.Require(shift.IsActive||allowFinishing&&now>=end,"ACTIVE_SHIFT_REQUIRED");
         Output.Require(IsWithinSupplyWindow(now,start,end,allowFinishing),"ACTIVE_SHIFT_REQUIRED");
     }
     internal static bool IsWithinSupplyWindow(DateTime now,DateTime start,DateTime end,bool allowFinishing)

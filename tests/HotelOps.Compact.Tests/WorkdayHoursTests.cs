@@ -6,6 +6,20 @@ namespace HotelOps.Compact.Tests;
 
 public sealed class WorkdayHoursTests
 {
+    [Fact]
+    public void OvernightNineHoursCountFullyOnStartDateAndFiveShiftsWarnAtFortyFiveHours()
+    {
+        var sunday=new DateOnly(2027,1,3);
+        var overnight=Assert.Single(WorkdayService.HourWarnings([], [sunday], 1500-960));
+        Assert.Equal(sunday,overnight.From); Assert.Equal(sunday,overnight.To);
+        Assert.Equal(540,overnight.AddedMinutes); Assert.Equal(480,overnight.LimitMinutes);
+        var dates=Enumerable.Range(0,5).Select(new DateOnly(2026,12,28).AddDays).ToArray();
+        var warnings=WorkdayService.HourWarnings([],dates,540);
+        Assert.Equal(5,warnings.Count(w=>w.Period=="DAY"));
+        var week=Assert.Single(warnings,w=>w.Period=="WEEK");
+        Assert.Equal(2700,week.TotalMinutes); Assert.Equal(2400,week.LimitMinutes);
+        Assert.Empty(WorkdayService.HourWarnings([new(sunday,540)],[sunday.AddDays(1)],480));
+    }
     private static readonly DateOnly Monday = new(2026, 11, 23);
     [Fact]
     public void ExactlyEightPerDayAndFortyPerWeekNeedsNoOverride() => Assert.Empty(

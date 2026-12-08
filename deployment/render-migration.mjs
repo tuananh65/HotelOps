@@ -62,7 +62,10 @@ if(mode==='schema-only'||mode==='v3'){
 }
 if(['schema-only','v3','housekeeping'].includes(mode)){
  const patch='database/patches/20261206_housekeeping_dispatch.sql';
- result+=`\n-- ${patch}\n`+fs.readFileSync(path.join(root,patch),'utf8').replaceAll('$(DatabaseName)',database)+'\nGO\n';
+ result+=`\n-- ${patch}\nIF NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'HotelOpsHousekeepingCycle')\nBEGIN\n`
+  +fs.readFileSync(path.join(root,patch),'utf8').replaceAll('$(DatabaseName)',database)+'\nEND;\nGO\n';
+ const cycle='database/patches/20261207_housekeeping_cycle.sql';
+ result+=`\n-- ${cycle}\n`+fs.readFileSync(path.join(root,cycle),'utf8').replaceAll('$(DatabaseName)',database)+'\nGO\n';
 }
 if(mode==='schema-only')result+=`IF (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0)<>57 THROW 51990,'V3 schema table count mismatch',1;
 IF EXISTS(SELECT 1 FROM users) OR EXISTS(SELECT 1 FROM inventory_items) OR EXISTS(SELECT 1 FROM stock_movements)

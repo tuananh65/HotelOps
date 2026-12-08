@@ -33,13 +33,14 @@ public sealed partial class WorkService
             .Select(b => b.Timezone).SingleOrDefaultAsync(ct) ?? throw new ApiException(404, "BRANCH_NOT_FOUND");
         var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneName);
         var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, zone));
+        var previousDate = date.AddDays(-1);
         var pairs = await HousekeepingFloorPairs.Load(db, branchId, ct);
         var shifts = await (from a in db.WorkdayAssignments.AsNoTracking()
             join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
             join role in db.Roles on s.RoleId equals role.RoleId
             join u in db.Users on a.UserId equals u.UserId
             where s.BranchId == branchId && s.IsActive && role.IsActive && role.Code == "HK_STAFF"
-                && a.WorkDate == date && a.Status == "WORKING" && a.StartedAt != null && a.StartedAt <= now && a.EndedAt == null
+                && (a.WorkDate == date || a.WorkDate == previousDate) && a.Status == "WORKING" && a.StartedAt != null && a.StartedAt <= now && a.EndedAt == null
                 && u.AccountStatus == "ACTIVE" && u.EmploymentStatus == "ACTIVE" && u.DeletedAt == null
                 && db.Departments.Any(d => d.DepartmentId == s.DepartmentId && d.BranchId == branchId && d.IsActive)
                 && db.UserRoles.Any(ur => ur.UserId == u.UserId && ur.RoleId == role.RoleId && ur.BranchId == branchId
@@ -53,11 +54,11 @@ public sealed partial class WorkService
                 && !db.UserRoles.Any(ur => ur.UserId == u.UserId && (ur.BranchId == null || ur.BranchId == branchId)
                     && ur.AssignedAt <= now && ur.RevokedAt == null && (ur.ExpiresAt == null || ur.ExpiresAt > now)
                     && db.Roles.Any(r => r.RoleId == ur.RoleId && r.IsActive && r.Code == "OWNER"))
-            select new { a.AssignmentId, a.UserId, a.FirstFloorLocationId, a.SecondFloorLocationId,
+            select new { a.AssignmentId, a.UserId, a.WorkDate, a.FirstFloorLocationId, a.SecondFloorLocationId,
                 s.ShiftId, s.Name, s.StartMinute, s.EndMinute, u.EmployeeCode, u.FullName }).ToArrayAsync(ct);
         var live = shifts.Select(s => new { Row = s,
-                Start = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue).AddMinutes(s.StartMinute), zone),
-                End = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue).AddMinutes(s.EndMinute), zone) })
+                Start = TimeZoneInfo.ConvertTimeToUtc(s.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(s.StartMinute), zone),
+                End = TimeZoneInfo.ConvertTimeToUtc(s.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(s.EndMinute), zone) })
             .Where(s => s.Start <= now && now < s.End).ToArray();
         var ids = live.Select(s => s.Row.UserId).Distinct().ToArray();
         // No branch filter: every unfinished assignment consumes the employee's time.
@@ -82,13 +83,15 @@ public sealed partial class WorkService
                         w.DueAt is DateTime due ? DateTime.SpecifyKind(due, DateTimeKind.Utc) : null)).ToArray()));
         }
         // Overlap follows actual configured HK shifts, including a shift without eligible staff.
-        var definitions = await (from s in db.WorkdayShifts.AsNoTracking() join r in db.Roles on s.RoleId equals r.RoleId
+        var definitions = await (from a in db.WorkdayAssignments.AsNoTracking()
+            join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
+            join r in db.Roles on s.RoleId equals r.RoleId
             where s.BranchId == branchId && s.IsActive && r.IsActive && r.Code == "HK_STAFF"
-                && db.WorkdayAssignments.Any(a => a.ShiftId == s.ShiftId && a.WorkDate == date && a.Status != "CANCELLED")
-            select new { s.StartMinute, s.EndMinute }).ToArrayAsync(ct);
+                && (a.WorkDate == date || a.WorkDate == previousDate) && a.Status != "CANCELLED"
+            select new { s.ShiftId, a.WorkDate, s.StartMinute, s.EndMinute }).Distinct().ToArrayAsync(ct);
         var overlap = HousekeepingDispatchEvaluator.Overlaps(now, definitions.Select(s => (
-            TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue).AddMinutes(s.StartMinute), zone),
-            TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue).AddMinutes(s.EndMinute), zone))));
+            TimeZoneInfo.ConvertTimeToUtc(s.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(s.StartMinute), zone),
+            TimeZoneInfo.ConvertTimeToUtc(s.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(s.EndMinute), zone))));
         return new(now, zoneName, pairs, staff.ToArray(), overlap);
     }
 

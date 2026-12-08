@@ -6,6 +6,10 @@ public sealed record AssignShiftsRequest(long ShiftId, long[] UserIds, DateOnly[
 public sealed record SaveWorkdayShiftRequest(long BranchId, long DepartmentId, long RoleId,
     string Name, int StartMinute, int EndMinute, int Capacity, bool IsActive,
     string? RowVersion, Guid OperationKey, long? PreviousShiftId = null);
+public sealed record HousekeepingCycleShiftRequest(string Name, int StartMinute, int EndMinute, int Capacity);
+public sealed record WorkdayShiftVersion(long ShiftId, string RowVersion);
+public sealed record SaveHousekeepingCycleRequest(long BranchId, long DepartmentId, long RoleId,
+    HousekeepingCycleShiftRequest[] Shifts, WorkdayShiftVersion[] ExistingShifts, Guid OperationKey);
 public sealed record WorkdayFloorAssignmentDto(long UserId, DateOnly WorkDate, long FirstFloorLocationId, long? SecondFloorLocationId = null);
 public sealed record HousekeepingFloorDto(long LocationId, string Name, int? FloorNumber);
 public sealed record HousekeepingFloorPairDto(string Key, string Label, long FirstFloorLocationId, long? SecondFloorLocationId, HousekeepingFloorDto[] Floors);

@@ -31,5 +31,5 @@ export function floorAssignments(
 }
 
 export function successorStart(endMinute: number) {
-  return endMinute - 60;
+  return (((endMinute - 60) % 1440) + 1440) % 1440;
 }

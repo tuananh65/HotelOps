@@ -76,7 +76,9 @@ internal sealed class HousekeepingDispatchFixture : IAsyncDisposable
     {
         var connection = Environment.GetEnvironmentVariable(race ? "HOTELOPS_DISPATCH_CONCURRENCY_TEST" : "HOTELOPS_DISPATCH_TEST")!;
         var parsed = new SqlConnectionStringBuilder(connection);
-        Assert.Equal(race ? "HotelOpsCompactDispatchTest20261206200802" : "HotelOpsCompactDispatchTest202612062008", parsed.InitialCatalog);
+        Assert.Contains(parsed.InitialCatalog, race
+            ? new[] { "HotelOpsCompactDispatchTest20261206200802", "HotelOpsCompactCycleTest20261207" }
+            : new[] { "HotelOpsCompactDispatchTest202612062008", "HotelOpsCompactCycleTest20261207" });
         Assert.Equal("localhost", parsed.DataSource, ignoreCase: true);
         Assert.True(parsed.IntegratedSecurity, "Only local integrated authentication is authorized.");
         return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
@@ -113,8 +115,13 @@ internal sealed class HousekeepingDispatchFixture : IAsyncDisposable
         Supervisor = await NewUser("HOUSEKEEPING_SUPERVISOR");
         Staff = await NewUser("HK_STAFF");
         await Login(Manager);
-        Shift = await NewShift("HK_STAFF", 60, 540);
-        var supervisorShift = await NewShift("HOUSEKEEPING_SUPERVISOR", 60, 540);
+        var role = await Db.Roles.SingleAsync(r => r.Code == "HK_STAFF", Ct);
+        await Workday.SaveHousekeepingCycle(new(Branch, Department, role.RoleId,
+            [new(Tag + " morning", 0, 540, 20), new(Tag + " afternoon", 480, 1020, 20), new(Tag + " night", 960, 1500, 20)],
+            [], Guid.NewGuid()), Ct);
+        await Db.SaveChangesAsync(Ct);
+        Shift = await NewShift("HK_STAFF", 0, 540);
+        var supervisorShift = await NewShift("HOUSEKEEPING_SUPERVISOR", 0, 540);
         await AddDuty(Supervisor, supervisorShift, null);
         Duty = await AddDuty(Staff, Shift, Pairs[0]);
         await Login(Supervisor);
@@ -147,18 +154,24 @@ internal sealed class HousekeepingDispatchFixture : IAsyncDisposable
     public async Task<WorkdayShift> NewShift(string roleCode, int start, int end, long? previous = null)
     {
         var role = await Db.Roles.SingleAsync(r => r.Code == roleCode, Ct);
+        if (roleCode == "HK_STAFF")
+            return await Db.WorkdayShifts.SingleAsync(s => s.BranchId == Branch && s.RoleId == role.RoleId
+                && s.StartMinute == start && s.EndMinute == end && s.IsActive, Ct);
         var name = Tag + " " + roleCode + " " + start;
         await Workday.SaveShift(null, new(Branch, Department, role.RoleId, name, start, end, 20, true, null, Guid.NewGuid(), previous), Ct);
         return await Db.WorkdayShifts.SingleAsync(s => s.BranchId == Branch && s.Name == name, Ct);
     }
 
-    public async Task<WorkdayAssignment> AddDuty(long userId, WorkdayShift shift, HousekeepingFloorPairDto? pair, bool working = true)
+    public async Task<WorkdayAssignment> AddDuty(long userId, WorkdayShift shift, HousekeepingFloorPairDto? pair, bool working = true, DateOnly? date = null)
     {
-        var day = new WorkdayAssignment { ShiftId = shift.ShiftId, UserId = userId, WorkDate = DateOnly.FromDateTime(Clock.Now),
+        var day = new WorkdayAssignment { ShiftId = shift.ShiftId, UserId = userId, WorkDate = date ?? DateOnly.FromDateTime(Clock.Now),
             CreatedBy = Manager, CreatedAt = Clock.Now, Status = working ? "WORKING" : "PLANNED",
             StartedAt = working ? Clock.Now : null, FirstFloorLocationId = pair?.FirstFloorLocationId, SecondFloorLocationId = pair?.SecondFloorLocationId };
         Db.WorkdayAssignments.Add(day); await Db.SaveChangesAsync(Ct); return day;
     }
+
+    public async Task<string> HoursToken(long userId, WorkdayShift shift, DateOnly date) =>
+        (await Workday.BatchCandidates(shift.ShiftId, [date], Ct)).Users.Single(u => u.UserId == userId).HoursToken!;
 
     public async Task<Room> NewRoom(int pair = 0)
     {

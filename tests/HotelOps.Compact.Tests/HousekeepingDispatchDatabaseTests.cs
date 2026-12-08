@@ -28,7 +28,7 @@ public sealed class HousekeepingDispatchDatabaseTests
             f.Workday.Assign(new(f.Shift.ShiftId, employee, date, version, Guid.NewGuid(), FirstFloorLocationId: foreign.LocationId), Ct))).Code);
         Assert.False(await f.Db.WorkdayAssignments.AnyAsync(d => d.UserId == employee, Ct));
         await f.Workday.Assign(new(f.Shift.ShiftId, employee, date, version, Guid.NewGuid(), FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId,
-            SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId), Ct);
+            SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId, HoursAcknowledgement: await f.HoursToken(employee, f.Shift, date)), Ct);
         var duty = await f.Db.WorkdayAssignments.SingleAsync(d => d.UserId == employee, Ct);
         Assert.Equal(f.Pairs[0].FirstFloorLocationId, duty.FirstFloorLocationId);
         Assert.Equal(f.Pairs[0].SecondFloorLocationId, duty.SecondFloorLocationId);
@@ -36,17 +36,24 @@ public sealed class HousekeepingDispatchDatabaseTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task SqlSnapshotAt0420UsesCurrentFinish0430AndShiftCutoff0450()
+    public async Task SqlSnapshotAt0020UsesCurrentFinish0030AndOvernightCutoff0050()
     {
         await using var f = await Open();
+        f.Clock.Now = new DateTime(2026, 12, 7, 0, 20, 0, DateTimeKind.Utc);
         var earlyStaff = await f.NewUser("HK_STAFF");
         await f.Login(f.Manager);
-        var early = await f.NewShift("HK_STAFF", 0, 300);
-        await f.AddDuty(earlyStaff, early, f.Pairs[0]);
+        var early = await f.NewShift("HK_STAFF", 960, 1500);
+        await f.AddDuty(earlyStaff, early, f.Pairs[0], date: DateOnly.FromDateTime(f.Clock.Now).AddDays(-1));
+        f.Duty.Status = "ENDED"; f.Duty.EndedAt = f.Clock.Now.AddHours(-1);
+        var previousSupervisor = await f.Db.WorkdayAssignments.SingleAsync(a => a.UserId == f.Supervisor && a.Status == "WORKING", Ct);
+        previousSupervisor.Status = "ENDED"; previousSupervisor.EndedAt = f.Clock.Now.AddHours(-1);
+        await f.Db.SaveChangesAsync(Ct);
+        await f.AddDuty(f.Staff, f.Shift, f.Pairs[0]);
+        await f.AddDuty(f.Supervisor, await f.Db.WorkdayShifts.SingleAsync(s => s.ShiftId == previousSupervisor.ShiftId, Ct), null);
         await f.Login(f.Supervisor);
         var room = await f.NewRoom();
         var work = await f.Create(room, earlyStaff);
-        // Persist a valid current-work snapshot spanning 04:00–04:30. No historical rows are altered.
+        // Persist current work spanning midnight to 00:30; the previous-day night duty cuts off at 00:50.
         work.PlannedStartAt = f.Clock.Now.AddMinutes(-20); work.DueAt = f.Clock.Now.AddMinutes(10);
         work.Status = "IN_PROGRESS"; work.ActualStartAt = work.PlannedStartAt;
         await f.Db.SaveChangesAsync(Ct);
@@ -193,9 +200,10 @@ public sealed class HousekeepingDispatchDatabaseTests
         await using var f = await Open();
         var futureUser = await f.NewUser("HK_STAFF");
         await f.Login(f.Manager);
-        var next = await f.NewShift("HK_STAFF", 480, 780, f.Shift.ShiftId);
+        var next = await f.NewShift("HK_STAFF", 480, 1020, f.Shift.ShiftId);
         var date = DateOnly.FromDateTime(f.Clock.Now);
-        await f.Workday.Assign(new(next.ShiftId, futureUser, date, Convert.ToBase64String(next.RowVersion), Guid.NewGuid(), FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId, SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId), Ct);
+        await f.Workday.Assign(new(next.ShiftId, futureUser, date, Convert.ToBase64String(next.RowVersion), Guid.NewGuid(), FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId, SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId,
+            HoursAcknowledgement: await f.HoursToken(futureUser, next, date)), Ct);
         var overlap = await Assert.ThrowsAsync<ApiException>(() => f.Workday.Assign(new(next.ShiftId, f.Staff, date, Convert.ToBase64String(next.RowVersion), Guid.NewGuid(), FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId, SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId), Ct));
         Assert.Equal("SHIFT_OVERLAP", overlap.Code);
         await f.Login(f.Supervisor);
@@ -249,7 +257,7 @@ public sealed class HousekeepingDispatchDatabaseTests
         await using var f = await Open();
         var helper = await f.NewUser("HK_STAFF"); await f.AddDuty(helper, f.Shift, f.Pairs[1]);
         await f.Login(f.Manager);
-        var next = await f.NewShift("HK_STAFF", 480, 780, f.Shift.ShiftId);
+        var next = await f.NewShift("HK_STAFF", 480, 1020, f.Shift.ShiftId);
         var later = await f.NewUser("HK_STAFF"); await f.AddDuty(later, next, f.Pairs[1], working: false);
         await f.Login(f.Supervisor);
         f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);

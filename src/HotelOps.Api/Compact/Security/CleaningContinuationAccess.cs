@@ -82,7 +82,8 @@ public static class CleaningContinuationAccess
         var shifts=await (from day in db.WorkdayAssignments.AsNoTracking()
             join shift in db.WorkdayShifts on day.ShiftId equals shift.ShiftId
             join role in db.Roles on shift.RoleId equals role.RoleId
-            where day.UserId==actor.Id&&shift.BranchId==branchId&&shift.IsActive&&role.Code=="HK_STAFF"&&role.IsActive
+            // Retiring an expired template must not strand work started during its recorded duty.
+            where day.UserId==actor.Id&&shift.BranchId==branchId&&role.Code=="HK_STAFF"&&role.IsActive
                 &&day.StartedAt!=null&&day.StartedAt<=started&&(day.EndedAt==null||day.EndedAt>=started)
                 &&day.Status=="WORKING"&&day.EndedAt==null
                 &&db.Departments.Any(d=>d.DepartmentId==shift.DepartmentId&&d.BranchId==branchId&&d.IsActive)

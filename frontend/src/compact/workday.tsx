@@ -5,6 +5,7 @@ import ShiftSupplyBalances from "./shift-supply-balances";
 import WorkdayAssignment from "./workday-assignment";
 import WorkdaySettings from "./workday-settings";
 import type { WorkdayCalendar } from "./workday-scheduling";
+import { shiftTime as time, assignmentTouchesDate } from "./workday-scheduling";
 import { api, action, dateKey, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
 import {
@@ -16,8 +17,6 @@ import {
   State,
   useQuery,
 } from "./ui";
-const time = (n: number) =>
-  `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
 const audienceKey = (shift: Row) => `${shift.departmentId}:${shift.roleId}`;
 const visibleAssignment = (assignment: Row) =>
   assignment.status !== "CANCELLED" || assignment.expiredWithoutStart === true;
@@ -120,7 +119,13 @@ export default function Workday() {
     setDate(dateKey(d));
   };
   const dailyAssignments = (data?.assignments ?? []).filter(
-    (a: Row) => visibleAssignment(a) && a.workDate === date,
+    (a: Row) =>
+      visibleAssignment(a) &&
+      assignmentTouchesDate(
+        a.workDate,
+        data?.shifts.find((s: Row) => s.shiftId === a.shiftId)?.endMinute ?? 0,
+        date,
+      ),
   );
   if (settings && data?.canManage)
     return (
@@ -306,6 +311,10 @@ export default function Workday() {
                 ).toLocaleDateString("vi-VN")}
               </span>
             </div>
+            <p className="muted">
+              Ngày lịch là ngày bắt đầu ca. Ca qua đêm tiếp tục sang ngày hôm
+              sau.
+            </p>
             {data.canManage && !visibleShifts.length ? (
               <Empty>Chưa có ca làm việc cho đối tượng đã chọn.</Empty>
             ) : data.canManage ? (
@@ -448,6 +457,7 @@ export default function Workday() {
                           })}
                         </span>
                         <h3>{s?.name}</h3>
+                        {a.workDate !== date && <p>Ca bắt đầu từ ngày trước</p>}
                         {(s?.requiresFloorPair ||
                           s?.roleCode === "HK_STAFF") && (
                           <p>

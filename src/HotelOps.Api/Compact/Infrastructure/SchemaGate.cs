@@ -16,6 +16,9 @@ public static class SchemaGate
                 AND (SELECT COUNT(*) FROM sys.check_constraints)=119
                 AND (SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1)=44
                 AND EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='HotelOpsHousekeepingDispatch' AND CONVERT(nvarchar(20),value)='1.0.0')
+                AND EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='HotelOpsHousekeepingCycle' AND CONVERT(nvarchar(20),value)='1.0.0')
+                AND EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_workday_shift_time' AND parent_object_id=OBJECT_ID(N'dbo.workday_shifts')
+                    AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(definition,N' ',N''),N'[',N''),N']',N''),N'(',N''),N')',N''),NCHAR(13),N''),NCHAR(10),N'') COLLATE Latin1_General_100_BIN2=N'start_minute>=0ANDstart_minute<1440ANDend_minute>start_minuteANDend_minute<=start_minute+1440')
                 AND OBJECT_ID(N'dbo.TR_workday_floor_scope',N'TR') IS NOT NULL
                 AND OBJECT_ID(N'dbo.TR_workday_shift_definition',N'TR') IS NOT NULL
                 AND OBJECT_ID(N'dbo.TR_work_assignment_dispatch_scope',N'TR') IS NOT NULL
@@ -27,7 +30,7 @@ public static class SchemaGate
                 AND NOT EXISTS(SELECT 1 FROM sys.triggers WHERE parent_class=1 AND is_disabled=1)
                 THEN 1 ELSE 0 END
                 """;
-            if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=1)throw new InvalidOperationException("Compact V3 manual receipt and housekeeping dispatch schema required; HTTP listener was not started. No schema changes were attempted.");
+            if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=1)throw new InvalidOperationException("Compact V3 manual receipt, housekeeping dispatch and overnight cycle schema required; HTTP listener was not started. No schema changes were attempted.");
             // Compile an empty query for every scalar mapping, including all six views.
             foreach(var entity in db.Model.GetEntityTypes())
             {
