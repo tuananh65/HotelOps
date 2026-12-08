@@ -64,6 +64,17 @@ public sealed partial class InsightService
                 .Take(limit).ToArrayAsync(ct);
             result.AddRange(rows.Select(e => new OperationsEventRow("Phòng", e.OccurredAt,
                 $"Phòng {e.Code}", OperationEventLabel(e.EventType), e.FullName, e.Reason)));
+            // PMS changes have no staff actor and are persisted in audit instead of room_events.
+            var system = await (from e in db.AuditLogs.AsNoTracking()
+                join r in db.Rooms on e.EntityKey equals r.RoomId.ToString()
+                where e.EntityType == PmsRoomChange.EntityType && e.ActorUserId == null && e.BranchId == branch && r.BranchId == branch
+                    && e.OccurredAt >= start && (e.OccurredAt < end || !endExclusive && e.OccurredAt == end)
+                orderby e.OccurredAt descending, e.AuditId descending
+                select new { e.OccurredAt, e.Action, e.AfterJson, r.Code })
+                .Take(limit).ToArrayAsync(ct);
+            result.AddRange(system.Select(e => (e, Change: PmsRoomChange.Read(e.AfterJson))).Where(x => x.Change != null)
+                .Select(x => new OperationsEventRow("Phòng", x.e.OccurredAt, $"Phòng {x.e.Code}",
+                    OperationEventLabel(x.e.Action), PmsRoomChange.SourceName, x.Change!.Reason)));
         }
         if (await access.Allows("INVENTORY_VIEW", branch, ct: ct))
         {

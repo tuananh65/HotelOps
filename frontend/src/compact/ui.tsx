@@ -6,7 +6,11 @@ export function useQuery<T = any>(
   path: string | null,
   revision = 0,
   realtime = true,
+  // Bumping this re-reads silently: no loading state, and a failed read keeps
+  // the data already on screen.
+  background = 0,
 ) {
+  const seenBackground = useRef(background);
   const [notificationRevision, setNotificationRevision] = useState(0);
   useEffect(() => {
     if (
@@ -30,11 +34,14 @@ export function useQuery<T = any>(
   }>({ loading: true });
   useEffect(() => {
     const controller = new AbortController();
-    set((previous) => ({
-      path,
-      data: previous.path === path ? previous.data : undefined,
-      loading: true,
-    }));
+    const silent = seenBackground.current !== background;
+    seenBackground.current = background;
+    if (!silent)
+      set((previous) => ({
+        path,
+        data: previous.path === path ? previous.data : undefined,
+        loading: true,
+      }));
     if (!path) {
       set({ path, loading: false });
       return;
@@ -44,11 +51,16 @@ export function useQuery<T = any>(
         if (!controller.signal.aborted) set({ path, data, loading: false });
       },
       (error) => {
-        if (!controller.signal.aborted) set({ path, error, loading: false });
+        if (!controller.signal.aborted)
+          set((previous) =>
+            silent && previous.path === path && previous.data !== undefined
+              ? { ...previous, loading: false }
+              : { path, error, loading: false },
+          );
       },
     );
     return () => controller.abort();
-  }, [path, revision, notificationRevision]);
+  }, [path, revision, notificationRevision, background]);
   return state.path === path ? state : { loading: !!path };
 }
 export function State({
