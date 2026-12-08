@@ -1,5 +1,15 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định 07/12/2026 — ba ca buồng phòng phủ 24 giờ
+
+Mỗi nhóm nhân viên buồng phòng theo chi nhánh/bộ phận dùng đúng ba mẫu: **00:00–09:00**, **08:00–17:00**, **16:00–01:00 ngày hôm sau**. Giao ca 60 phút tại 00:00–01:00, 08:00–09:00 và 16:00–17:00. Cấu hình lưu nguyên bộ qua **Thiết lập 3 ca buồng phòng**; sửa riêng một ca không được phá vỡ bộ ba đã thiết lập.
+
+Ngày trên lịch là ngày bắt đầu ca. Giờ kết thúc ngày sau phải có nhãn rõ, không hiển thị 25:00. Lịch cá nhân và điều phối vẫn nhận biết ca của hôm trước sau nửa đêm; một nhân viên không được phân hai ca trùng nhau dù khác ngày. Mỗi ca tính đủ 9 giờ vào ngày/tuần bắt đầu theo quy ước hiện hành, giữ xác nhận vượt 8 giờ/ngày hoặc 40 giờ/tuần.
+
+Mẫu đã có lịch sử giữ nguyên giờ. Khi thay bộ, chỉ ngừng mẫu cũ nếu mọi lịch mở của mẫu đó đã qua giờ kết thúc; lịch còn trong giờ hoặc tương lai chặn thay bộ. Không tự kết/hủy lịch cũ; vẫn cho phép đóng ca, xử lý vật tư và tiếp tục công việc đã bắt đầu theo quyền hiện có. Thời gian dự phòng bàn giao công việc 10 phút không thay đổi.
+
+Mẫu phủ 24 giờ chưa đồng nghĩa đã có người trực. Quản lý vẫn phải phân nhân viên và cặp tầng cho từng ngày; giao diện giữ số người đã phân/sức chứa thực tế, không tự gán người.
+
 ## Quyết định 06/12/2026 — phân ca và điều phối theo cặp tầng
 
 Quyết định này thay thế các quy tắc cũ về thời gian giao phòng và giới hạn việc chưa nhận. Ca HK kế tiếp giao nhau 60 phút; mỗi lịch nhân viên/ca/ngày có cặp tầng bằng ID thực. Thời gian bàn giao cuối ca là 10 phút, tính riêng và chỉ trừ một lần. Mẫu ca đã có lịch sử giữ nguyên giờ; tạo mẫu mới và lịch tương lai để chuyển sang khoảng giao nhau mới.
