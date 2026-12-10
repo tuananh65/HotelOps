@@ -68,13 +68,13 @@ export default function CleaningDispatchBoard({
               >
                 Giao phòng
               </button>
-              {data && canAssist(room, data.overlapActive) && (
+              {canAssist(room) && (
                 <button
                   type="button"
                   disabled={!can("CLEANING_ASSIGN")}
                   onClick={() => dispatch(room, true)}
                 >
-                  Ưu tiên — tìm nhân viên hỗ trợ
+                  Hỗ trợ dọn phòng
                 </button>
               )}
             </div>
@@ -120,7 +120,8 @@ export default function CleaningDispatchBoard({
         </p>
         {data?.overlapActive && (
           <p role="status">
-            Đang trong khoảng giao ca 60 phút; chưa mở hỗ trợ khác tầng.
+            Đang trong khoảng giao ca 60 phút; xét nhân viên cả hai ca còn đủ
+            thời gian hoàn thành trước mốc bàn giao.
           </p>
         )}
         {data?.groups.map((group) => (

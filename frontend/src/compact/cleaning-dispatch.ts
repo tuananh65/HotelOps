@@ -86,8 +86,8 @@ export function dispatchPath(context: {
     query.set("parentWorkId", String(context.parentWorkId));
   return `work/cleaning-dispatch?${query}`;
 }
-export function canAssist(room: WaitingRoom, overlapActive: boolean) {
-  return !overlapActive && room.overCapacity && room.canRequestAssistance;
+export function canAssist(room: WaitingRoom) {
+  return room.canRequestAssistance;
 }
 export const dispatchErrors: Record<string, string> = {
   CLEANING_LEGACY_OVERLOAD:
@@ -102,10 +102,8 @@ export const dispatchErrors: Record<string, string> = {
     "Không đủ thời gian hoàn thành trước 10 phút bàn giao cuối ca.",
   CLEANING_ROOM_FLOOR_UNKNOWN:
     "Phòng chưa thuộc cặp tầng hợp lệ trong cấu trúc khách sạn.",
-  CLEANING_OVERLAP_WAIT:
-    "Đang trong 60 phút giao ca; chỉ điều phối trong cặp tầng.",
-  CLEANING_SUPPORT_NOT_REQUIRED:
-    "Phòng không thuộc phần hàng chờ vượt khả năng của cặp tầng. Hãy tải lại ứng viên.",
+  CLEANING_SUPPORT_ALREADY_ASSIGNED:
+    "Nhân viên đã có một việc hỗ trợ chưa hoàn thành. Hãy chọn người khác.",
   CLEANING_PAIR_OVER_CAPACITY:
     "Phòng chưa thể hoàn thành trước mốc bàn giao với nhân sự hiện tại của cặp tầng.",
   CLEANING_NO_ELIGIBLE_FLOOR_STAFF:
