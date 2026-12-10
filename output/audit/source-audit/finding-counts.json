@@ -1,0 +1,22 @@
+{
+  "canonical_records": 48,
+  "classification": {
+    "OUTDATED": 19,
+    "INCORRECT": 16,
+    "UNVERIFIED": 2,
+    "MATCHED": 1,
+    "PARTIALLY IMPLEMENTED": 5,
+    "INCONSISTENT": 4,
+    "MISSING": 1
+  },
+  "severity": {
+    "High": 17,
+    "Medium": 24,
+    "Low": 7
+  },
+  "group": {
+    "OUTPUT": 27,
+    "SOURCE": 20,
+    "UNVERIFIED": 1
+  }
+}

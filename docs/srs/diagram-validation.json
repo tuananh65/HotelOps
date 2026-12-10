@@ -1,0 +1,51 @@
+{
+  "renderer": "Mermaid 11.12.0 in headless Chrome via Playwright",
+  "validation_date": "2026-11-27",
+  "diagrams": [
+    {
+      "source": "docs/SRS_HotelOps.md",
+      "name": "context",
+      "status": "PARSED_AND_RENDERED",
+      "source_sha256": "1ec5ab06661d58dc2860b5b8ffa79d59e1f74688d7cd9168b869a49fe1c4da81",
+      "width": 1254.3125,
+      "height": 590.86669921875,
+      "preview": "diagrams/context.png"
+    },
+    {
+      "source": "docs/SRS_HotelOps.md",
+      "name": "use-cases",
+      "status": "PARSED_AND_RENDERED",
+      "source_sha256": "a302e3a746a25327c91b3405ae33894ada815ace09885198f0ee7324b9bfbac7",
+      "width": 598.2801513671875,
+      "height": 1354.5,
+      "preview": "diagrams/use-cases.png"
+    },
+    {
+      "source": "docs/srs/logical-data.md",
+      "name": "access-erd",
+      "status": "PARSED_AND_RENDERED",
+      "source_sha256": "ae3a26fe83b975877d5ed056a5b025e814c8f2f671e5ee79875c399aec2b7e12",
+      "width": 2057.40625,
+      "height": 466.25,
+      "preview": "diagrams/access-erd.png"
+    },
+    {
+      "source": "docs/srs/logical-data.md",
+      "name": "work-erd",
+      "status": "PARSED_AND_RENDERED",
+      "source_sha256": "e5e124a4dd8e94dfbc38f73037dc1761a80c8db8b1d4333d3106edec48124b7f",
+      "width": 1608.59765625,
+      "height": 840,
+      "preview": "diagrams/work-erd.png"
+    },
+    {
+      "source": "docs/srs/logical-data.md",
+      "name": "inventory-erd",
+      "status": "PARSED_AND_RENDERED",
+      "source_sha256": "4da15e947395737628978984da10926516c58066b4aa33adf5ff3c8547c24ae1",
+      "width": 2516.484375,
+      "height": 655,
+      "preview": "diagrams/inventory-erd.png"
+    }
+  ]
+}

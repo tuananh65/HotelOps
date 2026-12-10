@@ -1,0 +1,5810 @@
+{
+  "commit": "189630a48290dfac867e80fb39e5b119577b0686",
+  "files": [
+    {
+      "source": "deployment/tests/database-package.test.mjs",
+      "kind": "deployment",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "deployment/tests/migration.test.mjs",
+      "kind": "deployment",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/activate-user-router-integration.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/add-user-branch-router-integration.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/asset-replacement-flow.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/asset-tree.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/assign-user-role-router-integration.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/assigned-rework-route.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/audit-history.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/auth-change-password-ui.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/auth-http.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/auth-login-ui.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/auth-profile-logout.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/auth-router-integration.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/auth-state.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/branch-maintenance-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/branch-maintenance-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/branch-management-workspace.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cacao-shell.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/change-department-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/change-department-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/checklist-auth-host.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-assignment-command.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-assignment.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-assignment.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-cancellation.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-cancellation.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-closure-notification.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-create.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-create.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-execution.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-execution.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-monitor.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-monitor.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-progress.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/cleaning-progress.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-account-filters.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-account-management.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-account-refinements.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-actors.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-admin-status.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-alert-popups.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-attendance-summary.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-automatic-shifts.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-branch-access-filter.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-cleaning-bf03.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-cleaning-deadline.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-cleaning-requests.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-cleaning-rework-verification.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-cross-branch-transfer-live.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-dashboard-pagination.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-department-head.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-head-requests.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-housekeeping-staff.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-housekeeping-supervisor.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-internal-settings.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-maintenance-lead-live.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-maintenance-outcome.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-maintenance-staff-live.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-material-verification.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-navbar-titles.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-no-manual-material-verification.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-operations-manager.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-operations-refinements.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-operations-refinements.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-owner-live.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-paper-inspection.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-permissions-ui.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-personal-workday-days.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-primary-smoke.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-reception-access.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-reception-rooms.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-reference-settings.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-report-csv.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-request-config.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-reusable-incidents.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-roles-ui.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-room-remediation.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-shift-expiry.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-simplified-material-live.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-states.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-storekeeper-live.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-storekeeper.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-structure-settings.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-task-ux.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-ux-role-integration.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-v10-admin.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-v10-flows.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-visual.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-workday-filter.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-workday-scheduling.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/compact-workflow.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/create-branch-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/create-branch-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/create-user-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/create-user-router-integration.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/credential-reset-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/credential-reset-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/custom-role-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/custom-role-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dashboard-workload-link.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/deactivation-preview-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/department-deactivation-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/department-deactivation-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/design-system-v2-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-demo-inputs.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-linked-incident.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-live-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-needed-at.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-runtime007-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-runtime007-interactive.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-runtime007-review.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-ts-loader.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/dev2-ui.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fe05-checklist-route.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fe05-checklist-route.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fe05-checklists.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fe05-collection.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fe05-history.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fe05-history.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fe05-inspection-execution.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fe05-inspection-execution.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fixtures/inspection-assignment-destination.tsx",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/fixtures/inspection-assignment.tsx",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/forgot-password.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/hotel-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/hotel-fixtures.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/hotel-router-integration.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/hotel-structure-workspace.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/housekeeping-fulfillment-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/housekeeping-reinspection-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/housekeeping-workspace-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/incident-classification-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/incident-configuration-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/incident-triage-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/independent-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/independent-fixtures.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/initial-inspection-assignment-client.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/initial-role-permissions-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/initial-role-permissions-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/inspection-assignment.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/inspection-assignment.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/inspection-reassignment-client.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/internal-request-history-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/internal-request-history.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/inventory-ts-loader.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/lan-access-ui.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/mai-access-ui.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-assignment-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-decline-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-hold-resume-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-photo-report.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-progress-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-return-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-submit-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-verify-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/maintenance-workspace-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/note-25-11-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/note-25-11-layout-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/note-25-11-shell-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/note-25-11-workload-component.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/notification-layout-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/notification-selected-read.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-assignment.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-decline.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-entry.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-planning.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-progress.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-read.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-reopen.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-series.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-submission.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-verification.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operational-task-workload.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operations-configuration-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/operations-read-ui.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/own-time-log.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/p0-browser-live.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/p0-insight-live.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/popup-layout.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/reception-departure.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/reception-navigation.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/reinspection-assignment-client.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/reinspection-execution-client.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/reinspection-execution-route.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/reinspection-original-client.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/remediation-inspection-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/remediation-maintenance-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/reports-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/reports-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/requests-maintenance-ui.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/revoke-user-role-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/revoke-user-role-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/rework-execution.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/rework-execution.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/rework-notification-source.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/role-catalog-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/role-catalog-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/role-catalog-fixtures.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/room-actions.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/room-lifecycle-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/room-lifecycle-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/room-report-object-types.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/room-status-fixtures.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/room-status.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/room-status.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/room-workspace-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/scheduled-workday-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/scheduled-workday-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/scheduled-workday-vietnamese.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/secure-shift-plan-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/shared-auth-host.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/shift-plan-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/shift-plan-preview-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/shift-plan-preview.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/shift-planning-vietnamese.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/staff-workspace-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/structure-deactivation-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/structure-deactivation-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/structure-dependency-review.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/structure-tree-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/structure-tree-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/supply-configuration-groups-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/time-workspace-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/turnover-history.spec.ts",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/turnover-history.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/ui-consistency.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/ui-p1-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/update-user-router-integration.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/user-activation-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/user-branch-membership-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/user-deactivation-candidate-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/user-deactivation-candidate-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/user-profile-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/user-role-assignment-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/users-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/users-router-integration.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/users-workspace-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/verify-dashboard-requests-production.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/verify-p0-production.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/verify-room-alerts-production.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/vietnamese-ui.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/warehouse-workspace-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/workday-api.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/workday-browser.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/workday-fixtures.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/workday-role-reception-browser.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "frontend/tests/workday-router.test.mjs",
+      "kind": "frontend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Checklist.CollectionTests/CollectionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Branch_owned_list_excludes_foreign_and_unowned_legacy",
+        "Empty_branch_returns_empty_collection",
+        "Historical_versions_are_preserved_and_usage_is_not_rewritten",
+        "Status_matches_any_version_and_returns_all_history",
+        "Active_search_and_type_filters_compose",
+        "Stable_pagination_has_no_duplicate_or_missing_items",
+        "Invalid_pagination_is_rejected",
+        "Invalid_branch_is_rejected",
+        "Invalid_type_is_rejected",
+        "Unknown_status_is_rejected",
+        "Search_boundaries_and_defaults",
+        "SqlServer_translates_scoped_filtered_summary_without_executing_SQL",
+        "Collection_route_reuses_existing_cookie_authorization",
+        "Http_guard_rejects_http_or_missing_ticket",
+        "Existing_service_gate_fails_closed_before_collection_queries",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Checklist.CollectionTests/HotelOps.Checklist.CollectionTests.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/AcceptedRecoveryDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "AutomaticShiftDatabaseFact"
+      ],
+      "test_methods": [
+        "RecoveryIsAtomicPreservesHistoryAndReturnsOnlyUnusedCurrentCustody"
+      ],
+      "environment_keys": [
+        "HOTELOPS_AUTO_SHIFT_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/AccountManagementTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "AccountDatabaseFact",
+        "Fact"
+      ],
+      "test_methods": [
+        "TemporaryPasswordsAreRandomAndStrong",
+        "MissingMailConfigurationFailsClosed",
+        "ManagementAndResetPreserveSecurityAndRollbackOnEmailFailure",
+        "Send"
+      ],
+      "environment_keys": [
+        "HOTELOPS_ACCOUNT_TEST"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/AccountRefinementTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "EnforcesEveryPasswordCriterion",
+        "PasswordLengthUsesTheSameUtf16LimitAsTheBrowser",
+        "CreationRequiresBranchAndValidContactFieldsButNoEmployeeCode"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/AdvisoryTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "RemovedIncidentAnalysisRejectsBeforeAccessingDataOrProvider",
+        "NoObservationsNeverInventUsage",
+        "ForecastUsesObservedUseAndExplicitPeriod",
+        "RepeatingDailyRateDoesNotInflateExactHorizon",
+        "FractionalForecastRoundsUpToStockPrecision",
+        "ExpiringStockCannotCoverFutureNeed",
+        "MinimumStockIsPreserved",
+        "TransferRespectsSourceDemandAndPendingRequests",
+        "TransferNeverBecomesNegative",
+        "DisabledProviderNeverCreatesHttpClient",
+        "MissingModelNeverUsesAnImplicitModel",
+        "MalformedProviderShapeFallsBack"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/AttendanceSummaryTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "OnlyEndedActualIntervalsCountNotPlannedOrWorkingHours",
+        "MissingInvalidAndOutsidePeriodEntriesAreExcluded",
+        "TotalsKeepSecondsBeforeRoundingAndWeekMayCrossMonth"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/AutomaticReturnDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "AutomaticShiftDatabaseFact"
+      ],
+      "test_methods": [
+        "EndedShiftReturnsCanonicalRemainderAndRetryPostsNothing"
+      ],
+      "environment_keys": [
+        "HOTELOPS_AUTO_SHIFT_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/AutomaticReusableReturnDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "AutomaticShiftDatabaseFact"
+      ],
+      "test_methods": [
+        "ReturnsCleanDirtyDamagedAndPendingApprovalWithoutSweepingNewerCustody"
+      ],
+      "environment_keys": [
+        "HOTELOPS_AUTO_SHIFT_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/AutomaticShiftDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "AutomaticShiftDatabaseFact"
+      ],
+      "test_methods": [
+        "InitialKitShortageIssuesNothingAndKeepsSnapshotForRefill",
+        "StaleInitialKitUnitDoesNotAbortShiftSynchronizationOrIssuePartialStock",
+        "ScheduledStaffWaitForOldCustodyBeforeNewShiftAndOperateWithoutCheckIn"
+      ],
+      "environment_keys": [
+        "HOTELOPS_AUTO_SHIFT_TEST"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/CleaningContinuationPolicyTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "ContinuationIsAnExplicitRouteAllowlist"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/CleaningDeadlineTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "OnlyUnsubmittedExecutionIsOverdue",
+        "CompletionBoundaryAndOtherKindsAreExcluded",
+        "LogIdentityIsPerAssignmentAndDeadline"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/CleaningPhotoValidationTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ValidPngCanBeUsedAsCompletionEvidence",
+        "ValidJpegCanBeUsedAsCompletionEvidence",
+        "HeaderOnlyPdfAndCorruptPixelPayloadAreRejected",
+        "MimeMustMatchActualImage",
+        "SubmittedPhotoProtectionUsesExactReportIds"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/CompactV2Tests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ModelMatchesRestructureTablesAndSixViews",
+        "WorkflowPreservesReviewStages",
+        "SkippedStagesAreRejected",
+        "VersionAndOperationKeysAreRequired",
+        "CredentialsNeverAppearInResourceDto",
+        "RecordValidationTargetsConstructorParameters"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/ErrorMiddlewareTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "WrappedSqlFailureUsesPublicContractWithoutRetry",
+        "OrdinaryInvalidOperationIsNotClassifiedAsDeadlock",
+        "BusinessFailureKeepsItsContract"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/ExecutionChecklistPolicyTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "PhotoReportsDoNotRequireExecutionChecklist"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/HistoricalRoomAssessmentDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "HistoricalConsumptionWithoutAuditUsesOriginalNormAfterLiveConfigurationChanges"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/HistoricalSupplyEvidenceTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "HistoricalConsumptionRequiresExactMatchingLedger",
+        "OrphanedLedgerAndUnconsumedHoldsAreNotConfirmedHistory"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/HotelOps.Compact.Tests.csproj",
+      "kind": "compact-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/HousekeepingShiftClosureTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "HousekeepingAttendanceNeverAutomaticallyCloses",
+        "UnstartedHousekeepingShiftStillCancelsWithoutAttendance",
+        "OtherRolesKeepExistingScheduledExpiry"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/InternalRequestConfigurationDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "ConfigurationPersistsRoutingAndRejectsWrongDepartmentOrMissingDescription"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/LegacyCleaningShiftDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "AutomaticShiftDatabaseFact"
+      ],
+      "test_methods": [
+        "CurrentShiftConsumesFullNormForPreviouslyStartedCleaningAndPreservesHistory"
+      ],
+      "environment_keys": [
+        "HOTELOPS_AUTO_SHIFT_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/LowStockAlertTextTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ReadyShortageKeepsLaundryAndIncomingSeparateFromAvailability",
+        "ConsumableShortageUsesBaseUnitPrecisionAndDoesNotInventLaundry",
+        "RefreshPreservesIdentityReadAndDeliveryHistoryAcrossRepeatedUpdates",
+        "RefreshDoesNotRewriteClosedEpisodesOrOtherNotificationTypes"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/MaintenanceChecklistConfigurationTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "MaintenanceSupervisorCannotConfigureAnyChecklist",
+        "MissingConfigurationRoleCannotConfigureAnyChecklist",
+        "HousekeepingRightsRemainLimitedWhenMaintenanceRoleIsAlsoAssigned",
+        "OtherGrantedConfigurationRolesRetainTheirRights"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/MaintenanceExecutionDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "ShiftEligibilityIdleOrderAndSupervisorHandoverAreEnforcedInSql",
+        "RealPhotosGateBothOutcomesAndFailureRoutesThroughLeadToManager"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/MaintenanceWorkerTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "MaintenanceDatabaseFact"
+      ],
+      "test_methods": [
+        "LeadPlanCreatesOneMaintenanceOccurrenceAcrossRepeatedTicks"
+      ],
+      "environment_keys": [
+        "HOTELOPS_COMPACT_MAINTENANCE_TEST"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/MaintenanceWorkflowPolicyTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "HandoverIsOnlyAvailableBeforeFirstAcceptance",
+        "OtherWorkKindsCannotUseMaintenanceHandover",
+        "MissingDuplicateOrInvalidPhotoIdsAreRejected",
+        "CompletionRetriesMustKeepExactPhotoSet",
+        "AcceptanceStartsMaintenanceButPreservesHousekeepingTransitions",
+        "IncidentInvestigationWriteEndpointIsRemoved"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/MissingAssetClosureTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "PurchaseRejectionDeliveryReinspectionAndClosureUseActualRegisteredAssets",
+        "PassedAssetInspectionRetainsExplicitSafetyHold"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/MissingDirtyProvenanceTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "WholeReturnKeepsTheOriginalCleaningSourceAcrossCustody",
+        "PartialUnlabelledTransferNeverBorrowsAnotherTasksDirty",
+        "WashedUnitsCannotBeReportedAsMissingDirty",
+        "ConfirmedLossOnlySubtractsItsExplicitSourceLot",
+        "ANewTaskAfterAmbiguousTransferGetsItsOwnNewProvenance",
+        "ReservationSplitsAcrossProvenSourcesWithoutRoundingOrOverdraw"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/MissingItemsDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "PendingReportProtectsDirtyAndConfirmedCorrectionLeavesCleanAndOtherTaskUntouched",
+        "WholeDirtyHandoverPreservesSourceButPartialTransferMakesRemainderUnreportable"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/MissingItemsWorkflowDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "ActualServicesPlaceOnceBatchAtomicallyVerifyAndRouteMissingAssets"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Note2511DatabaseFact",
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "ConsumableRefillRejectsPartialIssueAndRecordsFullIssueOnce",
+        "SixOperationalRolesRequireActualCurrentBranchAttendance",
+        "ReceiptPostsOnceRejectsStaleVersionAndRollsBackFixture"
+      ],
+      "environment_keys": [
+        "HOTELOPS_NOTE2511_TEST",
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/Note2511MaintenanceDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "Dispose",
+        "MaintenanceHandoverBlocksAcceptanceAndAssignmentRechecksCurrentShift",
+        "SuccessfulRepairQueuesHousekeepingInspectionWithoutReleasingRoom",
+        "FailedRepairStaysReadableAndManagerReplacementRequestsRoomInspection"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/Note2511TransferDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Note2511DatabaseFact"
+      ],
+      "test_methods": [
+        "SourceManagerApprovesAndPartialReceiptKeepsShortageInTransit"
+      ],
+      "environment_keys": [
+        "HOTELOPS_NOTE2511_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/NotificationTextTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "InternalGuidIsNotNotificationTitle",
+        "BusinessSubjectRemainsReadable",
+        "NoRawGuidInMixedSubject"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/OperationsWindowTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "PeriodUsesBranchCalendarAndExclusiveUpperBound",
+        "WeekCanCrossYearAndDayAccountsForDst",
+        "InvalidPeriodIsRejected"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/ProxyConfigurationTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "OnlyConfiguredProxyMayForwardClientAndScheme",
+        "InvalidProxyConfigurationFailsClosed"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/ReplenishmentReceiptDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "ApprovedMixedReplenishmentReceivesOnceWithoutClassifyingAssetsAsConsumables"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/ReusableIncidentTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ReplacementRejectsPartialExcessAndDuplicateIssues",
+        "FullReplacementIsAllowedOnce",
+        "MissingNeverCreatesPhysicalReturn",
+        "DamagedReturnsUseActualCumulativeReceipts"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/ReusableShelfLifeTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "DeadlineIncludesItsLocalCalendarDay",
+        "DeadlineBlocksDistributionButPreservesReturnsAndReconciliation"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/RoomIssueQuantityTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ReportCannotTurnOneActualMissingItemIntoOneHundred",
+        "RetryCountsDeliveriesReturnsAndUnissuedCommitments",
+        "ReusableRequestCannotExceedReportedQuantityOrNetUnresolvedRemainder",
+        "FullyReplenishedAssessmentDoesNotAllowAnotherReport",
+        "MissingBoundUsesReservedNormLessRecordedConsumption",
+        "InconsistentEvidenceCannotIncreaseMissingQuantity",
+        "PriorReportsAndCommitmentsStillReduceTheCanonicalBound",
+        "PhysicalReportBeforeConfirmationUsesNormWithoutInventingCustody",
+        "UnreservedReportAndRemediationCannotExceedNormLessExistingEvidence",
+        "UnreservedReportRejectsInvalidConsumptionEvidence"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/RoomSupplyAssessmentTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "RoomAssessmentHasNoWriteRoute",
+        "MissingUsableQuantityRemainsNullRatherThanBeingDefaultedToZero",
+        "ExplicitZeroIsRetainedAsActualObservation"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/ShiftCommandPolicyTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "OnlyBusinessWritesRequireShift",
+        "OvernightShiftUsesAssignmentDateAndBranchTimezone"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/ShiftExpiryTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ScheduledShiftAutomaticallyStartsOnlyInsideItsHours",
+        "AutomaticStartNeverReopensAnEndedOrCancelledShift",
+        "MidShiftActivationUsesObservedTimeWithoutBackdating",
+        "VietnameseShiftBoundariesIncludeMidnight",
+        "MidnightExpiryIsExactAndIdempotent",
+        "ExpiryDoesNotInventAttendance",
+        "UnstartedShiftExpiresAtOneHourAfterEndWithoutAttendance",
+        "FuturePlannedShiftRemainsAssigned",
+        "WorkingShiftStillEndsAtScheduledEndWithoutGracePeriod",
+        "HistoricalLateStartPreservesTimestampInvariant"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/StaffIssueDocumentQueryTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "SupplyDocumentsAggregateOnSqlServerWithoutOpeningAConnection"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/SupervisorHandoverDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "PendingSupervisorRequestBlocksAcceptanceStartAndLegacyHandoverWithoutConsumption"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/SupervisorHandoverPolicyTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "HandoverRequiresAnUnacceptedAssignmentWithoutAnyExecutionHistory",
+        "MissingOrReassignedAssignmentCannotRequestHandover"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/SupplyLifecycleGuardTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ReturnDelayIsBasedOnRecordedClosureAndCrossesMidnight",
+        "OrdinarySupplyStopsAtScheduledEndWhileExistingWorkCanFinish",
+        "OrdinaryExchangeExcludesUnreceivedIncidentStock"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/SupplyMathTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "AvailabilityExcludesReservedButRemainingIncludesIt",
+        "RoomCapacityDeterminesRequiredSupplies",
+        "InvalidCapacityOrRateIsRejected",
+        "QuantitiesRespectDatabasePrecision"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/TaskSupplyDatabaseTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "TaskSupplyDatabaseFact"
+      ],
+      "test_methods": [
+        "AcceptanceConsumesFullNormOnceAndCompletionAfterShiftDoesNotChargeAgain"
+      ],
+      "environment_keys": [
+        "HOTELOPS_TASK_SUPPLY_TEST"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/TransferNotificationVisibilityTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "PermissionAndSupportedRoleMustMatchOneTransferParticipant",
+        "ReceiptUsesOnlyTransferSourceParticipants",
+        "UnrelatedDocumentCannotUseTransferException"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/WorkdayCandidateTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "WorkdayCandidatesDatabaseFact"
+      ],
+      "test_methods": [
+        "RecoveredMaintenanceStaffCanJoinRemainingShiftWithoutBackdatingTheirRoles"
+      ],
+      "environment_keys": [
+        "HOTELOPS_WORKDAY_CANDIDATE_TEST"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/WorkdayHoursTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ExactlyEightPerDayAndFortyPerWeekNeedsNoOverride",
+        "SixthEightHourDayWarnsWeeklyWithoutDailyWarning",
+        "ExistingDifferentShiftsCountTowardDailyAndWeeklyLimits",
+        "AdjacentWeeksAreNotCombined",
+        "WeekAcrossMonthOrYearIsAccepted",
+        "UnrelatedMonthsStillRejected"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/WorkdayTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "CurrentDayUsesBranchTimezoneRatherThanUtc"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Compact.Tests/WorkerIntegrationTests.cs",
+      "kind": "compact-backend",
+      "test_attributes": [
+        "WorkerDatabaseFact"
+      ],
+      "test_methods": [
+        "RecurrenceAndLowStockAreCommittedOnceAcrossRepeatedTicks"
+      ],
+      "environment_keys": [
+        "HOTELOPS_COMPACT_WORKER_TEST"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/AuditAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "AuditActorIsSeparateFromReportActors",
+        "BranchPermissionAndRoleMustBelongToTheSameEligiblePath"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/AuditRedactionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "AcknowledgmentAuditExposesTypedFactsAndExplicitBeforeNull",
+        "NotificationWriterUtcOffsetAndFractionalPrecisionRemainVisible",
+        "InvalidAcknowledgmentValuesRemainWithheld",
+        "InvalidNotificationIdentifiersRemainWithheld",
+        "ExplicitBusinessNullIsDifferentFromUnrecordedOrWithheld",
+        "RecordedFieldNamesUseSameAllowlistAndNeverRevealSecretKeys",
+        "MissingOrMalformedChangedFieldsRemainUnknown",
+        "KeepsReviewedScalarAndDropsSecrets",
+        "MalformedOrNestedValuesNeverEscape",
+        "LargePayloadIsWithheld"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/AuthorizationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Resource_scope_uses_verified_branch_and_ownership",
+        "Global_check_does_not_borrow_branch_or_own_scope",
+        "Inactive_user_or_missing_permission_denied",
+        "Missing_or_restricted_identity_never_reads_store",
+        "Role_name_without_validated_cookie_snapshot_never_creates_identity",
+        "Anonymous_authorization_handler_does_not_consult_permissions",
+        "Cancellation_propagates_before_store_access",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CancellationLiveTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "CancellationLiveFact"
+      ],
+      "test_methods": [
+        "Real_HTTPS_cancellation_authorization_preconditions_replay_and_SQL"
+      ],
+      "environment_keys": [
+        "FS018_LIVE"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CancellationRecoverySourceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CandidateCommandGuardTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Armed_EF_transaction_control_is_rejected_before_execution",
+        "Armed_sync_command_is_rejected",
+        "Unarmed_commands_and_parameterized_business_SQL_are_unchanged"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CandidateCommitGuardTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Armed_sync_commit_is_rejected_before_provider_commit",
+        "Unrelated_sync_commit_remains_unchanged",
+        "Unrelated_async_commit_remains_unchanged",
+        "Armed_cancelled_commit_is_rejected_before_sql",
+        "Arming_same_transaction_twice_cannot_replace_command_identity",
+        "Invalid_command_identity_cannot_arm_transaction",
+        "Disconnected_transaction_cannot_prove_persisted_state"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningAssignmentNotification06R1Tests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Actual_06R1_publisher_rejects_cleaning_action_and_poisoned_transaction_cannot_verify",
+        "Actual_source_policy_rejects_cleaning_read_policy_before_any_sql",
+        "Actual_participant_rejects_foreign_connection_and_prevents_commit",
+        "Dev1_adapter_rejects_missing_or_foreign_transaction_before_loading_source",
+        "Cancellation_in_actual_publisher_poisoned_caller_transaction"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningAssignmentNotificationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Persisted_assignment_occurrence_preserves_full_operation_publication_and_result",
+        "Invalidated_or_inconsistent_source_is_rejected_for_staging_and_read",
+        "New_staging_requires_exact_revision_but_read_does_not_require_execution_state",
+        "Command_replay_identity_cannot_be_retargeted"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningCancellationNotificationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "CancellationSourceRequiresExactRecipientAndImmutableReceipt",
+        "ReceiptGrantIsDeniedAtExpiryEvenWhenAdmissionWasValid"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningCancellationSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "CancellationTrialTheory"
+      ],
+      "test_methods": [
+        "Cancellation_security_source_atomicity_and_replay"
+      ],
+      "environment_keys": [
+        "FS018_SQL_TRIAL"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningCancellationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "State_requires_unstarted_consistent_assignment",
+        "Mandatory_request_validation",
+        "Replay_fingerprint_binds_actor_branch_task_tag_and_reason",
+        "Receipt_requires_atomic_readiness_and_mandatory_assignee_publication"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningClosureBoundaryTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Proven_end_of_shift_resume_preserves_owner_and_state_without_fabricated_blocker_confirmation",
+        "Resume_requires_owner_state_confirmation_and_note",
+        "Unsafe_closure_and_resume_routes_require_CSRF",
+        "Closure_controller_requires_IfMatch_with_authenticated_ticket",
+        "Closure_rejects_invalid_envelope_before_persistence",
+        "Closure_rejects_oversized_note_before_persistence",
+        "Report_requires_positive_reference_before_persistence",
+        "Closure_rejects_unsupported_or_server_owned_fields",
+        "Closure_controller_rejects_insecure_transport_before_service",
+        "Closure_controller_rejects_missing_session_before_service",
+        "Metadata_cannot_advertise_closure_without_contracts"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningClosureLiveTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "ClosureLiveFact"
+      ],
+      "test_methods": [
+        "Real_HTTPS_cookie_CSRF_Report_Resume_Complete_replay_and_SQL"
+      ],
+      "environment_keys": [
+        "FS015_LIVE"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningClosureNotificationSourceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "AcceptsExactHistoricalReceiptAndRejectsAnotherTaskActorOrEvent",
+        "RejectsUnboundOrMalformedProof"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningClosureWorkerTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Cancellation_opt_in_cannot_enable_non_development_runtime",
+        "Default_disabled_worker_does_not_resolve_a_delivery_service",
+        "Missing_capability_stops_drain_without_assignment_fallback_or_sql"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningClosureWorkflowTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "ClosureTrialTheory",
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Closure_fingerprint_binds_actor_source_etags_payload_and_photos",
+        "Replay_rejects_malformed_or_foreign_receipt",
+        "Closure_rejects_more_than_five_photos_before_persistence",
+        "CompletionReceiptSeparatesLifecycleFromEffectiveRoomReadiness",
+        "Closure_service_SQL_atomicity_authorization_replay_and_lifecycle",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [
+        "FS015_SQL_TRIAL",
+        "FS016_SQL_TRIAL"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningCompletionAcceptanceCallbacks.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "Matches"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningCompletionAcceptanceHarness.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "Validate",
+        "ValidateAuthorityAsync",
+        "RunAsync"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningCompletionAcceptanceHarnessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Every_case_refuses_to_create_context_without_external_authority",
+        "Unsafe_or_incomplete_envelope_never_reaches_authority_or_context",
+        "UC034_independent_preparation_does_not_require_FE05_consumer_but_still_requires_lease_authority",
+        "Cancelled_run_does_not_contact_authority_or_create_context",
+        "Changed_physical_target_is_refused_before_connection_open",
+        "Case_specific_SQL_fault_fires_on_reader_and_nonquery_paths",
+        "Completion_audit_fault_does_not_fire_at_earlier_WorkTime_interval_audit",
+        "Faults_do_not_fire_for_unrelated_SELECTs",
+        "Precommit_fault_occurs_before_ack_callback_and_is_one_shot",
+        "Lost_ack_occurs_only_after_commit_and_recovery_can_commit",
+        "Lease_revocation_callback_prevents_provider_commit"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningCompletionCommandTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Invalid_durable_receipts_fail_closed_without_JSON_exceptions",
+        "Incomplete_or_wrong_version_operations_never_replay",
+        "Durable_receipt_binds_actor_operation_and_exact_request_fingerprint",
+        "Durable_receipt_rejects_foreign_scope_lifecycle_and_source_revision",
+        "Durable_receipt_rejects_an_empty_operation_even_when_stored_fields_agree",
+        "Durable_receipt_requires_positive_source_identity_even_when_stored_fields_agree",
+        "Mandatory_attribution_policy_fails_closed",
+        "Mandatory_attribution_policy_accepts_only_verified_inputs",
+        "Multiple_historical_contributors_cannot_be_elected_as_original_cleaner",
+        "Current_unauthorized_completion_never_enters_a_SQL_transaction",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningCreationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Positive_source_identifiers_required",
+        "Past_due_never_reaches_persistence",
+        "Linked_creation_requires_source_and_loaded_version_together",
+        "Linked_completion_requirement_cannot_default_from_omitted_json",
+        "Creation_contract_rejects_server_owned_fields",
+        "Fingerprint_normalizes_reason_and_binds_actor_and_original_tag",
+        "Assignment_missing_accepted_publisher_cannot_commit"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningExecutionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Durable_reassignment_result_must_match_command_and_safe_HTTP_contract",
+        "Start_requires_current_owner_and_confirmed_transition",
+        "Reassign_keeps_SRS_states_and_distinct_new_owner",
+        "Reassignment_override_reason_requires_ten_characters",
+        "Reassignment_identity_binds_action_scope_actor_original_tag_recipient_and_body",
+        "Start_DTO_rejects_client_owned_identity_or_time",
+        "Reassign_DTO_rejects_server_owned_fields",
+        "Reassignment_operation_must_be_nonempty_GUID"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningLifecycleContractTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Assignment_rejects_non_authoritative_rowversion_before_persistence",
+        "Assignment_rejects_invalid_identity_reason_or_deadline_before_persistence",
+        "Planning_rejects_non_UTC_or_oversized_windows_before_persistence",
+        "Existing_assignment_contract_does_not_claim_notification_delivery"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningMonitorActorTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "CurrentSupervisorBranchOrGlobalGrantRequiresBranchAccess",
+        "OwnForeignRevokedOrExpiredGrantsNeverOpenSupervisorMonitor"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningMonitorFs016Tests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "Monitor_rejects_mismatched_or_restricted_identity_before_SQL",
+        "Monitor_reads_current_cycle_and_unresolved_blockers_without_writing_source",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [
+        "FS016_MONITOR_SQL"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningMonitorRouteTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "Monitor_list_detail_and_options_are_cookie_authenticated_GETs_without_collisions"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/CleaningResumeSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "ResumeTrialTheory"
+      ],
+      "test_methods": [
+        "Resume_component_preserves_transaction_and_source_guards",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [
+        "FS014_SQL_TRIAL",
+        "FS015_SQL_TRIAL",
+        "FS016_SQL_TRIAL"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/EffectiveRoomReadinessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Historical_pass_cannot_authorize_a_current_cycle_without_completion_evidence",
+        "InactiveAndEffectiveBlockOverridePassedInspection",
+        "RemovalMustRecalculateCurrentCycleRatherThanRestoreReady",
+        "CleaningPrioritiesFollowGbr044",
+        "RejectedCycleRequiresReworkBeforeRequestExistsEvenOnFirstInspection",
+        "MissingSourceAndFailedCurrentInspectionCannotAuthorizeUse",
+        "FirstInspectionRetainsPendingCleaningAfterCleaningOrReworkSubmission"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/EvidenceFileLifetimeTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Precommit_failure_removes_only_owned_files",
+        "Commit_acknowledgment_does_not_control_file_survival",
+        "Cancellation_before_commit_keeps_rollback_cleanup",
+        "Cancellation_after_commit_starts_preserves_evidence"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/FreshStartAdmissionSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "DevelopmentRecoveryFact"
+      ],
+      "test_methods": [
+        "RequiresTransactionLocksAndAuthorityAndUsesTemporalBlockRangeWithRollback"
+      ],
+      "environment_keys": [
+        "DEV3_RECOVERY_RECEIPT",
+        "DEV3_RECOVERY_SERVER"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/FreshStartCleaningTransactionEvidenceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Missing_final_D03_authority_fails_closed_before_mutation",
+        "D04_global_order_is_required_even_if_D03_port_exists",
+        "D05_authoritative_startgate_is_required_even_if_D03_D04_ports_exist",
+        "Unknown_or_unrecognized_gate_does_not_authorize_start",
+        "Clear_is_only_a_policy_value_not_an_owner_acceptance",
+        "Missing_source_receipt_rejects_start",
+        "Fabricated_or_stale_source_facts_fail_closed",
+        "Physical_connection_mismatch_rejects_receipt",
+        "Well_formed_receipt_is_only_a_shape_check_not_authorization",
+        "VerifyAsync",
+        "VerifyHeldAsync"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/FrontendShellBoundaryTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "OnlyMarkedSafeShellBypassesCookieAndRestriction"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/HotelOps.Dev1.RegressionTests.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/HousekeepingWriterSqlFactAttribute.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [
+        "TRANSFER_REQUEST_TEST_CONNECTION"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentAssetFollowupTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Only_verified_closure_with_a_relevant_asset_condition_creates_followup",
+        "Asset_read_scope_is_independent_current_and_ownership_bound"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentCreationEvidenceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "StagingUsesPrivateIncidentAttachmentAndRollbackRemovesOwnedFile"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentCreationInputTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "AnySupportedLocationSatisfiesPresenceOnly",
+        "MissingOrInvalidLocationIsRejectedEvenWithAnotherValidId",
+        "MandatoryTextCannotBeWhitespace",
+        "TitleRespectsActualPersistenceLimit"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentEvidenceWriteTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "IndependentGrantRequiresCurrentEligibleActorAndRelationship",
+        "SourceReadDoesNotBroadenListAndRemovesFormerAssignee",
+        "NoteOnlyAndFileOnlyInputsAreSupportedWithoutAcceptingEmptyOrInvalidFiles"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentLocationQueryTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "SimilarMatchesAnyLocationWithoutExpandingAuthorizedPopulation",
+        "OrdinaryLocationFiltersStillIntersect",
+        "SimilarReviewRequiresValidBranchAndLocation"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentNotificationQueryTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "RetainedIntentScanAndSourceLookupTranslateToSql"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentReadAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "StaffBranchGrantNeverExpandsBeyondReportedOrAssigned",
+        "LeadGrantRequiresSameCurrentRolePathAndCoherentBranch",
+        "IncidentReadContractsCannotMatchMutationAndTriageIsSeparate"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentRequestCreationSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "IncidentLinkTrialFact"
+      ],
+      "test_methods": [
+        "SourceAuthorityVersionAtomicLinkAndRollbackUseRealSql"
+      ],
+      "environment_keys": [
+        "DEV3_INCIDENT_LINK_TRIAL"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentRequestCreationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "OptionalLinkUsesExplicitCanonicalVersion",
+        "IncompleteOrNoncanonicalLinkIsRejected",
+        "MandatoryCannotBeOmittedFromTransport",
+        "SourceLinkCannotBypassIncidentCommandAdmission"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentReviewReceiptTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "ReviewIsBoundToCurrentActorSessionAndExactLocation",
+        "MissingTamperedOrForeignProtectedReceiptsFailClosed"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentRoomReleaseSourceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Room_grant_requires_current_scope_and_cannot_be_replaced_by_incident_access",
+        "Release_is_a_room_event_not_a_ready_assertion",
+        "Missing_release_duplicate_blocks_and_foreign_markers_are_rejected"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentSlaReadTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "MissingDeadlinesAreNotInferred",
+        "RecordedValuesRemainExactAndUtc",
+        "InvalidHistoricalDeadlineDoesNotBecomeTrusted",
+        "PartialHistoryPreservesKnownValueAndExplainsMissingValue"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentTriageAuthorizationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "OnlyCurrentScopedLeadGrantAllowsTriage",
+        "ExactBindingRequiresBothPermissionsAndRejectsUntrustedActorBeforeSql"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IncidentTriageDeadlineTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ConfiguredTargetsUseDiscoveryWithoutHardcodedPriorityDefaults",
+        "OverrideRequiresNonWhitespaceReason",
+        "OverridePreservesUnchangedDeadlineAndReason",
+        "UnchangedExplicitDefaultDoesNotRequireOverrideReason",
+        "InvalidTargetsDateOverflowAndNonUtcInputAreRejected"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InitialInspectionAssignmentNotificationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Receipt_retains_assigned_recipient_separately_from_assigner",
+        "Malformed_receipt_is_denied",
+        "Substituted_contract_or_source_is_denied"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InitialInspectionWriterSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "HousekeepingWriterSqlFact"
+      ],
+      "test_methods": [
+        "TryGetCurrentUser",
+        "RestrictedWriterChecksAuthorityVersionsReplayAndAtomicNotificationIntent"
+      ],
+      "environment_keys": [
+        "INSPECTION_WRITER_TEST_CONNECTION",
+        "TRANSFER_REQUEST_TEST_CONNECTION"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InspectionNotificationWorkerTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "Failure_does_not_poison_next_context_or_starve_later_events",
+        "End_of_scan_wraps_to_retry_pending_events_after_restart_or_access_recovery",
+        "Disabled_worker_never_resolves_database_delivery",
+        "Cancellation_stops_scan_without_swallowing_shutdown",
+        "Dispose"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InspectionReassignmentNotificationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Open_lifecycle_is_retained_but_same_inspector_is_not_an_event",
+        "Receipt_retains_assigned_recipient_separately_from_assigner",
+        "Malformed_receipt_is_denied",
+        "Substituted_contract_or_source_is_denied"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestAssignmentTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "HandlerMustExist",
+        "NoteCannotContainControls",
+        "NoteIsOptionalAndBounded"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestCompletionVisibilityTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "FilterDoesNotDiscloseUnreadableOrWrongBranchTargetsOrChangeClosureInput",
+        "UnclassifiedLegacyRequirementStaysExplicitForAnAuthorizedTarget"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestDecisionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "RejectNeedsReason",
+        "RejectCannotSmuggleDeadlineChange",
+        "ReasonIsTrimmedButNeverInvented",
+        "ControlsAreRejected"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestDirectionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ManagedDepartmentCannotClassifyAnotherBranchRequestAsReceived",
+        "DirectionCannotExpandReadScope",
+        "ReceivedReflectsHandlerReplacementWithoutDepartmentAuthority",
+        "DirectionUsesCurrentResponsibilityAndDoesNotDuplicateOverlap"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestEscalationAuthorityTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "OnlyOperationsManagerOnMatchingCurrentBranchPathQualifies",
+        "ReadProcessingGlobalOwnExpiredAndRevokedPathsDoNotQualify"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestHandoverTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "SummaryAndRejectionReasonRequireMeaningfulText",
+        "PersistenceLimitAndMultilineSummaryArePreserved"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestIntakeTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "ActorPermissionAndCurrentBranchAreAllRequired",
+        "IntakeValidatesRequiredFieldsAndPersistenceLimits"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestProcessAuthorityTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "ProcessingRequiresDepartmentManagerOnCurrentBranchGrantPath",
+        "ReadOwnGlobalExpiredRevokedAndInactiveDoNotAuthorizeProcessing"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestProgressTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "EvidenceRequiresMatchingTypeExtensionAndBoundedMetadata",
+        "MissingPercentCannotSilentlyResetProgressToZero",
+        "ProgressBoundsAndPersistenceTextLimitsAreEnforced",
+        "HandlerRolesRequireCurrentScopedProcessGrant",
+        "UnlistedActorsDoNotInheritProgressFromPermissionAlone"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestReadAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "BranchReadRequiresApprovedActorOnGrantPath",
+        "RequesterAndOnlyUnambiguousCurrentHandlerAreRelated",
+        "InvalidRevokedExpiredFutureAndUnscopedPathsDenyEvenRequester",
+        "AdministratorNeedsExplicitScopeAndCannotBorrowAnotherRolesGrant",
+        "ScopeTranslatesToSqlBeforePaginationWithoutDepartmentOwnershipInference"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestReopenSourceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "ReopenWindowIncludesExactDeadlineButNotFollowingTick",
+        "InvalidWindowCannotEnableReopenAndDatesCannotOverflow"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestRoleImpactTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "MappedManagerNeedsItsOwnBranchProcessPathNotAnotherHandlersOwnGrant",
+        "LosingEitherRequiredGrantBlocksCurrentHandler",
+        "SurvivingGrantDoesNotCertifyActorOrDepartmentAuthority",
+        "IneligibleActorCannotReplaceHandlerEvenWithBothPermissions",
+        "EligibleSurvivorStillRequiresDepartmentAndResponsibilityProof",
+        "ForeignOrExpiredActorGrantCannotPreserveHandlerCapability",
+        "GlobalReadReplacementUsesUc123ActorRestriction",
+        "UnknownReadActorDoesNotCertifyGlobalReplacementOrPositiveLoss",
+        "VerifiedHandlerMembershipAndEligibleSurvivingPathsPreserveOnlyHandlerCapability"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestRoleSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "TaskRoleTrialFact"
+      ],
+      "test_methods": [
+        "CurrentInternalRequestHandlerCapabilityLossAndInconsistencyUseRealSql"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestRouteTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "RoutingRequiresGbr012Reason",
+        "ValidReasonAndDepartmentAreRequired"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestTaskLinksTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "CompletionRequirementCannotDefaultWhenOmitted",
+        "PhysicalUnknownAndTerminalStatesCannotBeLinked",
+        "VerifiedOpenWorkflowStatesCanBeLinked"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestTimingTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ApprovedBoundaries",
+        "TerminalRequestsNeverQualify",
+        "CurrentDeadlineRecalculatesWithoutResettingCreation",
+        "MissingInvalidAndFutureWindowsCannotEscalate",
+        "ExactTickPrecisionAndFullDateRangeDoNotRoundOrOverflow"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/InternalRequestWithdrawalTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "WithdrawalRequiresNonblankReasonWithoutControls",
+        "WithdrawalReasonIsTrimmedAndBounded"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/IsolatedSqlApplicationRoleTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Unsafe_connection_or_non_development_host_cannot_enable_trial",
+        "Partial_configuration_cannot_silently_fall_back_to_login_permissions"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/LanAccessReadSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "ExistingLanPermissionsMenuAndOwnResourcesStayScopedWithoutWrites",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [
+        "HOTELOPS_WORKSPACE_READ_SQL"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/LinkedTaskCreationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "ManualCreationSerializationRetainsHistoricalIdempotencyShape",
+        "LinkedCreationRequiresCanonicalSourceVersionAndExplicitMandatoryMetadata"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaiSupervisorAccessSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "HousekeepingWriterSqlFact"
+      ],
+      "test_methods": [
+        "TryGetCurrentUser",
+        "ApprovedOwnRequestGrantsEnableCreationAndMenuWithoutManagementOrCrossBranchAccess",
+        "HousekeepingAndInspectionReadsWorkButOtherBranchAndOtherInspectorAreDenied",
+        "TaskExecutionCapabilityRequiresExactCurrentAssignmentAndRevokesWithPermission"
+      ],
+      "environment_keys": [
+        "TRANSFER_REQUEST_TEST_CONNECTION"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceAssignmentEligibilityTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "AssignmentGrantRequiresCurrentScopedLead",
+        "FormerAssigneeReceiptDoesNotGrantWorkAccessOrCrossBranchAccess",
+        "PlannedEndRequiresUtcAndCannotPrecedeStart"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceAssignmentProofTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "MatchingBusinessEventAndSlaAuditProveTriage",
+        "LegacyPriorityOnlyOrMalformedAuditDoesNotProveFullTriage",
+        "ChangedPriorityDeadlineOrEventIdentityInvalidatesProof"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceClosureSourceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Closure_intent_binds_reviewer_source_time_and_recipients",
+        "Self_verification_and_non_submission_transition_cannot_issue_intent",
+        "Missing_or_malformed_audit_is_not_a_closure_intent"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceDeclineTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "InvalidReasonCannotBecomeReceipt",
+        "ReasonMatchesStorageAndTrims",
+        "NotificationRequiresExactCommittedDeclineShape"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceExecutionAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Progress_contract_binds_request_identity_and_cannot_invoke_submit",
+        "Submit_contract_cannot_invoke_start_or_use_another_request",
+        "Start_contract_requires_exact_request_and_does_not_admit_other_actions",
+        "Hold_contract_rejects_a_resume_body_and_wrong_source",
+        "Resume_contract_is_bound_to_exact_action_root_and_request",
+        "Current_executor_execution_path_is_required",
+        "Other_role_read_permission_revocation_and_foreign_branch_do_not_authorize_pause"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceMaterialAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "Inventory_read_requires_current_independent_branch_grant"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceProgressInputTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "Percentage_has_explicit_bounds_and_legacy_notes_remain_valid"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceReadAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "StaffIsAssignedOnlyAndReassignmentRemovesVisibility",
+        "LeadRequiresEligibleSameRolePathAndOwnCannotExpand",
+        "PreventiveSourceMustBeUniqueAndCoherent",
+        "ReadAdmissionDoesNotAuthorizeMaintenanceMutations",
+        "UsageProvenanceQueryTranslatesWithoutOpeningDatabase"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceResolutionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Evidence_selection_rejects_invalid_or_duplicate_ids_and_normalizes_order",
+        "Legacy_note_cannot_substitute_for_required_result_fields",
+        "Result_preserves_distinct_normalized_fields_and_optional_notes"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceReturnContractTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "Return_requires_both_permissions_and_exact_action_root_input_binding"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceReturnSourceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Return_intent_binds_transition_source_and_original_assignee",
+        "Self_return_missing_actor_branch_and_wrong_transition_are_rejected",
+        "Missing_or_malformed_audit_cannot_be_used_as_notification_authority"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceReviewSnapshotTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "Review_requires_explicit_material_and_evidence_snapshots_not_legacy_note",
+        "Verify_requires_the_reviewed_submission_identity"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceSubmissionSourceTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Intent_binds_source_actor_branch_time_and_exact_transition",
+        "Malformed_or_legacy_audit_is_not_an_intent"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/MaintenanceVerifyContractTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Verify_requires_both_permissions_and_exact_action_root_input_binding",
+        "Verify_rejects_actor_mismatch_or_missing_snapshot_before_database_access"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/NoIdentity.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/NotificationCandidateTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Additive_candidate_model_has_actual_keys_nullability_and_rowversions_without_changing_generated_inbox_key",
+        "Candidate_fails_closed_without_development_optin_and_never_contacts_sql"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/NotificationRetentionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "DeliveryAndInboxUseInclusiveUtcWindow",
+        "InvalidRetentionFailsClosed"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/NotificationSessionPolicyTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "SessionThatWasValidAtReadMustFailAtExpiryBeforeCommit",
+        "CurrentSessionConditionsCannotBeBorrowedFromAnEarlierCheck",
+        "SessionPredicateTranslatesToSqlWithCurrentIdentityAndExpiry"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/OwnTimeLogTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "EmptyClosedEventInsideWorkDoesNotCreateFalseOverlap",
+        "DailyTotalsExcludePauseAndKeepWorkdaySeparateAcrossPages",
+        "OvernightIntervalsAreClippedToSelectedHotelDate"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReceptionAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "LinkedCleaningReadWithoutMonitorIsLimitedToCurrentOwnAssignment",
+        "ReceptionReportsOnlyWithinAnEligibleGrantedBranch",
+        "ReceptionCannotReadOtherReportersEvenWithHistoricalMaintenanceAssignment",
+        "ReceptionInternalRequestViewIsRequesterOnly"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReceptionCheckInTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "DepartureRequiresOccupiedActiveRoomWithoutOpenWork",
+        "InspectionCannotReleaseOccupiedRoom",
+        "CheckoutRequiresANewCycleEvenWhenEarlierInspectionPassed",
+        "ReceivingGuestsRequiresBothRecordedAndEffectiveReadiness",
+        "PassedInspectionDoesNotMakeOccupiedRoomUsable"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReceptionReadinessSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "ReceptionReadinessSqlFact"
+      ],
+      "test_methods": [
+        "CheckoutIgnoresOldPassAndCancelledCyclesUntilNewCyclePasses"
+      ],
+      "environment_keys": [
+        "RECEPTION_REVIEW_SQL_CONNECTION"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReinspectionAssignmentNotificationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Receipt_retains_assigned_recipient_separately_from_assigner",
+        "Malformed_receipt_is_denied",
+        "Substituted_contract_or_source_is_denied"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReinspectionAssignmentTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "Replay_does_not_acknowledge_another_source_or_malformed_writer_result"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReinspectionConclusionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Theory"
+      ],
+      "test_methods": [
+        "Acknowledgement_requires_coherent_outcome_and_exact_source"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReinspectionReassignmentNotificationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Transfer_retains_original_inspector_and_current_recipient_separately",
+        "Other_workflow_or_invalid_revision_is_denied",
+        "Substituted_identity_is_denied",
+        "Malformed_receipt_is_denied"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReleaseCompositionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "Release_model_preserves_legacy_and_composes_required_FE04_dependencies",
+        "Missing_connection_configuration_fails_startup_schema_validation_without_SQL_target"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReportAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ActorAndPermissionAreBothRequired",
+        "SameAssignmentMustSupplyRolePermissionAndScope",
+        "InactiveExpiredFutureOrRevokedPathsCannotGrant"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReportPdfTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "IndependentParserReadsUnicodeAndExactScalarText",
+        "AllRowsSurviveWrappingAndPageBreaks",
+        "UnsupportedTextFailsExplicitlyInsteadOfReplacingCharacters",
+        "InvalidUtf16FailsWithoutTestRunnerSerialization",
+        "OversizeCancellationAndInvalidSnapshotDoNotProducePartialFiles"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReportRequestProcessingTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ReassignDoesNotResetAndClosedGapIsExcluded",
+        "SingleCycleAndImmediateCompletionRemainMeasurable",
+        "OpenReopenedCycleDoesNotBecomeACompletedRequest",
+        "IncompleteOrContradictoryHistoryReturnsNoDuration"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReportRequestResponseTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ResponseUsesSubmittedTimeAndPreservesEventProvenance",
+        "MissingOrInconsistentEvidenceDoesNotInventZeroDuration",
+        "RealImmediateDecisionCanBeZero"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReportSnapshotTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "SnapshotIsOwnedFrozenAndExpiresAtBoundary",
+        "DuplicateCannotReplaceOwnerAndCapacityEvictsOldest",
+        "SpreadsheetCellsAreNeutralized",
+        "UnicodeQuotesNewlinesAndMetadataSurvive",
+        "OnlyDeclaredColumnsAndAllSectionsAreRendered",
+        "EmptyReportRetainsHeadersAndMissingIndicators",
+        "RowLimitIsAcrossSectionsAndDoesNotTruncate",
+        "MissingOrNestedCellsAndUnsafeIdentityAreRefused",
+        "SqlTimestampAndDecimalSerializationAreExplicit",
+        "UnsupportedAndInvalidFiltersAreNotIgnored"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReportXlsxTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "WorkbookPreservesExactTextWithoutExecutableCells",
+        "CellOverflowRejectsRatherThanTruncates",
+        "InvalidXmlFailsWithValidationError",
+        "CountsAndColumnsRemainStrict"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/RevokeGrantRereadTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "EqualPermissionSummaryCannotHideActorOrAssignmentDrift",
+        "ExactSurvivorsAreOrderIndependentAndIgnoreInactiveRevokedAssignment"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/RevokeMappingLockSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "TaskRoleTrialFact"
+      ],
+      "test_methods": [
+        "ReadCommittedResponsibilityReadRetainsExistingAndMissingMappingUntilTransactionEnds"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReworkAuthorityTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Executor_requires_the_readers_trusted_binding_without_a_synthetic_fallback",
+        "Executor_precommit_guard_rejects_changed_authority_identity",
+        "Valid_trusted_committed_binding_is_accepted_by_pure_contract_only",
+        "Forged_or_stale_proof_is_rejected",
+        "Source_or_authorization_change_invalidates_the_existing_proof",
+        "Evidence_digest_is_order_independent_and_binds_edges_metadata_and_file_bytes",
+        "Selected_defect_or_result_mutation_changes_the_versioned_source_digest",
+        "Snapshot_reader_rejects_missing_caller_transaction_before_SQL"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReworkLifecycleTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Submitted_receipt_cannot_claim_a_usable_room",
+        "Trusted_executor_replay_rejects_unauthenticated_or_foreign_operation",
+        "Receive_and_submit_require_each_SRS_transition",
+        "Remediation_is_required_for_exact_source_defects_without_substitution_or_duplicates",
+        "Evidence_limit_applies_across_all_defects",
+        "Fingerprint_binds_original_actor_branch_rework_action_etag_defect_notes_and_bytes",
+        "Replay_receipt_rejects_forged_source_state_event_and_contract",
+        "Client_cannot_supply_Inspection_result_or_server_owned_source_fields"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReworkLiveTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "ReworkLiveFact"
+      ],
+      "test_methods": [
+        "Real_HTTPS_rework_synthetic_source_accept_start_submit_and_SQL"
+      ],
+      "environment_keys": [
+        "FS016_LIVE"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReworkWorkflowSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "ReworkTrialTheory"
+      ],
+      "test_methods": [
+        "Rework_SQL_lifecycle_source_security_atomicity_and_replay",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [
+        "FS016_SQL_TRIAL"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/ReworkWorkflowWriterSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "HousekeepingWriterSqlFact"
+      ],
+      "test_methods": [
+        "TryGetCurrentUser",
+        "CommittedReworkAndReinspectionStayScopedAtomicAndReplaySafe",
+        "FailedReinspectionRetainsDefectsAndRequiresAnotherRework",
+        "LanExistingPermissionsCanExecuteNewReworkWithoutChangingOldRecords"
+      ],
+      "environment_keys": [
+        "INSPECTION_WRITER_TEST_CONNECTION",
+        "REWORK_WRITER_TEST_CONNECTION",
+        "TRANSFER_REQUEST_TEST_CONNECTION"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/RoomHistoryAttributionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "History_is_same_room_ordered_and_preserves_nullable_recorded_actor",
+        "Sql_projection_reads_changed_by_only_from_authorized_history_without_user_profile_join",
+        "Dto_serializes_recorded_actor_without_profile_or_inference"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/RoomOperationalReadTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Counts_respect_branch_and_filters_and_cover_more_than_one_page",
+        "Blocks_exclude_other_rooms_and_released_records_without_inventing_expiry",
+        "Read_queries_translate_with_SQL_Server_without_connecting",
+        "Invalid_actor_cannot_reach_database",
+        "TryGetCurrentUser",
+        "Derived_readiness_is_not_a_stored_operational_filter"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/RoomOperationalStatusTransitionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "V1_permits_only_the_approved_dirty_start_policy",
+        "Wrong_from_state_including_repeated_start_is_rejected",
+        "Unsupported_events_cannot_request_other_transitions",
+        "Invalid_source_context_is_rejected",
+        "Missing_caller_transaction_fails_without_opening_connection_or_tracking_writes",
+        "Physical_identity_mismatches_are_rejected",
+        "Non_serializable_transaction_is_rejected",
+        "Non_sql_server_provider_is_rejected",
+        "Unknown_and_unrecognized_block_evidence_fail_closed",
+        "Verified_effective_block_preserves_physical_status_and_audits_blocked_readiness",
+        "Ids_and_etag_cannot_replace_transaction_bound_start_proof",
+        "Wrong_authoritative_source_identity_is_rejected",
+        "Stale_conflicting_and_non_fresh_start_proofs_are_rejected",
+        "Evidence_from_another_scope_or_transaction_is_rejected",
+        "History_and_distinct_room_audit_preserve_actor_source_reason_time_and_exact_transition",
+        "Contract_exposes_one_source_operation_and_no_manual_or_readiness_writer",
+        "Cancellation_does_not_open_a_transaction_or_write",
+        "Sql_atomicity_concurrency_and_persisted_ownership_acceptance"
+      ],
+      "environment_keys": [],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TaskCycleDurationTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Single_cycle_excludes_verification_wait",
+        "Return_and_pause_gaps_remain_elapsed_time_not_effort",
+        "Multiple_reopens_sum_cycles_and_exclude_closed_gaps",
+        "Resubmission_intervals_must_not_overlap",
+        "Overlap_in_an_earlier_closed_cycle_invalidates_the_whole_task",
+        "Incomplete_or_inconsistent_timing_is_never_guessed"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TaskDashboardAccessTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "ActorAndPermissionAreBothRequired",
+        "SameAssignmentMustSupplyRolePermissionAndScope",
+        "InactiveExpiredFutureOrRevokedPathsCannotGrant"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TaskRecurrenceScheduleTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Weekly_uses_hotel_calendar_and_preserves_time_of_day",
+        "Monthly_never_changes_the_selected_calendar_day",
+        "End_date_is_inclusive_and_no_occurrence_is_created_after_it",
+        "Inconsistent_rules_cannot_silently_change_first_deadline",
+        "Occurrence_identity_is_stable_per_series_due_date_and_preserves_relative_plan",
+        "Shared_creation_normalization_keeps_multiline_description_and_outcome",
+        "Multiline_support_does_not_admit_blank_outcome_control_characters_or_missing_criteria"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TaskReopenContractTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Remediation_accepts_multiline_text_and_trims_boundaries",
+        "Invalid_reopening_is_rejected",
+        "Both_fields_obey_actual_nvarchar4000_boundary"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TaskRoleRevocationImpactTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "RemovingLastExecutorGrantBlocksEveryOpenCanonicalState",
+        "PhysicalOrContradictoryStateCannotCertifyCurrentAssignment",
+        "AnotherCurrentOwnGrantPreservesCapabilityButForeignOrExpiredDoesNot",
+        "HistoricalExecutorIsNotCurrentResponsibilityAndUnknownPriorCapabilityCannotBeCleared"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TaskRoleRevocationSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "TaskRoleTrialFact"
+      ],
+      "test_methods": [
+        "CurrentTaskCapabilityLossAlternativeGrantHistoryAndUnknownWorkflowUseRealSql"
+      ],
+      "environment_keys": [
+        "DEV3_TASK_ROLE_TRIAL"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TaskWorkloadContractTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "Dashboard_population_is_explicit_and_unknown_values_are_rejected",
+        "Dashboard_utc_workload_preserves_full_period_without_relaxing_workday_editor_bounds",
+        "Explicit_utc_calendar_preserves_dashboard_boundaries_without_changing_hotel_default",
+        "Default_period_uses_hotel_day_and_half_open_utc_bounds",
+        "Closed_and_open_duration_are_clipped_without_borrowing_outside_period",
+        "Seconds_match_existing_sql_boundary_contract",
+        "Invalid_ranges_and_unbounded_pages_are_rejected"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TransferAccessDatabaseCollection.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TurnoverHistorySqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "HistoryTrialFact"
+      ],
+      "test_methods": [
+        "TryGetCurrentUser",
+        "History_rejects_mismatched_session_before_SQL",
+        "History_readonly_scope_source_identity_current_cycle_ordering_and_pagination"
+      ],
+      "environment_keys": [
+        "FS017_SQL_READ"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TurnoverHistoryTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "History_rejects_unsafe_identifiers_and_pagination",
+        "History_requires_UTC_ordered_dates_valid_result_and_cycle_for_evidence",
+        "Timeline_orders_real_timestamps_with_stable_source_identity_ties",
+        "Cancellation_reason_only_comes_from_valid_persisted_audit",
+        "UC038_has_exactly_three_authenticated_GET_routes_and_no_collision_or_mutation"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TurnoverInspectionProjectionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "LatestRoundSupersedesFailureAndPendingRoundDoesNotReuseOldPass",
+        "ProjectionTranslatesToBoundedSqlWithExactRoomAndCycle"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/TurnoverLiveTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "TurnoverLiveFact"
+      ],
+      "test_methods": [
+        "Real_HTTPS_turnover_reads_existing_trial_sources_without_business_writes"
+      ],
+      "environment_keys": [
+        "FS017_LIVE"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/WorkdayControllerAdmissionTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact",
+        "Theory"
+      ],
+      "test_methods": [
+        "MvcDiscoversWritesAndSeparateReadController",
+        "PlainHttpStartCannotReachService",
+        "InvalidEndVersionCannotReachService"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/WorkdayMembershipTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [
+        "Fact"
+      ],
+      "test_methods": [
+        "SingleMembershipIsSelectedWithoutClientDepartment",
+        "MultipleMembershipsRequireExplicitSelection",
+        "SelectionMustBelongToVerifiedMemberships",
+        "NoMembershipCannotFallBackToUserDepartment"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev1.RegressionTests/WorkspaceReadSqlTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "Rework_default_list_reads_historical_rows_and_date_filter_is_optional",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [
+        "HOTELOPS_WORKSPACE_READ_SQL"
+      ],
+      "skip_present": true,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev2Reconciliation.Offline/HotelOps.Dev2Reconciliation.Offline.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev2Reconciliation.Offline/Program.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/ExpansionChecks.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "TryGetCurrentUser",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/HotelOps.Dev3Unblock.NoSql.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/PlacementCsrfChecks.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "ValidateRequestAsync",
+        "SetCookieTokenAndHeader"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/Program.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "TryGetCurrentUser",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/README.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/SqlPlacementProbe.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/Uc006InactiveBranchChecks.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/WriterAuthorityFixture.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "Dispose",
+        "TryGetCurrentUser"
+      ],
+      "environment_keys": [
+        "DEV2_DEMO_AUTHORITY_V1"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Dev3Unblock.NoSql/WriterOrderChecks.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.IncidentMaintenance.IntegrationTests/ConcurrencyRollback.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.IncidentMaintenance.IntegrationTests/HotelOps.IncidentMaintenance.IntegrationTests.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.IncidentMaintenance.IntegrationTests/MaterialUsage.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.IncidentMaintenance.IntegrationTests/MaterialUsageConcurrencyRollback.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.IncidentMaintenance.IntegrationTests/Persistence.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.IncidentMaintenance.IntegrationTests/Program.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "Run"
+      ],
+      "environment_keys": [
+        "ConnectionStrings__HotelOpsDb"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.IncidentMaintenance.IntegrationTests/README.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.IncidentMaintenance.IntegrationTests/SchemaMetadata.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inspection.DomainTests/HotelOps.Inspection.DomainTests.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inspection.DomainTests/Program.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inspection.DomainTests/README.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inspection.LoaderTests/HotelOps.Inspection.LoaderTests.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inspection.LoaderTests/Program.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "RequireCallerTransaction"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inspection.LoaderTests/README.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inspection.LoaderTests/ReinspectionDecisionChecks.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inventory.IntegrationTests/AdjustmentReversalWorkflow.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inventory.IntegrationTests/Authorization.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [
+        "HOTEL_OPS_INV_REVERSE_POSTER_PASSWORD",
+        "HOTEL_OPS_INV_REVERSE_POSTER_USERNAME"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inventory.IntegrationTests/DeepTests.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inventory.IntegrationTests/HotelOps.Inventory.IntegrationTests.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inventory.IntegrationTests/InventoryAuthenticatedClient.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "LoginAsync",
+        "LogoutAsync"
+      ],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inventory.IntegrationTests/Program.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "Run"
+      ],
+      "environment_keys": [
+        "ConnectionStrings__HotelOpsDb"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inventory.IntegrationTests/README.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Inventory.IntegrationTests/SchemaMetadata.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.MaterialRequests.IntegrationTests/ConcurrencyRollback.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.MaterialRequests.IntegrationTests/DEACTIVATION_COORDINATION.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.MaterialRequests.IntegrationTests/DeactivationCoordination.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [
+        "ConnectionStrings__HotelOpsDb"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.MaterialRequests.IntegrationTests/HotelOps.MaterialRequests.IntegrationTests.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.MaterialRequests.IntegrationTests/Program.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "Run"
+      ],
+      "environment_keys": [
+        "ConnectionStrings__HotelOpsDb"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.MaterialRequests.IntegrationTests/README.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.MaterialRequests.IntegrationTests/SchemaMetadata.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.MaterialRequests.IntegrationTests/ValidationNumbering.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Replenishment.IntegrationTests/Additional.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Replenishment.IntegrationTests/Concurrency.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Replenishment.IntegrationTests/ContractEvidence.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Replenishment.IntegrationTests/HotelOps.Replenishment.IntegrationTests.csproj",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Replenishment.IntegrationTests/Program.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [
+        "Run"
+      ],
+      "environment_keys": [
+        "ConnectionStrings__HotelOpsDb"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Replenishment.IntegrationTests/README.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Replenishment.IntegrationTests/Rollback.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/HotelOps.Replenishment.IntegrationTests/SchemaMetadata.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/Shared/RESPONSIBILITY_COORDINATION_RC_D4.md",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    },
+    {
+      "source": "tests/Shared/ResponsibilityCoordinationChecks.cs",
+      "kind": "legacy-backend",
+      "test_attributes": [],
+      "test_methods": [],
+      "environment_keys": [
+        "ConnectionStrings__HotelOpsDb",
+        "HOTEL_OPS_COORD_RUNTIME_APPROVED"
+      ],
+      "skip_present": false,
+      "execution": "NOT_RUN_THIS_SURVEY"
+    }
+  ]
+}

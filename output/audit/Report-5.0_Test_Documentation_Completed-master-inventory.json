@@ -1,0 +1,2167 @@
+{
+  "file": "Report-5.0_Test_Documentation_Completed.docx",
+  "sha256": "5e48f2b3d62f4768f129c75b1e462904cc5703c68e43c063d2fbb4e7be158440",
+  "parts": {
+    "[Content_Types].xml": "05d2f3f7695f2f6d590d447215e4970a8a1ef265ca6d276c1d12603216c815d9",
+    "_rels/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "_rels/.rels": "514e1846381cb6bcfff105a4b0a17d666cf0ed1f0c120bff73b82226ab7ed977",
+    "customXml/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "customXml/_rels/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "customXml/_rels/item1.xml.rels": "80482f86e196171d66001e0e74d1900408a3aaf2463e54005d251b5f2db9a0b0",
+    "customXml/item1.xml": "8e77d7a453facfd79f357f31434503e3b9d48876ad89f6bf3cf5f21c91e4a26c",
+    "customXml/itemProps1.xml": "39a54e362d9a1e31f1bcc0bda36ce1859c0a33b315d27d1aeb55b113e5c872e4",
+    "docProps/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docProps/app.xml": "117e3c110620a1e906942fc700cb63c5785e7f909e1ca93d5876b5edc5e77958",
+    "docProps/core.xml": "23651aa176582f8adf16110006f78b4fc6b85a91982b4bd5778cd28d61a010f1",
+    "docProps/custom.xml": "3ea529ea8d6d791c78e369a867a97bb961ba7d3d23b0fb5b88605d65429e4b94",
+    "word/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "word/_rels/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "word/_rels/document.xml.rels": "423890d9adc1e1b0a154a583cefae58388c91eef235e8e43102f54ad94ce7b5d",
+    "word/document.xml": "56faa7ec545282402529277c7d7415fcfc194c4104d552ff2ec7db4b1adce4b8",
+    "word/endnotes.xml": "0bb3317d3770f08a4713efc1ec7e2cd753cfbe7b8d4e5eebfd957501cd005ec9",
+    "word/fontTable.xml": "bd8f58ae3cc5843dcc7b11da9b43decad84957d9d70a262a69ff80e75e2852db",
+    "word/footer1.xml": "bfe9682a7ef1cd107c1ede6a6ae4b2f9243ab1be5520bc3da4a15e32a2ef641f",
+    "word/footer2.xml": "eb0719afb7af29c127628ad786987387a38786f0029d7ff6ede26995e7b80f7e",
+    "word/footer3.xml": "8ee07d0239551ee8e68cc7c5bea0e819234d83b742a8402ec3e3d661d4b22809",
+    "word/footnotes.xml": "077dd16981864c404fe7ccd118aed52dfae7c1b2cc569ac515e6e2c012475cc5",
+    "word/media/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "word/media/image1.png": "f213d7a0c14006c0b6cd904722b81b801a6b3e7cde67f1011f8b3a5468ddaaa4",
+    "word/numbering.xml": "edd136fb0da39ad2d2fb3a4f56505155f3d595ef95f2ccc8d2645425a250b041",
+    "word/settings.xml": "205bbd1b89f6529dc3f7e38865d13337038d4bb6a18a04007bee77871499195f",
+    "word/styles.xml": "0156826850344feccd3d1bcfa855297017e3d82865264c47b4120c1c2d2aa802",
+    "word/theme/": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "word/theme/theme1.xml": "49c6f093ac908c9d567a18a6f1c248be5e1e8693f56255ff90fb0d0289c64e3a"
+  },
+  "xml_parts_read": 20,
+  "paragraphs": 978,
+  "tables": 16,
+  "sections": [
+    "<w:sectPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:cx=\"http://schemas.microsoft.com/office/drawing/2014/chartex\" xmlns:cx1=\"http://schemas.microsoft.com/office/drawing/2015/9/8/chartex\" xmlns:cx2=\"http://schemas.microsoft.com/office/drawing/2015/10/21/chartex\" xmlns:cx3=\"http://schemas.microsoft.com/office/drawing/2016/5/9/chartex\" xmlns:cx4=\"http://schemas.microsoft.com/office/drawing/2016/5/10/chartex\" xmlns:cx5=\"http://schemas.microsoft.com/office/drawing/2016/5/11/chartex\" xmlns:cx6=\"http://schemas.microsoft.com/office/drawing/2016/5/12/chartex\" xmlns:cx7=\"http://schemas.microsoft.com/office/drawing/2016/5/13/chartex\" xmlns:cx8=\"http://schemas.microsoft.com/office/drawing/2016/5/14/chartex\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" xmlns:wpsCustomData=\"http://www.wps.cn/officeDocument/2013/wpsCustomData\"><w:footerReference r:id=\"rId7\" w:type=\"first\"/><w:footerReference r:id=\"rId5\" w:type=\"default\"/><w:footerReference r:id=\"rId6\" w:type=\"even\"/><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1416\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/><w:cols w:space=\"708\" w:num=\"1\"/><w:titlePg/><w:docGrid w:linePitch=\"360\" w:charSpace=\"0\"/></w:sectPr>"
+  ],
+  "styles": {
+    "29": 1,
+    "16": 3,
+    "17": 6,
+    "18": 10,
+    "2": 3,
+    "31": 8,
+    "30": 84,
+    "3": 6,
+    "4": 10,
+    "34": 453
+  },
+  "fonts": {
+    "Arial": 12
+  },
+  "font_sizes": {
+    "56": 2,
+    "44": 11,
+    "28": 3,
+    "22": 33,
+    "32": 1,
+    "19": 753,
+    "20": 12
+  },
+  "colors": {
+    "C00000": 5,
+    "auto": 10
+  },
+  "fields": [
+    " TOC \\o \"1-3\" \\h \\z \\u ",
+    " HYPERLINK \\l \"_Toc237315441\" ",
+    " PAGEREF _Toc237315441 \\h ",
+    " HYPERLINK \\l \"_Toc237315442\" ",
+    " PAGEREF _Toc237315442 \\h ",
+    " HYPERLINK \\l \"_Toc237315443\" ",
+    " PAGEREF _Toc237315443 \\h ",
+    " HYPERLINK \\l \"_Toc237315444\" ",
+    " PAGEREF _Toc237315444 \\h ",
+    " HYPERLINK \\l \"_Toc237315445\" ",
+    " PAGEREF _Toc237315445 \\h ",
+    " HYPERLINK \\l \"_Toc237315446\" ",
+    " PAGEREF _Toc237315446 \\h ",
+    " HYPERLINK \\l \"_Toc237315447\" ",
+    " PAGEREF _Toc237315447 \\h ",
+    " HYPERLINK \\l \"_Toc237315448\" ",
+    " PAGEREF _Toc237315448 \\h ",
+    " HYPERLINK \\l \"_Toc237315449\" ",
+    " PAGEREF _Toc237315449 \\h ",
+    " HYPERLINK \\l \"_Toc237315450\" ",
+    " PAGEREF _Toc237315450 \\h ",
+    " HYPERLINK \\l \"_Toc237315451\" ",
+    " PAGEREF _Toc237315451 \\h ",
+    " HYPERLINK \\l \"_Toc237315452\" ",
+    " PAGEREF _Toc237315452 \\h ",
+    " HYPERLINK \\l \"_Toc237315453\" ",
+    " PAGEREF _Toc237315453 \\h ",
+    " HYPERLINK \\l \"_Toc237315454\" ",
+    " PAGEREF _Toc237315454 \\h ",
+    " HYPERLINK \\l \"_Toc237315455\" ",
+    " PAGEREF _Toc237315455 \\h ",
+    " HYPERLINK \\l \"_Toc237315456\" ",
+    " PAGEREF _Toc237315456 \\h ",
+    " HYPERLINK \\l \"_Toc237315457\" ",
+    " PAGEREF _Toc237315457 \\h ",
+    " HYPERLINK \\l \"_Toc237315458\" ",
+    " PAGEREF _Toc237315458 \\h ",
+    " HYPERLINK \\l \"_Toc237315459\" ",
+    " PAGEREF _Toc237315459 \\h "
+  ],
+  "bookmarks": [
+    "_Toc237315441",
+    "_Toc237315442",
+    "_Toc237315443",
+    "_Toc237315444",
+    "_Toc516633392",
+    "_Toc106686426",
+    "_Toc237315445",
+    "_Toc516633384",
+    "_Toc106686422",
+    "_Toc237315446",
+    "_Toc237315447",
+    "_Toc106686427",
+    "_Toc516633393",
+    "_Toc237315448",
+    "_Toc237315449",
+    "_Toc237315450",
+    "_Toc237315451",
+    "_Toc237315452",
+    "_Toc237315453",
+    "_Toc237315454",
+    "_Toc237315455",
+    "_Toc237315456",
+    "_Toc237315457",
+    "_Toc237315458",
+    "_Toc237315459",
+    "_GoBack"
+  ],
+  "hyperlinks": 0,
+  "merged_cells": 15,
+  "headers_footers": [
+    "word/footer1.xml",
+    "word/footer2.xml",
+    "word/footer3.xml"
+  ],
+  "images": [
+    "word/media/",
+    "word/media/image1.png"
+  ],
+  "embedded": [],
+  "blocks": [
+    {
+      "index": 0,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 1,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": [
+        "rId9"
+      ]
+    },
+    {
+      "index": 2,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 3,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 4,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 5,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 6,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 7,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 8,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 9,
+      "kind": "p",
+      "text": "Capstone Project Report",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 10,
+      "kind": "p",
+      "text": "Report 5 – Software Test Documentation",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 11,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 12,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 13,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 14,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 15,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 16,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 17,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 18,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 19,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 20,
+      "kind": "p",
+      "text": "– Hanoi, Aug 2026 –",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 21,
+      "kind": "sdt",
+      "text": "Table of ContentsChange Log3I. Overall Plan41. Scope of Testing42. Test Strategy52.1 Testing Types62.2 Test Levels62.3 Supporting Tools63. Test Plan73.1 Test Environment73.2 Test Milestones7II. Implementation & Schedule81. Test Data81.1 Minimum Test Account81.2 Minimum Domain Data92. Test Cases103. Test Reports103.1 Summary Table113.2 Test Levels’ Defects123.3 Work Product’s Defects12"
+    },
+    {
+      "index": 22,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 23,
+      "kind": "p",
+      "text": "Change Log",
+      "style": [
+        "2"
+      ],
+      "images": []
+    },
+    {
+      "index": 24,
+      "kind": "tbl",
+      "text": "DateA*M, DIn chargeChange Description26/11/2026AComplete the test documentation: scope, strategy, plan, test data, test cases and test reports for Report 5.1 v2.1, Report 5.2 v2.1, Report 5.3 v2.1 and Report 5.4 (executed on 25/11/2026 and 26/11/2026).",
+      "rows": [
+        [
+          "Date",
+          "A*M, D",
+          "In charge",
+          "Change Description"
+        ],
+        [
+          "26/11/2026",
+          "A",
+          "",
+          "Complete the test documentation: scope, strategy, plan, test data, test cases and test reports for Report 5.1 v2.1, Report 5.2 v2.1, Report 5.3 v2.1 and Report 5.4 (executed on 25/11/2026 and 26/11/2026)."
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "index": 25,
+      "kind": "p",
+      "text": "*A - Added M - Modified D - Deleted",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 26,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 27,
+      "kind": "p",
+      "text": "I. Overall Plan",
+      "style": [
+        "2"
+      ],
+      "images": []
+    },
+    {
+      "index": 28,
+      "kind": "p",
+      "text": "1. Scope of Testing",
+      "style": [
+        "3"
+      ],
+      "images": []
+    },
+    {
+      "index": 29,
+      "kind": "p",
+      "text": "This document covers the testing of HotelOps in its current version: the Compact v2 web API (ASP.NET Core, /api/v2), the React web application and the SQL Server database (schema 3.0.0). The requirements under test are the use cases, business rules and non-functional requirements of Report 3 (SRS).",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 30,
+      "kind": "p",
+      "text": "Features in scope",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 31,
+      "kind": "tbl",
+      "text": "FeatureSystem test sheet (Report 5.3)UTITSTFE-01 Authentication, user and accessWF7✓✓✓FE-02 Hotel structureWF9✓✓✓FE-03 Room operations and occupancyWF1, WF2, WF10✓✓✓FE-04 HousekeepingWF1✓✓✓FE-05 Inspection (paper checklist)WF1✓✓✓FE-06 Room issue, incident and maintenanceWF2✓✓✓FE-07 AssetWF12✓✓✓FE-08 Inventory and shift suppliesWF3, WF8, WF11✓✓✓FE-09 Material requestWF3✓✓✓FE-10 ReplenishmentWF4✓✓✓FE-11 Operational taskWF5✓✓✓FE-12 Workday and shiftWF5✓✓✓FE-13 Internal requestWF6✓✓✓FE-14 Notification and dashboardWF13✓✓✓FE-15 Report and auditWF13✓✓✓",
+      "rows": [
+        [
+          "Feature",
+          "System test sheet (Report 5.3)",
+          "UT",
+          "IT",
+          "ST"
+        ],
+        [
+          "FE-01 Authentication, user and access",
+          "WF7",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-02 Hotel structure",
+          "WF9",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-03 Room operations and occupancy",
+          "WF1, WF2, WF10",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-04 Housekeeping",
+          "WF1",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-05 Inspection (paper checklist)",
+          "WF1",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-06 Room issue, incident and maintenance",
+          "WF2",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-07 Asset",
+          "WF12",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-08 Inventory and shift supplies",
+          "WF3, WF8, WF11",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-09 Material request",
+          "WF3",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-10 Replenishment",
+          "WF4",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-11 Operational task",
+          "WF5",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-12 Workday and shift",
+          "WF5",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-13 Internal request",
+          "WF6",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-14 Notification and dashboard",
+          "WF13",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "FE-15 Report and audit",
+          "WF13",
+          "✓",
+          "✓",
+          "✓"
+        ]
+      ]
+    },
+    {
+      "index": 32,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 33,
+      "kind": "p",
+      "text": "Unit tests call the methods of the business services directly, without HTTP and controllers. Integration tests send HTTP requests to all 128 API endpoints. System tests are executed on the screens.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 34,
+      "kind": "p",
+      "text": "Non-functional requirements in scope: security (24 system test cases in Report 5.4 and 32 integration test cases in Report 5.2), performance and concurrency (17 test cases in Report 5.4) and usability (8 test cases, sheet WF14 of Report 5.3).",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 35,
+      "kind": "p",
+      "text": "Not tested",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 36,
+      "kind": "p",
+      "text": "Sending the temporary password by e-mail: no SMTP account in the test environment.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 37,
+      "kind": "p",
+      "text": "Redirection from HTTP to HTTPS (TC-SEC-018) and availability (TC-PERF-017): they need the deployed environment.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 38,
+      "kind": "p",
+      "text": "Browsers other than Chromium, real mobile devices",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 39,
+      "kind": "p",
+      "text": "The legacy API and front end that are still in the repository but are not hosted any more.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 40,
+      "kind": "p",
+      "text": "Test stages",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 41,
+      "kind": "tbl",
+      "text": "StageIn chargeInputs / timeFocusAcceptance criteria (proposed)Unit TestServices in Compact/Services, GBR and SRS Methods of the 20 business services: normal result, refused input, boundary, permission and state rules100% of the test cases are executed; every failed case has a Defect ID; no open Critical or Major defectIntegration TestAPI contracts, database schema, SRSEvery API endpoint with valid, invalid, boundary, unauthorised and unknown data; pipeline, transactions and database constraints100% of the executable cases are executed; pass rate at least 95%; no open Critical or Major defectSystem TestSRS business flows BF-01 to BF-06, supporting flows, NFREnd-to-end flows through all roles on the screens; security; performance; usability100% of the cases are executed; every business flow can be completed on the screens; no open Critical or Major defectAcceptance TestReport 5.3 test casesNot scheduled yetBusiness acceptance by real users of the eight rolesAll business flows are accepted by the users",
+      "rows": [
+        [
+          "Stage",
+          "In charge",
+          "Inputs / time",
+          "Focus",
+          "Acceptance criteria (proposed)"
+        ],
+        [
+          "Unit Test",
+          "",
+          "Services in Compact/Services, GBR and SRS ",
+          "Methods of the 20 business services: normal result, refused input, boundary, permission and state rules",
+          "100% of the test cases are executed; every failed case has a Defect ID; no open Critical or Major defect"
+        ],
+        [
+          "Integration Test",
+          "",
+          "API contracts, database schema, SRS",
+          "Every API endpoint with valid, invalid, boundary, unauthorised and unknown data; pipeline, transactions and database constraints",
+          "100% of the executable cases are executed; pass rate at least 95%; no open Critical or Major defect"
+        ],
+        [
+          "System Test",
+          "",
+          "SRS business flows BF-01 to BF-06, supporting flows, NFR",
+          "End-to-end flows through all roles on the screens; security; performance; usability",
+          "100% of the cases are executed; every business flow can be completed on the screens; no open Critical or Major defect"
+        ],
+        [
+          "Acceptance Test",
+          "",
+          "Report 5.3 test casesNot scheduled yet",
+          "Business acceptance by real users of the eight roles",
+          "All business flows are accepted by the users"
+        ]
+      ]
+    },
+    {
+      "index": 42,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 43,
+      "kind": "p",
+      "text": "Constraints and assumptions",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 44,
+      "kind": "p",
+      "text": "Tests ran on one local machine (macOS arm64) with SQL Server 2022 in Docker (amd64 emulation). Performance figures do not represent production.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 45,
+      "kind": "p",
+      "text": "Tests ran on a copy of the source code; the product code was not changed.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 46,
+      "kind": "p",
+      "text": "Unit tests use a separate SQL Server database inside a transaction that is always rolled back, because the services rely on database locks, triggers and views. SMTP and the clock are replaced by test doubles.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 47,
+      "kind": "p",
+      "text": "The expected result follows the SRS. A difference between the SRS and the software is recorded as Failed with a Defect ID, even when the software may be the intended behaviour.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 48,
+      "kind": "p",
+      "text": "The schedule/alert worker is on during Report 5.3 v2.1 and off during Report 5.2 and Report 5.4, like production (DEF-ST-36).",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 49,
+      "kind": "p",
+      "text": "Two SQL interventions were needed in the system test: the request headers of the initial durable items of rooms 206 and 207 (no screen exists, DEF-ST-40) and the removal of the second branch of om1 before re-running seven cases (DEF-ST-64).",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 50,
+      "kind": "p",
+      "text": "2. Test Strategy",
+      "style": [
+        "3"
+      ],
+      "images": []
+    },
+    {
+      "index": 51,
+      "kind": "p",
+      "text": "HotelOps is tested bottom-up at three executed levels (unit, integration, system) and one planned level (acceptance). Test cases are derived with equivalence partitioning, boundary value analysis, decision tables, state transition and error guessing. The system test is organised by business flow, so that each case follows the work of real roles on the screens.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 52,
+      "kind": "p",
+      "text": "2.1 Testing Types",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 53,
+      "kind": "tbl",
+      "text": "Testing typeObjectiveTechniqueCompletion criteriaFunctionalEach use case gives the result stated in the SRSEquivalence partitioning, decision table, state transition; end-to-end business flows with several rolesAll designed cases are executed; failed cases have a Defect IDInput validationWrong, missing and limit values are refused with a clear messageBoundary value, equivalence partitioning, cancel pathEach mandatory field and limit of the tested forms is coveredBackground jobAutomatic shift end, overdue cleaning, low-stock alert and recurring schedule work without a userService calls with a movable clock (UT); API calls and worker runs (IT, ST)Each implemented job has at least one test caseSecurity and access controlOnly authorised roles and branches can read and change data; sessions, passwords and errors do not leak informationNegative authorization, role matrix, changed ids, forged tokens, injection payloads, upload checksAll 128 endpoints are checked without a token; no open Critical or Major security defectPerformance and concurrencyResponse time and data correctness stay within SRS 4.2.3 under load and parallel changesSequential and concurrent load (10, 25, 50 virtual users), parallel posting and approvalp95 at most 3 s (dashboard and report 5 s); no wrong or negative stockUI and usabilityEnd users can finish the flows on the screens, in Vietnamese, with mouse or keyboardPlaywright in the browser; 1366x900, 390x844, 768x1024, 1920x1080; keyboard, double click, lost connectionEach flow has a screenshot per executed stepRegressionCorrected defects do not come backRe-run of the failed cases and of the related flowsAll failed cases of the previous round pass; planned after defect correction",
+      "rows": [
+        [
+          "Testing type",
+          "Objective",
+          "Technique",
+          "Completion criteria"
+        ],
+        [
+          "Functional",
+          "Each use case gives the result stated in the SRS",
+          "Equivalence partitioning, decision table, state transition; end-to-end business flows with several roles",
+          "All designed cases are executed; failed cases have a Defect ID"
+        ],
+        [
+          "Input validation",
+          "Wrong, missing and limit values are refused with a clear message",
+          "Boundary value, equivalence partitioning, cancel path",
+          "Each mandatory field and limit of the tested forms is covered"
+        ],
+        [
+          "Background job",
+          "Automatic shift end, overdue cleaning, low-stock alert and recurring schedule work without a user",
+          "Service calls with a movable clock (UT); API calls and worker runs (IT, ST)",
+          "Each implemented job has at least one test case"
+        ],
+        [
+          "Security and access control",
+          "Only authorised roles and branches can read and change data; sessions, passwords and errors do not leak information",
+          "Negative authorization, role matrix, changed ids, forged tokens, injection payloads, upload checks",
+          "All 128 endpoints are checked without a token; no open Critical or Major security defect"
+        ],
+        [
+          "Performance and concurrency",
+          "Response time and data correctness stay within SRS 4.2.3 under load and parallel changes",
+          "Sequential and concurrent load (10, 25, 50 virtual users), parallel posting and approval",
+          "p95 at most 3 s (dashboard and report 5 s); no wrong or negative stock"
+        ],
+        [
+          "UI and usability",
+          "End users can finish the flows on the screens, in Vietnamese, with mouse or keyboard",
+          "Playwright in the browser; 1366x900, 390x844, 768x1024, 1920x1080; keyboard, double click, lost connection",
+          "Each flow has a screenshot per executed step"
+        ],
+        [
+          "Regression",
+          "Corrected defects do not come back",
+          "Re-run of the failed cases and of the related flows",
+          "All failed cases of the previous round pass; planned after defect correction"
+        ]
+      ]
+    },
+    {
+      "index": 54,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 55,
+      "kind": "bookmarkEnd",
+      "text": ""
+    },
+    {
+      "index": 56,
+      "kind": "bookmarkEnd",
+      "text": ""
+    },
+    {
+      "index": 57,
+      "kind": "p",
+      "text": "2.2 Test Levels",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 58,
+      "kind": "p",
+      "text": "The table shows the testing types that are performed at each level. The acceptance test is planned and has not been executed.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 59,
+      "kind": "tbl",
+      "text": "Type of TestsTest LevelUnit TestIntegration TestSystem TestAcceptance TestFunctional Testing✓✓✓✓Input Validation Testing✓✓✓Background Job Testing✓✓✓Security and Access Control Testing✓✓✓Performance and Concurrency Testing✓ ✓UI and Usability Testing✓✓Regression Testing✓✓✓",
+      "rows": [
+        [
+          "Type of Tests",
+          "Test Level"
+        ],
+        [
+          "",
+          "Unit Test",
+          "Integration Test",
+          "System Test",
+          "Acceptance Test"
+        ],
+        [
+          "Functional Testing",
+          "✓",
+          "✓",
+          "✓",
+          "✓"
+        ],
+        [
+          "Input Validation Testing",
+          "✓",
+          "✓",
+          "✓",
+          ""
+        ],
+        [
+          "Background Job Testing",
+          "✓",
+          "✓",
+          "✓",
+          ""
+        ],
+        [
+          "Security and Access Control Testing",
+          "✓",
+          "✓",
+          "✓",
+          ""
+        ],
+        [
+          "Performance and Concurrency Testing",
+          "",
+          "✓ ",
+          "✓",
+          ""
+        ],
+        [
+          "UI and Usability Testing",
+          "",
+          "",
+          "✓",
+          "✓"
+        ],
+        [
+          "Regression Testing",
+          "✓",
+          "✓",
+          "✓",
+          ""
+        ]
+      ]
+    },
+    {
+      "index": 60,
+      "kind": "p",
+      "text": "2.3 Supporting Tools",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 61,
+      "kind": "tbl",
+      "text": "PurposeToolVendor/In-houseVersionUnit test frameworkxUnit; Microsoft.NET.Test.Sdk; xunit.runner.visualstudioOpen source; Microsoft2.9.3; 17.14.1; 3.1.4Database for unit testsSQL Server 2022 in Docker; transaction and rollback per testMicrosoft16.0Unit test coveragecoverlet.collectorOpen source6.0.4Integration, security and performance testPython scripts (urllib, threads, sqlcmd)In-housePython 3.12System test on the screensPlaywright with Chromium headless shellMicrosoft1.62.1API test samplePostman collectionPostman—Test case and report filesExcel workbooks of the report templates; openpyxl; LibreOffice for recalculationIn-house / open source—Defect managementDefect_List.md (57 open, 10 closed)In-house—",
+      "rows": [
+        [
+          "Purpose",
+          "Tool",
+          "Vendor/In-house",
+          "Version"
+        ],
+        [
+          "Unit test framework",
+          "xUnit; Microsoft.NET.Test.Sdk; xunit.runner.visualstudio",
+          "Open source; Microsoft",
+          "2.9.3; 17.14.1; 3.1.4"
+        ],
+        [
+          "Database for unit tests",
+          "SQL Server 2022 in Docker; transaction and rollback per test",
+          "Microsoft",
+          "16.0"
+        ],
+        [
+          "Unit test coverage",
+          "coverlet.collector",
+          "Open source",
+          "6.0.4"
+        ],
+        [
+          "Integration, security and performance test",
+          "Python scripts (urllib, threads, sqlcmd)",
+          "In-house",
+          "Python 3.12"
+        ],
+        [
+          "System test on the screens",
+          "Playwright with Chromium headless shell",
+          "Microsoft",
+          "1.62.1"
+        ],
+        [
+          "API test sample",
+          "Postman collection",
+          "Postman",
+          "—"
+        ],
+        [
+          "Test case and report files",
+          "Excel workbooks of the report templates; openpyxl; LibreOffice for recalculation",
+          "In-house / open source",
+          "—"
+        ],
+        [
+          "Defect management",
+          "Defect_List.md (57 open, 10 closed)",
+          "In-house",
+          "—"
+        ]
+      ]
+    },
+    {
+      "index": 62,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 63,
+      "kind": "p",
+      "text": "3. Test Plan",
+      "style": [
+        "3"
+      ],
+      "images": []
+    },
+    {
+      "index": 64,
+      "kind": "p",
+      "text": "3.1 Test Environment",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 65,
+      "kind": "p",
+      "text": "All levels run in a separate local test environment. No shared database, production data or external service is used.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 66,
+      "kind": "tbl",
+      "text": "PurposeToolProviderVersionTest machinemacOS 26.7.1, Apple Silicon (arm64)Apple26.7.1Server runtime.NET SDK / ASP.NET CoreMicrosoftSDK 10.0.402API under testHotelOps Compact v2, http://127.0.0.1:5299 (Kestrel)In-houseschema 3.0.0Web application under testReact build (Vite) at http://127.0.0.1:5399 with proxy to the APIIn-houseReact 19, Vite 6Database serverSQL Server 2022 in Docker (amd64 image), database HotelOpsCompactAuditTestMicrosoft16.0 (2022-latest)Container runtimeDockerDocker29.4.3JavaScript runtimeNode.jsOpenJS Foundation24.22.3Web browserChromium headless shell, locale vi-VN, time zone Asia/Ho_Chi_MinhGoogle153.0.8010.12",
+      "rows": [
+        [
+          "Purpose",
+          "Tool",
+          "Provider",
+          "Version"
+        ],
+        [
+          "Test machine",
+          "macOS 26.7.1, Apple Silicon (arm64)",
+          "Apple",
+          "26.7.1"
+        ],
+        [
+          "Server runtime",
+          ".NET SDK / ASP.NET Core",
+          "Microsoft",
+          "SDK 10.0.402"
+        ],
+        [
+          "API under test",
+          "HotelOps Compact v2, http://127.0.0.1:5299 (Kestrel)",
+          "In-house",
+          "schema 3.0.0"
+        ],
+        [
+          "Web application under test",
+          "React build (Vite) at http://127.0.0.1:5399 with proxy to the API",
+          "In-house",
+          "React 19, Vite 6"
+        ],
+        [
+          "Database server",
+          "SQL Server 2022 in Docker (amd64 image), database HotelOpsCompactAuditTest",
+          "Microsoft",
+          "16.0 (2022-latest)"
+        ],
+        [
+          "Container runtime",
+          "Docker",
+          "Docker",
+          "29.4.3"
+        ],
+        [
+          "JavaScript runtime",
+          "Node.js",
+          "OpenJS Foundation",
+          "24.22.3"
+        ],
+        [
+          "Web browser",
+          "Chromium headless shell, locale vi-VN, time zone Asia/Ho_Chi_Minh",
+          "Google",
+          "153.0.8010.12"
+        ]
+      ]
+    },
+    {
+      "index": 67,
+      "kind": "p",
+      "text": "3.2 Test Milestones",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 68,
+      "kind": "p",
+      "text": "Dates of finished milestones come from the test results. Milestones without dates are to be scheduled by the team.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 69,
+      "kind": "tbl",
+      "text": "Milestone TaskStart DateEnd DateUnit test Round 1 and integration test Round 1 on the former version (545 unit tests; 1 of 243 integration cases executed)10/11/202610/11/2026System test Round 1 and Round 2 on the former version12/11/202612/11/2026Source code review and gap analysis of the current version25/11/202625/11/2026Unit test Round 2 (Report 5.1 v1.2, 348 cases)25/11/202625/11/2026Integration test Round 2 (Report 5.2 v1.1, 340 cases and 32 security cases)25/11/202625/11/2026System test Round 3, non-functional (Report 5.4, 41 cases)25/11/202625/11/2026System test by business flow, first run of 59 cases (Report 5.3 v2.0)25/11/202625/11/2026Unit test Round 3 by service (Report 5.1 v2.1, 500 cases)26/11/202626/11/2026Integration test Round 3 by API endpoint (Report 5.2 v2.1, 576 cases and 32 security cases)26/11/202626/11/2026System test Round 3 by business flow (Report 5.3 v2.1, 158 cases)26/11/202626/11/2026Defect correctionNot scheduledNot scheduledRe-test and regression after defect correctionNot scheduledNot scheduledAcceptance testNot scheduledNot scheduled",
+      "rows": [
+        [
+          "Milestone Task",
+          "Start Date",
+          "End Date"
+        ],
+        [
+          "Unit test Round 1 and integration test Round 1 on the former version (545 unit tests; 1 of 243 integration cases executed)",
+          "10/11/2026",
+          "10/11/2026"
+        ],
+        [
+          "System test Round 1 and Round 2 on the former version",
+          "12/11/2026",
+          "12/11/2026"
+        ],
+        [
+          "Source code review and gap analysis of the current version",
+          "25/11/2026",
+          "25/11/2026"
+        ],
+        [
+          "Unit test Round 2 (Report 5.1 v1.2, 348 cases)",
+          "25/11/2026",
+          "25/11/2026"
+        ],
+        [
+          "Integration test Round 2 (Report 5.2 v1.1, 340 cases and 32 security cases)",
+          "25/11/2026",
+          "25/11/2026"
+        ],
+        [
+          "System test Round 3, non-functional (Report 5.4, 41 cases)",
+          "25/11/2026",
+          "25/11/2026"
+        ],
+        [
+          "System test by business flow, first run of 59 cases (Report 5.3 v2.0)",
+          "25/11/2026",
+          "25/11/2026"
+        ],
+        [
+          "Unit test Round 3 by service (Report 5.1 v2.1, 500 cases)",
+          "26/11/2026",
+          "26/11/2026"
+        ],
+        [
+          "Integration test Round 3 by API endpoint (Report 5.2 v2.1, 576 cases and 32 security cases)",
+          "26/11/2026",
+          "26/11/2026"
+        ],
+        [
+          "System test Round 3 by business flow (Report 5.3 v2.1, 158 cases)",
+          "26/11/2026",
+          "26/11/2026"
+        ],
+        [
+          "Defect correction",
+          "Not scheduled",
+          "Not scheduled"
+        ],
+        [
+          "Re-test and regression after defect correction",
+          "Not scheduled",
+          "Not scheduled"
+        ],
+        [
+          "Acceptance test",
+          "Not scheduled",
+          "Not scheduled"
+        ]
+      ]
+    },
+    {
+      "index": 70,
+      "kind": "p",
+      "text": "II. Implementation & Schedule",
+      "style": [
+        "2"
+      ],
+      "images": []
+    },
+    {
+      "index": 71,
+      "kind": "p",
+      "text": "1. Test Data",
+      "style": [
+        "3"
+      ],
+      "images": []
+    },
+    {
+      "index": 72,
+      "kind": "p",
+      "text": "The database is recreated from the installation scripts and a generated seed before each official run. Nothing is kept from an earlier run.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 73,
+      "kind": "p",
+      "text": "Unit test: every test opens one database transaction, prepares the data it needs, calls the service and rolls back. The number of records before and after a run is the same.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 74,
+      "kind": "p",
+      "text": "Integration test: the cases create their data through the API and find ids by code or user name, not by a fixed sequence number. They are not rolled back one by one; the database is recreated before the run. Some cases continue the record of an earlier case of the same sheet, so a sheet must be run from its first case. Splitting these chains is an open improvement.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 75,
+      "kind": "p",
+      "text": "System test: a case is an end-to-end flow. The configuration and the opening stock are created on the screens by ST-SF-03-01 and ST-SF-03-02, which must run first. The run order is fixed in main.mjs.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 76,
+      "kind": "p",
+      "text": "Ids: test data is identified by stable codes (user name, room number, item code). Database identities are read at run time.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 77,
+      "kind": "p",
+      "text": "1.1 Minimum Test Account",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 78,
+      "kind": "p",
+      "text": "Every account uses the password of the environment variable HOTELOPS_TEST_PW, which is not stored in documents or scripts. HN = HotelOps Hà Nội, DN = HotelOps Đà Nẵng.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 79,
+      "kind": "tbl",
+      "text": "UsernameRolePasswordAccount StatusPurposeadminAdministrator[test password]ACTIVEAccounts, roles, branch access, hotel structure, audit logadmin2Administrator[test password]ACTIVESecond administrator: revoke and keep the last administratorownerOwner[test password]ACTIVERead-only monitoring of all branches; every write is refusedom1Operations Manager (HN)[test password]ACTIVEConfiguration, shifts, operational tasks, assets, replenishment and transfer decisionsom2Operations Manager (DN)[test password]ACTIVESecond branch: transfer request; access to data of another branch is refusedhks1Housekeeping Supervisor (HN)[test password]ACTIVECleaning assignment, inspection, room issue verificationhks2Housekeeping Supervisor (HN)[test password]ACTIVESecond supervisor: claim and release of a room issue, profile checkhk1Housekeeping Staff (HN)[test password]ACTIVECleaning, rework, shift supplies, material requesthk2Housekeeping Staff (HN)[test password]ACTIVERoom issue report, handover, operational task, evidencehk3Housekeeping Staff (HN)[test password]ACTIVEEmployee without a task; profile update; login performancems1Maintenance Supervisor (HN)[test password]ACTIVEAccept, perform and report a repairms2Maintenance Supervisor (HN)[test password]ACTIVESecond supervisor: repeated acceptance of a repair, asset handoverrec1Reception (HN)[test password]ACTIVEReservation, check-in, check-out, move, damage reportrec2Reception (HN)[test password]ACTIVEWrong passwords and account locksk1Storekeeper (HN)[test password]ACTIVEReceipt, issue, stocktake, approval of material requestssk3Storekeeper (HN)[test password]ACTIVESecond storekeeper: issue after approval of another user (segregation of duties)sk2Storekeeper (DN)[test password]ACTIVEReceipt of an inter-branch transfer; branch scopest.letan, st.nhieucn, st.doimkCreated during ST[temporary password]ACTIVE, INACTIVECreated on the screens: first sign-in, role, second branch, deactivation, forced password change",
+      "rows": [
+        [
+          "Username",
+          "Role",
+          "Password",
+          "Account Status",
+          "Purpose"
+        ],
+        [
+          "admin",
+          "Administrator",
+          "[test password]",
+          "ACTIVE",
+          "Accounts, roles, branch access, hotel structure, audit log"
+        ],
+        [
+          "admin2",
+          "Administrator",
+          "[test password]",
+          "ACTIVE",
+          "Second administrator: revoke and keep the last administrator"
+        ],
+        [
+          "owner",
+          "Owner",
+          "[test password]",
+          "ACTIVE",
+          "Read-only monitoring of all branches; every write is refused"
+        ],
+        [
+          "om1",
+          "Operations Manager (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Configuration, shifts, operational tasks, assets, replenishment and transfer decisions"
+        ],
+        [
+          "om2",
+          "Operations Manager (DN)",
+          "[test password]",
+          "ACTIVE",
+          "Second branch: transfer request; access to data of another branch is refused"
+        ],
+        [
+          "hks1",
+          "Housekeeping Supervisor (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Cleaning assignment, inspection, room issue verification"
+        ],
+        [
+          "hks2",
+          "Housekeeping Supervisor (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Second supervisor: claim and release of a room issue, profile check"
+        ],
+        [
+          "hk1",
+          "Housekeeping Staff (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Cleaning, rework, shift supplies, material request"
+        ],
+        [
+          "hk2",
+          "Housekeeping Staff (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Room issue report, handover, operational task, evidence"
+        ],
+        [
+          "hk3",
+          "Housekeeping Staff (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Employee without a task; profile update; login performance"
+        ],
+        [
+          "ms1",
+          "Maintenance Supervisor (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Accept, perform and report a repair"
+        ],
+        [
+          "ms2",
+          "Maintenance Supervisor (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Second supervisor: repeated acceptance of a repair, asset handover"
+        ],
+        [
+          "rec1",
+          "Reception (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Reservation, check-in, check-out, move, damage report"
+        ],
+        [
+          "rec2",
+          "Reception (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Wrong passwords and account lock"
+        ],
+        [
+          "sk1",
+          "Storekeeper (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Receipt, issue, stocktake, approval of material requests"
+        ],
+        [
+          "sk3",
+          "Storekeeper (HN)",
+          "[test password]",
+          "ACTIVE",
+          "Second storekeeper: issue after approval of another user (segregation of duties)"
+        ],
+        [
+          "sk2",
+          "Storekeeper (DN)",
+          "[test password]",
+          "ACTIVE",
+          "Receipt of an inter-branch transfer; branch scope"
+        ],
+        [
+          "st.letan, st.nhieucn, st.doimk",
+          "Created during ST",
+          "[temporary password]",
+          "ACTIVE, INACTIVE",
+          "Created on the screens: first sign-in, role, second branch, deactivation, forced password change"
+        ]
+      ]
+    },
+    {
+      "index": 80,
+      "kind": "p",
+      "text": "1.2 Minimum Domain Data",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 81,
+      "kind": "p",
+      "text": "The table lists the seed of the system test (seed4.py). Report 5.1 (seed_ut.py, without shift assignments) and Report 5.2 (seed3.py) use 24 rooms.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 82,
+      "kind": "tbl",
+      "text": "EntityCountRequired StatePurposeBranch2HN and DN, ACTIVEBranch scope, inter-branch transfer, monitoring of all branchesDepartment105 per branch: OPS, HK, ENG, FO, WHEmployment, internal requests to a departmentFloor / room type6 / 4HN 4 floors, DN 2 floors; STD and DLX in each branch, capacity 2Structure maintenance and filtersRoom40HN 32, DN 8; state DIRTY, none occupied, no open workBF-01 starts from a dirty room; enough rooms that flows do not use the same roomShift and assignment1 “Ca ngày” (00:00–24:00) per role and branchEvery branch employee is PLANNED for the day of the runStart of shift; actions that need a working shiftWarehouse2One ACTIVE warehouse per branch; stock 0Opening receipt, issue, transfer, stocktakeInventory item11Amenities, towels and durable items (for example BC01 Bàn chải, AM01 Ấm đun nước)Shift supplies, material request, replenishment, missing itemAsset40One TV per room, condition GOODBroken device, asset lifecycleReference values13Units, priority, severity, asset type, item categoryMandatory lists of the formsOpening stock and supply configurationCreated by ST-SF-03-01, ST-SF-03-02Posted receipt; configured shift suppliesPre-condition of BF-01, BF-03, BF-04Report and request typesCreated by SF-03Active types “Hỏng đồ vật”, “Thiếu đồ vật” and internal request typesPre-condition of BF-02 and BF-06Initial durable item in a room2 (rooms 206, 207)One Ấm đun nước per room; header by SQL, issue on the screens (DEF-ST-40)Missing item flow ST-BF-02-07, ST-BF-02-09",
+      "rows": [
+        [
+          "Entity",
+          "Count",
+          "Required State",
+          "Purpose"
+        ],
+        [
+          "Branch",
+          "2",
+          "HN and DN, ACTIVE",
+          "Branch scope, inter-branch transfer, monitoring of all branches"
+        ],
+        [
+          "Department",
+          "10",
+          "5 per branch: OPS, HK, ENG, FO, WH",
+          "Employment, internal requests to a department"
+        ],
+        [
+          "Floor / room type",
+          "6 / 4",
+          "HN 4 floors, DN 2 floors; STD and DLX in each branch, capacity 2",
+          "Structure maintenance and filters"
+        ],
+        [
+          "Room",
+          "40",
+          "HN 32, DN 8; state DIRTY, none occupied, no open work",
+          "BF-01 starts from a dirty room; enough rooms that flows do not use the same room"
+        ],
+        [
+          "Shift and assignment",
+          "1 “Ca ngày” (00:00–24:00) per role and branch",
+          "Every branch employee is PLANNED for the day of the run",
+          "Start of shift; actions that need a working shift"
+        ],
+        [
+          "Warehouse",
+          "2",
+          "One ACTIVE warehouse per branch; stock 0",
+          "Opening receipt, issue, transfer, stocktake"
+        ],
+        [
+          "Inventory item",
+          "11",
+          "Amenities, towels and durable items (for example BC01 Bàn chải, AM01 Ấm đun nước)",
+          "Shift supplies, material request, replenishment, missing item"
+        ],
+        [
+          "Asset",
+          "40",
+          "One TV per room, condition GOOD",
+          "Broken device, asset lifecycle"
+        ],
+        [
+          "Reference values",
+          "13",
+          "Units, priority, severity, asset type, item category",
+          "Mandatory lists of the forms"
+        ],
+        [
+          "Opening stock and supply configuration",
+          "Created by ST-SF-03-01, ST-SF-03-02",
+          "Posted receipt; configured shift supplies",
+          "Pre-condition of BF-01, BF-03, BF-04"
+        ],
+        [
+          "Report and request types",
+          "Created by SF-03",
+          "Active types “Hỏng đồ vật”, “Thiếu đồ vật” and internal request types",
+          "Pre-condition of BF-02 and BF-06"
+        ],
+        [
+          "Initial durable item in a room",
+          "2 (rooms 206, 207)",
+          "One Ấm đun nước per room; header by SQL, issue on the screens (DEF-ST-40)",
+          "Missing item flow ST-BF-02-07, ST-BF-02-09"
+        ]
+      ]
+    },
+    {
+      "index": 83,
+      "kind": "p",
+      "text": "2. Test Cases",
+      "style": [
+        "3"
+      ],
+      "images": []
+    },
+    {
+      "index": 84,
+      "kind": "p",
+      "text": "The test cases are kept in the workbooks of the report templates. Each executed case has a result, a date, evidence and, if it failed, a Defect ID.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 85,
+      "kind": "tbl",
+      "text": "LevelFileTest casesContentUTReport-5.1_Unit_Test_Completed.xlsx (v2.1)50022 service modules, 131 methods or method groups, UTC001–UTC500: 218 normal, 206 abnormal, 76 boundary. Each case has an xUnit test with the same IDITReport-5.2_Integration_Test_Completed.xlsx (v2.1)576 + 32 security128 API endpoints in 14 feature sheets with request data, sheet API Test Data (566 data sets) and sheet SecurityTestST – functionalsystem-testing/Report-5.3_System_Test_FRs_Completed.xlsx (v2.1)15814 workflow sheets: BF-01 to BF-06 (86 cases), SF-01 to SF-09 (72 cases)ST – non-functionalsystem-testing/Report-5.4_System_Test_NFRs_Completed.xlsx24 + 17Security and performanceATNot prepared—The cases of Report 5.3 can be reused",
+      "rows": [
+        [
+          "Level",
+          "File",
+          "Test cases",
+          "Content"
+        ],
+        [
+          "UT",
+          "Report-5.1_Unit_Test_Completed.xlsx (v2.1)",
+          "500",
+          "22 service modules, 131 methods or method groups, UTC001–UTC500: 218 normal, 206 abnormal, 76 boundary. Each case has an xUnit test with the same ID"
+        ],
+        [
+          "IT",
+          "Report-5.2_Integration_Test_Completed.xlsx (v2.1)",
+          "576 + 32 security",
+          "128 API endpoints in 14 feature sheets with request data, sheet API Test Data (566 data sets) and sheet SecurityTest"
+        ],
+        [
+          "ST – functional",
+          "system-testing/Report-5.3_System_Test_FRs_Completed.xlsx (v2.1)",
+          "158",
+          "14 workflow sheets: BF-01 to BF-06 (86 cases), SF-01 to SF-09 (72 cases)"
+        ],
+        [
+          "ST – non-functional",
+          "system-testing/Report-5.4_System_Test_NFRs_Completed.xlsx",
+          "24 + 17",
+          "Security and performance"
+        ],
+        [
+          "AT",
+          "Not prepared",
+          "—",
+          "The cases of Report 5.3 can be reused"
+        ]
+      ]
+    },
+    {
+      "index": 86,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 87,
+      "kind": "p",
+      "text": "Traceability: Unit_Test_Coverage.md, Integration_Test_Coverage.md and system-testing/System_Test_Coverage_Matrix.md. 133 of the 172 use cases are covered by the flows on the screens (Report 5.3 v2.1); the matrix lists the other 39.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 88,
+      "kind": "p",
+      "text": "3. Test Reports",
+      "style": [
+        "3"
+      ],
+      "images": []
+    },
+    {
+      "index": 89,
+      "kind": "p",
+      "text": "The tables by level and by flow show Round 3 (26/11/2026; non-functional system test: 25/11/2026). The rounds used different test suites: Round 1 (10/11/2026 and 12/11/2026) tested the former version; Round 2 tested the current version at unit and integration level (25/11/2026) and the former version at system level (12/11/2026). Their totals are in the summary table and cannot be compared case by case with Round 3.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 90,
+      "kind": "p",
+      "text": "Result by level (Round 3)",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 91,
+      "kind": "tbl",
+      "text": "LevelExecutedPassedFailedPass rate (of executed)Coverage of designed casesUnit test500 / 5004613992.2%100%Integration test (IT-*)575 / 5765334292.7%99.8%Integration test – security32 / 3230293.8%100%System test – functional158 / 1581292981.6%100%System test – security23 / 2421291.3%95.8%System test – performance16 / 1713381.3%94.1%",
+      "rows": [
+        [
+          "Level",
+          "Executed",
+          "Passed",
+          "Failed",
+          "Pass rate (of executed)",
+          "Coverage of designed cases"
+        ],
+        [
+          "Unit test",
+          "500 / 500",
+          "461",
+          "39",
+          "92.2%",
+          "100%"
+        ],
+        [
+          "Integration test (IT-*)",
+          "575 / 576",
+          "533",
+          "42",
+          "92.7%",
+          "99.8%"
+        ],
+        [
+          "Integration test – security",
+          "32 / 32",
+          "30",
+          "2",
+          "93.8%",
+          "100%"
+        ],
+        [
+          "System test – functional",
+          "158 / 158",
+          "129",
+          "29",
+          "81.6%",
+          "100%"
+        ],
+        [
+          "System test – security",
+          "23 / 24",
+          "21",
+          "2",
+          "91.3%",
+          "95.8%"
+        ],
+        [
+          "System test – performance",
+          "16 / 17",
+          "13",
+          "3",
+          "81.3%",
+          "94.1%"
+        ]
+      ]
+    },
+    {
+      "index": 92,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 93,
+      "kind": "p",
+      "text": "Result of the system test by business flow",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 94,
+      "kind": "tbl",
+      "text": "FlowCasesPassedFailedSteps that users cannot finish on the screensBF-01 Room cleaning17170—BF-02 Incident and maintenance17134Initial durable items cannot be recorded (DEF-ST-40); release of a room that passed inspection while blocked (DEF-ST-45)BF-03 Material request16133The approving storekeeper cannot issue (DEF-ST-25); a draft can be approved (DEF-ST-28)BF-04 Replenishment972Duplicate open request (DEF-ST-44); form always refused (DEF-ST-52)BF-05 Task and work-time1495Housekeeping Staff cannot open an operational task (DEF-ST-31); own task cannot be confirmed (DEF-ST-55)BF-06 Internal request1394No reject, reopen and withdraw actions (DEF-ST-57, 34, 35); direct assignment (DEF-ST-62)SF-01 to SF-09 Supporting flows726111No screen to create a room (DEF-ST-60); hidden branch in forms (DEF-ST-59)",
+      "rows": [
+        [
+          "Flow",
+          "Cases",
+          "Passed",
+          "Failed",
+          "Steps that users cannot finish on the screens"
+        ],
+        [
+          "BF-01 Room cleaning",
+          "17",
+          "17",
+          "0",
+          "—"
+        ],
+        [
+          "BF-02 Incident and maintenance",
+          "17",
+          "13",
+          "4",
+          "Initial durable items cannot be recorded (DEF-ST-40); release of a room that passed inspection while blocked (DEF-ST-45)"
+        ],
+        [
+          "BF-03 Material request",
+          "16",
+          "13",
+          "3",
+          "The approving storekeeper cannot issue (DEF-ST-25); a draft can be approved (DEF-ST-28)"
+        ],
+        [
+          "BF-04 Replenishment",
+          "9",
+          "7",
+          "2",
+          "Duplicate open request (DEF-ST-44); form always refused (DEF-ST-52)"
+        ],
+        [
+          "BF-05 Task and work-time",
+          "14",
+          "9",
+          "5",
+          "Housekeeping Staff cannot open an operational task (DEF-ST-31); own task cannot be confirmed (DEF-ST-55)"
+        ],
+        [
+          "BF-06 Internal request",
+          "13",
+          "9",
+          "4",
+          "No reject, reopen and withdraw actions (DEF-ST-57, 34, 35); direct assignment (DEF-ST-62)"
+        ],
+        [
+          "SF-01 to SF-09 Supporting flows",
+          "72",
+          "61",
+          "11",
+          "No screen to create a room (DEF-ST-60); hidden branch in forms (DEF-ST-59)"
+        ]
+      ]
+    },
+    {
+      "index": 95,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 96,
+      "kind": "p",
+      "text": "Analysis",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 97,
+      "kind": "p",
+      "text": "The main flow of BF-01 is finished without a failed case. BF-05 and BF-06 have the lowest pass rates of the business flows (64% and 69%): several actions exist in the API or the SRS but have no button on the screens.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 98,
+      "kind": "p",
+      "text": "The pass rate falls from unit test (92.2%) and integration test (92.7%) to the functional system test (81.6%). Most rules of the services are correct; the failures on the screens come from missing permissions, missing screens and the connection between steps.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 99,
+      "kind": "p",
+      "text": "31 of the 57 open defects can be reproduced by a unit test of a service. 21 appear only at system level; 15 of them were found by the tests on the screens of Report 5.3 v2.0 and v2.1.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 100,
+      "kind": "p",
+      "text": "Performance: reads stay below the limit at 50 users (p95 86.9 ms), but parallel writes cause deadlocks (DEF-ST-47). Stock stays correct under parallel posting (TC-PERF-010).",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 101,
+      "kind": "p",
+      "text": "Line coverage of the services (Compact/Services) by unit tests is 83.8% (4093 of 4883 lines); details per service are in Unit_Test_Coverage.md.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 102,
+      "kind": "p",
+      "text": "The exit criteria are not met: 17 Major defects are open. Priority for the team: DEF-ST-31, 55 (BF-05), DEF-ST-40 (BF-02), DEF-ST-25, 28 (BF-03), DEF-ST-59, 60 (administration), DEF-ST-36 and 47 (deployment and concurrency). Then run the regression round.",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 103,
+      "kind": "p",
+      "text": "3.1 Summary Table",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 104,
+      "kind": "tbl",
+      "text": "RoundMetricsUTITSTATTotalNoteRound #1Total545243175—963Former version. UT and IT: 10/11/2026. ST: 12/11/2026 (136 functional, 22 security, 17 performance)Passed5431153—697Failed2010—12Not executed024212—254IT: designed only, 1 case executed; ST: 8 N/A, 4 not runRound #2Total348372204—924UT and IT: current version, 25/11/2026. ST: former version, 12/11/2026 (165 functional, 22 security, 17 performance)Passed339332167—838Failed93927—75Not executed0110—11IT-USR-23; ST: 4 N/A, 2 pending, 4 not runRound #3Total500608199—1307Current version, 26/11/2026 (Report 5.4: 25/11/2026). IT: 576 + 32 security. ST: 158 functional + 24 security + 17 performance. AT: not executedPassed461563163—1187Failed394434—117Each failed case has a Defect IDNot executed012—3IT-USR-23 (SMTP), TC-SEC-018 (HTTPS), TC-PERF-017 (availability)",
+      "rows": [
+        [
+          "Round",
+          "Metrics",
+          "UT",
+          "IT",
+          "ST",
+          "AT",
+          "Total",
+          "Note"
+        ],
+        [
+          "Round #1",
+          "Total",
+          "545",
+          "243",
+          "175",
+          "—",
+          "963",
+          "Former version. UT and IT: 10/11/2026. ST: 12/11/2026 (136 functional, 22 security, 17 performance)"
+        ],
+        [
+          "",
+          "Passed",
+          "543",
+          "1",
+          "153",
+          "—",
+          "697",
+          ""
+        ],
+        [
+          "",
+          "Failed",
+          "2",
+          "0",
+          "10",
+          "—",
+          "12",
+          ""
+        ],
+        [
+          "",
+          "Not executed",
+          "0",
+          "242",
+          "12",
+          "—",
+          "254",
+          "IT: designed only, 1 case executed; ST: 8 N/A, 4 not run"
+        ],
+        [
+          "Round #2",
+          "Total",
+          "348",
+          "372",
+          "204",
+          "—",
+          "924",
+          "UT and IT: current version, 25/11/2026. ST: former version, 12/11/2026 (165 functional, 22 security, 17 performance)"
+        ],
+        [
+          "",
+          "Passed",
+          "339",
+          "332",
+          "167",
+          "—",
+          "838",
+          ""
+        ],
+        [
+          "",
+          "Failed",
+          "9",
+          "39",
+          "27",
+          "—",
+          "75",
+          ""
+        ],
+        [
+          "",
+          "Not executed",
+          "0",
+          "1",
+          "10",
+          "—",
+          "11",
+          "IT-USR-23; ST: 4 N/A, 2 pending, 4 not run"
+        ],
+        [
+          "Round #3",
+          "Total",
+          "500",
+          "608",
+          "199",
+          "—",
+          "1307",
+          "Current version, 26/11/2026 (Report 5.4: 25/11/2026). IT: 576 + 32 security. ST: 158 functional + 24 security + 17 performance. AT: not executed"
+        ],
+        [
+          "",
+          "Passed",
+          "461",
+          "563",
+          "163",
+          "—",
+          "1187",
+          ""
+        ],
+        [
+          "",
+          "Failed",
+          "39",
+          "44",
+          "34",
+          "—",
+          "117",
+          "Each failed case has a Defect ID"
+        ],
+        [
+          "",
+          "Not executed",
+          "0",
+          "1",
+          "2",
+          "—",
+          "3",
+          "IT-USR-23 (SMTP), TC-SEC-018 (HTTPS), TC-PERF-017 (availability)"
+        ]
+      ]
+    },
+    {
+      "index": 105,
+      "kind": "p",
+      "text": "3.2 Test Levels’ Defects",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 106,
+      "kind": "tbl",
+      "text": "MetricReviewUTITSTATTotalNoteTotal Defects2931431—95Each defect is counted once, at the lowest level with a failed case. Review: findings of the source code review that no failed case coversClosed Defects00010—10Defects of the former version (DEF-ST-01 to 10), re-tested on the current versionOpen Defects (Critical)0000—0Two findings of the review rated Critical (SRC-01, SRC-07) are kept as High in Defect_List.md (DEF-ST-21, DEF-ST-25)Open Defects (Major)2915—17Severity High. Review: DEF-ST-36 and SRC-58Open Defects (Medium)91339—34Open Defects (Low)18907—34Total Open Defects2931421—8557 in Defect_List.md (DEF-ST) and 28 review findings without a test (audit-20261125/04_SOURCE_CODE_ISSUES.md)",
+      "rows": [
+        [
+          "Metric",
+          "Review",
+          "UT",
+          "IT",
+          "ST",
+          "AT",
+          "Total",
+          "Note"
+        ],
+        [
+          "Total Defects",
+          "29",
+          "31",
+          "4",
+          "31",
+          "—",
+          "95",
+          "Each defect is counted once, at the lowest level with a failed case. Review: findings of the source code review that no failed case covers"
+        ],
+        [
+          "Closed Defects",
+          "0",
+          "0",
+          "0",
+          "10",
+          "—",
+          "10",
+          "Defects of the former version (DEF-ST-01 to 10), re-tested on the current version"
+        ],
+        [
+          "Open Defects (Critical)",
+          "0",
+          "0",
+          "0",
+          "0",
+          "—",
+          "0",
+          "Two findings of the review rated Critical (SRC-01, SRC-07) are kept as High in Defect_List.md (DEF-ST-21, DEF-ST-25)"
+        ],
+        [
+          "Open Defects (Major)",
+          "2",
+          "9",
+          "1",
+          "5",
+          "—",
+          "17",
+          "Severity High. Review: DEF-ST-36 and SRC-58"
+        ],
+        [
+          "Open Defects (Medium)",
+          "9",
+          "13",
+          "3",
+          "9",
+          "—",
+          "34",
+          ""
+        ],
+        [
+          "Open Defects (Low)",
+          "18",
+          "9",
+          "0",
+          "7",
+          "—",
+          "34",
+          ""
+        ],
+        [
+          "Total Open Defects",
+          "29",
+          "31",
+          "4",
+          "21",
+          "—",
+          "85",
+          "57 in Defect_List.md (DEF-ST) and 28 review findings without a test (audit-20261125/04_SOURCE_CODE_ISSUES.md)"
+        ]
+      ]
+    },
+    {
+      "index": 107,
+      "kind": "p",
+      "text": "3.3 Work Product’s Defects",
+      "style": [
+        "4"
+      ],
+      "images": []
+    },
+    {
+      "index": 108,
+      "kind": "tbl",
+      "text": "ProductReviewUTITSTATTotalNoteSoftware Package2931431—9585 open, 10 closed (see 3.2)Report 1 (Intro)——————Report 2 (Plan)——————Report 3 (SRS)57————57Differences between SRS and software; Report 4 (SDS and diagrams)33————33Described the former version; Report 5.1 (UT)7————7Replaced by v1.2, v2.0 and v2.1Report 5.2 (IT)5————5Replaced by v1.1, v2.0 and v2.1Report 5.3 (ST – functional) and test documents8————8Replaced by v1.2, v2.0 and v2.1Report 5.4 (ST – non-functional)3————3Updated for Round 3Other project documents25————25Documents outside the reports (database, deployment, user guide, missing documents); listed in 04_UNRESOLVED_ISSUES.mdTotal16731431—233",
+      "rows": [
+        [
+          "Product",
+          "Review",
+          "UT",
+          "IT",
+          "ST",
+          "AT",
+          "Total",
+          "Note"
+        ],
+        [
+          "Software Package",
+          "29",
+          "31",
+          "4",
+          "31",
+          "—",
+          "95",
+          "85 open, 10 closed (see 3.2)"
+        ],
+        [
+          "Report 1 (Intro)",
+          "—",
+          "—",
+          "—",
+          "—",
+          "—",
+          "—",
+          ""
+        ],
+        [
+          "Report 2 (Plan)",
+          "—",
+          "—",
+          "—",
+          "—",
+          "—",
+          "—",
+          ""
+        ],
+        [
+          "Report 3 (SRS)",
+          "57",
+          "—",
+          "—",
+          "—",
+          "—",
+          "57",
+          "Differences between SRS and software; "
+        ],
+        [
+          "Report 4 (SDS and diagrams)",
+          "33",
+          "—",
+          "—",
+          "—",
+          "—",
+          "33",
+          "Described the former version; "
+        ],
+        [
+          "Report 5.1 (UT)",
+          "7",
+          "—",
+          "—",
+          "—",
+          "—",
+          "7",
+          "Replaced by v1.2, v2.0 and v2.1"
+        ],
+        [
+          "Report 5.2 (IT)",
+          "5",
+          "—",
+          "—",
+          "—",
+          "—",
+          "5",
+          "Replaced by v1.1, v2.0 and v2.1"
+        ],
+        [
+          "Report 5.3 (ST – functional) and test documents",
+          "8",
+          "—",
+          "—",
+          "—",
+          "—",
+          "8",
+          "Replaced by v1.2, v2.0 and v2.1"
+        ],
+        [
+          "Report 5.4 (ST – non-functional)",
+          "3",
+          "—",
+          "—",
+          "—",
+          "—",
+          "3",
+          "Updated for Round 3"
+        ],
+        [
+          "Other project documents",
+          "25",
+          "—",
+          "—",
+          "—",
+          "—",
+          "25",
+          "Documents outside the reports (database, deployment, user guide, missing documents); listed in 04_UNRESOLVED_ISSUES.md"
+        ],
+        [
+          "Total",
+          "167",
+          "31",
+          "4",
+          "31",
+          "—",
+          "233",
+          ""
+        ]
+      ]
+    },
+    {
+      "index": 109,
+      "kind": "p",
+      "text": "",
+      "style": [],
+      "images": []
+    },
+    {
+      "index": 110,
+      "kind": "sectPr",
+      "text": ""
+    }
+  ]
+}

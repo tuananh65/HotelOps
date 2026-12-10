@@ -1,0 +1,68 @@
+[
+  {
+    "path": "docs/requirements/HotelOps_SRS_DRAFT.docx",
+    "status": "TEXT_EXTRACTED",
+    "text": "plans/261127-2210-source-output-audit/extracted/HotelOps_SRS_DRAFT-c3bf3e21.txt",
+    "characters": 476429,
+    "embedded_media": 59
+  },
+  {
+    "path": "docs/srs-revised/hotelops-srs-original.docx",
+    "status": "TEXT_EXTRACTED",
+    "text": "plans/261127-2210-source-output-audit/extracted/hotelops-srs-original-1ffec427.txt",
+    "characters": 531077,
+    "embedded_media": 58
+  },
+  {
+    "path": "docs/srs-revised/HotelOps-SRS-Revised-2026-11-27.docx",
+    "status": "TEXT_EXTRACTED",
+    "text": "plans/261127-2210-source-output-audit/extracted/HotelOps-SRS-Revised-2026-11-27-01eae5bb.txt",
+    "characters": 540152,
+    "embedded_media": 58
+  },
+  {
+    "path": "docs/srs-revised/HotelOps-SRS-Revised-2026-11-27.pdf",
+    "status": "TEXT_EXTRACTED",
+    "text": "plans/261127-2210-source-output-audit/extracted/HotelOps-SRS-Revised-2026-11-27-2d3137d4.txt",
+    "characters": 578332,
+    "embedded_media": 0
+  },
+  {
+    "path": "docs\\srs-revised\\~$telOps-SRS-Revised-2026-11-27.docx",
+    "status": "EXCLUDED",
+    "reason": "Office lock file"
+  },
+  {
+    "path": "docs/user-guide/Huong-dan-demo-HotelOps.docx",
+    "status": "TEXT_EXTRACTED",
+    "text": "plans/261127-2210-source-output-audit/extracted/Huong-dan-demo-HotelOps-e31a3bfc.txt",
+    "characters": 10328,
+    "embedded_media": 0
+  },
+  {
+    "path": "docs/user-guide/Kich-ban-6-luong-don-khach-buoi-chieu.docx",
+    "status": "TEXT_EXTRACTED",
+    "text": "plans/261127-2210-source-output-audit/extracted/Kich-ban-6-luong-don-khach-buoi-chieu-5f6d17bc.txt",
+    "characters": 19207,
+    "embedded_media": 0
+  },
+  {
+    "path": "docs/user-guide/Test-6-luong-tung-buoc.docx",
+    "status": "TEXT_EXTRACTED",
+    "text": "plans/261127-2210-source-output-audit/extracted/Test-6-luong-tung-buoc-2978a782.txt",
+    "characters": 9829,
+    "embedded_media": 0
+  },
+  {
+    "path": "plans/261127-1049-srs-revision/original.pdf",
+    "status": "TEXT_EXTRACTED",
+    "text": "plans/261127-2210-source-output-audit/extracted/original-8e7fdf74.txt",
+    "characters": 564726,
+    "embedded_media": 0
+  },
+  {
+    "path": "plans\\261127-1049-srs-revision\\python-deps\\docx\\templates\\default.docx",
+    "status": "EXCLUDED",
+    "reason": "third-party package template"
+  }
+]

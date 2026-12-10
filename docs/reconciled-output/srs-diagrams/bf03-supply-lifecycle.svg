@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1300" viewBox="0 0 1500 1300"><rect width="100%" height="100%" fill="white"/>
+<text x="40" y="52" font-family="Arial" font-size="29" fill="#173047">BF-03 | Material request, staff refill and scheduled return</text>
+<polyline points="370.0,220 370.0,255.0 370.0,255.0 370.0,290" fill="none" stroke="#506579" stroke-width="3"/><path d="M 370.0 290 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="370.0,410 370.0,445.0 370.0,445.0 370.0,480" fill="none" stroke="#506579" stroke-width="3"/><path d="M 370.0 480 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="370.0,600 370.0,635.0 370.0,635.0 370.0,670" fill="none" stroke="#506579" stroke-width="3"/><path d="M 370.0 670 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="370.0,815 370.0,857.5 750.0,857.5 750.0,900" fill="none" stroke="#506579" stroke-width="3"/><path d="M 750.0 900 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="750.0,1020 750.0,1060.0 750.0,1060.0 750.0,1100" fill="none" stroke="#506579" stroke-width="3"/><path d="M 750.0 1100 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="1130.0,220 1130.0,255.0 1130.0,255.0 1130.0,290" fill="none" stroke="#506579" stroke-width="3"/><path d="M 1130.0 290 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="1130.0,410 1130.0,445.0 1130.0,445.0 1130.0,480" fill="none" stroke="#506579" stroke-width="3"/><path d="M 1130.0 480 l -7 -12 h 14 z" fill="#506579"/>
+<rect x="70" y="100" width="600" height="120" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="86" y="135" font-family="Arial" font-size="22" fill="#173047">SYSTEM: automatic scheduled shift activation</text>
+<text x="86" y="164" font-family="Arial" font-size="22" fill="#173047">Allocate the shift kit or record shortage (UC-139, UC-152).</text>
+<rect x="70" y="290" width="600" height="120" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="86" y="325" font-family="Arial" font-size="22" fill="#173047">HOUSEKEEPING STAFF: submit refill</text>
+<text x="86" y="354" font-family="Arial" font-size="22" fill="#173047">Current allocation, positive requested lines, one open</text>
+<text x="86" y="383" font-family="Arial" font-size="22" fill="#173047">request (UC-153).</text>
+<rect x="70" y="480" width="600" height="120" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="86" y="515" font-family="Arial" font-size="22" fill="#173047">STOREKEEPER: claim responsibility</text>
+<text x="86" y="544" font-family="Arial" font-size="22" fill="#173047">Direct queue; claim changes no stock. No supervisor</text>
+<text x="86" y="573" font-family="Arial" font-size="22" fill="#173047">approval.</text>
+<rect x="70" y="670" width="600" height="145" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="86" y="705" font-family="Arial" font-size="22" fill="#173047">STOREKEEPER: issue every requested line in full, or</text>
+<text x="86" y="734" font-family="Arial" font-size="22" fill="#173047">reject with reason. Insufficient stock: issue nothing. No</text>
+<text x="86" y="763" font-family="Arial" font-size="22" fill="#173047">partial refill.</text>
+<rect x="830" y="100" width="600" height="120" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="846" y="135" font-family="Arial" font-size="22" fill="#173047">GENERAL MATERIAL REQUEST (separate flow)</text>
+<text x="846" y="164" font-family="Arial" font-size="22" fill="#173047">Create request and obtain independent Storekeeper</text>
+<text x="846" y="193" font-family="Arial" font-size="22" fill="#173047">approval (UC-091, UC-095).</text>
+<rect x="830" y="290" width="600" height="120" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="846" y="325" font-family="Arial" font-size="22" fill="#173047">STOREKEEPER: issue approved quantities</text>
+<text x="846" y="354" font-family="Arial" font-size="22" fill="#173047">General request may be partially fulfilled; track its</text>
+<text x="846" y="383" font-family="Arial" font-size="22" fill="#173047">remainder (UC-097, UC-098).</text>
+<rect x="830" y="480" width="600" height="120" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="846" y="515" font-family="Arial" font-size="22" fill="#173047">GENERAL RETURN: refer to issued document</text>
+<text x="846" y="544" font-family="Arial" font-size="22" fill="#173047">Independent approval and posted return remain in UC-082.</text>
+<rect x="70" y="900" width="1360" height="120" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="86" y="935" font-family="Arial" font-size="22" fill="#173047">HOUSEKEEPING STAFF: manual End Shift after work checks. SYSTEM: record ENDED, cancel unfinished refill, and record</text>
+<text x="86" y="964" font-family="Arial" font-size="22" fill="#173047">RETURN_SCHEDULED with dueAt = scheduledAt + 5 minutes. No immediate warehouse credit.</text>
+<rect x="70" y="1100" width="1360" height="145" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="86" y="1135" font-family="Arial" font-size="22" fill="#173047">SYSTEM at or after dueAt: process canonical remainder, release holds without inventing consumption, apply reusable custody return, post</text>
+<text x="86" y="1164" font-family="Arial" font-size="22" fill="#173047">return and close allocation atomically. Record RETURNED_CLOSED. Failed transaction remains pending for retry; no duplicate stock</text>
+<text x="86" y="1193" font-family="Arial" font-size="22" fill="#173047">posting.</text>
+</svg>

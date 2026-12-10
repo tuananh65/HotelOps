@@ -1,0 +1,1828 @@
+{
+  "Report-3_Software Requirement Specification.docx": [
+    {
+      "id": "image1",
+      "md_size": [
+        285,
+        78
+      ],
+      "media": "word/media/image55.png",
+      "score": 3.81982421875,
+      "master_size": [
+        283,
+        87
+      ],
+      "runner_up": 63.19091796875
+    },
+    {
+      "id": "image2",
+      "md_size": [
+        603,
+        525
+      ],
+      "media": "word/media/image1.png",
+      "score": 2.818603515625,
+      "master_size": [
+        2048,
+        1782
+      ],
+      "runner_up": 69.1806640625
+    },
+    {
+      "id": "image3",
+      "md_size": [
+        603,
+        923
+      ],
+      "media": "word/media/image3.png",
+      "score": 0.93017578125,
+      "master_size": [
+        654,
+        1000
+      ],
+      "runner_up": 10.111083984375
+    },
+    {
+      "id": "image4",
+      "md_size": [
+        603,
+        649
+      ],
+      "media": "word/media/image10.png",
+      "score": 1.935791015625,
+      "master_size": [
+        906,
+        976
+      ],
+      "runner_up": 10.89013671875
+    },
+    {
+      "id": "image5",
+      "md_size": [
+        603,
+        687
+      ],
+      "media": "word/media/image5.png",
+      "score": 2.109375,
+      "master_size": [
+        878,
+        1000
+      ],
+      "runner_up": 10.460042317708334
+    },
+    {
+      "id": "image6",
+      "md_size": [
+        603,
+        784
+      ],
+      "media": "word/media/image4.png",
+      "score": 1.447021484375,
+      "master_size": [
+        770,
+        1000
+      ],
+      "runner_up": 11.074869791666666
+    },
+    {
+      "id": "image7",
+      "md_size": [
+        603,
+        785
+      ],
+      "media": "word/media/image56.png",
+      "score": 1.792236328125,
+      "master_size": [
+        768,
+        1000
+      ],
+      "runner_up": 10.061360677083334
+    },
+    {
+      "id": "image8",
+      "md_size": [
+        603,
+        776
+      ],
+      "media": "word/media/image54.png",
+      "score": 1.92578125,
+      "master_size": [
+        778,
+        1000
+      ],
+      "runner_up": 11.224690755208334
+    },
+    {
+      "id": "image9",
+      "md_size": [
+        603,
+        395
+      ],
+      "media": "word/media/image16.png",
+      "score": 2.7945149739583335,
+      "master_size": [
+        1093,
+        716
+      ],
+      "runner_up": 10.214680989583334
+    },
+    {
+      "id": "image10",
+      "md_size": [
+        624,
+        836
+      ],
+      "media": "word/media/image53.png",
+      "score": 0.596923828125,
+      "master_size": [
+        1537,
+        2048
+      ],
+      "runner_up": 62.975341796875
+    },
+    {
+      "id": "image11",
+      "md_size": [
+        607,
+        802
+      ],
+      "media": "word/media/image44.png",
+      "score": 0.8675944010416666,
+      "master_size": [
+        553,
+        730
+      ],
+      "runner_up": 9.421630859375
+    },
+    {
+      "id": "image12",
+      "md_size": [
+        603,
+        601
+      ],
+      "media": "word/media/image50.png",
+      "score": 0.9383951822916666,
+      "master_size": [
+        765,
+        762
+      ],
+      "runner_up": 6.89453125
+    },
+    {
+      "id": "image13",
+      "md_size": [
+        603,
+        640
+      ],
+      "media": "word/media/image48.png",
+      "score": 1.4864908854166667,
+      "master_size": [
+        686,
+        728
+      ],
+      "runner_up": 9.151285807291666
+    },
+    {
+      "id": "image14",
+      "md_size": [
+        603,
+        599
+      ],
+      "media": "word/media/image2.png",
+      "score": 1.2731119791666667,
+      "master_size": [
+        723,
+        718
+      ],
+      "runner_up": 9.224202473958334
+    },
+    {
+      "id": "image15",
+      "md_size": [
+        603,
+        595
+      ],
+      "media": "word/media/image58.png",
+      "score": 1.6432291666666667,
+      "master_size": [
+        726,
+        715
+      ],
+      "runner_up": 10.137125651041666
+    },
+    {
+      "id": "image16",
+      "md_size": [
+        603,
+        552
+      ],
+      "media": "word/media/image49.png",
+      "score": 1.4498697916666667,
+      "master_size": [
+        795,
+        727
+      ],
+      "runner_up": 6.610270182291667
+    },
+    {
+      "id": "image17",
+      "md_size": [
+        603,
+        479
+      ],
+      "media": "word/media/image18.png",
+      "score": 1.9195963541666667,
+      "master_size": [
+        895,
+        711
+      ],
+      "runner_up": 10.091064453125
+    },
+    {
+      "id": "image18",
+      "md_size": [
+        603,
+        775
+      ],
+      "media": "word/media/image57.png",
+      "score": 1.005859375,
+      "master_size": [
+        906,
+        1164
+      ],
+      "runner_up": 8.02880859375
+    },
+    {
+      "id": "image19",
+      "md_size": [
+        603,
+        323
+      ],
+      "media": "word/media/image19.png",
+      "score": 3.44970703125,
+      "master_size": [
+        1384,
+        740
+      ],
+      "runner_up": 10.682535807291666
+    },
+    {
+      "id": "image20",
+      "md_size": [
+        603,
+        494
+      ],
+      "media": "word/media/image28.png",
+      "score": 3.19775390625,
+      "master_size": [
+        1345,
+        1101
+      ],
+      "runner_up": 9.379720052083334
+    },
+    {
+      "id": "image21",
+      "md_size": [
+        603,
+        245
+      ],
+      "media": "word/media/image8.png",
+      "score": 3.810302734375,
+      "master_size": [
+        1579,
+        642
+      ],
+      "runner_up": 9.770263671875
+    },
+    {
+      "id": "image22",
+      "md_size": [
+        603,
+        380
+      ],
+      "media": "word/media/image7.png",
+      "score": 2.4169921875,
+      "master_size": [
+        1226,
+        773
+      ],
+      "runner_up": 9.098225911458334
+    },
+    {
+      "id": "image23",
+      "md_size": [
+        603,
+        309
+      ],
+      "media": "word/media/image6.png",
+      "score": 2.973876953125,
+      "master_size": [
+        1157,
+        592
+      ],
+      "runner_up": 10.04931640625
+    },
+    {
+      "id": "image24",
+      "md_size": [
+        603,
+        325
+      ],
+      "media": "word/media/image9.png",
+      "score": 2.7470703125,
+      "master_size": [
+        1130,
+        609
+      ],
+      "runner_up": 10.198974609375
+    },
+    {
+      "id": "image25",
+      "md_size": [
+        603,
+        404
+      ],
+      "media": "word/media/image11.png",
+      "score": 3.024658203125,
+      "master_size": [
+        1203,
+        806
+      ],
+      "runner_up": 10.720296223958334
+    },
+    {
+      "id": "image26",
+      "md_size": [
+        603,
+        356
+      ],
+      "media": "word/media/image12.png",
+      "score": 2.4755859375,
+      "master_size": [
+        919,
+        543
+      ],
+      "runner_up": 10.496256510416666
+    },
+    {
+      "id": "image27",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image17.png",
+      "score": 0.4456380208333333,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 80.35319010416667
+    },
+    {
+      "id": "image28",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image13.png",
+      "score": 1.0406087239583333,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 7.244059244791667
+    },
+    {
+      "id": "image29",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image14.png",
+      "score": 0.7403971354166666,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 9.997965494791666
+    },
+    {
+      "id": "image30",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image15.png",
+      "score": 1.595458984375,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 11.420166015625
+    },
+    {
+      "id": "image31",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image33.png",
+      "score": 0.693359375,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 2.089111328125
+    },
+    {
+      "id": "image32",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image29.png",
+      "score": 0.4742024739583333,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 4.740315755208333
+    },
+    {
+      "id": "image33",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image41.png",
+      "score": 0.6927083333333334,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 2.1265462239583335
+    },
+    {
+      "id": "image34",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image32.png",
+      "score": 1.1881510416666667,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 7.036539713541667
+    },
+    {
+      "id": "image35",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image51.png",
+      "score": 0.6590983072916666,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 3.82666015625
+    },
+    {
+      "id": "image36",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image31.png",
+      "score": 0.7349446614583334,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 4.520100911458333
+    },
+    {
+      "id": "image37",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image38.png",
+      "score": 0.5987141927083334,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 3.74462890625
+    },
+    {
+      "id": "image38",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image35.png",
+      "score": 0.6443684895833334,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 5.367268880208333
+    },
+    {
+      "id": "image39",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image37.png",
+      "score": 0.637451171875,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 4.762532552083333
+    },
+    {
+      "id": "image40",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image34.png",
+      "score": 0.58056640625,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 4.664143880208333
+    },
+    {
+      "id": "image41",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image21.png",
+      "score": 0.6075032552083334,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 4.508219401041667
+    },
+    {
+      "id": "image42",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image20.png",
+      "score": 1.123779296875,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 9.33349609375
+    },
+    {
+      "id": "image43",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image22.png",
+      "score": 0.7359212239583334,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 10.09814453125
+    },
+    {
+      "id": "image44",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image23.png",
+      "score": 1.1531575520833333,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 10.060709635416666
+    },
+    {
+      "id": "image45",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image24.png",
+      "score": 1.0270182291666667,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 5.139811197916667
+    },
+    {
+      "id": "image46",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image25.png",
+      "score": 0.7806803385416666,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 4.668701171875
+    },
+    {
+      "id": "image47",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image26.png",
+      "score": 1.0108235677083333,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 5.866780598958333
+    },
+    {
+      "id": "image48",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image40.png",
+      "score": 0.7740885416666666,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 4.73046875
+    },
+    {
+      "id": "image49",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image27.png",
+      "score": 0.7236328125,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 3.1537272135416665
+    },
+    {
+      "id": "image50",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image30.png",
+      "score": 0.8610026041666666,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 5.17626953125
+    },
+    {
+      "id": "image51",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image36.png",
+      "score": 0.5770670572916666,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 4.453857421875
+    },
+    {
+      "id": "image52",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image52.png",
+      "score": 1.3846028645833333,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 8.605061848958334
+    },
+    {
+      "id": "image53",
+      "md_size": [
+        603,
+        557
+      ],
+      "media": "word/media/image39.png",
+      "score": 0.8467610677083334,
+      "master_size": [
+        949,
+        877
+      ],
+      "runner_up": 11.50634765625
+    },
+    {
+      "id": "image54",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image46.png",
+      "score": 1.0311686197916667,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 6.341471354166667
+    },
+    {
+      "id": "image55",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image43.png",
+      "score": 0.5022786458333334,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 3.2124837239583335
+    },
+    {
+      "id": "image56",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image45.png",
+      "score": 1.1012369791666667,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 9.612223307291666
+    },
+    {
+      "id": "image57",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image42.png",
+      "score": 0.9833984375,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 5.534016927083333
+    },
+    {
+      "id": "image58",
+      "md_size": [
+        603,
+        397
+      ],
+      "media": "word/media/image47.png",
+      "score": 0.9613444010416666,
+      "master_size": [
+        1366,
+        900
+      ],
+      "runner_up": 5.646647135416667
+    }
+  ],
+  "Report-4_Software Design Specification.docx": [
+    {
+      "id": "image1",
+      "md_size": [
+        284,
+        87
+      ],
+      "media": "word/media/image32.png",
+      "score": 1.6774088541666667,
+      "master_size": [
+        283,
+        87
+      ],
+      "runner_up": 184.02555338541666
+    },
+    {
+      "id": "image2",
+      "md_size": [
+        600,
+        595
+      ],
+      "media": "word/media/image56.png",
+      "score": 2.05126953125,
+      "master_size": [
+        1061,
+        1053
+      ],
+      "runner_up": 10.288899739583334
+    },
+    {
+      "id": "image3",
+      "md_size": [
+        600,
+        435
+      ],
+      "media": "word/media/image33.png",
+      "score": 4.014892578125,
+      "master_size": [
+        2046,
+        1485
+      ],
+      "runner_up": 12.024495442708334
+    },
+    {
+      "id": "image4",
+      "md_size": [
+        600,
+        270
+      ],
+      "media": "word/media/image35.png",
+      "score": 2.2494303385416665,
+      "master_size": [
+        1295,
+        583
+      ],
+      "runner_up": 12.744222005208334
+    },
+    {
+      "id": "image5",
+      "md_size": [
+        600,
+        283
+      ],
+      "media": "word/media/image37.png",
+      "score": 2.4895833333333335,
+      "master_size": [
+        947,
+        447
+      ],
+      "runner_up": 16.135904947916668
+    },
+    {
+      "id": "image6",
+      "md_size": [
+        600,
+        509
+      ],
+      "media": "word/media/image36.png",
+      "score": 1.6400553385416667,
+      "master_size": [
+        725,
+        615
+      ],
+      "runner_up": 15.574951171875
+    },
+    {
+      "id": "image7",
+      "md_size": [
+        403,
+        749
+      ],
+      "media": "word/media/image60.png",
+      "score": 0.0,
+      "master_size": [
+        403,
+        749
+      ],
+      "runner_up": 17.596110026041668
+    },
+    {
+      "id": "image8",
+      "md_size": [
+        600,
+        680
+      ],
+      "media": "word/media/image57.png",
+      "score": 2.0257161458333335,
+      "master_size": [
+        948,
+        1075
+      ],
+      "runner_up": 13.527018229166666
+    },
+    {
+      "id": "image9",
+      "md_size": [
+        309,
+        545
+      ],
+      "media": "word/media/image65.png",
+      "score": 0.0,
+      "master_size": [
+        309,
+        545
+      ],
+      "runner_up": 19.86181640625
+    },
+    {
+      "id": "image10",
+      "md_size": [
+        600,
+        516
+      ],
+      "media": "word/media/image40.png",
+      "score": 2.4397786458333335,
+      "master_size": [
+        1112,
+        957
+      ],
+      "runner_up": 14.150960286458334
+    },
+    {
+      "id": "image11",
+      "md_size": [
+        600,
+        676
+      ],
+      "media": "word/media/image66.png",
+      "score": 1.75439453125,
+      "master_size": [
+        752,
+        847
+      ],
+      "runner_up": 17.069986979166668
+    },
+    {
+      "id": "image12",
+      "md_size": [
+        600,
+        354
+      ],
+      "media": "word/media/image42.png",
+      "score": 2.5350748697916665,
+      "master_size": [
+        872,
+        514
+      ],
+      "runner_up": 17.484049479166668
+    },
+    {
+      "id": "image13",
+      "md_size": [
+        350,
+        533
+      ],
+      "media": "word/media/image63.png",
+      "score": 0.0,
+      "master_size": [
+        350,
+        533
+      ],
+      "runner_up": 16.807861328125
+    },
+    {
+      "id": "image14",
+      "md_size": [
+        603,
+        284
+      ],
+      "media": "word/media/image48.png",
+      "score": 3.9702962239583335,
+      "master_size": [
+        2046,
+        963
+      ],
+      "runner_up": 14.823649088541666
+    },
+    {
+      "id": "image15",
+      "md_size": [
+        600,
+        751
+      ],
+      "media": "word/media/image67.png",
+      "score": 1.8111979166666667,
+      "master_size": [
+        1205,
+        1508
+      ],
+      "runner_up": 6.95166015625
+    },
+    {
+      "id": "image16",
+      "md_size": [
+        600,
+        456
+      ],
+      "media": "word/media/image68.png",
+      "score": 1.626220703125,
+      "master_size": [
+        1126,
+        856
+      ],
+      "runner_up": 9.457926432291666
+    },
+    {
+      "id": "image17",
+      "md_size": [
+        600,
+        362
+      ],
+      "media": "word/media/image70.png",
+      "score": 1.9236653645833333,
+      "master_size": [
+        1008,
+        608
+      ],
+      "runner_up": 9.462565104166666
+    },
+    {
+      "id": "image18",
+      "md_size": [
+        603,
+        720
+      ],
+      "media": "word/media/image71.png",
+      "score": 1.6681315104166667,
+      "master_size": [
+        1175,
+        1403
+      ],
+      "runner_up": 6.353515625
+    },
+    {
+      "id": "image19",
+      "md_size": [
+        600,
+        612
+      ],
+      "media": "word/media/image58.png",
+      "score": 1.9235026041666667,
+      "master_size": [
+        1154,
+        1177
+      ],
+      "runner_up": 7.286946614583333
+    },
+    {
+      "id": "image20",
+      "md_size": [
+        529,
+        766
+      ],
+      "media": "word/media/image55.png",
+      "score": 2.870361328125,
+      "master_size": [
+        1401,
+        2028
+      ],
+      "runner_up": 8.091227213541666
+    },
+    {
+      "id": "image21",
+      "md_size": [
+        603,
+        427
+      ],
+      "media": "word/media/image59.png",
+      "score": 2.621337890625,
+      "master_size": [
+        2047,
+        1448
+      ],
+      "runner_up": 12.519938151041666
+    },
+    {
+      "id": "image22",
+      "md_size": [
+        603,
+        350
+      ],
+      "media": "word/media/image14.png",
+      "score": 2.5904947916666665,
+      "master_size": [
+        1550,
+        900
+      ],
+      "runner_up": 8.167154947916666
+    },
+    {
+      "id": "image23",
+      "md_size": [
+        603,
+        519
+      ],
+      "media": "word/media/image20.png",
+      "score": 1.640380859375,
+      "master_size": [
+        1233,
+        1061
+      ],
+      "runner_up": 7.440104166666667
+    },
+    {
+      "id": "image24",
+      "md_size": [
+        603,
+        644
+      ],
+      "media": "word/media/image25.png",
+      "score": 1.9840494791666667,
+      "master_size": [
+        1358,
+        1449
+      ],
+      "runner_up": 6.794108072916667
+    },
+    {
+      "id": "image25",
+      "md_size": [
+        598,
+        776
+      ],
+      "media": "word/media/image27.png",
+      "score": 1.9142252604166667,
+      "master_size": [
+        1210,
+        1569
+      ],
+      "runner_up": 6.686767578125
+    },
+    {
+      "id": "image26",
+      "md_size": [
+        603,
+        664
+      ],
+      "media": "word/media/image23.png",
+      "score": 2.0502115885416665,
+      "master_size": [
+        1381,
+        1519
+      ],
+      "runner_up": 6.219563802083333
+    },
+    {
+      "id": "image27",
+      "md_size": [
+        603,
+        672
+      ],
+      "media": "word/media/image30.png",
+      "score": 2.2390950520833335,
+      "master_size": [
+        1433,
+        1595
+      ],
+      "runner_up": 5.765299479166667
+    },
+    {
+      "id": "image28",
+      "md_size": [
+        603,
+        721
+      ],
+      "media": "word/media/image29.png",
+      "score": 1.9725748697916667,
+      "master_size": [
+        1397,
+        1669
+      ],
+      "runner_up": 5.627115885416667
+    },
+    {
+      "id": "image29",
+      "md_size": [
+        603,
+        671
+      ],
+      "media": "word/media/image26.png",
+      "score": 2.2290852864583335,
+      "master_size": [
+        1353,
+        1504
+      ],
+      "runner_up": 5.50732421875
+    },
+    {
+      "id": "image30",
+      "md_size": [
+        603,
+        602
+      ],
+      "media": "word/media/image54.png",
+      "score": 2.0963541666666665,
+      "master_size": [
+        1446,
+        1443
+      ],
+      "runner_up": 5.811930338541667
+    },
+    {
+      "id": "image31",
+      "md_size": [
+        600,
+        596
+      ],
+      "media": "word/media/image31.png",
+      "score": 2.1266276041666665,
+      "master_size": [
+        1346,
+        1338
+      ],
+      "runner_up": 5.776774088541667
+    },
+    {
+      "id": "image32",
+      "md_size": [
+        587,
+        766
+      ],
+      "media": "word/media/image17.png",
+      "score": 1.859130859375,
+      "master_size": [
+        1196,
+        1561
+      ],
+      "runner_up": 6.164225260416667
+    },
+    {
+      "id": "image33",
+      "md_size": [
+        600,
+        680
+      ],
+      "media": "word/media/image16.png",
+      "score": 2.4911295572916665,
+      "master_size": [
+        1626,
+        1843
+      ],
+      "runner_up": 7.481201171875
+    },
+    {
+      "id": "image34",
+      "md_size": [
+        600,
+        548
+      ],
+      "media": "word/media/image5.png",
+      "score": 2.0709635416666665,
+      "master_size": [
+        1270,
+        1160
+      ],
+      "runner_up": 8.033284505208334
+    },
+    {
+      "id": "image35",
+      "md_size": [
+        600,
+        601
+      ],
+      "media": "word/media/image15.png",
+      "score": 2.1988118489583335,
+      "master_size": [
+        1426,
+        1429
+      ],
+      "runner_up": 5.737955729166667
+    },
+    {
+      "id": "image36",
+      "md_size": [
+        600,
+        651
+      ],
+      "media": "word/media/image19.png",
+      "score": 2.1947428385416665,
+      "master_size": [
+        1398,
+        1517
+      ],
+      "runner_up": 6.345784505208333
+    },
+    {
+      "id": "image37",
+      "md_size": [
+        600,
+        596
+      ],
+      "media": "word/media/image49.png",
+      "score": 2.3011881510416665,
+      "master_size": [
+        1575,
+        1564
+      ],
+      "runner_up": 5.639567057291667
+    },
+    {
+      "id": "image38",
+      "md_size": [
+        603,
+        422
+      ],
+      "media": "word/media/image7.png",
+      "score": 2.2218424479166665,
+      "master_size": [
+        2046,
+        1430
+      ],
+      "runner_up": 12.9287109375
+    },
+    {
+      "id": "image39",
+      "md_size": [
+        603,
+        449
+      ],
+      "media": "word/media/image6.png",
+      "score": 1.9061686197916667,
+      "master_size": [
+        1434,
+        1067
+      ],
+      "runner_up": 7.58251953125
+    },
+    {
+      "id": "image40",
+      "md_size": [
+        603,
+        512
+      ],
+      "media": "word/media/image18.png",
+      "score": 1.8533528645833333,
+      "master_size": [
+        1237,
+        1050
+      ],
+      "runner_up": 7.900309244791667
+    },
+    {
+      "id": "image41",
+      "md_size": [
+        600,
+        615
+      ],
+      "media": "word/media/image10.png",
+      "score": 2.5262044270833335,
+      "master_size": [
+        1552,
+        1591
+      ],
+      "runner_up": 5.986246744791667
+    },
+    {
+      "id": "image42",
+      "md_size": [
+        600,
+        684
+      ],
+      "media": "word/media/image2.png",
+      "score": 1.8656412760416667,
+      "master_size": [
+        1217,
+        1388
+      ],
+      "runner_up": 7.332438151041667
+    },
+    {
+      "id": "image43",
+      "md_size": [
+        603,
+        663
+      ],
+      "media": "word/media/image4.png",
+      "score": 1.855712890625,
+      "master_size": [
+        1197,
+        1315
+      ],
+      "runner_up": 7.112223307291667
+    },
+    {
+      "id": "image44",
+      "md_size": [
+        603,
+        657
+      ],
+      "media": "word/media/image41.png",
+      "score": 2.49560546875,
+      "master_size": [
+        1627,
+        1773
+      ],
+      "runner_up": 5.917317708333333
+    },
+    {
+      "id": "image45",
+      "md_size": [
+        600,
+        509
+      ],
+      "media": "word/media/image3.png",
+      "score": 2.19921875,
+      "master_size": [
+        1459,
+        1238
+      ],
+      "runner_up": 8.551839192708334
+    },
+    {
+      "id": "image46",
+      "md_size": [
+        600,
+        648
+      ],
+      "media": "word/media/image1.png",
+      "score": 2.291748046875,
+      "master_size": [
+        1264,
+        1366
+      ],
+      "runner_up": 6.949381510416667
+    },
+    {
+      "id": "image47",
+      "md_size": [
+        600,
+        694
+      ],
+      "media": "word/media/image39.png",
+      "score": 2.5577799479166665,
+      "master_size": [
+        1492,
+        1725
+      ],
+      "runner_up": 6.817626953125
+    },
+    {
+      "id": "image48",
+      "md_size": [
+        603,
+        310
+      ],
+      "media": "word/media/image43.png",
+      "score": 1.9176432291666667,
+      "master_size": [
+        1382,
+        710
+      ],
+      "runner_up": 11.9228515625
+    },
+    {
+      "id": "image49",
+      "md_size": [
+        600,
+        686
+      ],
+      "media": "word/media/image9.png",
+      "score": 2.3385416666666665,
+      "master_size": [
+        1612,
+        1844
+      ],
+      "runner_up": 5.824544270833333
+    },
+    {
+      "id": "image50",
+      "md_size": [
+        600,
+        636
+      ],
+      "media": "word/media/image11.png",
+      "score": 1.6957194010416667,
+      "master_size": [
+        1208,
+        1280
+      ],
+      "runner_up": 7.441569010416667
+    },
+    {
+      "id": "image51",
+      "md_size": [
+        600,
+        513
+      ],
+      "media": "word/media/image8.png",
+      "score": 2.4583333333333335,
+      "master_size": [
+        1587,
+        1356
+      ],
+      "runner_up": 7.567952473958333
+    },
+    {
+      "id": "image52",
+      "md_size": [
+        600,
+        705
+      ],
+      "media": "word/media/image38.png",
+      "score": 2.3890787760416665,
+      "master_size": [
+        1588,
+        1865
+      ],
+      "runner_up": 6.032958984375
+    },
+    {
+      "id": "image53",
+      "md_size": [
+        600,
+        562
+      ],
+      "media": "word/media/image61.png",
+      "score": 2.41943359375,
+      "master_size": [
+        1767,
+        1654
+      ],
+      "runner_up": 6.4169921875
+    },
+    {
+      "id": "image54",
+      "md_size": [
+        600,
+        661
+      ],
+      "media": "word/media/image62.png",
+      "score": 2.2696126302083335,
+      "master_size": [
+        1434,
+        1580
+      ],
+      "runner_up": 6.035319010416667
+    },
+    {
+      "id": "image55",
+      "md_size": [
+        600,
+        603
+      ],
+      "media": "word/media/image64.png",
+      "score": 1.9558919270833333,
+      "master_size": [
+        1407,
+        1415
+      ],
+      "runner_up": 6.76953125
+    },
+    {
+      "id": "image56",
+      "md_size": [
+        600,
+        507
+      ],
+      "media": "word/media/image44.png",
+      "score": 2.556884765625,
+      "master_size": [
+        1590,
+        1343
+      ],
+      "runner_up": 5.916178385416667
+    },
+    {
+      "id": "image57",
+      "md_size": [
+        600,
+        576
+      ],
+      "media": "word/media/image45.png",
+      "score": 2.733154296875,
+      "master_size": [
+        1705,
+        1638
+      ],
+      "runner_up": 6.872477213541667
+    },
+    {
+      "id": "image58",
+      "md_size": [
+        603,
+        747
+      ],
+      "media": "word/media/image47.png",
+      "score": 2.1705729166666665,
+      "master_size": [
+        1422,
+        1761
+      ],
+      "runner_up": 5.947835286458333
+    },
+    {
+      "id": "image59",
+      "md_size": [
+        599,
+        776
+      ],
+      "media": "word/media/image50.png",
+      "score": 1.758056640625,
+      "master_size": [
+        1340,
+        1736
+      ],
+      "runner_up": 7.456380208333333
+    },
+    {
+      "id": "image60",
+      "md_size": [
+        603,
+        355
+      ],
+      "media": "word/media/image69.png",
+      "score": 2.6055501302083335,
+      "master_size": [
+        1968,
+        1157
+      ],
+      "runner_up": 12.991861979166666
+    },
+    {
+      "id": "image61",
+      "md_size": [
+        600,
+        589
+      ],
+      "media": "word/media/image52.png",
+      "score": 1.927490234375,
+      "master_size": [
+        1262,
+        1238
+      ],
+      "runner_up": 4.937906901041667
+    },
+    {
+      "id": "image62",
+      "md_size": [
+        600,
+        706
+      ],
+      "media": "word/media/image34.png",
+      "score": 1.9747721354166667,
+      "master_size": [
+        1232,
+        1449
+      ],
+      "runner_up": 7.016276041666667
+    },
+    {
+      "id": "image63",
+      "md_size": [
+        600,
+        609
+      ],
+      "media": "word/media/image13.png",
+      "score": 2.08154296875,
+      "master_size": [
+        1235,
+        1253
+      ],
+      "runner_up": 4.757649739583333
+    },
+    {
+      "id": "image64",
+      "md_size": [
+        600,
+        654
+      ],
+      "media": "word/media/image12.png",
+      "score": 2.3688151041666665,
+      "master_size": [
+        1394,
+        1520
+      ],
+      "runner_up": 6.77587890625
+    },
+    {
+      "id": "image65",
+      "md_size": [
+        603,
+        545
+      ],
+      "media": "word/media/image46.png",
+      "score": 2.2867024739583335,
+      "master_size": [
+        1751,
+        1581
+      ],
+      "runner_up": 12.084228515625
+    },
+    {
+      "id": "image66",
+      "md_size": [
+        600,
+        734
+      ],
+      "media": "word/media/image21.png",
+      "score": 1.8819173177083333,
+      "master_size": [
+        1219,
+        1492
+      ],
+      "runner_up": 6.222005208333333
+    },
+    {
+      "id": "image67",
+      "md_size": [
+        603,
+        619
+      ],
+      "media": "word/media/image22.png",
+      "score": 2.2835286458333335,
+      "master_size": [
+        1572,
+        1612
+      ],
+      "runner_up": 6.230875651041667
+    },
+    {
+      "id": "image68",
+      "md_size": [
+        603,
+        503
+      ],
+      "media": "word/media/image28.png",
+      "score": 2.274658203125,
+      "master_size": [
+        1554,
+        1296
+      ],
+      "runner_up": 7.768147786458333
+    },
+    {
+      "id": "image69",
+      "md_size": [
+        600,
+        760
+      ],
+      "media": "word/media/image51.png",
+      "score": 1.6360677083333333,
+      "master_size": [
+        670,
+        849
+      ],
+      "runner_up": 13.89111328125
+    },
+    {
+      "id": "image70",
+      "md_size": [
+        511,
+        766
+      ],
+      "media": "word/media/image53.png",
+      "score": 3.418212890625,
+      "master_size": [
+        882,
+        1324
+      ],
+      "runner_up": 13.010579427083334
+    },
+    {
+      "id": "image71",
+      "md_size": [
+        600,
+        459
+      ],
+      "media": "word/media/image24.png",
+      "score": 2.7228190104166665,
+      "master_size": [
+        1718,
+        1314
+      ],
+      "runner_up": 8.900960286458334
+    }
+  ],
+  "Report-5.0_Test_Documentation_Completed.docx": [
+    {
+      "id": "image1",
+      "md_size": [
+        284,
+        87
+      ],
+      "media": "word/media/image1.png",
+      "score": 1.6774088541666667,
+      "master_size": [
+        283,
+        87
+      ],
+      "runner_up": null
+    }
+  ]
+}

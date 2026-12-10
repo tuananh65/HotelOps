@@ -1,3 +1,9 @@
+> **TÀI LIỆU LỊCH SỬ — 18/11/2026. Nội dung bên dưới được bảo tồn để đối chiếu; không phải hướng dẫn thao tác Compact hiện tại. URL Cacao, bước mở ca thủ công, quy trình duyệt vật tư/bảo trì và dữ liệu thử cũ không được coi là hiện hành. Kết quả kiểm thử, ID và ảnh lịch sử không xác nhận hệ thống hiện tại đã chạy đạt.**
+>
+> Đọc [hướng dẫn HotelOps Compact hiện hành](compact-current.md) trước khi thao tác.
+>
+> Record of Changes — 28/11/2026: thêm nhãn phạm vi lịch sử và liên kết hướng dẫn Compact; giữ nguyên toàn bộ nội dung gốc bên dưới. Chưa chạy lại E2E/database.
+
 # KỊCH BẢN TRÌNH DIỄN: CHUẨN BỊ PHÒNG ĐÓN KHÁCH BUỔI CHIỀU
 
 Tài liệu dành cho người trình diễn HotelOps. Ngày soạn: 18/11/2026.

@@ -1,0 +1,212 @@
+﻿{
+    "database":  "HotelOpsCompactWorkdayTestLocalDev_20261126",
+    "applied":  false,
+    "preservedTables":  24,
+    "resetRooms":  96,
+    "tables":  {
+                   "value":  [
+                                 {
+                                     "table_name":  "notifications",
+                                     "before_count":  457,
+                                     "deleted_count":  457,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "attachments",
+                                     "before_count":  14,
+                                     "deleted_count":  14,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "asset_events",
+                                     "before_count":  4,
+                                     "deleted_count":  4,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "room_events",
+                                     "before_count":  186,
+                                     "deleted_count":  186,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "room_blocks",
+                                     "before_count":  12,
+                                     "deleted_count":  12,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "work_links",
+                                     "before_count":  12,
+                                     "deleted_count":  12,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "work_intervals",
+                                     "before_count":  25,
+                                     "deleted_count":  25,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "work_events",
+                                     "before_count":  230,
+                                     "deleted_count":  230,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "inspection_findings",
+                                     "before_count":  1,
+                                     "deleted_count":  1,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "work_checklist_items",
+                                     "before_count":  0,
+                                     "deleted_count":  0,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "work_assignments",
+                                     "before_count":  26,
+                                     "deleted_count":  26,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "request_workflow_events",
+                                     "before_count":  90,
+                                     "deleted_count":  90,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "request_workflow_lines",
+                                     "before_count":  36,
+                                     "deleted_count":  36,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "request_workflows",
+                                     "before_count":  30,
+                                     "deleted_count":  30,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "reusable_write_offs",
+                                     "before_count":  0,
+                                     "deleted_count":  0,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "reusable_movements",
+                                     "before_count":  35,
+                                     "deleted_count":  35,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "reusable_positions",
+                                     "before_count":  28,
+                                     "deleted_count":  28,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "stock_batch_entries",
+                                     "before_count":  129,
+                                     "deleted_count":  129,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "staff_supply_ledger",
+                                     "before_count":  262,
+                                     "deleted_count":  262,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "supply_reservations",
+                                     "before_count":  110,
+                                     "deleted_count":  110,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "staff_batch_balances",
+                                     "before_count":  36,
+                                     "deleted_count":  36,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "supply_stock_documents",
+                                     "before_count":  14,
+                                     "deleted_count":  14,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "staff_supply_balances",
+                                     "before_count":  54,
+                                     "deleted_count":  54,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "staff_supply_allocations",
+                                     "before_count":  8,
+                                     "deleted_count":  8,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "workday_events",
+                                     "before_count":  124,
+                                     "deleted_count":  124,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "workday_assignments",
+                                     "before_count":  92,
+                                     "deleted_count":  92,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "stock_batches",
+                                     "before_count":  38,
+                                     "deleted_count":  38,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "document_events",
+                                     "before_count":  66,
+                                     "deleted_count":  66,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "stock_movements",
+                                     "before_count":  148,
+                                     "deleted_count":  148,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "inventory_document_lines",
+                                     "before_count":  163,
+                                     "deleted_count":  163,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "inventory_documents",
+                                     "before_count":  49,
+                                     "deleted_count":  49,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "work_items",
+                                     "before_count":  72,
+                                     "deleted_count":  72,
+                                     "after_count":  0
+                                 },
+                                 {
+                                     "table_name":  "audit_logs",
+                                     "before_count":  1406,
+                                     "deleted_count":  1406,
+                                     "after_count":  0
+                                 }
+                             ],
+                   "Count":  33
+               },
+    "backup":  "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\MSSQL\\Backup\\HotelOpsCompactWorkdayTestLocalDev_20261126_before_workday_20261129_230659478.bak",
+    "backupVerified":  true,
+    "completedAt":  "2026-11-29T16:07:01.3859582Z"
+}

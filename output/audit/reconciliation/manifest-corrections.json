@@ -1,0 +1,184 @@
+[
+  {
+    "file": "docs/sds/database-access.md",
+    "field": "before_sha256",
+    "before": "b41fab9572586cfcfd26b1da48dc8e48c833e9aa09902f680e808e0574e8ec04",
+    "after": "fc4c81e3c27a126dc50bc5e6fcc8179c6fbb557ecf654d570c46e74db3b28486",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-access.md",
+    "field": "after_sha256",
+    "before": "4072af74e00facbdf7a32f563b01826e5a0a598dab669eb9ac2bc6bbf8d66654",
+    "after": "acbcca29b085d74c955a4f7215a3a8007931ec6f35d032548a2f89d95fb055bd",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-core.md",
+    "field": "before_sha256",
+    "before": "23bbeb8e040439844fad7607e0a3b405a1fb123c17ad2e3ecf58eb36f4538f2a",
+    "after": "9d4756d83651c8f24de4bbe69ba20ff28d52a457c2aafbbbfef0ced3c486a55c",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-core.md",
+    "field": "after_sha256",
+    "before": "b10f8d389a90d76af26655e492b6db1d5c4078d97e04941ce481c9c9d96b5f0f",
+    "after": "15aee81a43b23f469f3cd5ab4bd985d9198932dfef137949318a0ca4c765bd8d",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-legacy-created.md",
+    "field": "before_sha256",
+    "before": "1f1d3c26418e18f88f0e05c08627e61a185d56dafff22d793b671a98a700da62",
+    "after": "d2d9550408721234974a692eddd257c63194b71de13e72fffcb2917bf5615ccc",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-legacy-created.md",
+    "field": "after_sha256",
+    "before": "092c456bb9a6abc0218b7a95288bf78a6b56c49a61d262b77e8c03c3d87d0289",
+    "after": "88e7a32678a0b52f3e8487a843216fd5a2d1957b3f4005778e93acbd201204c7",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-lifecycle.md",
+    "field": "before_sha256",
+    "before": "bed5df8230ad0b8d46cd0125e389f7ce953fdd0ef70b65a8e9ea0c0d38ab299d",
+    "after": "7663caa9dee489324dc8a0d68acd8d44a3a66f59c63135af98bb2f85b1ec7cd4",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-lifecycle.md",
+    "field": "after_sha256",
+    "before": "095e77e531639a22624342416718b9b503a33c48f2e263e917ad55d0c37dd436",
+    "after": "a6f0018a6c498b9ba3c82c6bfc7455bf5a6357793fe6d88791dafa34896c3c94",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-stock.md",
+    "field": "before_sha256",
+    "before": "521b0b899546d4d690887245c53b761f25b2ac66d46f7c8dabecb08c6b83dc69",
+    "after": "3f383206268665316fd69ee58eca3aead2ce7f54d0c6c67e339d53fe7d303df9",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-stock.md",
+    "field": "after_sha256",
+    "before": "82399a32ec58d68712ad84fb3192030e60382a49f2edbb982ec44fba6bbcefee",
+    "after": "38aaf01ca92192bdc7716c495079c267a1e48effacac43a64f2e6b3b91730b0e",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-supplies.md",
+    "field": "before_sha256",
+    "before": "1a6756f17a1d23b8821b2055763b1c86d1cccaca1fc56a6075aba76060558bd2",
+    "after": "d31436d8fd3e653eb00501f58b4f2b4218e3f19ba6416bd7387c9d64878ae1e0",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-supplies.md",
+    "field": "after_sha256",
+    "before": "e1f06efee26073fa3ea8a814cfb27ab87158f0cd423fbb69663906ce511d5316",
+    "after": "dbf6962e8d00b148dd6953a32e033f98121f1a7fb2ae5737c13a7ec8bfb27852",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-templates-assets.md",
+    "field": "before_sha256",
+    "before": "35f50037ff758cac52b4278d93f08deddd0a6c06fe54cdf7f39ee32737125d72",
+    "after": "41b0d06b9a499564456011feb4ac296322b7d16ae6c7cf3b9f8390b1575cdd0a",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-templates-assets.md",
+    "field": "after_sha256",
+    "before": "e0ead1a5a1ab78f10d065263e5e23c89cecbe6f3a3cbccd435d4a03e0b3a6d5c",
+    "after": "cf44790919b58c91a245cb356883b1616ebd2708d76805a86c071139136a1e4a",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-work.md",
+    "field": "before_sha256",
+    "before": "327a7ced92508ca4d638bd93f2238aa346e03ed7af029d2b89782bc1a27ee3f9",
+    "after": "483b5665825bf4a8188bd52db18a9e3b1c09c6fe2496165041aee47c74a0ff26",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-work.md",
+    "field": "after_sha256",
+    "before": "a730a2bd99234da31ba695122f2458b45b47fa83b3bb4233e26bc22093492306",
+    "after": "e3b517e54bf4dba3fdaa592d63a279106e05628b5eb6216c8a8338ef7adcdc80",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-workday-requests.md",
+    "field": "before_sha256",
+    "before": "c63738d089c8443a9d0905772ce6e9b2be98c973f89a5d85636807426c516204",
+    "after": "4ea4b13805b2531e585a1e5a54adbd20001f2098f6cdabb9fca80a0d7da2d9f6",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database-workday-requests.md",
+    "field": "after_sha256",
+    "before": "8790f4b5c1584e1033d7bdfdc2093c5a3b0eca6107755151e71a426e5b58e82e",
+    "after": "79ad70de38bfca1f0189986cd4a255421db0c3acaf2385de9e61191c1dfec248",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database.md",
+    "field": "before_sha256",
+    "before": "5f77b49a976fa9b36f475b4054cf1f93e11e97708b350c7ec3ccfc4f725abf35",
+    "after": "c9c68ca9519dc73c08169793b75e7cdee84025800bef05fdfe54a3b0a52942c2",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/sds/database.md",
+    "field": "after_sha256",
+    "before": "1dcf4f87603950a8405aec6f27ad4f9bbd1807c9f40ce0da5b7df9c3bac5d497",
+    "after": "753c8070f43e163869f669ae89cdf17cbca95a87d5b76a431a644e923e1ddd88",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/srs/interfaces.md",
+    "field": "after_sha256",
+    "before": "88395007c842cce46a3d40bb238a48d8ea71de69027921ddb2a268770c78db68",
+    "after": "f0b04d2628e5db01e5750d3e8f833847f25c7f358412fd208f906572b3d56cec",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/ui/compact-ux.md",
+    "field": "before_sha256",
+    "before": "6441d6da36dffee619cd89994690f4fbe4e262f81cee51ab7b782e0d65570b4f",
+    "after": "1c27197a8a44a28689215234bb055d4f4925a90db7dff015d8ee719199402a87",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/ui/compact-ux.md",
+    "field": "after_sha256",
+    "before": "6003504d73516cb033e2fda24148b2268f24f2ccb246901ad1cc2c8e4eb981e1",
+    "after": "2835e6220be033e5857e5bdb01b70225b67d5a904ffa1dcd3c5d3b2b783935b5",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/SRS_HotelOps.md",
+    "field": "after_sha256",
+    "before": "8bacb63ebce4578b01629c949ad5f6b0aa69dd49347f216094719f6c443faf0d",
+    "after": "b7e1247b442210cc63d418132fee3226d335e3c7d69c3c9e6e722bb61a4b356b",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/SDS_HotelOps.md",
+    "field": "before_sha256",
+    "before": "9058e2468b8256a90f38558f3b18b922270fd6b4fbb9d6d954c9f9878a5ddc85",
+    "after": "8177994b91c39a7139bc3ee16fe69ce45d14a0ab3b8b8be5fee17a387fc60d13",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  },
+  {
+    "file": "docs/SDS_HotelOps.md",
+    "field": "after_sha256",
+    "before": "e352460886d82dea1db0d689b596c8d3c53e9d7c8e5232a6459095d52f0a9997",
+    "after": "ba25658a36b7559e77e8b3392bc5cf1ed392a99eba2ec0c25dd7ded5cfa2e600",
+    "reason": "Use raw file bytes, not newline-normalized Unicode text, for SHA-256."
+  }
+]

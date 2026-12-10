@@ -1,0 +1,478 @@
+[
+  {
+    "id": "TEST-01",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Report5.0 separates historical 128 and current 164. Exact method-route set matches api-inventory.csv; new matrix NOT RUN, not execution coverage.",
+    "source": "api-inventory.csv; src/HotelOps.Api/Compact/Controllers; docs/srs/endpoints.md:5",
+    "reviews": [
+      "final-independent-tests-review.json"
+    ]
+  },
+  {
+    "id": "TEST-02",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Report5.0 lines96,125 classify real SQL service cases as service/database integration. Note2511DatabaseTests.cs31-36 confirms SQL transaction.",
+    "source": "Report5.0:129; tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs:31-36",
+    "reviews": [
+      "final-independent-tests-review.json"
+    ]
+  },
+  {
+    "id": "TEST-03",
+    "status": "UNVERIFIED",
+    "details": "Thiếu archive thực thi/harness/seed/coverage lịch sử.",
+    "source": "file-inventory.csv; test-results/audit.trx; HotelOps.slnx:6; historical-result-counts.json",
+    "reviews": [
+      "final-independent-tests-review.json"
+    ]
+  },
+  {
+    "id": "TEST-04",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Manual-start histories link automatic shift specs UT-REV-001,002 and IT-REV-001,002,003. WorkdayController has end and cancel only; removed route distinct from permission test.",
+    "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; test-case-traceability.csv",
+    "reviews": [
+      "final-independent-tests-review.json"
+    ]
+  },
+  {
+    "id": "TEST-05",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Manual reconcile histories link UT-REV-003, IT-REV-004,005: consumption once at acceptance and removed route. Historical PASS not reassigned.",
+    "source": "git diff --name-status 3566a5ad..5495c850; api-inventory.csv; tests/HotelOps.Compact.Tests/TaskSupplyDatabaseTests.cs",
+    "reviews": [
+      "final-independent-tests-review.json"
+    ]
+  },
+  {
+    "id": "TEST-06",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Full warehouse refill specs UT-REV-004,005 and IT-REV-006,007 match RequestWorkflowService.Actions.cs26,135 onward and Note2511DatabaseTests.cs59-78. Delayed return specs remain NOT RUN.",
+    "source": "tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs:59-78; docs/sds/sequences.md:92-121",
+    "reviews": [
+      "final-independent-tests-review.json"
+    ]
+  },
+  {
+    "id": "TEST-07",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Three anonymous routes match AuthController13 and InvitationsController12-15. Recovery specs match AccountInvitationService50-91: generic response,30-minute token,single use,session revocation at setup only.",
+    "source": "src/HotelOps.Api/Compact/Controllers/InvitationsController.cs; src/HotelOps.Api/Compact/Controllers/AuthController.cs; docs/srs/endpoints.md:5",
+    "reviews": [
+      "final-independent-tests-review.json"
+    ]
+  },
+  {
+    "id": "DOC-01",
+    "status": "VERIFIED_CONTENT_RENDER_UNVERIFIED",
+    "details": "Giữ sáu Markdown và ba DOCX hướng dẫn cũ dưới nhãn lịch sử; thêm hướng dẫn Compact hiện tại, sửa quyền route. Chưa render Word hoặc chạy walkthrough UI.",
+    "source": "frontend/src/main.tsx:3; src/HotelOps.Api/Compact/CompactHost.cs:127; extracted/*.txt",
+    "reviews": [
+      "independent-tests-repository-review.json",
+      "final-independent-corrections-review.json"
+    ]
+  },
+  {
+    "id": "DIA-01",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Replacement visually inspected; automatic start, direct full-issue/refuse refill, delayed return correct. Embedded PNG equals file; SVG parses.",
+    "source": "diagrams/srs-image5.png (đã xem); WorkdayController.cs:20-22; Note2511DatabaseTests.cs:59-78; docs/sds/sequences.md:126-154",
+    "reviews": [
+      "independent-srs-sds-review.json"
+    ]
+  },
+  {
+    "id": "TEST-08",
+    "status": "MATCHED_HISTORICAL",
+    "details": "1.307 ca: 1.187 Passed, 117 Failed, 3 chưa thực thi được giữ nguyên. Không xác nhận nguồn gốc thực thi lịch sử.",
+    "source": "historical-result-counts.json; test-case-traceability.csv",
+    "reviews": [
+      "final-independent-tests-review.json"
+    ]
+  },
+  {
+    "id": "PL-S01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "platform-review.md; Tick lấy OrderBy(DueAt).Take(500), sau đó mới kiểm tra EventKey tại dòng 45; mục đã thông báo vẫn thuộc 500 mục đầu ở lần chạy tiếp theo",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "PL-S02",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "platform-review.md; Login cập nhật counter/session/LastLoginAt; Logout chỉ RevokedAt. Trong AuthService chỉ ChangePassword gọi audit.Add tại dòng 75. Atomic không tự sinh audit",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "PL-S03",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "platform-review.md; ResetPassword SaveChanges rồi email.Send; Atomic.CommitAsync chạy sau action. SMTP thành công nhưng commit lỗi/cancel sẽ gửi mật khẩu không được lưu",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "PL-D01",
+    "status": "PARTIAL",
+    "details": "Đã sửa hợp đồng 57 bảng/234 FK/116 CHECK/38 trigger; bổ sung 90 cột/51 constraint/5 index của tám bảng V2. ERD 49 bảng giữ rõ phạm vi lịch sử; chưa chứng nhận ERD V2 đầy đủ hoặc live schema.",
+    "source": "platform-review.md; Infrastructure/SchemaGate.cs:14-18 yêu cầu 57/234/116/38; docs/restructure-v2/DATABASE_SCHEMA_DELTA.md:9-14 ghi hai baseline vẫn cùng version",
+    "reviews": [
+      "final-independent-corrections-review.json",
+      "independent-srs-sds-review.json"
+    ]
+  },
+  {
+    "id": "PL-D02",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Compact runtime, controller namespace and SQL opaque Bearer authentication correctly replace legacy architecture.",
+    "source": "platform-review.md; Program.cs:1; CompactHost.cs:127 chỉ giữ Compact.Controllers; SessionAuthentication.cs:17 xác minh Bearer SQL; diagrams/sds-image3.png đã xem ở kích thước gốc",
+    "reviews": [
+      "independent-srs-sds-review.json"
+    ]
+  },
+  {
+    "id": "PL-D03",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Three workers, intervals, outbox lease/retry, setup/recovery links and separate administrative password reset match source; SMTP not run.",
+    "source": "platform-review.md; CompactHost.cs:39,56,58 đăng ký ba worker; InvitationEmail.cs Send tạo setup link; AccountInvitationService.Queue/Forgot dùng outbox",
+    "reviews": [
+      "independent-srs-sds-review.json"
+    ]
+  },
+  {
+    "id": "PL-D04",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Username-only query and revised login/recovery prose agree.",
+    "source": "platform-review.md; AuthService.cs:20-22; AccountInvitationService.Forgot chỉ x.Username==identifier; SRS_CHANGE_NOTES.md phần approved25Nov xác nhận Username only",
+    "reviews": [
+      "independent-srs-sds-review.json"
+    ]
+  },
+  {
+    "id": "FE-S01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "frontend-review.md; errors; message, đọc UTF-8 trực tiếp",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "FE-S02",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "frontend-review.md; Insights.path; src/HotelOps.Api/Compact/Services/InsightService.cs:80-89,110,134",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "FE-S03",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "frontend-review.md; package scripts; inventory filesystem, vite/config đọc trực tiếp; frontend-lint.log (exit 2, missing playwright.config.ts)",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "FE-S04",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "frontend-review.md; beforeAll/beforeEach; frontend/playwright.fe03.config.ts:4; src/main.tsx:3",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "FE-D01",
+    "status": "ALIAS",
+    "details": "Theo trạng thái BUS-D03, không tính thành finding mới.",
+    "source": "frontend-review.md; docs/ui/compact-ux.md:3-7 quyết định bỏ start; frontend/src/compact/workday.tsx và diff 3566a5ad..HEAD bỏ thao tác start, docs/srs/workday-and-insights.md mục FR-WD-003 ghi automatic start.",
+    "reviews": []
+  },
+  {
+    "id": "FE-D02",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "S22 drops UI advisory mapping only; stock.tsx has no advisory match while AdvisoryController retains POST api/v2/advisory.",
+    "source": "frontend-review.md; compact/stock.tsx đọc toàn file không có advisory; diff 3566a5ad..HEAD xóa compact/advisory-panel.tsx, bỏ tích hợp ở stock/rooms/insights.",
+    "reviews": [
+      "independent-tests-repository-review.json"
+    ]
+  },
+  {
+    "id": "FE-D03",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Bổ sung Maintenance Staff, quyền người được giao, ảnh và kết quả sửa chữa; năm tham chiếu FTR-01 đã được kiểm tra độc lập trỏ đúng IT-REV-009.",
+    "source": "frontend-review.md; compact/app.tsx:102-103, maintenanceStaff branch có workspace riêng; maintenance-result-report và kết quả ảnh là luồng cần được kiểm theo actor.",
+    "reviews": [
+      "final-independent-tests-review.json",
+      "final-reference-verification.json"
+    ]
+  },
+  {
+    "id": "FE-D04",
+    "status": "ALIAS",
+    "details": "Theo trạng thái BUS-D04, không tính thành finding mới.",
+    "source": "frontend-review.md; requests.tsx:71-77 kiểm insufficientRefill; form dùng requestedQuantity cho refillIssue, lịch sử partial riêng. internal-settings.tsx Luồng chuyên biệt cũng ghi cấp đủ hoặc từ chối.",
+    "reviews": []
+  },
+  {
+    "id": "BUS-S01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "business-review.md; RequestWorkflowService.cs:55-57 List; DocumentService.StaffIssues.cs:102-113,146-180; WorkService.List",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "BUS-S02",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "business-review.md; InventoryLifecycleService.cs:41,64 Batches/VerifyBatch; CatalogService.cs:138-141",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "BUS-S03",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "business-review.md; TemplateService.Validate/Schedule (Schedule:72-74)",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "BUS-I01",
+    "status": "UNVERIFIED",
+    "details": "Giữ yêu cầu thông báo phân công; chưa xác minh đầy đủ producer/trigger và thực thi.",
+    "source": "business-review.md; Report3 UC-138 Normal Flow bước 6 dòng 3650 yêu cầu thông báo nhân viên",
+    "reviews": [
+      "final-independent-corrections-review.json"
+    ]
+  },
+  {
+    "id": "BUS-I02",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "src/HotelOps.Api/Compact/Services/AssetService.cs:70–71; Report3:6099 GBR-089; workflow-completion-review.md (SQL local: assets không trigger; candidate=0)",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "BUS-D01",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Direct PENDING_STOREKEEPER; exact requested quantities in atomic full issue; claim alone changes no stock.",
+    "source": "business-review.md; RequestWorkflowService.Actions:26 tạo PENDING_STOREKEEPER; :135-149 cấp đúng đủ requested lines. UX cuối 27/11 cấp đủ hoặc từ chối",
+    "reviews": [
+      "independent-srs-sds-review.json"
+    ]
+  },
+  {
+    "id": "BUS-D02",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Đã sửa sau kiểm tra độc lập: REVIEW-04. Bằng chứng follow-up thay thế kết luận PARTIAL của vòng đầu.",
+    "source": "business-review.md; StaffSupplyService.End → ScheduleReturn; Return.cs:10,23-25 chờ 5 phút rồi CloseAllocation",
+    "reviews": [
+      "final-independent-corrections-review.json"
+    ]
+  },
+  {
+    "id": "BUS-D03",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Đã sửa sau kiểm tra độc lập: REVIEW-03. Bằng chứng follow-up thay thế kết luận PARTIAL của vòng đầu.",
+    "source": "business-review.md; WorkdayController chỉ End/Cancel; WorkdayService.Action chỉ nhận end/cancel; UX26/11 tự start",
+    "reviews": [
+      "final-independent-corrections-review.json"
+    ]
+  },
+  {
+    "id": "BUS-D04",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Current opening text: full refill or reject, HK manual end, delayed return. Verified RequestWorkflowService.Actions.cs:26,135-146; StaffSupplyService.Return.cs:10-25; ShiftExpiryService.cs:164. Superseded text preserved in repository backup and diff.",
+    "source": "business-review.md; RequestWorkflowService.Actions:135-149 và StaffSupplyService.Return:10 theo quyết định cuối",
+    "reviews": [
+      "independent-tests-repository-review.json"
+    ]
+  },
+  {
+    "id": "BUS-D05",
+    "status": "ALIAS",
+    "details": "Theo trạng thái TEST-03, không tính thành finding mới.",
+    "source": "business-review.md; HEAD có return/completion/handover/missing mới; log audit 308 passed,30 skipped không chứng minh workbook lịch sử đã chạy lại",
+    "reviews": []
+  },
+  {
+    "id": "DATA-S01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "src/HotelOps.Api/Compact/Services/InsightService.Owner.cs:51–61; scripts/database/compact-v2/p0-readiness.sql:19–24",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "DATA-S02",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "src/HotelOps.Api/Compact/Services/InsightService.OwnerReports.cs:28–36; InsightService.Inventory.cs:29–37,59,66",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "DATA-S03",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "deployment/migrate-database.sh:6–9; render-migration.mjs:14; healthcheck.sh:8",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "DATA-D01",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "database.md optional one-to-one workflow/document agrees with p0-requests.sql:32 filtered unique document_id.",
+    "source": "scripts/database/compact-v2/p0-requests.sql:32",
+    "reviews": [
+      "independent-tests-repository-review.json"
+    ]
+  },
+  {
+    "id": "DATA-D02",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "database-stock.md decimal(19,6) persisted agrees with 01_Schema.sql:453 and HotelOpsCompactDbContext.cs:606-609.",
+    "source": "scripts/database/compact-v2/01_Schema.sql:453",
+    "reviews": [
+      "independent-tests-repository-review.json"
+    ]
+  },
+  {
+    "id": "WFC-S01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs:16–17,93–96; DocumentService.cs:193–194,271–274; Report3:6121",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "WFC-D01",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Đã sửa sau kiểm tra độc lập: REVIEW-01. Bằng chứng follow-up thay thế kết luận PARTIAL của vòng đầu.",
+    "source": "Report3:2493–2507; Report4:1545–1549; WorkService.RoomIssueActions.cs:120; WorkService.MaintenanceOutcome.cs:42–72",
+    "reviews": [
+      "final-independent-corrections-review.json"
+    ]
+  },
+  {
+    "id": "WFC-D02",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Actual receipts only; outstanding dispatched quantity remains pending reconciliation, no automatic loss/source return.",
+    "source": "Report3:3025–3039,6114; DocumentService.Transfers.cs:194–215",
+    "reviews": [
+      "independent-srs-sds-review.json"
+    ]
+  },
+  {
+    "id": "UI-C01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "frontend/src/compact/inventory-lifecycle.tsx:45,52; src/HotelOps.Api/Compact/Services/InventoryLifecycleService.cs:67–68",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "UI-C02",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "frontend/src/compact/account-management.tsx:292–298; UserService.cs:143–150; docs/ui/compact-ux.md:252,299–303",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "UI-D01",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Đã sửa sau kiểm tra độc lập: REVIEW-01 / REVIEW-05. Bằng chứng follow-up thay thế kết luận PARTIAL của vòng đầu.",
+    "source": "docs/ui/compact-ux.md:252,299–303; ui-completion-review.md",
+    "reviews": [
+      "final-independent-corrections-review.json"
+    ]
+  },
+  {
+    "id": "UI-D02",
+    "status": "VERIFIED_DOCUMENT",
+    "details": "Đã sửa sau kiểm tra độc lập: REVIEW-02. Bằng chứng follow-up thay thế kết luận PARTIAL của vòng đầu.",
+    "source": "InvitationsController.cs:12–15; AccountInvitationService.cs:71–89; frontend/src/compact/forgot-password.tsx:22",
+    "reviews": [
+      "final-independent-corrections-review.json"
+    ]
+  },
+  {
+    "id": "BFIN-S01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "src/HotelOps.Api/Compact/Services/CatalogService.cs:77,159–174",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "UI-F01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "frontend/src/compact/room-issues.tsx:55–63; api.ts:51–53; WorkService.MissingItems.cs:16–40",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "UI-I01",
+    "status": "OPEN_SOURCE",
+    "details": "Đã ghi nhận thiếu sót và đặc tả hồi quy; không sửa source và không tuyên bố đóng lỗi.",
+    "source": "frontend/src/compact/owner-reports.tsx:70–82,235–260; src/HotelOps.Api/Compact/Services/InsightService.OwnerReports.cs:9–10,38–75",
+    "reviews": [
+      "../../docs/testing/implementation-gaps.md",
+      "test-changes.json"
+    ]
+  },
+  {
+    "id": "DOCS-F01",
+    "status": "VERIFIED_STRUCTURE_RENDER_UNVERIFIED",
+    "details": "67 separator sai đã sửa; 68 bảng năm cột đã quét. Chưa kiểm tra trình xuất/render mục tiêu.",
+    "source": "docs/sds/database-access.md:11–13; database-stock.md:154–156; database-supplies.md:11–13; docs-final-review.md",
+    "reviews": [
+      "independent-tests-repository-review.json"
+    ]
+  }
+]

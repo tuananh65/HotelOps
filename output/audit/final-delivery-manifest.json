@@ -1,0 +1,44 @@
+[
+  {
+    "file": "Report-3_Software Requirement Specification.docx",
+    "bytes": 8739612,
+    "sha256": "33c36879fad061b75bc81586120849c6ac339e5e2379048e3ed5bc1c91cf1d84",
+    "master": "F:\\Hotelops2\\output\\backup\\Report-3_Software Requirement Specification.docx"
+  },
+  {
+    "file": "Report-4_Software Design Specification.docx",
+    "bytes": 5351323,
+    "sha256": "9c1ac7bc65532dc336c9c2d3e4f1511f0a3de57f55e6d3f4768dc284e69c2c1e",
+    "master": "F:\\Hotelops2\\output\\backup\\Report-4_Software Design Specification.docx"
+  },
+  {
+    "file": "Report-5.0_Test_Documentation_Completed.docx",
+    "bytes": 65572,
+    "sha256": "29fde709b8df43c9b78747577837649e23c792fbc312f5a6c43bab50a8207dfd",
+    "master": "F:\\Hotelops2\\output\\backup\\Report-5.0_Test_Documentation_Completed.docx"
+  },
+  {
+    "file": "Report-5.1_Unit_Test_Completed.xlsx",
+    "bytes": 284635,
+    "sha256": "002effc2eae21ba8dace5ae1e3136c3b376da4088db90dd7166dde5390ef4f01",
+    "master": "F:\\Hotelops2\\output\\backup\\Report-5.1_Unit_Test_Completed.xlsx"
+  },
+  {
+    "file": "Report-5.2_Integration_Test_Completed.xlsx",
+    "bytes": 1155576,
+    "sha256": "ee57c9960aa4ce3eb21f8224853ba8082329707fbfb146b74e880feec395d5d6",
+    "master": "F:\\Hotelops2\\output\\backup\\Report-5.2_Integration_Test_Completed.xlsx"
+  },
+  {
+    "file": "Report-5.3_System_Test_FRs_Completed.xlsx",
+    "bytes": 988120,
+    "sha256": "ab16a1441859151d3772958f8034fd8d5355f0c5b1e2b108e3768ef846d038fe",
+    "master": "F:\\Hotelops2\\output\\backup\\Report-5.3_System_Test_FRs_Completed.xlsx"
+  },
+  {
+    "file": "Report-5.4_System_Test_NFRs_Completed.xlsx",
+    "bytes": 15791,
+    "sha256": "6bd96cb6fb81862491701f230729024bde98fe288b8ca9d55cb191607cc54f0f",
+    "master": "F:\\Hotelops2\\output\\backup\\Report-5.4_System_Test_NFRs_Completed.xlsx"
+  }
+]

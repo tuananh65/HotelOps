@@ -1,0 +1,68 @@
+[
+  {
+    "file": "Report-3_Software Requirement Specification.docx",
+    "original_matches_backup": true,
+    "zip_crc_error": null,
+    "dangling_internal_links": [],
+    "cover_blocks_equal": true,
+    "unchanged_leading_body_blocks": 25,
+    "drawing_count_before": 58,
+    "drawing_count_after": 58
+  },
+  {
+    "file": "Report-4_Software Design Specification.docx",
+    "original_matches_backup": true,
+    "zip_crc_error": null,
+    "dangling_internal_links": [],
+    "cover_blocks_equal": true,
+    "unchanged_leading_body_blocks": 25,
+    "drawing_count_before": 71,
+    "drawing_count_after": 71
+  },
+  {
+    "file": "Report-5.0_Test_Documentation_Completed.docx",
+    "original_matches_backup": true,
+    "zip_crc_error": null,
+    "dangling_internal_links": [],
+    "cover_blocks_equal": true,
+    "unchanged_leading_body_blocks": 24,
+    "drawing_count_before": 1,
+    "drawing_count_after": 1
+  },
+  {
+    "file": "Report-5.1_Unit_Test_Completed.xlsx",
+    "original_matches_backup": true,
+    "zip_crc_error": null,
+    "matches_verified_reconciliation": true,
+    "sheets": 26,
+    "formula_count": 457,
+    "formula_errors": []
+  },
+  {
+    "file": "Report-5.2_Integration_Test_Completed.xlsx",
+    "original_matches_backup": true,
+    "zip_crc_error": null,
+    "matches_verified_reconciliation": true,
+    "sheets": 21,
+    "formula_count": 264,
+    "formula_errors": []
+  },
+  {
+    "file": "Report-5.3_System_Test_FRs_Completed.xlsx",
+    "original_matches_backup": true,
+    "zip_crc_error": null,
+    "matches_verified_reconciliation": true,
+    "sheets": 18,
+    "formula_count": 265,
+    "formula_errors": []
+  },
+  {
+    "file": "Report-5.4_System_Test_NFRs_Completed.xlsx",
+    "original_matches_backup": true,
+    "zip_crc_error": null,
+    "matches_verified_reconciliation": true,
+    "sheets": 3,
+    "formula_count": 0,
+    "formula_errors": []
+  }
+]

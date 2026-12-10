@@ -1,0 +1,51 @@
+[
+  {
+    "path": "C:/Users/maitu/Downloads/Report-3_Software Requirement Specification.docx.md",
+    "sha256": "554abd90b9513f5e0e31c7fabf55419b913c3ae8f4cc6473cffc7cce47d560cd",
+    "size": 3754051,
+    "status": "READ_ONLY_INPUT",
+    "scope": "SRS"
+  },
+  {
+    "path": "C:/Users/maitu/Downloads/Report-4_Software Design Specification.docx.md",
+    "sha256": "e6d586edb066b2bab78defe8144cbbbbddbe3cd0aa7794c1a016ae9869dcc6c5",
+    "size": 2118171,
+    "status": "READ_ONLY_INPUT",
+    "scope": "SDS"
+  },
+  {
+    "path": "C:/Users/maitu/Downloads/Report-5.0_Test_Documentation_Completed.docx.md",
+    "sha256": "3f9441855f530c7cdac5c9d195756e799280100a64402bcda7f632d91cf5fa11",
+    "size": 51645,
+    "status": "READ_ONLY_INPUT",
+    "scope": "TEST"
+  },
+  {
+    "path": "C:/Users/maitu/Downloads/Report-5.1_Unit_Test_Completed.xlsx",
+    "sha256": "aa7a533fcc3e7c3852508a7d9fa3c2d20a8fc5972866f58d21c9ea2b19afee38",
+    "size": 278116,
+    "status": "READ_ONLY_INPUT",
+    "scope": "TEST"
+  },
+  {
+    "path": "C:/Users/maitu/Downloads/Report-5.2_Integration_Test_Completed.xlsx",
+    "sha256": "0bcf750e46383afdf5d6e79666e910b2a7136d76f0c773090503fe9b11b0714b",
+    "size": 1111095,
+    "status": "READ_ONLY_INPUT",
+    "scope": "TEST"
+  },
+  {
+    "path": "C:/Users/maitu/Downloads/Report-5.3_System_Test_FRs_Completed.xlsx",
+    "sha256": "69e4c89175e26bc334b99c5165b390a36cb94e59979f2dab65183fb813b30cc2",
+    "size": 958121,
+    "status": "READ_ONLY_INPUT",
+    "scope": "TEST"
+  },
+  {
+    "path": "C:/Users/maitu/Downloads/Report-5.4_System_Test_NFRs_Completed.xlsx",
+    "sha256": "12cdf2de33302ab6f181d2da86cd4436ddaebca109494f81b1410965a8c30d62",
+    "size": 12370,
+    "status": "READ_ONLY_INPUT",
+    "scope": "TEST"
+  }
+]

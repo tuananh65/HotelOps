@@ -1,0 +1,332 @@
+{
+  "schema": [
+    {
+      "table": "account_invitations",
+      "columns": 19,
+      "constraints": 5,
+      "indexes": 1,
+      "source": "scripts/database/compact-v2/v2-invitations.sql"
+    },
+    {
+      "table": "item_lifecycle_profiles",
+      "columns": 7,
+      "constraints": 6,
+      "indexes": 0,
+      "source": "scripts/database/compact-v2/v2-inventory-batches.sql"
+    },
+    {
+      "table": "stock_batches",
+      "columns": 16,
+      "constraints": 7,
+      "indexes": 1,
+      "source": "scripts/database/compact-v2/v2-inventory-batches.sql"
+    },
+    {
+      "table": "stock_batch_entries",
+      "columns": 7,
+      "constraints": 5,
+      "indexes": 2,
+      "source": "scripts/database/compact-v2/v2-inventory-batches.sql"
+    },
+    {
+      "table": "staff_batch_balances",
+      "columns": 5,
+      "constraints": 4,
+      "indexes": 0,
+      "source": "scripts/database/compact-v2/v2-inventory-batches.sql"
+    },
+    {
+      "table": "reusable_positions",
+      "columns": 10,
+      "constraints": 8,
+      "indexes": 0,
+      "source": "scripts/database/compact-v2/v2-reusable-inventory.sql"
+    },
+    {
+      "table": "reusable_movements",
+      "columns": 13,
+      "constraints": 9,
+      "indexes": 1,
+      "source": "scripts/database/compact-v2/v2-reusable-inventory.sql"
+    },
+    {
+      "table": "reusable_write_offs",
+      "columns": 13,
+      "constraints": 7,
+      "indexes": 0,
+      "source": "scripts/database/compact-v2/v2-reusable-inventory.sql"
+    }
+  ],
+  "schema_issues": [],
+  "preservation": [
+    {
+      "file": "Report-3_Software Requirement Specification.docx.md",
+      "checks": {
+        "anchors": {
+          "count": 268,
+          "preserved": true
+        },
+        "figures": {
+          "count": 0,
+          "preserved": true,
+          "note": "SRS has no captions matching Figure-number syntax; no positive figure-count claim for SRS."
+        },
+        "images": {
+          "count": 58,
+          "preserved": true
+        },
+        "UC": true,
+        "GBR": true
+      },
+      "sha256": "a9eab540395775ba91b1de0d5a4d7d914beeb1d24a128e667341950bc53945d8"
+    },
+    {
+      "file": "Report-4_Software Design Specification.docx.md",
+      "checks": {
+        "anchors": {
+          "count": 128,
+          "preserved": true
+        },
+        "figures": {
+          "count": 71,
+          "preserved": true
+        },
+        "images": {
+          "count": 71,
+          "preserved": true
+        },
+        "UC": true,
+        "GBR": true
+      },
+      "sha256": "b86b2a7ebc85a3a9d54e6438ccd80ef7ebaf5bed02698e51889c96c7d4960da1"
+    }
+  ],
+  "hashes": [
+    {
+      "file": "docs/sds/database-access.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "fc4c81e3c27a126dc50bc5e6fcc8179c6fbb557ecf654d570c46e74db3b28486"
+    },
+    {
+      "file": "docs/sds/database-access.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "acbcca29b085d74c955a4f7215a3a8007931ec6f35d032548a2f89d95fb055bd"
+    },
+    {
+      "file": "docs/sds/database-core.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "9d4756d83651c8f24de4bbe69ba20ff28d52a457c2aafbbbfef0ced3c486a55c"
+    },
+    {
+      "file": "docs/sds/database-core.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "15aee81a43b23f469f3cd5ab4bd985d9198932dfef137949318a0ca4c765bd8d"
+    },
+    {
+      "file": "docs/sds/database-legacy-created.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "d2d9550408721234974a692eddd257c63194b71de13e72fffcb2917bf5615ccc"
+    },
+    {
+      "file": "docs/sds/database-legacy-created.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "88e7a32678a0b52f3e8487a843216fd5a2d1957b3f4005778e93acbd201204c7"
+    },
+    {
+      "file": "docs/sds/database-lifecycle.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "7663caa9dee489324dc8a0d68acd8d44a3a66f59c63135af98bb2f85b1ec7cd4"
+    },
+    {
+      "file": "docs/sds/database-lifecycle.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "a6f0018a6c498b9ba3c82c6bfc7455bf5a6357793fe6d88791dafa34896c3c94"
+    },
+    {
+      "file": "docs/sds/database-stock.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "3f383206268665316fd69ee58eca3aead2ce7f54d0c6c67e339d53fe7d303df9"
+    },
+    {
+      "file": "docs/sds/database-stock.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "38aaf01ca92192bdc7716c495079c267a1e48effacac43a64f2e6b3b91730b0e"
+    },
+    {
+      "file": "docs/sds/database-supplies.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "d31436d8fd3e653eb00501f58b4f2b4218e3f19ba6416bd7387c9d64878ae1e0"
+    },
+    {
+      "file": "docs/sds/database-supplies.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "dbf6962e8d00b148dd6953a32e033f98121f1a7fb2ae5737c13a7ec8bfb27852"
+    },
+    {
+      "file": "docs/sds/database-templates-assets.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "41b0d06b9a499564456011feb4ac296322b7d16ae6c7cf3b9f8390b1575cdd0a"
+    },
+    {
+      "file": "docs/sds/database-templates-assets.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "cf44790919b58c91a245cb356883b1616ebd2708d76805a86c071139136a1e4a"
+    },
+    {
+      "file": "docs/sds/database-work.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "483b5665825bf4a8188bd52db18a9e3b1c09c6fe2496165041aee47c74a0ff26"
+    },
+    {
+      "file": "docs/sds/database-work.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "e3b517e54bf4dba3fdaa592d63a279106e05628b5eb6216c8a8338ef7adcdc80"
+    },
+    {
+      "file": "docs/sds/database-workday-requests.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "4ea4b13805b2531e585a1e5a54adbd20001f2098f6cdabb9fca80a0d7da2d9f6"
+    },
+    {
+      "file": "docs/sds/database-workday-requests.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "79ad70de38bfca1f0189986cd4a255421db0c3acaf2385de9e61191c1dfec248"
+    },
+    {
+      "file": "docs/sds/database.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "c9c68ca9519dc73c08169793b75e7cdee84025800bef05fdfe54a3b0a52942c2"
+    },
+    {
+      "file": "docs/sds/database.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "753c8070f43e163869f669ae89cdf17cbca95a87d5b76a431a644e923e1ddd88"
+    },
+    {
+      "file": "docs/srs/interfaces.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "f0b04d2628e5db01e5750d3e8f833847f25c7f358412fd208f906572b3d56cec"
+    },
+    {
+      "file": "docs/ui/compact-ux.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "1c27197a8a44a28689215234bb055d4f4925a90db7dff015d8ee719199402a87"
+    },
+    {
+      "file": "docs/ui/compact-ux.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "2835e6220be033e5857e5bdb01b70225b67d5a904ffa1dcd3c5d3b2b783935b5"
+    },
+    {
+      "file": "docs/SRS_HotelOps.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "b7e1247b442210cc63d418132fee3226d335e3c7d69c3c9e6e722bb61a4b356b"
+    },
+    {
+      "file": "docs/SDS_HotelOps.md",
+      "field": "before_sha256",
+      "pass": true,
+      "actual": "8177994b91c39a7139bc3ee16fe69ce45d14a0ab3b8b8be5fee17a387fc60d13"
+    },
+    {
+      "file": "docs/SDS_HotelOps.md",
+      "field": "after_sha256",
+      "pass": true,
+      "actual": "ba25658a36b7559e77e8b3392bc5cf1ed392a99eba2ec0c25dd7ded5cfa2e600"
+    }
+  ],
+  "findings": [
+    {
+      "id": "REVIEW-01",
+      "status": "VERIFIED_DOCUMENT_CORRECTION",
+      "assessment": "SRS image14 visibly separates supervisor management from assigned Maintenance Staff execution and result/photos. PASS resolves incident with independent HK readiness check; FAIL ends attempt while blocks remain.",
+      "evidence": "WorkService.RoomIssueActions.cs:84-101; WorkService.MaintenanceOutcome.cs:24-72; scripts/database/compact-v2/v2-recover-maintenance.sql:47-50"
+    },
+    {
+      "id": "REVIEW-02",
+      "status": "VERIFIED_DOCUMENT_CORRECTION",
+      "assessment": "GBR-023/024 rationale cells now describe expiring initial access and email recovery; both obsolete rationales absent.",
+      "evidence": "Report-3:6041-6042; AccountInvitationService.cs:19-32,51-89"
+    },
+    {
+      "id": "REVIEW-03",
+      "status": "VERIFIED_DOCUMENT_CORRECTION",
+      "assessment": "UC139 and UC152 explicitly separate worker eligibility from authenticated user interactions; no login session required for automatic activation/allocation.",
+      "evidence": "ShiftExpiryService.cs:18-79,193-209; StaffSupplyService.cs:103-116; WorkdayService.cs:112-135"
+    },
+    {
+      "id": "REVIEW-04",
+      "status": "VERIFIED_DOCUMENT_CORRECTION",
+      "assessment": "New image68 visibly shows atomic manual ENDED plus RETURN_SCHEDULED, deferred processing at/after five minutes, RETURNED_CLOSED separately, and no automatic HK expiry.",
+      "evidence": "WorkdayService.cs:112-135; StaffSupplyService.Return.cs:10-37,54-82; ShiftExpiryService.cs:116-125,169-189"
+    },
+    {
+      "id": "REVIEW-05",
+      "status": "VERIFIED_DOCUMENT_CORRECTION",
+      "assessment": "UC165 now includes Maintenance Staff; source SQL explicitly grants ATTENDANCE_RECORD OWN. This is permission/actor documentation verification, not proof of current UI access or live database grants.",
+      "evidence": "scripts/database/compact-v2/v2-recover-maintenance.sql:47-50; WorkdayService.cs:16-20"
+    },
+    {
+      "id": "GUIDE-ROUTING",
+      "status": "VERIFIED_DOCUMENT_CORRECTION",
+      "assessment": "Guide removes HK workday shortcut, includes OM shortcut conditionally, states SHIFT_MANAGE and correct App.tsx casing. Final nav and route gate both require SHIFT_MANAGE; no frontend bug fix claimed.",
+      "evidence": "frontend/src/compact/App.tsx:408,440; docs/user-guide/compact-current.md:15-27"
+    },
+    {
+      "id": "SDS-EIGHT-TABLES",
+      "status": "VERIFIED_DOCUMENT_CORRECTION",
+      "assessment": "Independent CREATE parser checked 90 names/types/nullability/identity/default declarations, 51 table constraints and 5 indexes against three SQL scripts. No discrepancy. SQL script declarations are not a live schema inspection.",
+      "evidence": "Report-4:367-609; scripts/database/compact-v2/v2-invitations.sql; v2-inventory-batches.sql; v2-reusable-inventory.sql"
+    },
+    {
+      "id": "MANIFEST-BYTE-HASH",
+      "status": "VERIFIED",
+      "assessment": "All 26 correction rows match SHA256 of original repository backup bytes or current repository document bytes. delivery-manifest.json excluded.",
+      "evidence": "manifest-corrections.json; originals/repository; current docs"
+    }
+  ],
+  "status": "DONE_WITH_CONCERNS",
+  "scope": "Independent correction verification only; excludes test documents, remaining historical diagrams, global delivery-manifest.",
+  "limitations": [
+    "PL-S02 and BUS-I02 remain OPEN_SOURCE; BUS-I01 remains UNVERIFIED. Documentation correction does not close source defects.",
+    "Live database/API/SMTP and Word/export renderer not executed. Existing PNG assets visually inspected, not independently re-rendered from SVG.",
+    "No claim of full historical ERD or full original diagram certification.",
+    "No source changes; only assigned independent Markdown/JSON reports written."
+  ],
+  "validation": {
+    "node_check": "PASS: node --check plans/261128-0007-output-reconciliation/validate-reaudit.cjs",
+    "application_build": "NOT_RUN (review only)",
+    "application_tests": "NOT_RUN (review only)",
+    "visual_pngs": "image14 and image68 inspected; labels readable; no clipped labels observed",
+    "schema_columns": 90,
+    "schema_constraints": 51,
+    "schema_indexes": 5,
+    "manifest_hash_rows": 26,
+    "image14_embedded_matches": true,
+    "image68_embedded_matches": true
+  }
+}

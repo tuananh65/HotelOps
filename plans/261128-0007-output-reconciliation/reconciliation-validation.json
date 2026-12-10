@@ -1,0 +1,202 @@
+{
+  "source_changes": [],
+  "source_missing": [],
+  "source_checked": 4269,
+  "inputs": [
+    {
+      "path": "C:\\Users\\maitu\\Downloads\\Report-3_Software Requirement Specification.docx.md",
+      "original_unchanged": true,
+      "backup_matches": true
+    },
+    {
+      "path": "C:\\Users\\maitu\\Downloads\\Report-4_Software Design Specification.docx.md",
+      "original_unchanged": true,
+      "backup_matches": true
+    },
+    {
+      "path": "C:\\Users\\maitu\\Downloads\\Report-5.0_Test_Documentation_Completed.docx.md",
+      "original_unchanged": true,
+      "backup_matches": true
+    },
+    {
+      "path": "C:\\Users\\maitu\\Downloads\\Report-5.1_Unit_Test_Completed.xlsx",
+      "original_unchanged": true,
+      "backup_matches": true
+    },
+    {
+      "path": "C:\\Users\\maitu\\Downloads\\Report-5.2_Integration_Test_Completed.xlsx",
+      "original_unchanged": true,
+      "backup_matches": true
+    },
+    {
+      "path": "C:\\Users\\maitu\\Downloads\\Report-5.3_System_Test_FRs_Completed.xlsx",
+      "original_unchanged": true,
+      "backup_matches": true
+    },
+    {
+      "path": "C:\\Users\\maitu\\Downloads\\Report-5.4_System_Test_NFRs_Completed.xlsx",
+      "original_unchanged": true,
+      "backup_matches": true
+    }
+  ],
+  "outputs": [
+    {
+      "file": "Report-3_Software Requirement Specification.docx.md",
+      "sha256": "a4b22fde810965275c96982e687f6e816d6e30f91d452ed4a8691175a72df5e4",
+      "changed": true,
+      "replacement_characters": 0,
+      "old_anchors_preserved": true,
+      "images_before": 58,
+      "images_after": 58,
+      "image_ids_preserved": true,
+      "changed_images": [
+        "image3",
+        "image4",
+        "image5",
+        "image14",
+        "image22",
+        "image23"
+      ],
+      "missing_image_refs": []
+    },
+    {
+      "file": "Report-4_Software Design Specification.docx.md",
+      "sha256": "32ed4061a74ece472e7b00e8fe3dcf09157d36f1993c79bd3b168492a347125a",
+      "changed": true,
+      "replacement_characters": 0,
+      "old_anchors_preserved": true,
+      "images_before": 71,
+      "images_after": 71,
+      "image_ids_preserved": true,
+      "changed_images": [
+        "image2",
+        "image3",
+        "image42",
+        "image44",
+        "image46",
+        "image50",
+        "image51",
+        "image55",
+        "image65",
+        "image67",
+        "image68",
+        "image69"
+      ],
+      "missing_image_refs": []
+    },
+    {
+      "file": "Report-5.0_Test_Documentation_Completed.docx.md",
+      "sha256": "762a8e14287b4de632e4fcc8d2cbb0dbcbf5543fe389564505997f11e51967ad",
+      "changed": true,
+      "replacement_characters": 0,
+      "old_anchors_preserved": true,
+      "images_before": 1,
+      "images_after": 1,
+      "image_ids_preserved": true,
+      "changed_images": [],
+      "missing_image_refs": []
+    },
+    {
+      "file": "Report-5.1_Unit_Test_Completed.xlsx",
+      "sha256": "002effc2eae21ba8dace5ae1e3136c3b376da4088db90dd7166dde5390ef4f01",
+      "changed": true,
+      "zip_crc_error": null,
+      "xml_errors": [],
+      "styles_preserved": true,
+      "existing_formulas_preserved": true,
+      "formula_recalculation": "UNVERIFIED: no spreadsheet engine execution"
+    },
+    {
+      "file": "Report-5.2_Integration_Test_Completed.xlsx",
+      "sha256": "ee57c9960aa4ce3eb21f8224853ba8082329707fbfb146b74e880feec395d5d6",
+      "changed": true,
+      "zip_crc_error": null,
+      "xml_errors": [],
+      "styles_preserved": true,
+      "existing_formulas_preserved": true,
+      "formula_recalculation": "UNVERIFIED: no spreadsheet engine execution"
+    },
+    {
+      "file": "Report-5.3_System_Test_FRs_Completed.xlsx",
+      "sha256": "ab16a1441859151d3772958f8034fd8d5355f0c5b1e2b108e3768ef846d038fe",
+      "changed": true,
+      "zip_crc_error": null,
+      "xml_errors": [],
+      "styles_preserved": true,
+      "existing_formulas_preserved": true,
+      "formula_recalculation": "UNVERIFIED: no spreadsheet engine execution"
+    },
+    {
+      "file": "Report-5.4_System_Test_NFRs_Completed.xlsx",
+      "sha256": "6bd96cb6fb81862491701f230729024bde98fe288b8ca9d55cb191607cc54f0f",
+      "changed": true,
+      "zip_crc_error": null,
+      "xml_errors": [],
+      "styles_preserved": true,
+      "existing_formulas_preserved": true,
+      "formula_recalculation": "UNVERIFIED: no spreadsheet engine execution"
+    }
+  ],
+  "database_tables": [
+    {
+      "file": "database-access.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-core.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-index.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-legacy-created.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-legacy-referenced-1.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-legacy-referenced-2.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-legacy-referenced-3.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-lifecycle.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-objects.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-stock.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-supplies.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-templates-assets.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-work.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database-workday-requests.md",
+      "bad_separator_lines": []
+    },
+    {
+      "file": "database.md",
+      "bad_separator_lines": []
+    }
+  ]
+}

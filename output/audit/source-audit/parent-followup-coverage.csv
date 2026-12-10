@@ -1,0 +1,7 @@
+path,review_status,notes
+src/HotelOps.Api/Compact/Services/WorkdayService.cs,READ_FULL,Full text read in current continuation
+src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs,READ_FULL,Full text plus final worker tail read
+src/HotelOps.Api/Compact/Services/OperationsWorker.cs,READ_FULL,Full text read for notification paths
+src/HotelOps.Api/Compact/Services/InvitationDeliveryWorker.cs,READ_FULL,Full text read for invitation lifecycle
+src/HotelOps.Api/Compact/Services/WorkdayService.Scheduling.cs,READ_PARTIAL,AssignBatch and Configuration only
+scripts/database/compact-v2/06_Workday.sql,READ_PARTIAL,Lines 1-70 only in this followup

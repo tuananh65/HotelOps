@@ -1,0 +1,73 @@
+{
+  "baseline_hashes_checked": 5819,
+  "changed": [],
+  "missing": [],
+  "external_inputs": [
+    {
+      "path": "C:/Users/maitu/Downloads/Report-3_Software Requirement Specification.docx.md",
+      "unchanged": true
+    },
+    {
+      "path": "C:/Users/maitu/Downloads/Report-4_Software Design Specification.docx.md",
+      "unchanged": true
+    },
+    {
+      "path": "C:/Users/maitu/Downloads/Report-5.0_Test_Documentation_Completed.docx.md",
+      "unchanged": true
+    },
+    {
+      "path": "C:/Users/maitu/Downloads/Report-5.1_Unit_Test_Completed.xlsx",
+      "unchanged": true
+    },
+    {
+      "path": "C:/Users/maitu/Downloads/Report-5.2_Integration_Test_Completed.xlsx",
+      "unchanged": true
+    },
+    {
+      "path": "C:/Users/maitu/Downloads/Report-5.3_System_Test_FRs_Completed.xlsx",
+      "unchanged": true
+    },
+    {
+      "path": "C:/Users/maitu/Downloads/Report-5.4_System_Test_NFRs_Completed.xlsx",
+      "unchanged": true
+    }
+  ],
+  "reports": [
+    {
+      "path": "01_SOURCE_CODE_AUDIT.md",
+      "lines": 43,
+      "broken_links": [],
+      "replacement_characters": 0
+    },
+    {
+      "path": "02_OUTPUT_GAP_ANALYSIS.md",
+      "lines": 34,
+      "broken_links": [],
+      "replacement_characters": 0
+    },
+    {
+      "path": "03_TRACEABILITY_MATRIX.md",
+      "lines": 89,
+      "broken_links": [],
+      "replacement_characters": 0
+    },
+    {
+      "path": "04_SOURCE_CODE_ISSUES.md",
+      "lines": 26,
+      "broken_links": [],
+      "replacement_characters": 0
+    },
+    {
+      "path": "05_UPDATE_PLAN.md",
+      "lines": 17,
+      "broken_links": [],
+      "replacement_characters": 0
+    },
+    {
+      "path": "06_AUDIT_SUMMARY.md",
+      "lines": 57,
+      "broken_links": [],
+      "replacement_characters": 0
+    }
+  ]
+}

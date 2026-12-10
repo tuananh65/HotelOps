@@ -1,0 +1,110 @@
+{
+  "status": "PASS",
+  "date": "2026-11-27",
+  "commit": "189630a48290dfac867e80fb39e5b119577b0686",
+  "validation_scope": "SRS document consistency and source inventory trace; no application execution.",
+  "fr_count": 49,
+  "nfr_count": 18,
+  "active_endpoints": 164,
+  "unmapped_endpoints": [],
+  "compact_tables": 57,
+  "compact_views": 6,
+  "legacy_patch_create_tables": 10,
+  "tsx_modules_catalogued": 359,
+  "ui_contexts": 32,
+  "open_issues": 13,
+  "markdown_files": 13,
+  "max_markdown_lines": 368,
+  "local_links_checked": 1246,
+  "mermaid_diagrams": 5,
+  "mermaid_validation": "Parsed/rendered by Mermaid 11.12.0 in headless Chrome; preview files viewed.",
+  "application_build": "NOT_RUN",
+  "application_tests": "NOT_RUN",
+  "api_database_browser_application": "NOT_RUN",
+  "tracked_changes": [],
+  "staged_changes": [],
+  "known_limits": [
+    "Live role grants and DB catalog not inspected",
+    "Test-source association is not coverage",
+    "Legacy binary contents not extracted",
+    "SDS and full physical schema projection outside Step 2"
+  ],
+  "checks": [
+    "FR IDs and required fields",
+    "Local link targets and SRS heading anchors",
+    "All active route templates mapped",
+    "All Compact entities and patch CREATE tables documented",
+    "All inventoried TSX paths mentioned",
+    "Referenced table and test paths exist",
+    "Diagram hashes match rendered sources",
+    "Markdown line limit and snapshot unchanged"
+  ],
+  "errors": [],
+  "documents": [
+    {
+      "path": "docs/SRS_HotelOps.md",
+      "lines": 201,
+      "sha256": "8c3bb34f8836cb3f0135c31a6988a826e3f72087f21cf21a96c58821eb504a7c"
+    },
+    {
+      "path": "docs/srs/accounts-and-catalog.md",
+      "lines": 115,
+      "sha256": "a2215a250498d1e2e962dd14c176513cdcf9aad5f88eda47dc9a63b83da2f600"
+    },
+    {
+      "path": "docs/srs/rooms-and-housekeeping.md",
+      "lines": 129,
+      "sha256": "558171ac4fda1e26e2ec6b0dbf73e1ad6577c6405439d45415a6ceef6c73adbf"
+    },
+    {
+      "path": "docs/srs/maintenance-and-assets.md",
+      "lines": 129,
+      "sha256": "072eb38bf4a29c778fa4070efde2f9940e786adcce83ddcee3369f9c25def5a4"
+    },
+    {
+      "path": "docs/srs/inventory-and-requests.md",
+      "lines": 213,
+      "sha256": "96efc7539f996979b68c605bdbbfa143bf70a843eb3f6c85e432e1a46c8526f9"
+    },
+    {
+      "path": "docs/srs/workday-and-insights.md",
+      "lines": 115,
+      "sha256": "d42453efa7e91dfbb8be89a0584f5d12716b3555dc57561bcd65e14ee6a29ffb"
+    },
+    {
+      "path": "docs/srs/interfaces.md",
+      "lines": 78,
+      "sha256": "2e87e207a41f61e55882d2978922203867b52d00e0ca3341481f0ccc9a5f8958"
+    },
+    {
+      "path": "docs/srs/screen-inventory.md",
+      "lines": 368,
+      "sha256": "dbd21c10b2f05367b9742ba6f703b6777eaa046e6400147041ce0c4d890cf124"
+    },
+    {
+      "path": "docs/srs/permissions.md",
+      "lines": 80,
+      "sha256": "b752bdebc26dbce5156c7f58ac57675b143830c4d60701fac3c31a4c08e4709e"
+    },
+    {
+      "path": "docs/srs/logical-data.md",
+      "lines": 178,
+      "sha256": "17d3a14fe8bb23ee1a7fba0b8607f0538f5358cd00774f894de8b2410215e164"
+    },
+    {
+      "path": "docs/srs/traceability.md",
+      "lines": 72,
+      "sha256": "e6b5bbff4785fd9583306b5514ac983c7fe71fc81ec79e637cffa85a253fcff6"
+    },
+    {
+      "path": "docs/srs/endpoints.md",
+      "lines": 173,
+      "sha256": "61c4ccfc04644e5f527781a2627a3353b1ff9e99d3c3c327b5e54ffb2b976b46"
+    },
+    {
+      "path": "docs/srs/appendices.md",
+      "lines": 91,
+      "sha256": "e5a9363fe1d78845ae369213662b5ab44fc4c641ed40ac0744cd0678ca8b5289"
+    }
+  ]
+}

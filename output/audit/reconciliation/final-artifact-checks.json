@@ -1,0 +1,23 @@
+[
+  {
+    "chunk_id": "29ba3f",
+    "wall_time_seconds": 1.3581014,
+    "exit_code": 0,
+    "original_token_count": 151,
+    "output": "{\n  \"status\": \"PASS\",\n  \"documents\": [\n    {\n      \"report\": 3,\n      \"anchors\": 268,\n      \"imageDefinitions\": 58,\n      \"replacedImages\": [\n        3,\n        4,\n        5,\n        14,\n        22,\n        23\n      ],\n      \"unchangedImages\": 52\n    },\n    {\n      \"report\": 4,\n      \"anchors\": 128,\n      \"imageDefinitions\": 71,\n      \"replacedImages\": [\n        2,\n        3,\n        42,\n        44,\n        46,\n        50,\n        51,\n        55,\n        65,\n        67,\n        68,\n        69\n      ],\n      \"unchangedImages\": 59\n    }\n  ],\n  \"evidencePaths\": true,\n  \"sourceGapsRetained\": true\n}\n"
+  },
+  {
+    "chunk_id": "09782f",
+    "wall_time_seconds": 1.2707169,
+    "exit_code": 0,
+    "original_token_count": 31,
+    "output": "{\"status\":\"PASS\",\"imageReferences\":71,\"unchangedImages\":59,\"replacedImages\":12,\"originalAnchors\":128,\"figureNumbers\":71}\n"
+  },
+  {
+    "chunk_id": "07cae5",
+    "wall_time_seconds": 6.5097832,
+    "exit_code": 0,
+    "original_token_count": 1470,
+    "output": "Warning: truncated output (original token count: 1470)\nTotal output lines: 202\n\n{\r\n  \"source_changes\": [],\r\n  \"source_missing\": [],\r\n  \"source_checked\": 4269,\r\n  \"inputs\": [\r\n    {\r\n      \"path\": \"C:\\\\Users\\\\maitu\\\\Downloads\\\\Report-3_Software Requirement Specification.docx.md\",\r\n      \"original_unchanged\": true,\r\n      \"backup_matches\": true\r\n    },\r\n    {\r\n      \"path\": \"C:\\\\Users\\\\maitu\\\\Downloads\\\\Report-4_Software Design Specification.docx.md\",\r\n      \"original_unchanged\": true,\r\n      \"backup_matches\": true\r\n    },\r\n    {\r\n      \"path\": \"C:\\\\Users\\\\maitu\\\\Downloads\\\\Report-5.0_Test_Documentation_Completed.docx.md\",\r\n      \"original_unchanged\": true,\r\n      \"backup_matches\": true\r\n    },\r\n    {\r\n      \"path\": \"C:\\\\Users\\\\maitu\\\\Downloads\\\\Report-5.1_Unit_Test_Completed.xlsx\",\r\n      \"original_unchanged\": true,\r\n      \"backup_matches\": true\r\n    },\r\n    {\r\n      \"…1070 tokens truncated…   {\r\n      \"file\": \"database-legacy-referenced-3.md\",\r\n      \"bad_separator_lines\": []\r\n    },\r\n    {\r\n      \"file\": \"database-lifecycle.md\",\r\n      \"bad_separator_lines\": []\r\n    },\r\n    {\r\n      \"file\": \"database-objects.md\",\r\n      \"bad_separator_lines\": []\r\n    },\r\n    {\r\n      \"file\": \"database-stock.md\",\r\n      \"bad_separator_lines\": []\r\n    },\r\n    {\r\n      \"file\": \"database-supplies.md\",\r\n      \"bad_separator_lines\": []\r\n    },\r\n    {\r\n      \"file\": \"database-templates-assets.md\",\r\n      \"bad_separator_lines\": []\r\n    },\r\n    {\r\n      \"file\": \"database-work.md\",\r\n      \"bad_separator_lines\": []\r\n    },\r\n    {\r\n      \"file\": \"database-workday-requests.md\",\r\n      \"bad_separator_lines\": []\r\n    },\r\n    {\r\n      \"file\": \"database.md\",\r\n      \"bad_separator_lines\": []\r\n    }\r\n  ]\r\n}\r\n"
+  }
+]

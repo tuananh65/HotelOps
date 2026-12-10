@@ -1,0 +1,34 @@
+[
+  {
+    "cmd": "node plans/261128-0007-output-reconciliation/validate-reaudit.cjs",
+    "chunk_id": "0a0143",
+    "wall_time_seconds": 1.4498073,
+    "exit_code": 0,
+    "original_token_count": 151,
+    "output": "{\n  \"status\": \"PASS\",\n  \"documents\": [\n    {\n      \"report\": 3,\n      \"anchors\": 268,\n      \"imageDefinitions\": 58,\n      \"replacedImages\": [\n        3,\n        4,\n        5,\n        14,\n        22,\n        23\n      ],\n      \"unchangedImages\": 52\n    },\n    {\n      \"report\": 4,\n      \"anchors\": 128,\n      \"imageDefinitions\": 71,\n      \"replacedImages\": [\n        2,\n        3,\n        42,\n        44,\n        46,\n        50,\n        51,\n        55,\n        65,\n        67,\n        68,\n        69\n      ],\n      \"unchangedImages\": 59\n    }\n  ],\n  \"evidencePaths\": true,\n  \"sourceGapsRetained\": true\n}\n"
+  },
+  {
+    "cmd": "node plans/261128-0007-output-reconciliation/validate-sds.cjs",
+    "chunk_id": "36b146",
+    "wall_time_seconds": 1.3491555,
+    "exit_code": 0,
+    "original_token_count": 31,
+    "output": "{\"status\":\"PASS\",\"imageReferences\":71,\"unchangedImages\":59,\"replacedImages\":12,\"originalAnchors\":128,\"figureNumbers\":71}\n"
+  },
+  {
+    "cmd": "node plans/261128-0007-output-reconciliation/validate-guides.cjs",
+    "chunk_id": "3f3cae",
+    "wall_time_seconds": 1.3168863,
+    "exit_code": 0,
+    "original_token_count": 25,
+    "output": "Guide records, backups, UTF-8 and new guide links: PASS. Application and Word rendering: Not Run.\n"
+  },
+  {
+    "cmd": "python plans/261128-0007-output-reconciliation/test-formula-validate.py",
+    "chunk_id": "07d6a3",
+    "wall_time_seconds": 6.5061833,
+    "exit_code": 0,
+    "original_token_count": 15,
+    "output": "{\"formula_references\": \"PASSED\", \"formulas_checked\": 986}\r\n"
+  }
+]

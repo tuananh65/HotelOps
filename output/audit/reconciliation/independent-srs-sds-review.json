@@ -1,0 +1,215 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "baseline": "5495c8503497d70d4d0e9b7282581468d783dbea",
+  "scope": "104 SRS and 27 SDS ledger changes; independent source inspection for substantive changed flows; eight replacement diagrams. Not whole-audit completion.",
+  "status_meaning": "VERIFIED is documentation correction/retention evidence, not runtime PASS or source-defect closure.",
+  "findings": [
+    {
+      "id": "PL-D01",
+      "status": "VERIFIED",
+      "evidence": "SchemaGate.cs:14-28; SDS 317-319,349-360",
+      "assessment": "Current 57/234/116/38 contract correctly distinguished from historical 49-table snapshot; live DB and full V2 ERD remain unverified."
+    },
+    {
+      "id": "PL-D02",
+      "status": "VERIFIED",
+      "evidence": "CompactHost.cs:59-63,127; SDS 294-343,images2/3",
+      "assessment": "Compact runtime, controller namespace and SQL opaque Bearer authentication correctly replace legacy architecture."
+    },
+    {
+      "id": "PL-D03",
+      "status": "VERIFIED",
+      "evidence": "CompactHost.cs:39,56,58; InvitationDeliveryWorker.cs; SDS 314,322,1664",
+      "assessment": "Three workers, intervals, outbox lease/retry, setup/recovery links and separate administrative password reset match source; SMTP not run."
+    },
+    {
+      "id": "PL-D04",
+      "status": "VERIFIED",
+      "evidence": "AuthService.cs:20-22; AccountInvitationService.cs:71-89; SRS UC001,GBR019",
+      "assessment": "Username-only query and revised login/recovery prose agree."
+    },
+    {
+      "id": "BUS-D01",
+      "status": "VERIFIED",
+      "evidence": "RequestWorkflowService.Actions.cs:26,135-149; SRS UC153,GBR175/176",
+      "assessment": "Direct PENDING_STOREKEEPER; exact requested quantities in atomic full issue; claim alone changes no stock."
+    },
+    {
+      "id": "BUS-D02",
+      "status": "PARTIAL",
+      "evidence": "StaffSupplyService.Return.cs:10,23-25,30-37,74-82; SRS UC090/154,GBR174,BF03; SDS image68",
+      "assessment": "SRS correctly separates ENDED, RETURN_SCHEDULED and RETURNED_CLOSED audit events with five-minute deadline. Unchanged SDS end sequence image68 inspected at original size, but small labels prevent full semantic certification. Cross-document end/return visual coverage remains incomplete."
+    },
+    {
+      "id": "BUS-D03",
+      "status": "PARTIAL",
+      "evidence": "ShiftExpiryService.cs:18-79; WorkdayController.cs:20-22; SRS UC139:3673,UC152:3201; SDS Figure67",
+      "assessment": "Automatic activation and absent manual-start route verified. SRS still requires logged-in user as precondition for system-driven UC139/UC152, contradicting worker activation independent of login."
+    },
+    {
+      "id": "FE-D01",
+      "status": "VERIFIED",
+      "evidence": "SDS Figure67/section6.3; WorkdayController.cs:20-22",
+      "assessment": "Caption and new sequence corrected; old anchor retained intentionally for links, not an active-route claim."
+    },
+    {
+      "id": "WFC-D01",
+      "status": "PARTIAL",
+      "evidence": "WorkService.RoomIssueActions.cs:84-101,120; MaintenanceOutcome.cs:24-72; MaintenanceReports.cs:12-45; SRS UC054-058,BF02; SDS Figure55",
+      "assessment": "Corrected worker result/photos, terminal failure and HK reinspection match source. Original SRS image14 still visually assigns execution/resolution to supervisor."
+    },
+    {
+      "id": "WFC-D02",
+      "status": "VERIFIED",
+      "evidence": "DocumentService.Transfers.cs:194-215; SRS UC084,GBR104",
+      "assessment": "Actual receipts only; outstanding dispatched quantity remains pending reconciliation, no automatic loss/source return."
+    },
+    {
+      "id": "UI-D01",
+      "status": "PARTIAL",
+      "evidence": "SRS image14:1132,UC165:3734,permission supplement1152-1159; SDS role model",
+      "assessment": "Major role text corrected, but image14 still links Maintenance Supervisor to Execute Maintenance Work and Resolve Maintenance Incident. UC165 personal attendance actor list also omits Maintenance Staff; needs targeted permission check."
+    },
+    {
+      "id": "UI-D02",
+      "status": "PARTIAL",
+      "evidence": "AccountInvitationService.cs:19-32,50-89; SRS GBR023/024:6042-6043",
+      "assessment": "30-minute recovery, five-minute cooldown, 24-hour invitation, single-use/fingerprint/session revocation verified. Old rationale cells remain: No public reset token in V1 and Secure first login without email integration."
+    },
+    {
+      "id": "DIA-01",
+      "status": "VERIFIED",
+      "evidence": "SRS image5/BF03; RequestWorkflowService.Actions.cs; StaffSupplyService.Return.cs",
+      "assessment": "Replacement visually inspected; automatic start, direct full-issue/refuse refill, delayed return correct. Embedded PNG equals file; SVG parses."
+    },
+    {
+      "id": "PL-S02",
+      "status": "VERIFIED",
+      "evidence": "SRS6272,GBR008,UC001/002; AuthService.cs:16-45,63-65",
+      "assessment": "Requirement retention verified only. Login/Logout lack explicit audit writes; OPEN_SOURCE retained, no fix claimed and live triggers unverified."
+    },
+    {
+      "id": "BUS-I01",
+      "status": "UNVERIFIED",
+      "evidence": "SRS6273,UC138 notification requirement",
+      "assessment": "Requirement preserved as UNVERIFIED. All worker/outbox/trigger delivery routes not independently exhausted."
+    },
+    {
+      "id": "BUS-I02",
+      "status": "UNVERIFIED",
+      "evidence": "SRS6274,GBR089; original audit BUS-I02",
+      "assessment": "Requirement and OPEN_SOURCE preserved. Current-failure mutation/API and live trigger investigation not independently repeated; no source fix claimed."
+    }
+  ],
+  "counts": {
+    "VERIFIED": 9,
+    "PARTIAL": 5,
+    "UNVERIFIED": 2
+  },
+  "concerns": [
+    {
+      "id": "REVIEW-01",
+      "severity": "High",
+      "finding_ids": [
+        "UI-D01",
+        "WFC-D01"
+      ],
+      "location": "SRS section4.3.5 image14, line1132",
+      "detail": "Confirmed stale supervisor diagram: actor connects to Execute Maintenance Work and Resolve Maintenance Incident. Global disclaimer does not remove contradiction.",
+      "action": "Correct specific diagram preserving image ID, or explicitly label incompatible links historical locally."
+    },
+    {
+      "id": "REVIEW-02",
+      "severity": "Medium",
+      "finding_ids": [
+        "UI-D02"
+      ],
+      "location": "SRS GBR023/024 rationale cells,6042-6043",
+      "detail": "Rationales still say without email integration and No public reset token in V1 despite new email/public recovery rules.",
+      "action": "Update rationale or explicitly mark historical; preserve rule IDs."
+    },
+    {
+      "id": "REVIEW-03",
+      "severity": "Medium",
+      "finding_ids": [
+        "BUS-D03"
+      ],
+      "location": "SRS UC139:3673,UC152:3201",
+      "detail": "Logged-in user precondition conflicts with worker-driven automatic activation/allocation.",
+      "action": "Limit login requirement to user interactions; document system eligibility for automatic actions."
+    },
+    {
+      "id": "REVIEW-04",
+      "severity": "Medium",
+      "finding_ids": [
+        "BUS-D02"
+      ],
+      "location": "SDS Figure68/image68",
+      "detail": "Original end sequence preserved. Small labels prevent complete independent semantic check. No assertion of immediate-return text is made.",
+      "action": "Inspect readable source/export and reconcile delayed-return steps before whole visual closure."
+    },
+    {
+      "id": "REVIEW-05",
+      "severity": "Low",
+      "finding_ids": [
+        "UI-D01"
+      ],
+      "location": "SRS UC165:3734",
+      "detail": "Maintenance Staff absent from personal attendance actor list while revised own-shift boundary includes it.",
+      "action": "Check actual permission and align actor list if supported; do not invent grants."
+    }
+  ],
+  "preservation": {
+    "Report-3_Software Requirement Specification.docx.md": {
+      "sha256": "998ef349a2f4e5af108ccf76943573adec24ab0a2a0f59e07dfcf28a3714881b",
+      "anchor_count": 268,
+      "anchor_sequence_preserved": true,
+      "uc_ids_preserved": true,
+      "gbr_ids_preserved": true,
+      "figure_numbers_preserved": true,
+      "image_count": 58,
+      "changed_images": [
+        "[image4]",
+        "[image5]"
+      ],
+      "unchanged_images": 56
+    },
+    "Report-4_Software Design Specification.docx.md": {
+      "sha256": "7585e531d3e478451052141d70b3bda54cba3dc939ad879869369ed32314e5bc",
+      "anchor_count": 128,
+      "anchor_sequence_preserved": true,
+      "uc_ids_preserved": true,
+      "gbr_ids_preserved": true,
+      "figure_numbers_preserved": true,
+      "image_count": 71,
+      "changed_images": [
+        "[image2]",
+        "[image3]",
+        "[image55]",
+        "[image65]",
+        "[image67]",
+        "[image69]"
+      ],
+      "unchanged_images": 65
+    }
+  },
+  "validation": {
+    "node_check": "PASS: node --check plans/261128-0007-output-reconciliation/validate-sds.cjs",
+    "embedded_png_matches": "PASS 8/8",
+    "svg_xml": "PASS 8/8",
+    "replacement_png_visual": "8/8 reviewed, legible, no clipping observed; semantic limits in findings",
+    "image_references": "PASS no missing definitions",
+    "ledger_encoding": "Both JSON ledgers have zero literal question marks and zero U+FFFD",
+    "build": "NOT_RUN documentation review",
+    "tests": "NOT_RUN",
+    "live_api_database_smtp": "NOT_RUN",
+    "word_export_layout": "UNVERIFIED",
+    "entire_original_visual_corpus": "UNVERIFIED; sampled SRS13/14 and SDS68 only"
+  },
+  "limitations": [
+    "121 preserved originals not all semantically certified.",
+    "Historical 49-table ERD explicitly not full V2 design.",
+    "No source or document edits; only two independent review files written.",
+    "No workbook/test-document/global-audit certification."
+  ]
+}

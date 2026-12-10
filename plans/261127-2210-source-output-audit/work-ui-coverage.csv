@@ -1,0 +1,5 @@
+"path","sha256","line_count","read_ranges","status","review","runtime_verified"
+"frontend/src/compact/work.tsx","ce1686f2a4f7d57bf9f5e143136498781fcfaa453a1222882078d61f64c841a1","1958","1-400;401-720;721-1080;1081-1430;1431-1740;1741-1958","READ_FULL","work-ui-review.md","NO"
+"frontend/src/compact/rooms.tsx","42fc175191a9ba8e1a5c635bba5ea76521226377efe959291ce328018c16804a","704","1-250;251-500;501-704","READ_FULL","work-ui-review.md","NO"
+"frontend/src/compact/workday.tsx","194e9026e0683fdc1f7eeeed46801f031ba8353a9012d56ed07c978f5077dbe9","438","1-230;231-438","READ_FULL","work-ui-review.md","NO"
+"frontend/src/compact/assets.tsx","22c878090abdfcd91eb995f74357357601403156a5feee3b5e772714428d938a","465","1-240;241-465","READ_FULL","work-ui-review.md","NO"

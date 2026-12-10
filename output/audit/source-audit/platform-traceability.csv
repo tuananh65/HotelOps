@@ -1,0 +1,11 @@
+﻿Function/UC ID,Function Name,Actor,Source Code Reference,SRS,SDS,Diagram,Test Case,Status
+UC-001,Login,Internal active user,Compact/Services/AuthService.cs:16,Report3:1411-1425,Report4:312,UNVERIFIED,UNVERIFIED,PARTIALLY IMPLEMENTED - username-only approved; service auth audit absent
+UC-002,Logout,Authenticated user,Compact/Services/AuthService.cs:63,Report3:1427-1441,Report4 auth controller,UNVERIFIED,UNVERIFIED,PARTIALLY IMPLEMENTED - session revocation exists; service audit absent
+UC-003,Change password,Authenticated or restricted user,Compact/Services/AuthService.cs:66,Report3:1443-1457,Report4 auth controller,UNVERIFIED,UNVERIFIED,MATCHED - inspected revocation/password policy/audit only
+UC-004,Create account,Administrator USER_MANAGE global,Compact/Services/UserService.cs:68,Report3:1459-1473,Report4 user service,UNVERIFIED,UNVERIFIED,PARTIALLY IMPLEMENTED - invitation output mapping incomplete
+UC-005,Reset password,Administrator USER_MANAGE global,Compact/Services/AccountManagementService.cs:83,Report3:1475 onward partial,Report4:322,UNVERIFIED,UNVERIFIED,PARTIALLY IMPLEMENTED - SMTP SQL commit window
+V2-INVITATION,Setup resend recovery,Anonymous token owner or administrator,Compact/Services/AccountInvitationService.cs,docs/requirements/SRS_CHANGE_NOTES.md approved25Nov,Report4:322 outdated,UNVERIFIED,UNVERIFIED,MISSING - old SMTP architecture omits invitation flow
+V2-REALTIME,Notification pulse,Authenticated recipient,Compact/Realtime/NotificationHub.cs; Compact/Services/NotificationRealtimeReader.cs,docs/requirements/SRS_CHANGE_NOTES.md approved25Nov,UNVERIFIED,UNVERIFIED,UNVERIFIED,UNVERIFIED - output/test mapping pending
+V2-ADVISORY,Demand and transfer advice,INVENTORY_VIEW or OM TRANSFER_REQUEST_CREATE,Compact/Services/AdvisoryService.cs:11,docs/requirements/SRS_CHANGE_NOTES.md approved25Nov,UNVERIFIED,UNVERIFIED,UNVERIFIED,UNVERIFIED - output/test mapping pending
+PL-SCHEMA,Startup schema contract,Deployment operator,Compact/Infrastructure/SchemaGate.cs:7,UNVERIFIED,Report4:317-319,UNVERIFIED,deployment/tests/migration.test.mjs,OUTDATED - 49 versus 57; renderer tests passed only
+PL-DEPLOY,Encrypted database package,Deployment operator,deployment/database-package.mjs,UNVERIFIED,UNVERIFIED,UNVERIFIED,deployment/tests/database-package.test.mjs,UNVERIFIED - package synthetic test passed; real backup not opened

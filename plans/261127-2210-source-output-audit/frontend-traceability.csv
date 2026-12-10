@@ -1,0 +1,14 @@
+﻿Function/UC ID,Function Name,Actor,Source Code Reference,SRS,SDS,Diagram,Test Case,Status
+FR-AUTH-001,Session và phân quyền UI,Mọi vai trò,frontend/src/compact/auth.tsx:39;api.ts:27,docs/srs/interfaces.md S01,docs/sds/frontend.md 7.2,UNVERIFIED,legacy auth-state không thay compact auth test,MATCHED
+FR-HK-002,Báo cáo ảnh hoàn thành,HK_STAFF,frontend/src/compact/cleaning-completion-report.tsx:7,docs/ui/compact-ux.md:13,docs/sds/frontend.md shared API,UNVERIFIED,maintenance-photo-report.test.mjs shared component; chưa chạy,MATCHED
+FR-MT-001,Hai kết quả bảo trì,MAINTENANCE_STAFF,frontend/src/compact/maintenance-result-report.tsx:5,docs/srs/maintenance-and-assets.md FR-MT-001,docs/sds/frontend.md maintenance,UNVERIFIED,maintenance-photo-report.test.mjs; đọc chưa chạy,MATCHED
+FR-MT-002,Duyệt và thay thực tế tài sản,OPERATION_MANAGER,frontend/src/compact/asset-replacement.tsx:7,docs/srs/maintenance-and-assets.md FR-MT-002,docs/sds/frontend.md assets,UNVERIFIED,asset-replacement-flow.test.mjs chưa đọc,UNVERIFIED
+FR-AST-001,Cây tài sản có phòng trống,OPERATION_MANAGER,frontend/src/compact/asset-tree.tsx:13,docs/ui/compact-ux.md phần cuối,docs/sds/frontend.md assets,UNVERIFIED,asset-tree.test.mjs chưa đọc,MATCHED
+FR-REQ-001,Cấu hình người gửi và tuyến nhận,OPERATION_MANAGER và nhân viên,frontend/src/compact/request-recipient-fields.tsx:4;internal-settings.tsx,docs/srs/interfaces.md S27,docs/sds/frontend.md inventory request,UNVERIFIED,compact-request-config.test.mjs đọc; API intercepted,MATCHED
+FR-REQ-003,Cấp đủ vật tư giữa ca,HK_STAFF và STOREKEEPER,frontend/src/compact/requests.tsx:71,docs/ui/compact-ux.md đoạn partial vs đoạn cuối,UNVERIFIED,UNVERIFIED,compact-no-manual-material-verification.test.mjs chưa đọc,INCONSISTENT
+UC-160,Xem tồn chi nhánh khác để đề nghị chuyển,OPERATION_MANAGER,frontend/src/compact/cross-branch-stock.tsx:7,Report3 UC-160; docs/ui/compact-ux.md phần cuối,docs/sds/frontend.md inventory,UNVERIFIED,compact-cross-branch-transfer-live.mjs chưa chạy,MATCHED
+FR-WD-003,Ca tự có hiệu lực và command guard,Nhân viên,frontend/src/compact/shift-command-guard.tsx:8;workday.tsx:24,docs/srs/workday-and-insights.md FR-WD-003,Report4 6.3 caption manual start,Report4 Figure67 caption OUTDATED ảnh UNVERIFIED,compact-automatic-shifts.mjs chưa chạy,OUTDATED
+FR-INS-003,Báo cáo và CSV,Người có REPORT_VIEW và quyền module,frontend/src/compact/insights.tsx:106;report-csv.ts:3,docs/srs/workday-and-insights.md FR-INS-003,docs/sds/frontend.md API boundary,UNVERIFIED,compact-report-csv.test.mjs 2 passed,INCORRECT
+FR-NOT-001,Thông báo realtime và polling,Người nhận,frontend/src/compact/notification-realtime.tsx:9,docs/srs/workday-and-insights.md FR-NOT-001,docs/sds/frontend.md 7.4,UNVERIFIED,Runtime chưa chạy,MATCHED
+FR-ADV-001,Tư vấn trên màn tồn kho,OPERATION_MANAGER,frontend/src/compact/stock.tsx không còn advisory,docs/srs/interfaces.md:36,UNVERIFIED,UNVERIFIED,UNVERIFIED,OUTDATED
+

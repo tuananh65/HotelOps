@@ -1,0 +1,33 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const base = 'plans/261128-0007-output-reconciliation';
+const results = [];
+for (const [number, replaced, folder, prefix] of [[3,[3,4,5,14,22,23],'srs-diagrams','srs'],[4,[2,3,42,44,46,50,51,55,65,67,68,69],'sds-diagrams','sds']]) {
+ const name = fs.readdirSync('docs/reconciled-output').find(n=>n.startsWith(`Report-${number}_`));
+ const current = fs.readFileSync(path.join('docs/reconciled-output',name),'utf8');
+ const original = fs.readFileSync(path.join(base,'originals',name),'utf8');
+ const capture = (s,re)=>Array.from(s.matchAll(re),m=>m[1]);
+ const anchors = s=>capture(s,/\{#([^}]+)\}/g);
+ assert.deepEqual(anchors(current),anchors(original));
+ for (const token of ['UC','GBR']) assert.deepEqual([...new Set(capture(current,new RegExp(`(${token}-\\d+)`,'g')))].sort(),[...new Set(capture(original,new RegExp(`(${token}-\\d+)`,'g')))].sort());
+ const refs=s=>Object.fromEntries([...s.matchAll(/^\[image(\d+)\]: (.+)$/gm)].map(m=>[m[1],m[2].trim()]));
+ const old=refs(original), now=refs(current);
+ assert.deepEqual(Object.keys(now),Object.keys(old));
+ assert.deepEqual(Object.keys(now).filter(n=>now[n]!==old[n]).map(Number),replaced);
+ for(const n of replaced) assert.deepEqual(Buffer.from(now[n].split('base64,')[1].replace('>',''),'base64'),fs.readFileSync(`docs/reconciled-output/${folder}/${number===3&&n===4 ? "bf02-maintenance-resolution" : number===3&&n===5 ? "bf03-supply-lifecycle" : `${prefix}-image${n}`}.png`));
+ for(const n of capture(current,/!\[[^\]]*\]\[image(\d+)\]/g)) assert(now[n]);
+ assert.deepEqual(capture(current,/\*\*\*Figure (\d+)\\\./g),capture(original,/\*\*\*Figure (\d+)\\\./g));
+ assert(!current.includes('\uFFFD'));
+ results.push({report:number,anchors:anchors(current).length,imageDefinitions:Object.keys(now).length,replacedImages:replaced,unchangedImages:Object.keys(now).length-replaced.length});
+}
+const ledger=JSON.parse(fs.readFileSync(`${base}/reaudit-corrections.json`,'utf8'));
+for(const c of ledger.changes) for(const p of c.evidence) assert(fs.existsSync(p),p);
+const srs=fs.readFileSync('docs/reconciled-output/Report-3_Software Requirement Specification.docx.md','utf8');
+for(const stale of ['Secure first login without email integration','No public reset token in V1']) assert(!srs.includes(stale));
+for(const gap of ['PL-S02','BUS-I01','BUS-I02','OPEN_SOURCE']) assert(srs.includes(gap));
+const sds=fs.readFileSync('docs/reconciled-output/Report-4_Software Design Specification.docx.md','utf8');
+for(const link of [...sds.matchAll(/\]\((\.\.?\/[^)]+)\)/g)]) assert(fs.existsSync(path.resolve('docs/reconciled-output',link[1].split('#')[0])),link[1]);
+ledger.validation={...ledger.validation,documents:results,source_paths_exist:true,local_sds_links_exist:true,embedded_images_equal_assets:true,source_gaps_retained:true,visual_review:'Both replacement PNGs inspected independently; actor labels repaired and re-inspected; no clipped labels or wrong responsibility edges.',node_check:'PASS',application_build:'NOT_RUN (docs only)',application_tests:'NOT_RUN (docs only)',live_api_database_smtp:'NOT_RUN',png_rendering:'Pillow matched primitives; rsvg-convert unavailable'};
+fs.writeFileSync(`${base}/reaudit-corrections.json`,JSON.stringify(ledger,null,2)+'\n','utf8');
+console.log(JSON.stringify({status:'PASS',documents:results,evidencePaths:true,sourceGapsRetained:true},null,2));

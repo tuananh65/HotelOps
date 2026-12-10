@@ -1,0 +1,524 @@
+{
+  "status": "PASS_SOURCE_CHECKS_WITH_OPEN_ISSUES",
+  "date": "2026-11-27",
+  "commit": "ef653aae11d6ece87f7cf7a197d972babb8c97a7",
+  "fr_count": 49,
+  "nfr_count": 18,
+  "active_endpoints": 164,
+  "legacy_declarations": 512,
+  "legacy_unmapped_exceptions": [
+    {
+      "controller": "HealthController",
+      "route": "/api/health/database",
+      "reason": "inactive utility/demo outside current business FR"
+    },
+    {
+      "controller": "WeatherForecastController",
+      "route": "/WeatherForecast",
+      "reason": "inactive utility/demo outside current business FR"
+    }
+  ],
+  "compact_tables": 57,
+  "compact_views": 6,
+  "patch_created_tables": 10,
+  "patch_table_references": 27,
+  "legacy_base_tables_without_create_source": 17,
+  "frontend_tsx": 359,
+  "screen_contexts": 32,
+  "mermaid_diagrams": 19,
+  "sds_diagrams": 14,
+  "markdown_files": 54,
+  "max_lines": 368,
+  "local_links_checked": 4886,
+  "open_issues": 13,
+  "full_live_physical_catalog_verified": false,
+  "application_build": "NOT_RUN",
+  "application_tests": "NOT_RUN",
+  "api_database_application_browser": "NOT_RUN",
+  "checks": [
+    {
+      "check": "Local links and internal document anchors",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "check": "Line limit <=800",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "No replacement characters or known encoding corruption",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "SRS_HotelOps.md version/history/TOC",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "SDS_HotelOps.md version/history/TOC",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "Numbered headings",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "check": "49 FR and 18 NFR traced to design/source",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "Controller source route templates equal 164 inventory routes",
+      "status": "PASS",
+      "details": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "check": "All active routes present in API table and mapped to FR",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "512 legacy declarations catalogued as inactive",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "57 Compact tables and six views documented",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "Compact EF scalar columns have SQL CREATE/ADD evidence",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "check": "All 10 patch CREATE and all 27 table references in dictionary",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "All 359 frontend TSX files listed with reachability",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "Physical ERD column names, base SQL types, nullable labels",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "check": "19 Mermaid sources match successful parse/render evidence",
+      "status": "PASS",
+      "details": [
+        {
+          "source": "docs/SRS_HotelOps.md",
+          "name": "context",
+          "hash_match": true,
+          "status": "PARSED_AND_RENDERED"
+        },
+        {
+          "source": "docs/SRS_HotelOps.md",
+          "name": "use-cases",
+          "hash_match": true,
+          "status": "PARSED_AND_RENDERED"
+        },
+        {
+          "source": "docs/srs/logical-data.md",
+          "name": "access-erd",
+          "hash_match": true,
+          "status": "PARSED_AND_RENDERED"
+        },
+        {
+          "source": "docs/srs/logical-data.md",
+          "name": "work-erd",
+          "hash_match": true,
+          "status": "PARSED_AND_RENDERED"
+        },
+        {
+          "source": "docs/srs/logical-data.md",
+          "name": "inventory-erd",
+          "hash_match": true,
+          "status": "PARSED_AND_RENDERED"
+        },
+        {
+          "source": "docs/sds/architecture.md",
+          "block": 1,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/architecture.md",
+          "block": 2,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/database.md",
+          "block": 1,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/database.md",
+          "block": 2,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/lifecycles.md",
+          "block": 1,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/lifecycles.md",
+          "block": 2,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/lifecycles.md",
+          "block": 3,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/lifecycles.md",
+          "block": 4,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/modules.md",
+          "block": 1,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/sequences.md",
+          "block": 1,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/sequences.md",
+          "block": 2,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/sequences.md",
+          "block": 3,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/sequences.md",
+          "block": 4,
+          "hash_match": true,
+          "status": "PASS"
+        },
+        {
+          "source": "docs/sds/sequences.md",
+          "block": 5,
+          "hash_match": true,
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "check": "Source HEAD preserved",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "check": "No product tracked/staged changes",
+      "status": "PASS",
+      "details": {
+        "tracked": "",
+        "staged": ""
+      }
+    }
+  ],
+  "errors": [],
+  "files": [
+    {
+      "path": "docs/SRS_HotelOps.md",
+      "lines": 203,
+      "sha256": "c46a7dc0d5b428dc62d36ef9ec1726af06e010d334a0f5ec020ea3d3b24dd69f"
+    },
+    {
+      "path": "docs/SDS_HotelOps.md",
+      "lines": 66,
+      "sha256": "8177994b91c39a7139bc3ee16fe69ce45d14a0ab3b8b8be5fee17a387fc60d13"
+    },
+    {
+      "path": "docs/srs/accounts-and-catalog.md",
+      "lines": 115,
+      "sha256": "a2215a250498d1e2e962dd14c176513cdcf9aad5f88eda47dc9a63b83da2f600"
+    },
+    {
+      "path": "docs/srs/appendices.md",
+      "lines": 91,
+      "sha256": "c0155b24e5e45593f881e5cc70bd408fedcaa11b0595936c6e3a8dc4901bc252"
+    },
+    {
+      "path": "docs/srs/endpoints.md",
+      "lines": 173,
+      "sha256": "0090786f27aee307bbb8e61d1aa48f3b1de2c79883693863d9b588ccee037834"
+    },
+    {
+      "path": "docs/srs/interfaces.md",
+      "lines": 78,
+      "sha256": "2e87e207a41f61e55882d2978922203867b52d00e0ca3341481f0ccc9a5f8958"
+    },
+    {
+      "path": "docs/srs/inventory-and-requests.md",
+      "lines": 213,
+      "sha256": "96efc7539f996979b68c605bdbbfa143bf70a843eb3f6c85e432e1a46c8526f9"
+    },
+    {
+      "path": "docs/srs/logical-data.md",
+      "lines": 178,
+      "sha256": "17d3a14fe8bb23ee1a7fba0b8607f0538f5358cd00774f894de8b2410215e164"
+    },
+    {
+      "path": "docs/srs/maintenance-and-assets.md",
+      "lines": 129,
+      "sha256": "072eb38bf4a29c778fa4070efde2f9940e786adcce83ddcee3369f9c25def5a4"
+    },
+    {
+      "path": "docs/srs/permissions.md",
+      "lines": 80,
+      "sha256": "b752bdebc26dbce5156c7f58ac57675b143830c4d60701fac3c31a4c08e4709e"
+    },
+    {
+      "path": "docs/srs/rooms-and-housekeeping.md",
+      "lines": 129,
+      "sha256": "558171ac4fda1e26e2ec6b0dbf73e1ad6577c6405439d45415a6ceef6c73adbf"
+    },
+    {
+      "path": "docs/srs/screen-inventory.md",
+      "lines": 368,
+      "sha256": "f02c7264e629bf6bd582992fd47026193048af878b8753b829cb2957d13b98b6"
+    },
+    {
+      "path": "docs/srs/traceability.md",
+      "lines": 72,
+      "sha256": "e6b5bbff4785fd9583306b5514ac983c7fe71fc81ec79e637cffa85a253fcff6"
+    },
+    {
+      "path": "docs/srs/workday-and-insights.md",
+      "lines": 115,
+      "sha256": "d42453efa7e91dfbb8be89a0584f5d12716b3555dc57561bcd65e14ee6a29ffb"
+    },
+    {
+      "path": "docs/sds/api-accounts.md",
+      "lines": 35,
+      "sha256": "9854ad0966c8d7096e24a83055089914435e20d1b65baec82a6c348f257c055e"
+    },
+    {
+      "path": "docs/sds/api-contracts-1.md",
+      "lines": 102,
+      "sha256": "5a397a04bf3cae3d6abb2c8dacd5ebfca36d8a7e79e8818d261e3694a7d5bb5f"
+    },
+    {
+      "path": "docs/sds/api-contracts-2.md",
+      "lines": 83,
+      "sha256": "3147d48cfd1baa3c3295e160fbd31d9448f93b7b89c6c3db279a0e88fb747cdb"
+    },
+    {
+      "path": "docs/sds/api-contracts-3.md",
+      "lines": 67,
+      "sha256": "59427e42e1e1472fd64167004f9756a28a03c62cef0eaf535ee49fe2192f8287"
+    },
+    {
+      "path": "docs/sds/api-errors.md",
+      "lines": 131,
+      "sha256": "280f5f1fb90c0d59f6068f96a2cd95bd42ab88b6fb752f7aa944dad5cd0ae792"
+    },
+    {
+      "path": "docs/sds/api-insights-workday.md",
+      "lines": 46,
+      "sha256": "43eda1ed2fa34a35cb28ee8e0818cf8ca3cc7952fc3d7b9aaf769272f70c209e"
+    },
+    {
+      "path": "docs/sds/api-inventory.md",
+      "lines": 47,
+      "sha256": "ed1833155e576b69db80a4b494e3014be305a30a7a3f09f20bce04d6cea9e657"
+    },
+    {
+      "path": "docs/sds/api-legacy-1.md",
+      "lines": 186,
+      "sha256": "258bebb94382477d2a1e8c2b7dd73bee03a421450e190d3512ab257c64d0d173"
+    },
+    {
+      "path": "docs/sds/api-legacy-2.md",
+      "lines": 186,
+      "sha256": "4f0148c333ce452886553c76c1172452e4df7eebd693ba5d8ee7c5af3f8a3222"
+    },
+    {
+      "path": "docs/sds/api-legacy-3.md",
+      "lines": 158,
+      "sha256": "14084065b096c5eac46bc6e7bab7e69941892b17e91247c5385cbece5fe6ba1e"
+    },
+    {
+      "path": "docs/sds/api-work.md",
+      "lines": 68,
+      "sha256": "1b42ac9038fb03ae6037687405b03bf64e767d28e561a1105dc7b2c0a07250df"
+    },
+    {
+      "path": "docs/sds/api.md",
+      "lines": 87,
+      "sha256": "f413378d5c1956268e1d052bd6dda71af49fbaa99996a4c2e3918a487f63a2a8"
+    },
+    {
+      "path": "docs/sds/appendices.md",
+      "lines": 81,
+      "sha256": "063d13bd6c1e14d29a3ebae9572c6509ff5b3bed2019ccb9abdfa5afd613c8aa"
+    },
+    {
+      "path": "docs/sds/architecture.md",
+      "lines": 94,
+      "sha256": "89bd27f2168aa92c3fd200fb1b2e7f89108e5faf5d78f2b44aa50fb2d658b670"
+    },
+    {
+      "path": "docs/sds/backend.md",
+      "lines": 79,
+      "sha256": "6e3925868ec985e72d96a6804ebeac2826438a86707ef370ed0bc50327a706f6"
+    },
+    {
+      "path": "docs/sds/database-access.md",
+      "lines": 221,
+      "sha256": "fc4c81e3c27a126dc50bc5e6fcc8179c6fbb557ecf654d570c46e74db3b28486"
+    },
+    {
+      "path": "docs/sds/database-core.md",
+      "lines": 203,
+      "sha256": "9d4756d83651c8f24de4bbe69ba20ff28d52a457c2aafbbbfef0ced3c486a55c"
+    },
+    {
+      "path": "docs/sds/database-index.md",
+      "lines": 97,
+      "sha256": "2651a9a28a32e9667f7b9497c53357946887e2ac4dcd8740d19708c845434135"
+    },
+    {
+      "path": "docs/sds/database-legacy-created.md",
+      "lines": 256,
+      "sha256": "d2d9550408721234974a692eddd257c63194b71de13e72fffcb2917bf5615ccc"
+    },
+    {
+      "path": "docs/sds/database-legacy-referenced-1.md",
+      "lines": 175,
+      "sha256": "02d1e901c61913123bb27ffde7efcabcbbd9c030495a3a516f83bf87c3a3d420"
+    },
+    {
+      "path": "docs/sds/database-legacy-referenced-2.md",
+      "lines": 181,
+      "sha256": "2581e31087d80dbca6a41ce2d7d348f84e60e7bbf60255a78be5bfd26b67ac15"
+    },
+    {
+      "path": "docs/sds/database-legacy-referenced-3.md",
+      "lines": 147,
+      "sha256": "08ae5f31589b602175d320d21c7dc3830b16d7149f6a05916ff2766b7f2c5436"
+    },
+    {
+      "path": "docs/sds/database-lifecycle.md",
+      "lines": 210,
+      "sha256": "7663caa9dee489324dc8a0d68acd8d44a3a66f59c63135af98bb2f85b1ec7cd4"
+    },
+    {
+      "path": "docs/sds/database-objects.md",
+      "lines": 136,
+      "sha256": "57e77bc395c605da4af236af82888c6c89e45067ccc039282d432da664e67173"
+    },
+    {
+      "path": "docs/sds/database-stock.md",
+      "lines": 258,
+      "sha256": "3f383206268665316fd69ee58eca3aead2ce7f54d0c6c67e339d53fe7d303df9"
+    },
+    {
+      "path": "docs/sds/database-supplies.md",
+      "lines": 206,
+      "sha256": "d31436d8fd3e653eb00501f58b4f2b4218e3f19ba6416bd7387c9d64878ae1e0"
+    },
+    {
+      "path": "docs/sds/database-templates-assets.md",
+      "lines": 216,
+      "sha256": "41b0d06b9a499564456011feb4ac296322b7d16ae6c7cf3b9f8390b1575cdd0a"
+    },
+    {
+      "path": "docs/sds/database-work.md",
+      "lines": 289,
+      "sha256": "483b5665825bf4a8188bd52db18a9e3b1c09c6fe2496165041aee47c74a0ff26"
+    },
+    {
+      "path": "docs/sds/database-workday-requests.md",
+      "lines": 300,
+      "sha256": "4ea4b13805b2531e585a1e5a54adbd20001f2098f6cdabb9fca80a0d7da2d9f6"
+    },
+    {
+      "path": "docs/sds/database.md",
+      "lines": 163,
+      "sha256": "c9c68ca9519dc73c08169793b75e7cdee84025800bef05fdfe54a3b0a52942c2"
+    },
+    {
+      "path": "docs/sds/frontend.md",
+      "lines": 40,
+      "sha256": "dea17d9504ce5a5dd45012da0b5651cee4658f7eff23096ee8fa0b3530b953f5"
+    },
+    {
+      "path": "docs/sds/lifecycles.md",
+      "lines": 95,
+      "sha256": "c2a1cac21e4799d353a570049238b2085c023a89ab8954d73ade6cfb7867eefc"
+    },
+    {
+      "path": "docs/sds/modules.md",
+      "lines": 92,
+      "sha256": "e46e94a537134912e50c2d302640a423a17a5c77a7072d640126f890527d85db"
+    },
+    {
+      "path": "docs/sds/operations.md",
+      "lines": 68,
+      "sha256": "dad075842af758c08eaeaa2217a8f6d0e2fdbe64aca584b8d7e5c5cf037aec84"
+    },
+    {
+      "path": "docs/sds/quality-review.md",
+      "lines": 39,
+      "sha256": "a44073468e72a9a0769c498c51433643c51c94c81704d1e40460adb9fcda4b86"
+    },
+    {
+      "path": "docs/sds/risks.md",
+      "lines": 20,
+      "sha256": "8204084993c2a6abf866461b17d4aebda273e75c7379e890e2006d34f02b07ae"
+    },
+    {
+      "path": "docs/sds/security.md",
+      "lines": 42,
+      "sha256": "06aa0bdcac2d7050016a72273296741b197e611d1a09a469d9d056c355763f40"
+    },
+    {
+      "path": "docs/sds/sequences.md",
+      "lines": 162,
+      "sha256": "3cc45b738ba767e74830e4f1f452ff2fa4c01d908cfd22c5c438f6e0b1156865"
+    },
+    {
+      "path": "docs/sds/testing.md",
+      "lines": 41,
+      "sha256": "a8efaaa7a71595bc6c85f513b014566de62bdec6b71c1a2ef3ec167938fa27e0"
+    },
+    {
+      "path": "docs/sds/traceability.md",
+      "lines": 80,
+      "sha256": "d1004c439b40a9fb78878ae9848ff805610acb297fc98749d750c849f315c215"
+    }
+  ]
+}

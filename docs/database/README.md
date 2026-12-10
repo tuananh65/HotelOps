@@ -4,6 +4,8 @@
 
 ## Tài liệu lịch sử — draft trước Compact
 
+Cập nhật 10/12/2026: [patch cho lý do ngắn](../../scripts/database/allow-short-request-reasons.sql) thay riêng `CK_request_event_rejection_reason` trên `request_workflow_events`: `reject`/`rework`/`fail` yêu cầu lý do không rỗng sau trim thay vì tối thiểu 10 ký tự. Giữ cột `nvarchar(2000)`, lịch sử, hash và các ràng buộc khác. Chỉ áp dụng vào môi trường được duyệt sau backup `COPY_ONLY, CHECKSUM` và `RESTORE VERIFYONLY`; không chạy lại seed cũ. Đã áp dụng và kiểm chứng metadata trên Development ngày 10/12; Production chưa áp dụng. Bằng chứng và backup nằm trong [báo cáo](../../plans/reports/integration-261210-1720-vietnamese-text-validation.md).
+
 Hướng dẫn nâng cấp hiện hành: [phân ca và điều phối buồng phòng](housekeeping-dispatch.md).
 
 **Read this before writing database-dependent backend code.** These files are a non-executing, source-derived summary of the three uploaded SQL scripts. Their status is **provisional** and they have **not been run** or validated against the actual developer database.

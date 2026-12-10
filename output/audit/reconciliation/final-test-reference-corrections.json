@@ -1,0 +1,52 @@
+[
+  {
+    "file": "Report-5.1_Unit_Test_Completed.xlsx",
+    "sheet": "WorkService-RoomIssue",
+    "cell": "P35",
+    "finding": "FTR-01 / FE-D03",
+    "before": "xUnit: WorkService_RoomIssueTests.UTC483\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report5.2 Reconciliation: STAFF. Original assertions retained only as execution history; no new PASS.",
+    "after": "xUnit: WorkService_RoomIssueTests.UTC483\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009. Original assertions retained only as execution history; no new PASS.",
+    "reason": "Replace internal routing key with visible cross-workbook testcase ID and exact range.",
+    "evidence": "Report-5.2_Integration_Test_Completed.xlsx Reconciliation!A10:P10; final-independent-tests-review.json; WorkService.MaintenanceOutcome.cs"
+  },
+  {
+    "file": "Report-5.1_Unit_Test_Completed.xlsx",
+    "sheet": "WorkService-RoomIssue",
+    "cell": "P38",
+    "finding": "FTR-01 / FE-D03",
+    "before": "xUnit: WorkService_RoomIssueTests.UTC486\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report5.2 Reconciliation: STAFF. Original assertions retained only as execution history; no new PASS.",
+    "after": "xUnit: WorkService_RoomIssueTests.UTC486\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009. Original assertions retained only as execution history; no new PASS.",
+    "reason": "Replace internal routing key with visible cross-workbook testcase ID and exact range.",
+    "evidence": "Report-5.2_Integration_Test_Completed.xlsx Reconciliation!A10:P10; final-independent-tests-review.json; WorkService.MaintenanceOutcome.cs"
+  },
+  {
+    "file": "Report-5.1_Unit_Test_Completed.xlsx",
+    "sheet": "WorkService-RoomIssue",
+    "cell": "P49",
+    "finding": "FTR-01 / FE-D03",
+    "before": "xUnit: WorkService_RoomIssueTests.UTC495\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report5.2 Reconciliation: STAFF. Original assertions retained only as execution history; no new PASS.",
+    "after": "xUnit: WorkService_RoomIssueTests.UTC495\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009. Original assertions retained only as execution history; no new PASS.",
+    "reason": "Replace internal routing key with visible cross-workbook testcase ID and exact range.",
+    "evidence": "Report-5.2_Integration_Test_Completed.xlsx Reconciliation!A10:P10; final-independent-tests-review.json; WorkService.MaintenanceOutcome.cs"
+  },
+  {
+    "file": "Report-5.1_Unit_Test_Completed.xlsx",
+    "sheet": "WorkService-RoomIssue",
+    "cell": "P51",
+    "finding": "FTR-01 / FE-D03",
+    "before": "xUnit: WorkService_RoomIssueTests.UTC497\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report5.2 Reconciliation: STAFF. Original assertions retained only as execution history; no new PASS.",
+    "after": "xUnit: WorkService_RoomIssueTests.UTC497\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009. Original assertions retained only as execution history; no new PASS.",
+    "reason": "Replace internal routing key with visible cross-workbook testcase ID and exact range.",
+    "evidence": "Report-5.2_Integration_Test_Completed.xlsx Reconciliation!A10:P10; final-independent-tests-review.json; WorkService.MaintenanceOutcome.cs"
+  },
+  {
+    "file": "Report-5.1_Unit_Test_Completed.xlsx",
+    "sheet": "WorkService-RoomIssue",
+    "cell": "P55",
+    "finding": "FTR-01 / FE-D03",
+    "before": "xUnit: WorkService_RoomIssueTests.UTC500\nActual: ApiException PERMISSION_DENIED\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report5.2 Reconciliation: STAFF. Original assertions retained only as execution history; no new PASS.",
+    "after": "xUnit: WorkService_RoomIssueTests.UTC500\nActual: ApiException PERMISSION_DENIED\n28/11/2026: HISTORICAL CASE ONLY; old steps/results do not verify current workflow. Replacement NOT RUN: Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009. Original assertions retained only as execution history; no new PASS.",
+    "reason": "Replace internal routing key with visible cross-workbook testcase ID and exact range.",
+    "evidence": "Report-5.2_Integration_Test_Completed.xlsx Reconciliation!A10:P10; final-independent-tests-review.json; WorkService.MaintenanceOutcome.cs"
+  }
+]

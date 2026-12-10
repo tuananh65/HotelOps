@@ -1,0 +1,19 @@
+{
+  "categories": {
+    "document": 1160,
+    "diagram/image": 300,
+    "other output/evidence": 1564,
+    "runtime/test artifact": 267,
+    "spreadsheet": 12
+  },
+  "status": {
+    "INVENTORIED_ONLY": 3255,
+    "FULL_READ": 24,
+    "NOT_READ": 10,
+    "METADATA_ONLY": 2,
+    "READ_PARTIAL": 2,
+    "READ_FULL": 1,
+    "PARTIAL_READ": 2,
+    "INDEX_ONLY": 7
+  }
+}

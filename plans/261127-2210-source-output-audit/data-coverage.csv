@@ -1,0 +1,182 @@
+﻿Path,Status,Evidence,SHA256
+src/HotelOps.Api/Compact/Data/HotelOpsCompactDbContext.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",4dfdbe7830057ecd3950faca90ed3156a837db54af3fb6c1a91eb09d2a61c397
+src/HotelOps.Api/Compact/Data/HotelOpsCompactDbContext.InventoryLifecycle.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",0461c3289222793a0069e8e4be1a89f1e16fb99f201cc3fef25e46a89769fb15
+src/HotelOps.Api/Compact/Data/HotelOpsCompactDbContext.Invitations.cs,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",ceb8e91424bc3ebb7ad8a8f8bbb950ae885298d3bf36b749da5dbb296b7860cc
+src/HotelOps.Api/Compact/Data/HotelOpsCompactDbContext.Requests.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",919d4d1e1edf05bc137c6d32fb1e76f872dce24af0518ce14ff2823f8e4aec03
+src/HotelOps.Api/Compact/Data/HotelOpsCompactDbContext.Reusable.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",78d673a27b17146efd7a756f9e151803ab0d77efa4c4811ab67cf762ddbb0a56
+src/HotelOps.Api/Compact/Data/HotelOpsCompactDbContext.Runtime.cs,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",f0e90534ceb98a72d25260a194f0df2de7334304c6666c602533d2bfe81c4012
+src/HotelOps.Api/Compact/Data/HotelOpsCompactDbContext.Supplies.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",43d2a049c8a5e1433de54af34a20b8116383700af36aaceb366a6f69fe954503
+src/HotelOps.Api/Compact/Data/HotelOpsCompactDbContext.Workday.cs,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",b12514f939f428e873fedf14166b17b8c189f10fcc5e66e9c6d8ba4a0eedfe06
+src/HotelOps.Api/Compact/Entities/AccountInvitation.cs,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",a236ef15c946beb95a309ee6a5af473be87c2525717c032b689511fcb705c0d7
+src/HotelOps.Api/Compact/Entities/Asset.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",13b699530035e1ace66a2e7d1c2b0cc2198339c64401f96ed5e46849161ad9f4
+src/HotelOps.Api/Compact/Entities/AssetEvent.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",5ca519a7343c088c50a727faf1790d83f6b5e32788cdcb7552df1d3742dbef92
+src/HotelOps.Api/Compact/Entities/Attachment.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",efbc77b27192b60b179b0f7d1ee7690c5322012c85b35836d8ad9a9a428b4dc7
+src/HotelOps.Api/Compact/Entities/AuditLog.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",5e3f5e89213579c8b4d34ec99d3429f8cdac2cf512f883fb0ceca426103fa22f
+src/HotelOps.Api/Compact/Entities/Branch.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",fe2671228636c911ec53f678dcc2572468280f16a427b35313cc142d18766fa5
+src/HotelOps.Api/Compact/Entities/ChecklistItem.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",e685d4aeef68db910196a4769d6044bafc51cccc7e30c671fa5db1791a1f8545
+src/HotelOps.Api/Compact/Entities/ChecklistTemplate.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",900e0cb5cbdab2d854dd8f1477982f7c93b88ec1840a4b1be66dd2fc0c6e61dd
+src/HotelOps.Api/Compact/Entities/Department.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",acce7c373e8ae21ef0bba944d21fff2ad4b29d35f56ad84f2a6ad641a04c0575
+src/HotelOps.Api/Compact/Entities/DocumentEvent.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",5c779bccac3dffab90d8f59a5c30e76bf44ac0404c93948748b0eaf806042d82
+src/HotelOps.Api/Compact/Entities/InspectionFinding.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",8ee4a89ebc8606c117df9815ac22dccdef9f3e83b0a0d53cfad8306d0a853818
+src/HotelOps.Api/Compact/Entities/InventoryDocument.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",c407fb01f8d1564e69d4b65c6a2e8d257468db61e3928b4db1d3ebf30c4ac2a9
+src/HotelOps.Api/Compact/Entities/InventoryDocumentLine.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",ddb8d9458b96d4a7748bffcd67d3522680cdbdd136f859f7cfd9a4cf15b3881b
+src/HotelOps.Api/Compact/Entities/InventoryItem.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",d8449e0c2b98767b825a73787d3255e0592718fa5326ffc03d9172b826d475fe
+src/HotelOps.Api/Compact/Entities/InventoryLifecycle.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",fe933e8e7764c418038463e892522b0ab2917e2d4f819fd4a52f4bb56823e7ea
+src/HotelOps.Api/Compact/Entities/InventoryPolicy.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",81f450a5811b3508015aca17cb0c685e5bbda18567e43116a4881b4194a5f27a
+src/HotelOps.Api/Compact/Entities/Location.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",1313671d871780235bed468ec05b3f689b89971efc0dad09e1f1ab8831f22701
+src/HotelOps.Api/Compact/Entities/Membership.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",cee117c99f25c810e01440c9a73246e726fe5fd57fd325443d561d63a7b0f49b
+src/HotelOps.Api/Compact/Entities/Notification.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",c30e7c95e4bb735ea5c1cb98a99db3b9b1e19cdaea984d8520b84bb5a8a2a1ac
+src/HotelOps.Api/Compact/Entities/Permission.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",7adc60ea5f3633705b5cf4728c625ff59f7903c86b615660dc7c49e51e99de89
+src/HotelOps.Api/Compact/Entities/ReferenceValue.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",2705c0d10d9b161027715687a9e9ad9a29268ba6b6bcfb2cef2868db158c8c83
+src/HotelOps.Api/Compact/Entities/RequestWorkflow.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",2fc12d2db3ffe066339d8b0f85a5b92ee6bbc905c28f9901e68241ad43938b1a
+src/HotelOps.Api/Compact/Entities/ReusableInventory.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",efe139e4a324454c779fd38f42cd7b473eb09aa1ff39f22665f01d956198972b
+src/HotelOps.Api/Compact/Entities/Role.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",ba1a7486fb6253e49292ca6208137fcc1be61f96fea4cfc435645c75fcd440d2
+src/HotelOps.Api/Compact/Entities/RolePermission.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",c94b9027b63226c4f97b703f53809a0c8592937ad720de4ea0a52f09c07a23b7
+src/HotelOps.Api/Compact/Entities/Room.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3906a2c95c83b3e6219ceb76971951c894461ded936953108d26bb39fe8814ed
+src/HotelOps.Api/Compact/Entities/RoomBlock.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",fa18b09aa8dc1c1a6e677497a3484d7a0cc54d2a8542a7524d367e81232b2c3b
+src/HotelOps.Api/Compact/Entities/RoomEvent.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",6dc254b52bfd938d97977b5b8279a95687fc6414b450d6a5e708e83299142d64
+src/HotelOps.Api/Compact/Entities/RoomType.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",46c354ec82cb622404d16a7036c3e79c36c658d1ac3a85b6c0e2966264514d17
+src/HotelOps.Api/Compact/Entities/StockMovement.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",d14dbc81490be749193b1a21f795ab22e6e3ef25da67e193f40b6bccfb738bf2
+src/HotelOps.Api/Compact/Entities/Supply.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",add6f1e2e483f5a9051b3af9d05ef07b87e93cda2b18ca5daddfd64219dc013d
+src/HotelOps.Api/Compact/Entities/User.cs,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",c80921963ecec80a4fbc4b58e67e5d4cd03a7320830628d0e7dd37fb41060591
+src/HotelOps.Api/Compact/Entities/UserRole.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",bf1e978f44c61be969576cb8188c668af12d7a81b3373b6a5f17709e0f3a5ccd
+src/HotelOps.Api/Compact/Entities/UserSession.cs,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",866a4aa1412fafd3aed57ff4e2f12c0fd2e899066d319c5dafb5e49ceb79998b
+src/HotelOps.Api/Compact/Entities/VBacklogHandover.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",1141f359d0fabb55fd0950a4508dc4cd02f117224b992fc9ecdb6222b91717c8
+src/HotelOps.Api/Compact/Entities/VInventoryDocumentTotal.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",d790e033d21047a485ea77537211f5883630939634ab4e28d701f1d76d4ed6cf
+src/HotelOps.Api/Compact/Entities/VMaterialFulfillment.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",86086d42c57df8bafac4006727541723b43018c395a4334258830e66df6b297a
+src/HotelOps.Api/Compact/Entities/VRoomReadiness.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",1dbe7baa2f5b3a4f0396c81b60ce6eae772ab4fa391f897c6a6d0042eb479f58
+src/HotelOps.Api/Compact/Entities/VStockBalance.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",369344adce73681cbb23b00ac0896d9b0529ad5ee9b96bb631d53d1f72d2bc13
+src/HotelOps.Api/Compact/Entities/VWorkDuration.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",c26ee498b66359cea9b214c2c502a20efd9c6eb241da58400ce1ac0cb5d93ff1
+src/HotelOps.Api/Compact/Entities/Warehouse.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",fa79376f50e01aa5c6eb0c259ebf5494b7c79bcca345e0d7a1fc8c54b807e950
+src/HotelOps.Api/Compact/Entities/WorkAssignment.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",fd40c78dd56055ff0446adef3329d666a4e6df1bf624050a8edf0e77a0428f8e
+src/HotelOps.Api/Compact/Entities/WorkChecklistItem.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",ea06eb23e4d05474fb032e2ba24fce2ff5cbec79f03d3204d1b9daf3c53f20a8
+src/HotelOps.Api/Compact/Entities/Workday.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3406cf6d775d4880b4f7a515b408fd91f52d5707be42438c37efa0d50d24654a
+src/HotelOps.Api/Compact/Entities/WorkEvent.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",9cf91ab7a5fab614b31dcf7574f52db4473e56298da97b8ebe8e783a2c48d19d
+src/HotelOps.Api/Compact/Entities/WorkInterval.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",e3ff41576fc41a5966c2362348198f7986b409b666b7e8ea7cf64929299e39a1
+src/HotelOps.Api/Compact/Entities/WorkItem.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",b4735763a7f03cfc071bb790a3fc96820508eac917248f40e96859b289c283ec
+src/HotelOps.Api/Compact/Entities/WorkLink.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",785d362a74aa24207d63b07fb89bbf7620d3465a78f27185c033294561ff82d8
+src/HotelOps.Api/Compact/Entities/WorkTemplate.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",c117ff641faff048b7ff926da44dc376eae1b849719a7a7563619858cc3d2354
+src/HotelOps.Api/Compact/Services/InsightService.ActionCenter.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",e84d9b4324aa29b11b7ee7306cca9948a201732970d1829731d28d2efef6e047
+src/HotelOps.Api/Compact/Services/InsightService.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",2dae398c97dff3f5a82385447d7942a0c6fb2c4b0ae3d45d566f2340320dca50
+src/HotelOps.Api/Compact/Services/InsightService.Housekeeping.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",8d50f67ae8a82e0664961dede00172e1e2babcfa37b75fda834e0428ac6e6e90
+src/HotelOps.Api/Compact/Services/InsightService.Inventory.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",8bd5227ac88e29e04df2dc4cdd8ac76ca9d2c7485b8140d5c5f401787a9bdd12
+src/HotelOps.Api/Compact/Services/InsightService.Maintenance.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3bfd9e30289368269eeb3f1cf3cab7a1cc9025029e6049461c24ef4f54265536
+src/HotelOps.Api/Compact/Services/InsightService.Operations.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",e9ae3289da86a288be5da7a97c997accc170edfc919d56638f4dd1d5416eb77f
+src/HotelOps.Api/Compact/Services/InsightService.OperationsEvents.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",5770f4598f63ce62d3d0fc7a5ff225866ccbad6ecb1866ae1d17996fb584881d
+src/HotelOps.Api/Compact/Services/InsightService.Owner.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",c80b3bc692362f8c1bfa9df7475abe0769ef90d05969c89b4044fe3dacf8e3e5
+src/HotelOps.Api/Compact/Services/InsightService.OwnerReports.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3916a55e8ecc8f8d044a06f96bceab0da2770b4afdc30b5e8749f14378251651
+src/HotelOps.Api/Compact/Services/InsightService.Personal.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",d8325a015b494aff2723548ee88b587976e638c014e789e4c53460163d264f33
+src/HotelOps.Api/Compact/Services/InsightService.ResourceReports.cs,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",db0a60d649557ad745ce6d4a92e5864ae64cd1034b9b0298c7914cf2a4de9a5a
+scripts/database/compact-v2/01_Schema.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",d9413673257e1abe00acb865d2feeac31debaddeb6e628345e4303ce7eca5da3
+scripts/database/compact-v2/02_Integrity.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",dea3ee4723884bf6dc5bc6226178169315ac2044691af1187610a1e3ac639196
+scripts/database/compact-v2/03_DocumentGuards.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",567f2920a3229a3ee2e843a40b29c29b39aeb21e2255b77c9dee9506468f084a
+scripts/database/compact-v2/04_Level2.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3fccd3765f23c8fe7df85340a08abeb547008fc95babeb95cf903c375879a5ec
+scripts/database/compact-v2/05_Verify.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",e98b44b85d39e5b6e7f19bb2d8185711b3f0e0997f8663e2aad6323ffd427001
+scripts/database/compact-v2/06_Workday.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",1d14d1395c22ce6fa5275f0c1d023b84c37748fe8d274a1969a43600bc9d9123
+scripts/database/compact-v2/07_V10Roles.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",aa3f3c70c7d1438775b05075388cf098258836b2bf5623bf66c412fa23cc55b1
+scripts/database/compact-v2/08_V2DataNormalization.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",812b3cd8bbdf91fef8b73e4bdf8782264dc6c92e102edb8e6641b81917fcd275
+scripts/database/compact-v2/09_StaffingV3.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",a5a33a846a0745e09d720c98681f6a720eaba792ac873db08f3484e134f4a240
+scripts/database/compact-v2/10_StaffingV4.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",4110f7fcecbbdef8620252107a4d0ac7f3dd8953dd57778c6f4b04c6572eac28
+scripts/database/compact-v2/add-department-description.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3bd0f6479952e7de7586dd60a6d8e68438508cb37420cc7a1f26da5efc6bdd55
+scripts/database/compact-v2/cleaning-incident-links.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",f88ddd9a398c36d9b9e7846a29499b6337ee9556fe592aa10e2bd3c6313cc0a4
+scripts/database/compact-v2/department-head-fixture.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,3d629743644c93fd7b80dc92f08de6ebacee1b808b382ca85cbff0288681820a
+scripts/database/compact-v2/enable-paper-inspection.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",e372b03f20891c999890727333332b985e99ce1fd86edfffc3410a7b34979585
+scripts/database/compact-v2/enable-room-remediation.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",e5916fe1c531af96496b7fe552da8f7c41768b3af40726a839e72b9f663db8c5
+scripts/database/compact-v2/enable-room-reservations.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",ba06dab42dbce163641eccb927502f6f04043a1d37ac72d4c236ad2c1c7b358c
+scripts/database/compact-v2/fixed-operational-levels.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3b9361d24fb7f5d6cdc096bfab2538234fe39955dae1d534b9fbeb68f47ca345
+scripts/database/compact-v2/grant-room-remediation.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",d1c3778a12e67dde003a714ea22c4cd5ce5cfc9cce7269df999fa1ec4744cc4b
+scripts/database/compact-v2/housekeeping-staff-fixture.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,df4fc408e406bc88d76bd08144ddd807b209b44619de240c04e6c7950c6b27ae
+scripts/database/compact-v2/Inspect-Functional-Failures.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,540d6087fa2cbd3c398e35317bd75dbd0f6ee4454d584458923f352d2cc3b1d9
+scripts/database/compact-v2/maintenance-lead-fixture.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,6fd2ee827be1f3e1acb0b0d4a25dd30d3c79f44e29fa3d84fc95206e61aaa6c4
+scripts/database/compact-v2/maintenance-staff-fixture.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,405083620eafae7eed04d1e110bc2f06e98a24cf04f18b627b46daa4eefe67b7
+scripts/database/compact-v2/normalize-hotel-floors.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",2fc5bbc603cd03db566b63e9d80a63322e9f23cb4d7b199ca185554bcf126b07
+scripts/database/compact-v2/note-25-11-refill-om.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",8007e44110606bc295c4cfe4bb5eab965b60ae223d28711d989f030b87b5b6e0
+scripts/database/compact-v2/official-cleanup-room-test.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",54175e2de30a2c2753962b258fc7a3889413bd236090b782399a9183cc926449
+scripts/database/compact-v2/official-kettle-after-cleanup.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",94188a7cb050c1360bacb51457179b7fa7789072f64f027ecb7f6ffd1cbf8b24
+scripts/database/compact-v2/operations-manager-fixture.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,0359aa3d7d9042e79a6e1039a74bd884e470305981d111c688c3b43e204a0382
+scripts/database/compact-v2/owner-fixture.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,b19a2e23ce6909b645ec99c088a090aa8915d2a68eea796f3677ff8b89639d46
+scripts/database/compact-v2/owner-reusable-shelf-policy.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3d7ecafae6611bf238e84ff5134729a59a34b73754e6e60b155efe19a13ba495
+scripts/database/compact-v2/owner-stock-topup-261125.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",03698759900f3ee6e29747370fd8ff7dfc15e30ebf8515bc5381996259f13a07
+scripts/database/compact-v2/p0-finalize.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",a5f69d09b890515cb9ba2f551c0e6540d75fe91736d62a9200c8f02e0f94aac0
+scripts/database/compact-v2/p0-fixture.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,929430dfc116d7d8ba9d51ca9c75241f127729ef46028c1775020393c69e4122
+scripts/database/compact-v2/p0-readiness.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",acde74c18cf76463a63a529eb92f6831968a69c42ed7413c248099e98a048db2
+scripts/database/compact-v2/p0-requests.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",49e4d2bd6f9659243e5f51375688600762f70a55ef696b719e88a9a4335f4421
+scripts/database/compact-v2/p0-role-migration.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",16375b16446ee6c100b1d3b01106e118d460b1ae9539cd03e050018f11b31308
+scripts/database/compact-v2/p0-room-request-backfill.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",cc9fb435e7f2d86ea8556946f6a0dc87e483017ceed739b9a66ade219ba0401c
+scripts/database/compact-v2/p0-store-policy.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",6ac0f6dda52593f571e26d53715ee00ca45bc359ee88cd83c6f5b169331a70af
+scripts/database/compact-v2/p0-supplies.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",33b0bdf957c9d6f2e7685aa1fb0a10a57a219e0fbd081920f11969089ec3e24c
+scripts/database/compact-v2/p0-supply-defaults.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",56908ba8ef662a2b8b2dfc72cf28bccbe4fceb18b566b07d92220751aa1d2ee4
+scripts/database/compact-v2/p0-workflow-guards.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",7e43650dc63a16e24a856c7f52461a44e3c9a6dec7794f88503e97cba3b5f307
+scripts/database/compact-v2/reset-demo-ready.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,59a0da38499adf251229b8c3bc7f0c6cbfe5ae5a9fd902e1eae0a8baecb2794a
+scripts/database/compact-v2/role-cleanup-20261122.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",9d35e969def73ea442b3ada46f3ce8571b3921a00ed3c8e9e3af45f8cc46f6c1
+scripts/database/compact-v2/room-supplies.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",895d102cbe804d460c54c0e3efe5bc4c62759668cb49a2b615918b79b2af07f5
+scripts/database/compact-v2/Seed-Testing-Identity.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,0b8ac6e6e4f3059ebe74a864d26e855a671dd9e1b66ebd82f54afaee4b4aee03
+scripts/database/compact-v2/storekeeper-fixture.sql,EXCLUDED_FIXTURE_EVIDENCE,Ngoai schema/patch duoc giao,956c241cfbe42a1fe393b8e94d04f3b94857a17f894e56787c677ab88b22d91d
+scripts/database/compact-v2/v2-assessment-guards.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",e65c77be01edf9add5adfd564e43e0272e6e07c8cfea9b2496d4b33dd1348869
+scripts/database/compact-v2/v2-checklist-permissions.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",73f94f5245b8d40a16027d373e81dc26c8e520dba05cd92af007de2afb529f99
+scripts/database/compact-v2/v2-inventory-audit.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",8ca62166da2be4d2b91a86e2ef740ef3d626a33665b537a533e62e38f27eaf8d
+scripts/database/compact-v2/v2-inventory-batches.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",cc599492c6074b0ec0a69a7800dda027daa4c3e3528c6768d4606439c0e80d69
+scripts/database/compact-v2/v2-invitations.sql,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",8993a9eac9630a8b36afbc08ece6e3584892f503d52533881afca947e4ee34c2
+scripts/database/compact-v2/v2-kettle-pending-assets.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",4a001b286124ade1d4cdee979f8aaadbbeac2ad65dfed4546540d5abb9baf9ea
+scripts/database/compact-v2/v2-maintenance-lead-name.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",814645b957c1174ed92ccac277c6e976ff7cea29f5c23a189ad87e34b655eb2d
+scripts/database/compact-v2/v2-recover-maintenance.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",7f1389bce482ccaa04100fea9e2fdbafbc0f7cbc7163f0a6c4c6b31f3168ad94
+scripts/database/compact-v2/v2-reusable-inventory.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",fc3aa2d28dc6c232c15ca3f36303a20cb8c811e6c630240ea035b5d221779121
+scripts/database/compact-v2/v2-reusable-legacy-settlement.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",41d4ecf87bd1c6e63f3dcfa536a83a3106bf6fc6a91d970f6cbbc4bfe1a1da45
+scripts/database/compact-v2/v2-reusable-shift-configuration.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",80ac37f4637f946a9a3d512dbbbf2546b4159ae600f8d776966c45d7f79ab7a9
+scripts/database/compact-v2/v2-role-provenance.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",2d013d602bb6853efee20e434913c64c643a6d4e602bc3f947479924551176d5
+scripts/database/compact-v2/v2-room-assessment.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",a8d995be0013ad27230a8244f5fd79ded8385f0b78a8a25f732f3b25d2a81ebc
+scripts/database/compact-v2/v2-stock-guards-audit.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",2eeedda205e43c1166bca68e6fb6b34427249d5c877df78b29f69568a55f58d3
+scripts/database/compact-v2/warehouse-workspace.sql,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",f06ad5fc513d9258d74b00bb2faf8509ad3f3a484a9155a4b11729a5d498114a
+deployment/api-entrypoint.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",5d4f595b5a702627a75ddaef6daa623a989895356d91c5618763efaab465fe14
+deployment/aws-dispatch.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",8dd2fabd90313d0c4c9165de0ab412d962fcc2e0246fdc79c9b8c198722aa1fd
+deployment/backup-database.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",3a703ade0bf9e922d950295f913018100980ee68d174d5a5684194e170c68317
+deployment/ci-smoke.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",330eb20aaf93c9298b630bea5171286f5b42ec3361ecd6673e15c2460ec8dc17
+deployment/common.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",34a88bd7e92827395d178528d84d311f115b35fa0476063d92f4e4d360b62bb9
+deployment/deploy.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",03caaea622c92061e0d0dfd7b2aa45ade36e804885d8d3dfd110009ada68ac57
+deployment/healthcheck.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",d3ed2c162a2aa82755024cd03b24b073e70b6ba24ccc2e31bb9d167c04911953
+deployment/init-database.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",cc5d0f8acc8f0e3a1131559a275154189df2136c179fb63d7782cd2ee013df37
+deployment/migrate-database.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",94d31bca322216fb76dc157c18aae97ef192f9e9f9dc36795c29905742f87970
+deployment/provision-app-login.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",ae224f1b2ecfab82c9c8157428b4585d8030b5388ab70e16be869116003b598d
+deployment/rollback.sh,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",b51a9f8c1beb84496d12f7ea76163911f971ba3d8e8b24f7c1b71656be1166c5
+deployment/nginx.conf,FULL_READ,"Doc toan source; audit tinh, khong chay DB/deploy",b1af2b46008cd02ad078b638cae4cb9f84d25b55e8b19e0af5ade9f9ce3d7ec8
+deployment/database-package.mjs,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",5456115d450a8bf24d2ffe7c4662b2d816d534cf03e84a904f1fb27d89e97218
+deployment/render-migration.mjs,INHERITED_FULL_READ,"Ke thua platform-coverage.csv, khong tinh doc moi",ae6bf6f457ae752b39663fa42929e82508421e12d4c79ed74d465637a6289ec6
+docs/sds/database-access.md,PARTIAL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,fc4c81e3c27a126dc50bc5e6fcc8179c6fbb557ecf654d570c46e74db3b28486
+docs/sds/database-core.md,FULL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,9d4756d83651c8f24de4bbe69ba20ff28d52a457c2aafbbbfef0ced3c486a55c
+docs/sds/database-index.md,PARTIAL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,2651a9a28a32e9667f7b9497c53357946887e2ac4dcd8740d19708c845434135
+docs/sds/database-legacy-created.md,NOT_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,d2d9550408721234974a692eddd257c63194b71de13e72fffcb2917bf5615ccc
+docs/sds/database-legacy-referenced-1.md,NOT_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,02d1e901c61913123bb27ffde7efcabcbbd9c030495a3a516f83bf87c3a3d420
+docs/sds/database-legacy-referenced-2.md,NOT_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,2581e31087d80dbca6a41ce2d7d348f84e60e7bbf60255a78be5bfd26b67ac15
+docs/sds/database-legacy-referenced-3.md,NOT_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,08ae5f31589b602175d320d21c7dc3830b16d7149f6a05916ff2766b7f2c5436
+docs/sds/database-lifecycle.md,FULL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,7663caa9dee489324dc8a0d68acd8d44a3a66f59c63135af98bb2f85b1ec7cd4
+docs/sds/database-objects.md,FULL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,57e77bc395c605da4af236af82888c6c89e45067ccc039282d432da664e67173
+docs/sds/database-stock.md,PARTIAL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,3f383206268665316fd69ee58eca3aead2ce7f54d0c6c67e339d53fe7d303df9
+docs/sds/database-supplies.md,PARTIAL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,d31436d8fd3e653eb00501f58b4f2b4218e3f19ba6416bd7387c9d64878ae1e0
+docs/sds/database-templates-assets.md,FULL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,41b0d06b9a499564456011feb4ac296322b7d16ae6c7cf3b9f8390b1575cdd0a
+docs/sds/database-work.md,PARTIAL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,483b5665825bf4a8188bd52db18a9e3b1c09c6fe2496165041aee47c74a0ff26
+docs/sds/database-workday-requests.md,PARTIAL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,4ea4b13805b2531e585a1e5a54adbd20001f2098f6cdabb9fca80a0d7da2d9f6
+docs/sds/database.md,FULL_READ,Partial: chua doi chieu het ledger DDL/output cat; legacy chua doc,c9c68ca9519dc73c08169793b75e7cdee84025800bef05fdfe54a3b0a52942c2
+docs/database/compact-v2/erd/access.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",75394bd5925d0c9ea80dcc7e79cbf34fa638de30c3f150c4bcfa162bfc17c109
+docs/database/compact-v2/erd/access.svg,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",36ca753b115affacd79f533ecbb87262e8b7e0c86558cf12f3d5449ed1bb6017
+docs/database/compact-v2/erd/assets.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",3a78acbf9791b7ffcba1408dfbb1f97760c4874cb94df55706fcd6433b1648f4
+docs/database/compact-v2/erd/assets.svg,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",d65b862fb9f17a280cb62ea07aa3fdf8ef74c79b06de4788f5bdea43c63e9fab
+docs/database/compact-v2/erd/diagram-data.json,METADATA_ONLY,"Chua visual review; JSON chi metadata, README snapshot da doc",b4001a12586f618868490c2a598addf0934fae4e0a98da42bcfc91b864730092
+docs/database/compact-v2/erd/HotelOps-ERD.html,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",70b2515cf6a5c062842d92d74669d70cf8acf3ff756c9126afb9c4945dea5d8c
+docs/database/compact-v2/erd/hotelops-full.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",d04d22f20ee49aaccd157d3bc2e2f97de979c9dceab7c3b5aa7c92238cb76064
+docs/database/compact-v2/erd/inventory.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",64bc6e0a87d67c1a974c923bb6317106e712b19d38ad747daa29ecf6273d8103
+docs/database/compact-v2/erd/inventory.svg,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",a1f77af6a55e807b86c033a3685b6930be55dd98299e83b9e0d96c5418fc06a0
+docs/database/compact-v2/erd/overview.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",848e8d8d2e3acf914937dec55d1f3885cb1e0f3f02fda25262b55b4fb10775a7
+docs/database/compact-v2/erd/overview.svg,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",18778b951ea1b1a533cc737d5135ca07e789fa6410ddb386cf751018cc0ac28d
+docs/database/compact-v2/erd/README.md,FULL_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",06c025e947a2f5607432a2b7f8f439500694495eef9c05e52f1e4b8af177f665
+docs/database/compact-v2/erd/schema.json,METADATA_ONLY,"Chua visual review; JSON chi metadata, README snapshot da doc",04bbf8fb516af2328c58ed3de2ad1575456dccd9ea50a0b465e96d3522192d35
+docs/database/compact-v2/erd/structure.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",4d0e63b3205ab7a46a864d22569611daccd433cb892b76712310ccb77189f8d6
+docs/database/compact-v2/erd/structure.svg,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",6bb44116b55abc08aa9265e51ab43cf27890a4eb9ffe1412bfa4b336f8132130
+docs/database/compact-v2/erd/system.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",e94c57fb5a5ce530af5e7274b62fe72919ed92a0c3226e7784b364fc7c2aff88
+docs/database/compact-v2/erd/system.svg,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",afc7d2deacce1b823bce83c1f7d1bb01c221afc5e48c9ae283401d7b5d338afa
+docs/database/compact-v2/erd/work.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",72e33a78b9298605bc6988fecf77526392bc78e9533cee8ba1acd5747cea40c7
+docs/database/compact-v2/erd/work.svg,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",9f02c2ef67cf3c1bb9003ef176e0795a68e5bf20713c94e3995bdb1940166d17
+docs/database/compact-v2/erd/workday.mmd,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",8b8110461dd8ce6496296bcf29c9a5d986b290d8e5561d5e6ba48348dc16b863
+docs/database/compact-v2/erd/workday.svg,NOT_READ,"Chua visual review; JSON chi metadata, README snapshot da doc",3a0194bf87af72537d13fa655ddcd0cefd6a89d73b60db89d1ae18134b2b110d
+src/HotelOps.Api/Compact/Services/StockBatchAccounting.cs,PARTIAL_READ,Available/StaffAvailable 1-48,4d4388f0da99f6125fd4d6310549325dc2b0b3223fa73c3228b9a72cde0191cf
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs,PARTIAL_READ,CreateRefill 1-35,0c9cc464e16f4231e8b2e37bbd29e34eff27f06f37c10e21191603e79026ae71
+plans/261127-2210-source-output-audit/input-Report-4_Software Design Specification.docx.md,PARTIAL_READ,Architecture/schema 286-330,b4cb443ac5c3ff85b1b2ff2d98b1e65cb19b53a0aeaa64aa5a92a10b306ecfaf

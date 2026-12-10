@@ -1,0 +1,42 @@
+[
+  {
+    "file": "docs/user-guide/compact-current.md",
+    "finding": "DOC-01",
+    "before": "; Lịch làm việc: `#workday`",
+    "after": "",
+    "reason": "Correct navigation instructions against the final router permission gate.",
+    "evidence": "frontend/src/compact/App.tsx:408,440"
+  },
+  {
+    "file": "docs/user-guide/compact-current.md",
+    "finding": "DOC-01",
+    "before": "Tình trạng phòng: `#rooms`; Buồng phòng & Bảo trì:",
+    "after": "Tình trạng phòng: `#rooms`; Lịch làm việc: `#workday`; Buồng phòng & Bảo trì:",
+    "reason": "Correct navigation instructions against the final router permission gate.",
+    "evidence": "frontend/src/compact/App.tsx:408,440"
+  },
+  {
+    "file": "docs/user-guide/compact-current.md",
+    "finding": "DOC-01",
+    "before": "Nhân viên mở **Lịch làm việc** và kiểm tra ca được phân.",
+    "after": "Nhân viên kiểm tra thông tin ca được phân qua người quản lý hoặc thông tin ca mà giao diện tài khoản cho phép xem; trang `#workday` yêu cầu quyền `SHIFT_MANAGE`.",
+    "reason": "Correct navigation instructions against the final router permission gate.",
+    "evidence": "frontend/src/compact/App.tsx:408,440"
+  },
+  {
+    "file": "docs/user-guide/compact-current.md",
+    "finding": "DOC-01",
+    "before": "Các mục trên vẫn chịu kiểm tra quyền và phạm vi thực tế.",
+    "after": "Các mục trên vẫn chịu kiểm tra quyền và phạm vi thực tế. Màn Lịch làm việc chỉ mở khi có quyền `SHIFT_MANAGE`; không hướng dẫn nhân viên thiếu quyền truy cập hash này.",
+    "reason": "Correct navigation instructions against the final router permission gate.",
+    "evidence": "frontend/src/compact/App.tsx:408,440"
+  },
+  {
+    "file": "docs/user-guide/compact-current.md",
+    "finding": "DOC-01",
+    "before": "../../frontend/src/compact/app.tsx",
+    "after": "../../frontend/src/compact/App.tsx",
+    "reason": "Correct navigation instructions against the final router permission gate.",
+    "evidence": "Filesystem case and frontend/src/compact/App.tsx"
+  }
+]

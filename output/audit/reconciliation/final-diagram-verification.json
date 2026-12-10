@@ -1,0 +1,192 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "scope": "Independent static re-audit of eight corrected figures only; not certification of original 129-image corpus.",
+  "issues": [
+    {
+      "id": "DIAG-R01",
+      "status": "VERIFIED",
+      "evidence": [
+        "WorkService.cs:423-424,443",
+        "StaffSupplyService.Completion.cs:15-21,46-55,100-105,133-138"
+      ],
+      "result": "SRS3/SDS50/SDS51 place consumption at CLEANING accept/start, preserve valid historical USE, exclude REWORK and validate rather than consume at completion."
+    },
+    {
+      "id": "DIAG-R02",
+      "status": "VERIFIED",
+      "evidence": [
+        "WorkdayController.cs:20-23",
+        "ShiftExpiryService.cs:18-79"
+      ],
+      "result": "SRS22/23 show automatic status/schedule viewing and authorized End Shift; no manual start action."
+    },
+    {
+      "id": "DIAG-R03",
+      "status": "VERIFIED",
+      "evidence": [
+        "WorkService.MaintenanceInbox.cs:10-12",
+        "WorkService.RoomIssueActions.cs:84-101",
+        "WorkService.MaintenanceReports.cs:13-21,37-45"
+      ],
+      "result": "SRS23 retains supervisor identity and inbox; repair actions are assign/review/view evidence. Separate footer assigns execution/photos to Maintenance Staff."
+    },
+    {
+      "id": "DIAG-R04",
+      "status": "DISCREPANCY",
+      "routing_correction": "VERIFIED",
+      "evidence": [
+        "RequestWorkflowService.Actions.cs:10-30",
+        "RequestWorkflowContracts.cs:3"
+      ],
+      "result": "SDS42 correctly routes new refill to PENDING_STOREKEEPER, but introduces warehouse as submitted input and active-warehouse validation. CreateRefill DTO takes AllocationId, Items, Reason, OperationKey and service checks active allocation, not a submitted warehouse. Replace both warehouse labels with allocation and actual item/snapshot checks; regenerate SVG/PNG and embedded data."
+    },
+    {
+      "id": "DIAG-R05",
+      "status": "VERIFIED",
+      "evidence": [
+        "RequestWorkflowService.Actions.cs:135-149"
+      ],
+      "result": "SDS46 requires exact count, unique requested items, positive valid whole quantities equal RequestedQuantity; invalid branch returns 400 APPROVED_LINES_MISMATCH and valid branch issues atomically in full."
+    },
+    {
+      "id": "DIAG-R06",
+      "status": "VERIFIED",
+      "evidence": [
+        "RequestWorkflowService.Actions.cs:69-71,123-132"
+      ],
+      "result": "SDS44 scopes refill approve to existing compatibility records, preserves replenishment approval and HandlerAuthority, and directs new refill/issue to Figures42/46. Footer correctly avoids claiming every historical state is reachable."
+    }
+  ],
+  "images": [
+    {
+      "asset": "docs/reconciled-output/srs-diagrams/srs-image3.png",
+      "image": 3,
+      "document": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+      "line": 618,
+      "sha256": "7ca5116d469ecfe1e0deb5d9dc3af1fe52177b470e2444e207fb90e17344d737",
+      "embedded_equals_standalone": true,
+      "correction_ledger_hash_matches": true,
+      "png_visually_examined": true,
+      "clipping_or_obscured_edges_observed": false,
+      "svg_xml_parse": "PASS",
+      "svg_text_elements": 18
+    },
+    {
+      "asset": "docs/reconciled-output/srs-diagrams/srs-image22.png",
+      "image": 22,
+      "document": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+      "line": 1273,
+      "sha256": "33b1f50be0f286d0a455cc9c4b290addb327124d7ae16789b8a204163f7d96af",
+      "embedded_equals_standalone": true,
+      "correction_ledger_hash_matches": true,
+      "png_visually_examined": true,
+      "clipping_or_obscured_edges_observed": false,
+      "svg_xml_parse": "PASS",
+      "svg_text_elements": 18
+    },
+    {
+      "asset": "docs/reconciled-output/srs-diagrams/srs-image23.png",
+      "image": 23,
+      "document": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+      "line": 1279,
+      "sha256": "947edf84f8e154a41d569fa71a0ff30ff4410de56dc636bc4ef3f403bb866e30",
+      "embedded_equals_standalone": true,
+      "correction_ledger_hash_matches": true,
+      "png_visually_examined": true,
+      "clipping_or_obscured_edges_observed": false,
+      "svg_xml_parse": "PASS",
+      "svg_text_elements": 18
+    },
+    {
+      "asset": "docs/reconciled-output/sds-diagrams/sds-image42.png",
+      "image": 42,
+      "document": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "line": 1723,
+      "sha256": "c933448cfe390a5887bcbbdb41efe17cc48f043bc30162b343452e659dd0d442",
+      "embedded_equals_standalone": true,
+      "correction_ledger_hash_matches": true,
+      "png_visually_examined": true,
+      "clipping_or_obscured_edges_observed": false,
+      "svg_xml_parse": "PASS",
+      "svg_text_elements": 15
+    },
+    {
+      "asset": "docs/reconciled-output/sds-diagrams/sds-image44.png",
+      "image": 44,
+      "document": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "line": 1735,
+      "sha256": "ecd6d81ea0f393c3d7f259652bc9b37a358373871f1f5b5d5e39f730760ff50e",
+      "embedded_equals_standalone": true,
+      "correction_ledger_hash_matches": true,
+      "png_visually_examined": true,
+      "clipping_or_obscured_edges_observed": false,
+      "svg_xml_parse": "PASS",
+      "svg_text_elements": 18
+    },
+    {
+      "asset": "docs/reconciled-output/sds-diagrams/sds-image46.png",
+      "image": 46,
+      "document": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "line": 1747,
+      "sha256": "dddd4127ab137ce8badc155a7586db7f9d67899534e160fe70b7b13af6751503",
+      "embedded_equals_standalone": true,
+      "correction_ledger_hash_matches": true,
+      "png_visually_examined": true,
+      "clipping_or_obscured_edges_observed": false,
+      "svg_xml_parse": "PASS",
+      "svg_text_elements": 18
+    },
+    {
+      "asset": "docs/reconciled-output/sds-diagrams/sds-image50.png",
+      "image": 50,
+      "document": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "line": 1773,
+      "sha256": "d2edc77f990a6ba030275f92ae3b0cafcc7dcd5586fa787c98c78757c8c70140",
+      "embedded_equals_standalone": true,
+      "correction_ledger_hash_matches": true,
+      "png_visually_examined": true,
+      "clipping_or_obscured_edges_observed": false,
+      "svg_xml_parse": "PASS",
+      "svg_text_elements": 16
+    },
+    {
+      "asset": "docs/reconciled-output/sds-diagrams/sds-image51.png",
+      "image": 51,
+      "document": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "line": 1779,
+      "sha256": "b8ad31754bb772c33416d73897b0c87bf1de5405527df5c2c9e686dc79cd1127",
+      "embedded_equals_standalone": true,
+      "correction_ledger_hash_matches": true,
+      "png_visually_examined": true,
+      "clipping_or_obscured_edges_observed": false,
+      "svg_xml_parse": "PASS",
+      "svg_text_elements": 17
+    }
+  ],
+  "template": {
+    "original_figure_ids_captions_and_adjacent_anchors": "PRESERVED for all eight",
+    "original_internal_anchor_links": "All original link strings retained in both documents",
+    "historical_change_rows_and_four_columns": "PRESERVED in both",
+    "sds_change_record": "PASS",
+    "srs_change_record": "DISCREPANCY: duplicate standalone malformed correction row at line 582, outside table after blank line; second column contains Re-audit correction instead of M and description is shifted into In charge. Correct in-table row already exists at line 576. Remove duplicate only."
+  },
+  "validation": {
+    "node --check plans/261128-0007-output-reconciliation/validate-sds.cjs": "PASS",
+    "svg_xml_parse": "PASS 8/8",
+    "embedded_png_equality": "PASS 8/8",
+    "build": "NOT_RUN (no application edits)",
+    "automated_application_tests": "NOT_RUN",
+    "live_api_database": "NOT_RUN"
+  },
+  "limits": [
+    "No whole-corpus certification; SRS14/SDS68 and unrelated figures excluded.",
+    "Source inspection verifies intended behavior, not live deployment/database execution.",
+    "Viewed eight current standalone PNGs; byte equality proves embedded PNG content. Did not render entire Markdown documents or export Word/PDF.",
+    "SVG XML parsed and text inspected; independent SVG-to-PNG pixel rerender not performed.",
+    "Simplified sequence diagrams use explicitly labelled invalid/valid branches, not formal UML alt frames. No clipped text or obscured arrow endpoints observed."
+  ],
+  "files_modified": [
+    "plans/261128-0007-output-reconciliation/final-diagram-verification.md",
+    "plans/261128-0007-output-reconciliation/final-diagram-verification.json"
+  ]
+}

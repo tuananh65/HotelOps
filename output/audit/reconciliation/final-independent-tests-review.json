@@ -1,0 +1,95 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "scope": "Final independent static review Report5.0 and four XLSX against originals and targeted source; only own two reports written.",
+  "findings": [
+    {
+      "id": "TEST-01",
+      "status": "VERIFIED",
+      "evidence": "Report5.0 separates historical 128 and current 164. Exact method-route set matches api-inventory.csv; new matrix NOT RUN, not execution coverage."
+    },
+    {
+      "id": "TEST-02",
+      "status": "VERIFIED",
+      "evidence": "Report5.0 lines96,125 classify real SQL service cases as service/database integration. Note2511DatabaseTests.cs31-36 confirms SQL transaction."
+    },
+    {
+      "id": "TEST-03",
+      "status": "UNVERIFIED",
+      "evidence": "Report5.0 lines280,286,294,335 retain missing historical execution commit, harness, seed and coverage archive as UNVERIFIED. 83.8% is not verified current coverage."
+    },
+    {
+      "id": "TEST-04",
+      "status": "VERIFIED",
+      "evidence": "Manual-start histories link automatic shift specs UT-REV-001,002 and IT-REV-001,002,003. WorkdayController has end and cancel only; removed route distinct from permission test."
+    },
+    {
+      "id": "TEST-05",
+      "status": "VERIFIED",
+      "evidence": "Manual reconcile histories link UT-REV-003, IT-REV-004,005: consumption once at acceptance and removed route. Historical PASS not reassigned."
+    },
+    {
+      "id": "TEST-06",
+      "status": "VERIFIED",
+      "evidence": "Full warehouse refill specs UT-REV-004,005 and IT-REV-006,007 match RequestWorkflowService.Actions.cs26,135 onward and Note2511DatabaseTests.cs59-78. Delayed return specs remain NOT RUN."
+    },
+    {
+      "id": "TEST-07",
+      "status": "VERIFIED",
+      "evidence": "Three anonymous routes match AuthController13 and InvitationsController12-15. Recovery specs match AccountInvitationService50-91: generic response,30-minute token,single use,session revocation at setup only."
+    },
+    {
+      "id": "TEST-08",
+      "status": "VERIFIED_DATA_ONLY",
+      "evidence": "Direct original/current comparison of all1307 IDs and result,date,tester,defect cells passes. 1187 pass,117 fail,3 unexecuted. Execution provenance unverified."
+    },
+    {
+      "id": "FE-D03",
+      "status": "PARTIAL",
+      "evidence": "Planned mt1 and mt2 MAINTENANCE_STAFF added; supervisor distinguished. IT-REV-009,ST-REV-006,NFR-REV-001 cover assigned actor,photos,branch,HK inspection matching WorkService.MaintenanceOutcome.cs. Five references need precise ID."
+    }
+  ],
+  "corrections": [
+    {
+      "id": "FTR-01",
+      "severity": "Medium",
+      "status": "OPEN_DOCUMENT_TRACEABILITY",
+      "file": "Report-5.1_Unit_Test_Completed.xlsx",
+      "sheet": "WorkService-RoomIssue",
+      "cells": [
+        "P35",
+        "P38",
+        "P49",
+        "P51",
+        "P55"
+      ],
+      "case_ids": [
+        "UTC483",
+        "UTC486",
+        "UTC495",
+        "UTC497",
+        "UTC500"
+      ],
+      "actual": "Replacement NOT RUN: Report5.2 Reconciliation: STAFF",
+      "correction": "Use Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009. Update case_scan.replacement and per-cell change ledger; refresh hash and validation. STAFF is an internal key, not a visible testcase ID. Preserve historical assertions and results."
+    }
+  ],
+  "verification": {
+    "historical_ids_results_preserved": 1307,
+    "formulas_cached_values_preserved": 986,
+    "original_styles_xml_cell_styles_merges_preserved": true,
+    "output_xml_valid": true,
+    "hashes_match_manifest": true,
+    "new_NOT_RUN_rows_verified": 216,
+    "exact_endpoint_inventory_match": 164,
+    "source_gaps_retained_open": 20,
+    "node_check": "Passed: test-validate.mjs"
+  },
+  "limits": [
+    "No application build, tests, API requests, SQL queries or mutations. No browser or Excel rendering or formula recalculation.",
+    "All20 source-gap mappings retain OPEN_SOURCE and have given,steps,expected,evidence. Not all20 underlying source defects independently re-proven; some anchors indirect through canonical review reports.",
+    "BUS-S03 recurring scope, DATA-S02 LOW definition and FE-S02 timezone remain decision gaps.",
+    "API matrix is generic authorization inventory; concrete payloads,fixtures and per-route negative response expectations must be resolved before execution.",
+    "No additional concrete stale affected case presented as current found by targeted scan. Not exhaustive semantic certification of1307 cases.",
+    "Initial diagnostic scripts had syntax errors and a strict same-workbook assertion exposed five cross-workbook references; corrected checks completed. Sandbox helper failed; local reads used approved escalation. An initial report write was blocked because prose was misread as an ignored path; no ignored path accessed."
+  ]
+}
