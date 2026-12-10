@@ -237,7 +237,7 @@ test("V3 room progress reads existing requests and shows partial physical delive
         fulfillment: [{ fields: { lineId: id + 100, issuedBaseQty: id === 21 ? 2 : 0 } }],
       } });
     }
-    assert.ok(path.endsWith("/workspace/options"));
+    assert.ok(path.endsWith("/documents/room-allocation/options"));
     return route.fulfill({ json: { items: [{ itemId: 8, name: "Khăn tắm", classification: "REUSABLE" }], warehouses: [{ warehouseId: 2, name: "Kho chính" }], departments: [{ departmentId: 3, name: "Buồng phòng" }], rooms: [{ roomId: 4, code: "101" }, { roomId: 5, code: "102" }] } });
   });
   try {

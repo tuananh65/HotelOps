@@ -772,7 +772,7 @@ export default function Rooms({
             </Dialog>
           )}
           {error && !command && <AlertPopup>{error}</AlertPopup>}
-          <h3>Lịch sử phòng</h3>
+          <h3>Thông tin và lịch sử phòng</h3>
           <State {...history}>
             {history.data?.canViewAssets && (
               <>

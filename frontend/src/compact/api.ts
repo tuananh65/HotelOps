@@ -99,6 +99,38 @@ export async function downloadEvidence(id: number, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 const errors: Record<string, string> = {
+  INVALID_ASSET_TYPE: "Tên hoặc mã loại tài sản không hợp lệ.",
+  DUPLICATE_ASSET_TYPE_CODE: "Mã loại tài sản đã tồn tại.",
+  DUPLICATE_ASSET_TYPE_NAME: "Tên loại tài sản đã tồn tại.",
+  ASSET_TYPE_CODE_IMMUTABLE: "Không được đổi mã loại tài sản đã lưu.",
+  ASSET_TYPE_IN_USE: "Loại tài sản đang được tham chiếu, không thể ngừng sử dụng.",
+  ASSET_TYPE_UNAVAILABLE: "Loại tài sản không còn hoạt động hoặc không hợp lệ.",
+  ASSET_CODE_IMMUTABLE: "Mã tài sản đã lưu không được thay đổi.",
+  ASSET_CODE_EXHAUSTED: "Không thể cấp thêm mã trong dải này. Vui lòng kiểm tra danh mục.",
+  ASSET_DEPARTMENT_REQUIRED: "Chọn bộ phận hợp lệ cho phòng chưa có liên kết bộ phận.",
+  ASSET_BATCH_TOO_LARGE: "Mỗi lần chỉ được đăng ký tối đa 100 tài sản.",
+  ASSET_SERIAL_SINGLE_ONLY: "Số sê-ri chỉ áp dụng khi đăng ký một thiết bị.",
+  ASSET_PREVIEW_CHANGED: "Kế hoạch đã thay đổi. Xem trước lại trước khi xác nhận.",
+  ASSET_TARGET_COVERED: "Các phòng đã đủ số lượng tài sản mục tiêu.",
+  DUPLICATE_ASSET_IDENTITY: "Mã tài sản đã được sử dụng. Vui lòng xem trước lại.",
+  DUPLICATE_ASSET_SERIAL: "Số sê-ri đã được sử dụng.",
+  INVALID_ASSET_REGISTRATION: "Thông tin đăng ký tài sản không hợp lệ.",
+  REFILL_REQUESTER_REQUIRED: "Chỉ nhân viên buồng phòng đúng chi nhánh được gửi yêu cầu vật tư đầu hoặc giữa ca.",
+  INITIAL_MATERIAL_REQUEST_PENDING: "Đã có yêu cầu đầu ca đang xử lý. Xem lịch sử hoặc dùng Bổ sung vật tư giữa ca khi cần thêm.",
+  ROOM_SUPPLY_SCOPE_DENIED: "Phòng không thuộc bộ phận hoặc chi nhánh được phép yêu cầu.",
+  ROOM_SUPPLY_WAREHOUSE_UNAVAILABLE: "Chưa xác định được một kho cấp hợp lệ cho các đồ dùng phòng đã chọn.",
+  MATERIAL_STOREKEEPER_UNAVAILABLE: "Chưa có thủ kho đủ quyền duyệt và xuất kho trong chi nhánh. Vui lòng liên hệ quản lý.",
+  MATERIAL_ITEM_NOT_ELIGIBLE: "Vật tư không còn đủ điều kiện tại kho trong chi nhánh. Tải lại danh sách và chọn lại.",
+  PERSONAL_WAREHOUSE_UNAVAILABLE: "Chưa có kho và vật tư đủ điều kiện cấp cá nhân tại chi nhánh của ca làm.",
+  PERSONAL_WAREHOUSE_AMBIGUOUS: "Có nhiều kho đủ điều kiện nhưng chưa xác định được kho cấp vật tư từ cấu hình. Liên hệ người quản lý cấu hình kho.",
+  MATERIAL_WAREHOUSE_CHANGED: "Kho cấp vật tư đã thay đổi hoặc không thuộc ca được phép. Tải lại vật tư trước khi gửi.",
+  INITIAL_KIT_CONFIGURATION_INVALID: "Bộ đầu ca thiếu vật tư hoặc sai phân loại/đơn vị. Liên hệ người quản lý để kiểm tra cấu hình.",
+  MATERIAL_COORDINATION_UNAVAILABLE: "Chưa có luồng tiếp nhận yêu cầu phối hợp phù hợp.",
+  MATERIAL_COORDINATION_CONFIGURATION_REQUIRED: "Loại yêu cầu đã được cấu hình. Hãy dùng Yêu cầu thông thường để chọn đúng loại và người nhận.",
+  MATERIAL_COORDINATION_RECIPIENT_REQUIRED: "Chọn người nhận đúng vai trò, chi nhánh và đang trong ca.",
+  INITIAL_KIT_CHANGED: "Bộ vật tư đã thay đổi do công việc, cấu hình hoặc số dư mới. Tải lại vật tư và kiểm tra trước khi gửi.",
+  INITIAL_KIT_ALREADY_COVERED: "Đã đủ vật tư đầu ca hoặc đã có lượng đang chờ cấp, nhận.",
+  ROOM_ALLOCATION_CREATOR_REQUIRED: "Chỉ người phụ trách được cấp quyền mới có thể yêu cầu đồ dùng cho phòng. Vật tư cá nhân được yêu cầu tại Tổng quan của tôi.",
   ...dispatchErrors,
   HOUSEKEEPING_HANDOVER_BEFORE_ACCEPT_ONLY:
     "Chỉ được đề nghị bàn giao trước khi nhận hoặc bắt đầu công việc.",
@@ -115,11 +147,11 @@ const errors: Record<string, string> = {
     "Không đọc được lịch sử xác nhận vật tư. Liên hệ quản lý để kiểm tra.",
 
   ROOM_ISSUE_EXCEEDS_ASSESSED_MISSING:
-    "S? l??ng b?o thi?u v??t ph?n ??nh m?c c?n thi?u sau ti?u hao v? c?c b?o c?o ?? ghi nh?n.",
+    "Số lượng báo thiếu vượt phần còn thiếu sau sử dụng và các báo cáo đã ghi nhận.",
   REMEDIATION_EXCEEDS_ASSESSED_MISSING:
-    "S? l??ng y?u c?u v??t ph?n ??nh m?c c?n thi?u sau ti?u hao v? c?c y?u c?u c?p ?? ghi nh?n.",
+    "Số lượng yêu cầu vượt phần còn thiếu và các yêu cầu cấp đã ghi nhận.",
   REMEDIATION_EXCEEDS_REPORTED_MISSING:
-    "S? l??ng y?u c?u v??t s? l??ng c?n thi?u c?a b?o c?o s? c?.",
+    "Số lượng yêu cầu vượt số còn thiếu của báo cáo sự cố.",
   CLEANING_PHOTO_REQUIRED:
     "Cần ít nhất một ảnh phòng sau khi dọn để gửi hoàn thành.",
   INVALID_CLEANING_PHOTOS:

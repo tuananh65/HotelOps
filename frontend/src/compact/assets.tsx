@@ -3,6 +3,7 @@ import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 import Catalog from "./catalog";
 import ReusableInventory from "./reusable-inventory";
+import AssetTypes from "./asset-types";
 import AssetBulkRegistration from "./asset-bulk-registration";
 import { useCatalogRows } from "./use-catalog-rows";
 import { Fragment, useState } from "react";
@@ -32,6 +33,8 @@ export default function Assets({
 }) {
   const { branch, can, profile } = useAuth();
   const [catalogTab, setCatalogTab] = useState("assets");
+  const [typesOpen, setTypesOpen] = useState(false);
+  const [assetType, setAssetType] = useState("");
   const [bulkRegistration, setBulkRegistration] = useState(false);
   const [replacementId, setReplacementId] = useState(
     Number(
@@ -56,6 +59,7 @@ export default function Assets({
     [command, setCommand] = useState(""),
     [error, setError] = useState(""),
     [pending, setPending] = useState(false);
+  const typeOptions = useQuery(readScope === undefined ? `assets/types?branchId=${branch}` : null, revision, false);
   const catalog = useCatalogRows(
     readScope === undefined && !groupedByRoom ? "assets" : null,
     branch,
@@ -114,6 +118,7 @@ export default function Assets({
     [condition, setCondition] = useState(""),
     [sort, setSort] = useState("name");
   const rows = (query.data || [])
+    .filter((a) => !assetType || String(a.assetTypeId) === assetType)
     .filter((a) => !condition || a.conditionCode === condition)
     .filter((a) =>
       `${a.name} ${a.assetCode} ${a.serialNumber || ""} ${a.roomCode || ""} ${a.locationName || ""}`
@@ -135,6 +140,7 @@ export default function Assets({
   const pageRows = rows.slice((currentPage - 1) * 25, currentPage * 25);
   return (
     <>
+      {typesOpen && <AssetTypes branch={branch} close={() => setTypesOpen(false)} created={() => bump(n => n + 1)} />}
       {bulkRegistration && (
         <AssetBulkRegistration
           key={branch}
@@ -190,14 +196,10 @@ export default function Assets({
             actions={
               can("ASSET_MANAGE", false) && (
                 <>
-                  <button className="primary" onClick={() => setEditing({})}>
-                    + Thêm tài sản
+                  <button className="primary" onClick={() => setBulkRegistration(true)}>
+                    + Thêm tài sản cố định
                   </button>
-                  {can("ROOM_VIEW") && (
-                    <button onClick={() => setBulkRegistration(true)}>
-                      Ghi nhận nhiều phòng
-                    </button>
-                  )}
+                  <button onClick={() => setTypesOpen(true)}>Loại tài sản</button>
                 </>
               )
             }
@@ -228,6 +230,7 @@ export default function Assets({
           </PageToolbar>
           {(maintenance || groupedByRoom) && filters && (
             <PageToolbar>
+              <label>Loại tài sản<select value={assetType} onChange={e => { setAssetType(e.target.value); setPage(1); }}><option value="">Tất cả</option>{typeOptions.data?.items.map((t: Row) => <option key={t.referenceId} value={t.referenceId}>{t.name}{t.isActive ? "" : " (Đã ngừng)"}</option>)}</select></label>
               <label>
                 Tình trạng
                 <select
@@ -261,7 +264,7 @@ export default function Assets({
               <button
                 onClick={() => {
                   setSearch("");
-                  setCondition("");
+                  setCondition(""); setAssetType("");
                   setSort("name");
                   setPage(1);
                 }}
@@ -277,7 +280,7 @@ export default function Assets({
                   <AssetTree
                     locations={structureLocations.data || []}
                     rooms={structureRooms.data || []}
-                    filtered={!!search.trim() || !!condition}
+                    filtered={!!search.trim() || !!condition || !!assetType}
                     replacement={(a) => {
                       const r = replacements.data?.find(
                         (r) =>

@@ -1,3 +1,5 @@
+import PersonalMaterials from "./personal-materials";
+import PersonalMaterialRequest from "./personal-material-request";
 import { usePagedRows } from "./use-paged-rows";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError, message, timestamp, type Row } from "./api";
@@ -180,6 +182,8 @@ export default function Requests() {
       (r.branchId === branch || r.branchId === null),
   );
   const requestAccess = can("IR_VIEW");
+  const materialAccess = can("MR_VIEW") || profile.roles.some(r => r.branchId === branch && r.code === "HOUSEKEEPING_SUPERVISOR") && can("CLEANING_ASSIGN");
+  const housekeeping = !manager && profile.roles.some(r => r.code === "HK_STAFF" && r.branchId === branch);
   const branchRoles = profile.roles.filter(
     (r) => r.branchId === branch || r.branchId === null,
   );
@@ -360,7 +364,7 @@ export default function Requests() {
                 ["ordinary", "Yêu cầu thông thường"],
               ]
             : []),
-          ...(can("MR_VIEW") ? [["materials", "Yêu cầu vật tư"]] : []),
+          ...(materialAccess ? [["materials", "Yêu cầu vật tư"]] : []),
           ...(can("INCIDENT_VIEW") || can("IR_CREATE")
             ? [["rooms", "Sự cố phòng"]]
             : []),
@@ -387,14 +391,17 @@ export default function Requests() {
       </nav>
       <PageTitleTarget.Provider value={null}>
         {tab === "ordinary" && requestAccess ? (
-          <Work onlyKind="INTERNAL_REQUEST" personal={!manager} />
-        ) : tab === "materials" && can("MR_VIEW") ? (
+          <>
+            <p>Yêu cầu thông thường: hỗ trợ hoặc phối hợp công việc nội bộ theo loại và nơi nhận đã cấu hình. Việc tạo hoặc duyệt yêu cầu không xuất kho. Báo lỗi phòng và tài sản tại Sự cố phòng.</p>
+            <Work onlyKind="INTERNAL_REQUEST" personal={!manager} />
+          </>
+        ) : tab === "materials" && materialAccess ? (
           <>
             <p className="request-context">
-              Yêu cầu vật tư theo chứng từ, gồm lịch sử duyệt và cấp phát. Yêu
-              cầu bổ sung giữa ca được theo dõi trong Hộp yêu cầu.
+              Yêu cầu vật tư cá nhân và cấp đồ dùng cho phòng theo chứng từ.
+              Thủ kho duyệt trước, xác nhận xuất thực tế sau; nhân viên xác nhận thực nhận riêng.
             </p>
-            {storekeeper ? (
+            {housekeeping ? <PersonalMaterials key={branch} /> : storekeeper ? (
               <InventoryDocuments key={branch} group="fulfillment" />
             ) : (
               <Documents materialOnly />
@@ -592,12 +599,14 @@ export default function Requests() {
             />
           </Dialog>
         )}
-        {create && tab === "inbox" && requestAccess && (
+        {create === "CONSUMABLE_REFILL_REQUEST" && tab === "inbox" && requestAccess && (
+          <PersonalMaterialRequest key={branch} initial={false} close={() => setCreate("")} saved={() => { setCreate(""); setTab("materials"); bump(n => n + 1); }} />
+        )}
+        {create && create !== "CONSUMABLE_REFILL_REQUEST" && tab === "inbox" && requestAccess && (
           <CreateRequest
             key={create}
             type={create}
             choices={allowed.data || []}
-            allocationId={Number(params.get("allocation")) || 0}
             change={setCreate}
             close={() => setCreate("")}
             saved={(workId) => {
@@ -895,13 +904,11 @@ function CreateRequest({
 }: {
   type: string;
   choices: Row[];
-  allocationId: number;
   change: (v: string) => void;
   close: () => void;
   saved: (id: number) => void;
 }) {
   const { branch } = useAuth();
-  const refill = type === "CONSUMABLE_REFILL_REQUEST";
   const [warehouse, setWarehouse] = useState(""),
     [pending, setPending] = useState(false),
     [error, setError] = useState(""),
@@ -915,17 +922,13 @@ function CreateRequest({
       if (!pending && document.visibilityState === "visible") reload();
     }, 30000);
     window.addEventListener("focus", reload);
-    window.addEventListener("compact:shift-required", reload);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", reload);
-      window.removeEventListener("compact:shift-required", reload);
     };
   }, [pending]);
   const source = useQuery(
-    refill
-      ? `requests/refill-options?branchId=${branch}`
-      : `workspace/options?branchId=${branch}`,
+    `workspace/options?branchId=${branch}`,
     revision,
     false,
   );
@@ -943,8 +946,7 @@ function CreateRequest({
       items.some(
         (r) =>
           !Number.isFinite(r.quantity) ||
-          r.quantity <= 0 ||
-          (refill && !Number.isInteger(r.quantity)),
+          r.quantity <= 0,
       )
     ) {
       setError("Chọn ít nhất một vật tư và nhập số lượng lớn hơn 0.");
@@ -954,13 +956,11 @@ function CreateRequest({
     setError("");
     try {
       const result = await api(
-        `requests/${refill ? "refills" : "replenishments"}`,
+        "requests/replenishments",
         {
           operationKey: key,
           reason: f.get("reason"),
-          ...(refill
-            ? { allocationId: source.data.allocationId }
-            : { branchId: branch, warehouseId: Number(warehouse) }),
+          branchId: branch, warehouseId: Number(warehouse),
           items,
         },
       );
@@ -975,11 +975,7 @@ function CreateRequest({
   return (
     <Dialog
       className="request-dialog request-create-dialog"
-      title={
-        refill
-          ? "Yêu cầu bổ sung vật tư giữa ca"
-          : "Yêu cầu bổ sung hàng cho kho"
-      }
+      title="Yêu cầu bổ sung hàng cho kho"
       close={() => !pending && close()}
     >
       <form
@@ -1007,33 +1003,19 @@ function CreateRequest({
         <section className="panel" aria-label="Tuyến xử lý yêu cầu">
           <p>
             <strong>Được tạo:</strong>{" "}
-            {refill
-              ? "Nhân viên buồng phòng có ca hoạt động và bộ vật tư hợp lệ."
-              : "Thủ kho có quyền bổ sung hàng và ca hoạt động."}
+            {"Thủ kho có quyền bổ sung hàng và ca hoạt động."}
           </p>
           <p>
             <strong>Nơi nhận:</strong>{" "}
-            {refill
-              ? "Thủ kho cùng chi nhánh."
-              : "Quản lý vận hành duyệt, sau đó thủ kho ghi nhận hàng thực nhận."}
+            {"Quản lý vận hành duyệt, sau đó thủ kho ghi nhận hàng thực nhận."}
           </p>
           <p>
             <strong>Cần nhập:</strong>{" "}
-            {refill
-              ? "Vật tư trong bộ ca, số lượng nguyên dương, lý do ít nhất 10 ký tự."
-              : "Kho nhận, vật tư, số lượng dương, lý do ít nhất 10 ký tự."}
+            {"Kho nhận, vật tư, số lượng dương, lý do ít nhất 10 ký tự."}
           </p>
         </section>
-        <State {...source}>
-          {refill ? (
-            source.data && (
-              <p>
-                Ca hiện tại: <strong>{source.data.shiftName}</strong> · Bắt đầu{" "}
-                {timestamp(source.data.startedAt)}
-              </p>
-            )
-          ) : (
-            <label>
+        <State {...source} retry={() => refresh(n => n + 1)}>
+          {(<label>
               Kho nhận
               <select
                 disabled={pending}
@@ -1051,9 +1033,7 @@ function CreateRequest({
             </label>
           )}
           <p>
-            {refill
-              ? "Chọn vật tư tiêu hao hoặc tái sử dụng và số lượng cần lấy. Thủ kho cấp đủ toàn bộ yêu cầu hoặc từ chối nếu thiếu hàng; không cần quản lý vận hành duyệt."
-              : "Chọn vật tư và số lượng cần bổ sung vào kho. Quản lý vận hành duyệt trước khi thủ kho ghi nhận hàng thực nhận."}
+            {"Chọn vật tư và số lượng cần bổ sung vào kho. Quản lý vận hành duyệt trước khi thủ kho ghi nhận hàng thực nhận."}
           </p>
           <fieldset className="request-item-picker" disabled={pending}>
             <legend>
@@ -1089,9 +1069,9 @@ function CreateRequest({
                   <input
                     aria-label={`Số lượng ${r.name}`}
                     type="number"
-                    min={refill ? 1 : 0.0001}
+                    min={0.0001}
                     max="999999999"
-                    step={refill ? 1 : 0.0001}
+                    step={0.0001}
                     disabled={!selected[r.itemId] || pending}
                     required={!!selected[r.itemId]}
                     placeholder="0"

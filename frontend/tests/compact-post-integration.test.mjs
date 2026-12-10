@@ -1,0 +1,322 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { build } from "esbuild";
+import { chromium, expect } from "@playwright/test";
+
+async function fixture(component, props, respond, role = "HK_STAFF", granted = null) {
+  const bundle = await build({
+    stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import Component from './src/compact/${component}';createRoot(document.getElementById('root')).render(<Auth><Component {...${JSON.stringify(props)}} close={()=>{}} saved={id=>window.saved=id}/></Auth>);` },
+    bundle: true, write: false, outfile: "test.js", format: "iife", jsx: "automatic",
+    define: { "process.env.NODE_ENV": '"test"', "import.meta.env": "{}" },
+  });
+  const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
+  const browser = await chromium.launch({ headless: true, ...(existsSync(edge) ? { executablePath: edge } : {}) });
+  const page = await browser.newPage(), errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.addInitScript(() => sessionStorage.setItem("hotelops.compact.session", "mock-session"));
+  await page.route("**/*", route => {
+    const request = route.request(), path = new URL(request.url()).pathname;
+    if (request.resourceType() === "document") return route.fulfill({ contentType: "text/html", body: '<html lang="vi"><meta charset="utf-8"><div id="root"></div></html>' });
+    if (!path.startsWith("/api/")) return route.fulfill({ status:204, body:"" });
+    if (path.endsWith("/auth/me")) return route.fulfill({ json: {
+      user: { fields: { userId: 10, fullName: "Nhân viên kiểm thử" } }, branches: [{ branchId: 7, name: "Chi nhánh", isActive: true }],
+      roles: [{ code: role, branchId: 7 }], memberships: [{ kind: "EMPLOYMENT", branchId: 7, departmentId: 4 }],
+      grants: (granted || ["IR_CREATE", "MR_CREATE", "MR_VIEW", "STAFF_SUPPLY_VIEW", "INVENTORY_VIEW"]).map(code => ({ code, branchId: 7, dataScope: granted ? "BRANCH" : "OWN" })),
+    } });
+    return respond(route, path);
+  });
+  await page.goto(component === "rooms" ? "http://localhost:4173/#rooms?room=71" : "http://localhost:4173");
+  await page.addScriptTag({ content: bundle.outputFiles.find(f => f.path.endsWith(".js")).text });
+  await page.addStyleTag({ content: readFileSync("src/compact/compact.css", "utf8") + "\n" + bundle.outputFiles.filter(f=>f.path.endsWith(".css")).map(f=>f.text).join("\n") });
+  return { page, browser, errors };
+}
+
+const options = { branchId:7, warehouseId:31, assignmentId: 15, shiftName: "Ca đêm", workDate: "2026-12-08", startedAt: "2026-12-08T09:00:00Z", items: [
+  { itemId: 21, name: "Dung dịch vệ sinh", warehouseId: 31, warehouse: "Kho chính", unit: "Lít", classification: "CONSUMABLE",categoryId:3 },
+  { itemId: 22, name: "Khăn lau", warehouseId:31, unit:"Cái",classification:"REUSABLE",categoryId:3 },
+  { itemId: 23, name: "Dầu gội", warehouseId:31,unit:"Chai",classification:"CONSUMABLE",categoryId:2 },
+], categories:[{id:3,code:"CLEANING"},{id:1,code:"LINEN"},{id:2,code:"AMENITIES"},{id:4,code:"MAINTENANCE"},{id:5,code:"ROOM_SPARE"}],
+  kit:{version:"verified-preview",assignedRooms:0,warnings:[],pendingDocumentId:null,lines:[
+    {itemId:22,name:"Khăn lau",unit:"Cái",quantity:3,section:"TOOLS"},
+    {itemId:24,name:"Găng tay dùng một lần",unit:"Đôi",quantity:4,section:"CLEANING"},
+  ]} };
+
+for (const status of [400, 403]) test(`terminal ${status} clears loading and never retries from the response event or focus`, async () => {
+  let reads = 0;
+  const f = await fixture("personal-material-request", { initial: true }, route => {
+    reads++; return route.fulfill({ status, json: { title: "ACTIVE_SHIFT_REQUIRED" } });
+  });
+  try {
+    await expect(f.page.getByRole("button", { name: "Thử lại", exact: true })).toBeVisible();
+    await f.page.evaluate(() => { for (let i=0;i<20;i++) window.dispatchEvent(new Event("compact:shift-required")); window.dispatchEvent(new Event("focus")); });
+    await f.page.waitForTimeout(200); // Bounded observation of the previous response/event feedback loop.
+    assert.equal(reads, 1);
+    await expect(f.page.getByText("Đang tải dữ liệu…", { exact: true })).toHaveCount(0);
+    await expect(f.page.getByText(/Bạn cần được phân ca và đang trong giờ ca/)).toBeVisible();
+    await f.page.getByRole("button", { name: "Thử lại", exact: true }).click();
+    await expect.poll(() => reads).toBe(2);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("zero holdings initial request uses MR endpoint and uncertain retry freezes key/payload", async () => {
+  const writes=[];
+  const f=await fixture("personal-material-request",{initial:true},(route,path)=>{
+    if(path.endsWith("/refill-options"))return route.fulfill({json:options});
+    assert.ok(path.endsWith("/requests/materials"));writes.push(route.request().postDataJSON());
+    return writes.length===1?route.fulfill({status:500,json:{title:"INTERNAL_ERROR"}}):route.fulfill({json:{documentId:44}});
+  });
+  try {
+    await expect(f.page.getByText(/08\/12\/2026/)).toBeVisible();
+    await expect(f.page.getByRole("spinbutton")).toHaveCount(0);
+    await expect(f.page.getByRole("checkbox")).toHaveCount(0);
+    await expect(f.page.getByRole("combobox")).toHaveCount(0);
+    await expect(f.page.getByRole("textbox")).toHaveCount(0);
+    await expect(f.page.getByText(/phòng được giao/)).toHaveCount(0);
+    await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
+    await expect(f.page.getByRole("button",{name:"Thử gửi lại",exact:true})).toBeEnabled();
+    await f.page.getByRole("button",{name:"Thử gửi lại",exact:true}).click();
+    await expect.poll(()=>f.page.evaluate(()=>window.saved)).toBe(44);
+    assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);
+    assert.equal(writes[0].initial,true);assert.equal(writes[0].branchId,7);assert.equal(writes[0].warehouseId,31);
+    assert.equal(writes[0].allocationId,undefined);assert.deepEqual(writes[0].items,[{itemId:22,quantity:3},{itemId:24,quantity:4}]);
+    assert.equal(writes[0].kitVersion,"verified-preview");assert.equal(writes[0].reason,"Yêu cầu cấp vật tư phục vụ công việc buồng phòng đầu ca.");
+    assert.deepEqual(f.errors,[]);
+  }finally{await f.browser.close();}
+});
+
+test("missing fixed kit configuration is never reported covered or submitted",async()=>{
+  const f=await fixture("personal-material-request",{initial:true},route=>route.fulfill({json:{...options,kit:{...options.kit,lines:[],warnings:["CL-MOP: sai đơn vị cơ sở."]}}}));
+  try{
+    await expect(f.page.getByText("CL-MOP: sai đơn vị cơ sở.")).toBeVisible();
+    await expect(f.page.getByText("Đã đủ vật tư đầu ca.",{exact:true})).toHaveCount(0);
+    await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toBeDisabled();
+  }finally{await f.browser.close();}
+});
+
+test("refresh keeps an unavailable selection visible and removable without losing other quantities",async()=>{
+  let reads=0;const writes=[];
+  const f=await fixture("personal-material-request",{initial:false},(route,path)=>{
+    if(path.endsWith("/refill-options"))return route.fulfill({json:++reads===1?options:{...options,items:options.items.filter(i=>i.itemId!==21)}});
+    writes.push(route.request().postDataJSON());return writes.length===1?route.fulfill({status:409,json:{title:"MATERIAL_ITEM_NOT_ELIGIBLE"}}):route.fulfill({json:{documentId:40}});
+  });
+  try{
+    await f.page.getByRole("checkbox",{name:"Chọn Dung dịch vệ sinh",exact:true}).check();
+    await f.page.getByRole("checkbox",{name:"Chọn Khăn lau",exact:true}).check();
+    await f.page.getByRole("spinbutton",{name:"Số lượng Khăn lau"}).fill("3");
+    await f.page.getByRole("textbox",{name:"Lý do yêu cầu"}).fill("Cần thêm vật tư cho công việc");
+    await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
+    await f.page.getByRole("button",{name:"Tải lại vật tư",exact:true}).click();
+    await expect(f.page.getByText(/Một vật tư đã chọn không còn khả dụng/)).toBeVisible();
+    await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toBeDisabled();
+    await f.page.getByRole("button",{name:"Bỏ Dung dịch vệ sinh",exact:true}).click();
+    await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
+    await expect.poll(()=>writes.length).toBe(2);assert.deepEqual(writes[1].items,[{itemId:22,quantity:3}]);
+    assert.deepEqual(f.errors,[]);
+  }finally{await f.browser.close();}
+});
+
+test("mixed intent requires assigned room and keeper, retries the entire atomic payload and shows real group results",async()=>{
+  const writes=[];const expanded={...options,items:[...options.items,
+    {itemId:31,name:"Khăn tắm",unit:"Cái",classification:"REUSABLE",categoryId:1,purpose:"LINEN",selectable:true},
+    {itemId:32,name:"Ấm siêu tốc",unit:"Cái",classification:"REUSABLE",categoryId:5,purpose:"ROOM",selectable:true},
+    {itemId:33,name:"Không khả dụng",unit:"Cái",classification:"REUSABLE",categoryId:5,purpose:"ROOM",selectable:false,blockedReason:"Chưa có chính sách phù hợp"}],
+    coordination:{linenRecipients:[{userId:51,fullName:"Thủ kho"}],roomRecipients:[{userId:52,fullName:"Giám sát"}],rooms:[{workId:71,roomId:8,code:"101"}]}};
+  const f=await fixture("personal-material-request",{initial:false},(route,path)=>{
+    if(path.endsWith("/refill-options"))return route.fulfill({json:expanded});
+    if(path.endsWith("/materials/rooms"))return route.fulfill({json:expanded.coordination.rooms});
+    writes.push(route.request().postDataJSON());return writes.length===1?route.fulfill({status:500,json:{title:"INTERNAL_ERROR"}}):route.fulfill({json:{atomic:true,groups:[{purpose:"PERSONAL",id:100,resource:"document"},{purpose:"LINEN",id:101,resource:"work"},{purpose:"ROOM",id:102,resource:"document"}]}});
+  });
+  try{
+    await f.page.getByRole("checkbox",{name:"Chọn Dung dịch vệ sinh",exact:true}).check();
+    await f.page.getByRole("button",{name:/Đồ vải \(/}).click();await f.page.getByRole("checkbox",{name:"Chọn Khăn tắm",exact:true}).check();
+    await f.page.getByRole("button",{name:/Đồ dùng phòng dự phòng \(/}).click();
+    await f.page.getByRole("checkbox",{name:"Chọn tất cả vật tư trong nhóm hiện tại"}).check();
+    await expect(f.page.getByRole("checkbox",{name:"Chọn Không khả dụng",exact:true})).not.toBeChecked();
+    await expect(f.page.getByRole("checkbox",{name:"Chọn Không khả dụng",exact:true})).toBeDisabled();
+    await f.page.getByRole("textbox",{name:"Lý do yêu cầu"}).fill("Cần phối hợp chuẩn bị trong ca");
+    await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toBeDisabled();
+    await f.page.getByLabel("Người nhận yêu cầu đồ vải").selectOption("51");
+    await expect(f.page.getByLabel("Người nhận yêu cầu đồ dùng phòng")).toHaveCount(0);
+    await f.page.getByLabel("Phòng thuộc công việc được giao").selectOption("71");
+    await f.page.getByRole("button",{name:/Vật tư bảo trì \(/}).click();
+    await expect(f.page.getByText(/Dành cho bộ phận bảo trì/)).toBeVisible();
+    await expect(f.page.getByRole("checkbox",{name:"Chọn tất cả vật tư trong nhóm hiện tại"})).toBeDisabled();
+    await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
+    await f.page.getByRole("button",{name:"Thử gửi lại",exact:true}).click();
+    await expect(f.page.getByRole("region",{name:"Kết quả gửi yêu cầu"})).toContainText("#102");
+    assert.deepEqual(writes[0],writes[1]);assert.equal(writes[0].items.length,3);assert.equal(writes[0].roomWorkId,71);assert.equal(writes[0].roomRecipientId,undefined);
+    await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toBeDisabled();
+    assert.equal(await f.page.evaluate(()=>window.saved),undefined);assert.deepEqual(f.errors,[]);
+  }finally{await f.browser.close();}
+});
+
+test("definitive business rejection unlocks correction and additional request keeps its context",async()=>{
+  const writes=[];
+  const f=await fixture("personal-material-request",{initial:false},(route,path)=>{
+    if(path.endsWith("/refill-options"))return route.fulfill({json:options});
+    writes.push(route.request().postDataJSON());return route.fulfill({status:409,json:{title:"MATERIAL_ITEM_NOT_ELIGIBLE"}});
+  });
+  try{
+    await f.page.getByRole("checkbox",{name:"Chọn Dung dịch vệ sinh",exact:true}).check();await f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"}).fill("2");
+    await f.page.getByRole("textbox",{name:"Lý do yêu cầu"}).fill("Cần thêm vật tư trong ca");
+    await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
+    await expect(f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"})).toBeEnabled();
+    await f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"}).fill("3");await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
+    await expect.poll(()=>writes.length).toBe(2);
+    assert.equal(writes[0].initial,false);assert.notEqual(writes[0].operationKey,writes[1].operationKey);
+    assert.equal(writes[1].items[0].quantity,3);
+  }finally{await f.browser.close();}
+});
+
+test("category selection, indeterminate select-all, summaries and reset preserve only chosen items",async()=>{
+  const writes=[];
+  const f=await fixture("personal-material-request",{initial:false},(route,path)=>{
+    if(path.endsWith("/refill-options"))return route.fulfill({json:options});
+    writes.push(route.request().postDataJSON());return route.fulfill({json:{documentId:55}});
+  });
+  try{
+    const all=f.page.getByRole("checkbox",{name:"Chọn tất cả vật tư trong nhóm hiện tại"});
+    await expect(f.page.getByRole("combobox")).toHaveCount(0);
+    await expect(f.page.getByRole("button",{name:/Hóa chất và dụng cụ vệ sinh/})).toBeVisible();
+    await f.page.getByRole("checkbox",{name:"Chọn Dung dịch vệ sinh",exact:true}).check();
+    await f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"}).fill("0.125");
+    assert.equal(await all.evaluate(e=>e.indeterminate),true);
+    await all.check();await expect(f.page.getByRole("checkbox",{name:"Chọn Khăn lau",exact:true})).toBeChecked();
+    await f.page.getByRole("button",{name:/Đồ dùng tiêu hao phòng/}).click();
+    await all.check();await f.page.getByRole("spinbutton",{name:"Số lượng Dầu gội"}).fill("2");
+    await expect(f.page.getByRole("region",{name:"Vật tư đã chọn"})).toContainText("Dung dịch vệ sinh: 0.125 Lít");
+    await expect(f.page.getByRole("heading",{name:"Đã chọn 3 loại vật tư"})).toBeVisible();
+    await f.page.getByRole("button",{name:/Hóa chất và dụng cụ vệ sinh/}).click();
+    await expect(f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"})).toHaveValue("0.125");
+    await all.uncheck();await expect(f.page.getByRole("heading",{name:"Đã chọn 1 loại vật tư"})).toBeVisible();
+    await f.page.getByRole("button",{name:/Vật tư bảo trì/}).click();
+    await expect(all).toBeDisabled();await expect(f.page.getByText(/Dành cho bộ phận bảo trì/)).toBeVisible();
+    await f.page.getByRole("textbox",{name:"Lý do yêu cầu"}).fill("Bổ sung đúng vật tư đã chọn");
+    await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
+    await expect.poll(()=>f.page.evaluate(()=>window.saved)).toBe(55);
+    assert.deepEqual(writes[0].items,[{itemId:23,quantity:2}]);assert.equal(writes.length,1);
+    await expect(f.page.getByRole("heading",{name:"Đã chọn 0 loại vật tư"})).toBeVisible();
+    await expect(f.page.getByRole("textbox",{name:"Lý do yêu cầu"})).toHaveValue("");
+  }finally{await f.browser.close();}
+});
+
+test("compact table has normal checkboxes and fits mobile without horizontal document overflow",async()=>{
+  const f=await fixture("personal-material-request",{initial:false},route=>route.fulfill({json:options}));
+  try{
+    await expect(f.page.getByRole("checkbox").first()).toBeVisible();
+    const box=await f.page.getByRole("checkbox").first().boundingBox();assert.ok(box.width>=16&&box.width<=20&&box.height>=16&&box.height<=20);
+    const row=await f.page.locator("tbody tr").first().boundingBox();assert.ok(row.height>=40&&row.height<=56);
+    await f.page.setViewportSize({width:390,height:844});
+    assert.ok(await f.page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await expect(f.page.getByRole("button",{name:"Hủy",exact:true})).toBeVisible();
+    await f.page.screenshot({path:(process.env.TEMP||"/tmp")+"/hotelops-kit-refinement/additional-mobile.png"});
+  }finally{await f.browser.close();}
+});
+
+for(const pending of [false,true])test(`initial covered/pending state blocks submission: pending=${pending}`,async()=>{
+  const f=await fixture("personal-material-request",{initial:true},route=>route.fulfill({json:{...options,kit:{...options.kit,
+    lines:options.kit.lines.map(i=>({...i,quantity:0})),pendingDocumentId:pending?44:null,pendingStatus:pending?"PENDING_APPROVAL":null}}}));
+  try{
+    await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toBeDisabled();
+    await expect(f.page.getByText(pending?/Yêu cầu đầu ca #44/:"Đã đủ vật tư đầu ca.")).toBeVisible();
+  }finally{await f.browser.close();}
+});
+
+for(const role of ["MAINTENANCE_STAFF","OPERATION_MANAGER","HOUSEKEEPING_SUPERVISOR"])test(`${role} cannot open housekeeping request or fetch options`,async()=>{
+  let reads=0;const f=await fixture("personal-material-request",{initial:true},route=>{reads++;return route.fulfill({json:options});},role);
+  try{await expect(f.page.getByText(/Chức năng yêu cầu đầu và giữa ca/)).toBeVisible();assert.equal(reads,0);await expect(f.page.getByRole("button",{name:"Gửi yêu cầu"})).toHaveCount(0);}
+  finally{await f.browser.close();}
+});
+
+test("HK workspace exposes own holdings and receipt/return without management navigation",async()=>{
+  const paths=[];const f=await fixture("personal-materials",{},(route,path)=>{
+    paths.push(route.request().url());
+    return route.fulfill({json:path.endsWith("/workspace/options")?{items:[]}:path.endsWith("/requests/materials")?{items:[{documentId:44,documentNo:"MR-REAL",status:"PARTIALLY_ISSUED",lines:[{itemId:21,name:"Vật tư thật",unit:"Thùng",requested:2,approved:2,issued:1}]}],total:1}:[]});
+  });
+  try{
+    await expect(f.page.getByRole("button",{name:"Yêu cầu vật tư đầu ca",exact:true})).toBeVisible();
+    await f.page.locator("summary").filter({hasText:"Vật tư của tôi · Nhận, sử dụng và hoàn trả"}).click();
+    await expect(f.page.getByRole("heading",{name:"Vật tư chờ nhận thực tế"})).toBeVisible();
+    await f.page.getByText("Lịch sử yêu cầu vật tư và đồ dùng phòng",{exact:true}).click();
+    await expect(f.page.getByText(/Vật tư thật \(Thùng\): Yêu cầu 2 · Được duyệt 2 · Đã xuất 1/)).toBeVisible();
+    assert.ok(paths.some(p=>p.includes("supplies/allocations?branchId=7&userId=10")));
+    assert.ok(!paths.some(p=>p.includes("workday")));assert.deepEqual(f.errors,[]);
+  }finally{await f.browser.close();}
+});
+
+test("five real categories filter full dataset before pagination and reset the page",async()=>{
+  const codes=["LINEN","AMENITIES","CLEANING","MAINTENANCE","ROOM_SPARE"];
+  const rows=Array.from({length:60},(_,index)=>({warehouseId:31,itemId:index+1,item:`Vật tư ${String(index+1).padStart(2,"0")}`,code:`ORIGINAL-${index}`,warehouse:"Kho chính",unit:"Cái",baseQty:10,availableQty:10,isActive:true,categoryId:100+index%5,categoryCode:codes[index%5],categoryName:codes[index%5]}));
+  const f=await fixture("stock",{readScope:7},route=>route.fulfill({json:rows}),"OPERATION_MANAGER");
+  try{
+    await expect(f.page.getByRole("button",{name:"Đồ vải (12)",exact:true})).toBeVisible();
+    await f.page.getByRole("button",{name:"Tiếp",exact:true}).click();
+    await expect(f.page.getByText(/Trang 2 \/ 3/)).toBeVisible();
+    await f.page.getByRole("button",{name:"Hóa chất và dụng cụ vệ sinh (12)",exact:true}).click();
+    await expect(f.page.getByText(/Trang 1 \/ 1/)).toBeVisible();
+    await expect(f.page.locator("tbody tr")).toHaveCount(12);
+    await expect(f.page.getByRole("cell",{name:"Vật tư 58",exact:true})).toBeVisible();
+    await expect(f.page.getByRole("cell",{name:"Vật tư 01",exact:true})).toHaveCount(0);
+    await f.page.getByRole("textbox",{name:"Tìm vật tư"}).fill("58");
+    await expect(f.page.locator("tbody tr")).toHaveCount(1);
+    await f.page.setViewportSize({width:390,height:844});await expect(f.page.getByRole("button",{name:"Đồ dùng phòng dự phòng (12)",exact:true})).toBeVisible();
+    assert.deepEqual(f.errors,[]);
+  }finally{await f.browser.close();}
+});
+
+test("room details localize actual conditions and preserve identities and PMS events",async()=>{
+  const assets=[
+    {assetId:1,assetCode:"DEMO-ORIGINAL-1",name:"Quạt thực tế",typeName:"Quạt",conditionCode:"GOOD"},
+    {assetId:2,assetCode:"ORIGINAL-2",name:"Quạt hỏng",typeName:"Quạt",conditionCode:"FAULTY"},
+    {assetId:3,assetCode:"ORIGINAL-3",name:"Máy đang sửa",typeName:"Máy",conditionCode:"UNDER_REPAIR"},
+  ];
+  const f=await fixture("rooms",{readScope:7},(route,path)=>route.fulfill({json:path.endsWith("/history")?{
+    canViewAssets:true,canViewSupplies:true,assets,
+    assetQuantities:assets.map(a=>({typeName:a.typeName,conditionCode:a.conditionCode,quantity:1})),
+    reusableItems:[],events:[{fields:{eventType:"CHECKOUT",note:"PMS event original",occurredAt:"2026-12-08T12:00:00Z"}}],
+  }:[{roomId:71,code:"101",readiness:"DIRTY",roomTypeName:"Standard",capacity:2,isOccupied:false,isBlocked:false}]}),"OPERATION_MANAGER");
+  try{
+    const dialog=f.page.getByRole("dialog");
+    await expect(dialog.getByRole("cell",{name:"DEMO-ORIGINAL-1",exact:true})).toBeVisible();
+    await expect(dialog.getByRole("cell",{name:"Tốt",exact:true})).toBeVisible();
+    await expect(dialog.getByRole("cell",{name:"Hỏng",exact:true})).toBeVisible();
+    await expect(dialog.getByRole("cell",{name:"Đang sửa chữa",exact:true})).toBeVisible();
+    await expect(dialog.getByText("Quạt · Tốt: 1",{exact:true})).toBeVisible();
+    await expect(dialog.getByText("Chưa có vị trí vật tư được ghi nhận.",{exact:true})).toBeVisible();
+    await expect(dialog.getByText("PMS event original",{exact:true})).toBeVisible();
+    await expect(dialog.getByText(/^(GOOD|FAULTY|UNDER_REPAIR)$/)).toHaveCount(0);
+    assert.deepEqual(f.errors,[]);
+  }finally{await f.browser.close();}
+});
+
+for (const [role, grant] of [["HOUSEKEEPING_SUPERVISOR", "CLEANING_ASSIGN"], ["OPERATION_MANAGER", "MR_VIEW"]]) test(role + " opens scoped room form without general create or room-view grants", async () => {
+  const reads=[];
+  const f=await fixture("documents",{materialOnly:true},(route,path)=>{
+    reads.push(path);
+    if(path.endsWith("/documents/room-allocation/options"))return route.fulfill({json:{rooms:[{roomId:80,code:"301",locationId:9,roomTypeId:4}],locations:[{locationId:9,name:"Tầng 3",kind:"FLOOR",isActive:true}],roomTypes:[{roomTypeId:4,name:"Đơn",isActive:true}],items:[],warehouses:[],departments:[]}});
+    if(path.endsWith("/workspace/options"))return route.fulfill({json:{rooms:[],items:[],warehouses:[],departments:[]}});
+    return route.fulfill({json:{items:[],total:0}});
+  },role,[grant]);
+  try{
+    await f.page.getByRole("button",{name:"Yêu cầu cấp đồ dùng cho nhiều phòng",exact:true}).click();
+    await expect(f.page.getByRole("checkbox",{name:"Phòng 301",exact:true})).toBeVisible();
+    await expect(f.page.getByRole("button",{name:"+ Tạo chứng từ",exact:true})).toHaveCount(0);
+    await f.page.getByRole("button",{name:"Lọc phòng theo tầng/loại",exact:true}).click();
+    await f.page.getByLabel("Tầng",{exact:true}).selectOption("9");
+    assert.ok(reads.includes("/api/v2/documents/room-allocation/options"));assert.ok(!reads.some(p=>p.includes("/catalog/")));assert.deepEqual(f.errors,[]);
+  }finally{await f.browser.close();}
+});
+
+test("material history shows persisted room approver and issuer without invented employee receipt", async()=>{
+  const f=await fixture("material-request-history",{branch:7,revision:0},route=>route.fulfill({json:{total:1,items:[{documentId:9,documentNo:"MR-ROOM",status:"PARTIALLY_ISSUED",room:"301",requester:"Người yêu cầu",department:"Buồng phòng",warehouse:"Kho chính",approvedAt:"2026-12-10T03:00:00Z",approver:"Thủ kho thực",lines:[{lineId:1,itemId:3,code:"RM-KETTLE",name:"Ấm siêu tốc",unit:"Cái",requested:3,approved:2,issued:1,outstanding:1,received:null}],issues:[{documentId:10,documentNo:"ISSUE-REAL",issuer:"Người xuất thực",postedAt:"2026-12-10T04:00:00Z"}],events:[{documentEventId:8,eventType:"reject",actor:"Thủ kho thực",occurredAt:"2026-12-10T02:00:00Z",reason:"Lý do thực tế lưu trong sự kiện"}]}]}}));
+  try{
+    await f.page.getByText("Lịch sử yêu cầu và cấp phát",{exact:true}).click();
+    await expect(f.page.getByText(/Người duyệt: Thủ kho thực/)).toBeVisible();
+    await expect(f.page.getByText(/Phiếu xuất ISSUE-REAL · Người xuất thực/)).toBeVisible();
+    await expect(f.page.getByText(/Thực nhận/)).toHaveCount(0);
+    await f.page.getByText("Lịch sử xử lý",{exact:true}).click();
+    await expect(f.page.getByText(/Lý do thực tế lưu trong sự kiện/)).toBeVisible();assert.deepEqual(f.errors,[]);
+  }finally{await f.browser.close();}
+});

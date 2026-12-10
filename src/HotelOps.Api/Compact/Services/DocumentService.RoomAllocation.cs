@@ -16,11 +16,11 @@ public sealed partial class DocumentService
     }
     private sealed record RoomAllocationReceipt(string Hash,long[] DocumentIds);
     public Task<object> RequestRoomAllocation(RoomAllocationRequest input,CancellationToken ct)=>atomic.Run(async()=>{
-        await access.Require("MR_CREATE",input.BranchId,true,ct);
-        await access.Require("ROOM_VIEW",input.BranchId,ct:ct);
+        await ManagedSupplyRooms(input.BranchId,true,ct);
         Output.Key(input.OperationKey);
         Output.Require(input.RoomIds is {Count:>0 and <=100}&&input.RoomIds.Distinct().Count()==input.RoomIds.Count,"INVALID_ROOM_SELECTION",400);
         RoomAllocationQuantity(0,input.Quantity,input.Target);
+        await RequireMaterialStorekeeperQueue(input.BranchId,ct);
         await StaffSupplyService.Lock(db,ct);
         var hash=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(input))));
         var old=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey&&a.EntityType=="RoomAllocation",ct);
@@ -28,9 +28,12 @@ public sealed partial class DocumentService
             Output.Require(receipt.Hash==hash,"IDEMPOTENCY_KEY_REUSED",409);return (object)new{documentIds=receipt.DocumentIds,alreadyApplied=true};}
         Output.Require(await db.Warehouses.AnyAsync(w=>w.WarehouseId==input.WarehouseId&&w.BranchId==input.BranchId&&w.IsActive,ct),"WAREHOUSE_UNAVAILABLE");
         var item=await db.InventoryItems.AsNoTracking().SingleOrDefaultAsync(i=>i.ItemId==input.ItemId&&i.IsActive,ct)??throw new ApiException(409,"ITEM_UNAVAILABLE");
+        Output.Require(await db.ReferenceValues.AnyAsync(c=>c.ReferenceId==item.CategoryId&&c.IsActive&&c.Code!="MAINTENANCE",ct),"MATERIAL_ITEM_NOT_ELIGIBLE",400);
         Output.Require(await db.ItemLifecycleProfiles.AnyAsync(p=>p.BranchId==input.BranchId&&p.ItemId==input.ItemId&&p.Classification=="REUSABLE",ct),"REUSABLE_ITEM_REQUIRED",400);
         var plan=new List<(long Room,decimal Quantity)>();
+        Output.Require(await db.InventoryPolicies.AnyAsync(p=>p.BranchId==input.BranchId&&p.WarehouseId==input.WarehouseId&&p.ItemId==input.ItemId,ct),"MATERIAL_ITEM_NOT_ELIGIBLE",400);
         foreach(var room in input.RoomIds){
+            await RequireManagedSupplyRoom(input.BranchId,room,ct);
             Output.Require(await db.Rooms.AnyAsync(r=>r.RoomId==room&&r.BranchId==input.BranchId&&r.IsActive,ct),"ROOM_UNAVAILABLE");
             var current=await db.ReusablePositions.Where(p=>p.BranchId==input.BranchId&&p.RoomId==room&&p.ItemId==input.ItemId&&p.Status=="IN_USE").SumAsync(p=>(decimal?)p.Quantity,ct)??0;
             var quantity=RoomAllocationQuantity(current,input.Quantity,input.Target);

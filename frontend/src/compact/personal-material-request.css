@@ -1,0 +1,21 @@
+.personal-material-form { min-width: 0; }
+.personal-material-form form { margin-top: 8px; gap: 12px; }
+.personal-material-form fieldset { min-width: 0; padding: 0; border: 0; display: grid; gap: 12px; }
+.personal-material-form .personal-material-duty { margin: 0 0 8px; }
+.personal-material-form table { width: 100%; table-layout: fixed; }
+.personal-material-form th, .personal-material-form td { padding: 7px 6px; overflow-wrap: anywhere; }
+.personal-material-form th:first-child { width: 44%; }
+.personal-material-form td { height: 44px; }
+.personal-material-form input[type="checkbox"] { width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0; vertical-align: middle; accent-color: var(--accent); }
+.personal-material-form input[type="number"] { min-width: 0; width: 100%; height: 36px; min-height: 36px; padding: 4px 6px; }
+.personal-material-categories, .personal-material-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.personal-material-categories button { padding: 7px 9px; font-size: 13px; }
+.personal-material-categories button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, #e6f2eb); }
+.personal-material-selection > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.personal-material-selection button { padding: 4px 8px; }
+.personal-material-form :is(input, button, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .personal-material-form th, .personal-material-form td { padding: 6px 3px; font-size: 12px; }
+  .personal-material-form th:first-child { width: 38%; }
+  .personal-material-actions { justify-content: flex-end; }
+}

@@ -1,3 +1,4 @@
+import PersonalMaterials from "./personal-materials";
 import PageTitle from "./page-title";
 import AttendanceSummary from "./attendance-summary";
 import { metricClass } from "./metric-tone";
@@ -114,6 +115,7 @@ export default function PersonalOverview() {
       {!visible.length && (
         <Empty>Chọn chức năng phía trên để bắt đầu công việc.</Empty>
       )}
+      <PersonalMaterials key={branch} />
       <AttendanceSummary />
     </>
   );
