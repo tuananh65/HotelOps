@@ -9,6 +9,10 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class WorkdayService
 {
+    // This filters the role of a new shift, not the operator's management grants or other roles held by its assignee.
+    private static IQueryable<Role> ShiftTargetRoles(IQueryable<Role> roles) =>
+        roles.Where(r => r.IsActive && r.Code != "OPERATION_MANAGER");
+
     private sealed record DepartmentRole(long DepartmentId, long RoleId);
     private IQueryable<DepartmentRole> DepartmentRoles(long branch)
     {
@@ -16,12 +20,12 @@ public sealed partial class WorkdayService
         return from m in db.Memberships.AsNoTracking()
                join u in db.Users on m.UserId equals u.UserId
                join ur in db.UserRoles on u.UserId equals ur.UserId
-               join r in db.Roles on ur.RoleId equals r.RoleId
+               join r in ShiftTargetRoles(db.Roles) on ur.RoleId equals r.RoleId
                where m.BranchId == branch && m.DepartmentId != null && m.Kind == "EMPLOYMENT"
                    && m.ValidFrom <= now && (m.ValidTo == null || m.ValidTo > now)
                    && u.AccountStatus == "ACTIVE" && u.EmploymentStatus == "ACTIVE" && u.DeletedAt == null
                    && ur.BranchId == branch && ur.AssignedAt <= now && ur.RevokedAt == null && (ur.ExpiresAt == null || ur.ExpiresAt > now)
-                   && r.IsActive && db.RolePermissions.Any(g => g.RoleId == r.RoleId
+                   && db.RolePermissions.Any(g => g.RoleId == r.RoleId
                        && (g.DataScope == "ALL" || g.DataScope == "BRANCH" || g.DataScope == "OWN")
                        && db.Permissions.Any(p => p.PermissionId == g.PermissionId && p.IsActive && p.Code == "ATTENDANCE_RECORD"))
                select new DepartmentRole(m.DepartmentId.GetValueOrDefault(), r.RoleId);
@@ -119,7 +123,7 @@ public sealed partial class WorkdayService
         await access.Require("SHIFT_MANAGE", branch, ct: ct);
         var departments = await db.Departments.AsNoTracking().Where(d => d.BranchId == branch && d.IsActive)
             .OrderBy(d => d.Name).Select(d => new { d.DepartmentId, d.Name }).ToArrayAsync(ct);
-        var roles = await db.Roles.AsNoTracking().Where(r => r.IsActive && db.RolePermissions.Any(g => g.RoleId == r.RoleId
+        var roles = await ShiftTargetRoles(db.Roles.AsNoTracking()).Where(r => db.RolePermissions.Any(g => g.RoleId == r.RoleId
             && (g.DataScope == "ALL" || g.DataScope == "BRANCH" || g.DataScope == "OWN")
             && db.Permissions.Any(p => p.PermissionId == g.PermissionId && p.Code == "ATTENDANCE_RECORD" && p.IsActive)))
             .OrderBy(r => r.Name).Select(r => new { r.RoleId, r.Name, r.Code, roleCode = r.Code, requiresFloorPair = r.Code == "HK_STAFF" }).ToArrayAsync(ct);
@@ -158,7 +162,7 @@ public sealed partial class WorkdayService
         {
             Output.Require(await db.Departments.AnyAsync(d => d.DepartmentId == request.DepartmentId
                 && d.BranchId == request.BranchId && d.IsActive, ct), "SHIFT_DEPARTMENT_INVALID", 400);
-            Output.Require(await db.Roles.AnyAsync(r => r.RoleId == request.RoleId && r.IsActive && db.RolePermissions.Any(g =>
+            Output.Require(await ShiftTargetRoles(db.Roles).AnyAsync(r => r.RoleId == request.RoleId && db.RolePermissions.Any(g =>
                 g.RoleId == r.RoleId && (g.DataScope == "ALL" || g.DataScope == "BRANCH" || g.DataScope == "OWN")
                 && db.Permissions.Any(p => p.PermissionId == g.PermissionId && p.IsActive && p.Code == "ATTENDANCE_RECORD")), ct),
                 "SHIFT_ROLE_INVALID", 400);

@@ -80,11 +80,12 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         var end=TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue).AddMinutes(shift.EndMinute),TimeZoneInfo.FindSystemTimeZoneById(zone));
         var now=Now;
         if(start<now)start=now;
+        var targetRoles=ShiftTargetRoles(db.Roles);
         return db.Users.AsNoTracking().Where(u=>u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
             && db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==shift.BranchId&&m.Kind=="BRANCH_ACCESS"&&m.ValidFrom<=start&&(m.ValidTo==null||m.ValidTo>=end))
             && db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==shift.BranchId&&m.DepartmentId==shift.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=start&&(m.ValidTo==null||m.ValidTo>=end))
             && db.UserRoles.Any(ur=>ur.UserId==u.UserId&&ur.RoleId==shift.RoleId&&ur.BranchId==shift.BranchId&&ur.AssignedAt<=start&&ur.RevokedAt==null&&(ur.ExpiresAt==null||ur.ExpiresAt>=end))
-            && db.Roles.Any(r=>r.RoleId==shift.RoleId&&r.IsActive)
+            && targetRoles.Any(r=>r.RoleId==shift.RoleId)
             && db.Departments.Any(d=>d.DepartmentId==shift.DepartmentId&&d.BranchId==shift.BranchId&&d.IsActive));
     }
     private Task Lock(CancellationToken ct) => db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'HotelOps.Workday',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51410,'Workday lock unavailable.',1;",ct);

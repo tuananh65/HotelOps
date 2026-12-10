@@ -81,12 +81,19 @@ test(
         loader: "tsx",
         contents: `import React from 'react'; import { createRoot } from 'react-dom/client';
         import Settings from './src/compact/workday-settings';
+        import Cycle from './src/compact/workday-housekeeping-cycle';
+        import { useQuery } from './src/compact/ui';
         import Picker from './src/compact/shift-time-picker';
         import { shiftTime, assignmentTouchesDate, workdayMessage } from './src/compact/workday-scheduling';
         import { successorStart } from './src/compact/workday-floor-pairs';
         import { ApiError } from './src/compact/api';
         window.helpers = { shiftTime, assignmentTouchesDate, successorStart, workdayMessage, ApiError };
-        createRoot(document.getElementById('root')).render(window.pickerMode ? <Picker name="end" label="Kết thúc" minutes={1500} allowMidnight /> : <Settings />);`,
+        function CycleHarness() {
+          const [opened, setOpened] = React.useState(true);
+          const query = useQuery('workday/configuration?branchId=27');
+          return opened && query.data ? <Cycle configuration={query.data} close={() => setOpened(false)} saved={() => { window.cycleSaved = true; setOpened(false); }} /> : null;
+        }
+        createRoot(document.getElementById('root')).render(window.pickerMode === 'cycle' ? <CycleHarness /> : window.pickerMode ? <Picker name="end" label="Kết thúc" minutes={1500} allowMidnight /> : <Settings />);`,
       },
       plugins: [
         {
@@ -199,13 +206,7 @@ test(
       await page.getByLabel("Kết thúc — giờ").selectOption("24");
       await expect(page.getByLabel("Kết thúc — phút")).toBeDisabled();
       await expect(page.locator('input[name="end"]')).toHaveValue("24:00");
-      await open();
-      await page
-        .getByRole("button", {
-          name: "Thiết lập 3 ca buồng phòng",
-          exact: true,
-        })
-        .click();
+      await open("cycle");
       let dialog = page.getByRole("dialog");
       await expect(dialog).toContainText("không tự phân nhân viên");
       await expect(dialog).toContainText("01:00 (ngày hôm sau)");
@@ -214,12 +215,7 @@ test(
       );
       await dialog.getByRole("button", { name: "Hủy", exact: true }).click();
       assert.equal(writes.length, 0);
-      await page
-        .getByRole("button", {
-          name: "Thiết lập 3 ca buồng phòng",
-          exact: true,
-        })
-        .click();
+      await open("cycle");
       dialog = page.getByRole("dialog");
       await dialog.getByLabel("Bộ phận").selectOption("32");
       await dialog.getByLabel("Đối tượng").selectOption("71");
@@ -235,7 +231,7 @@ test(
         "Ca qua đêm",
       );
       assert.equal(writes.length, 1);
-      assert.equal(configReads, 1);
+      assert.equal(configReads, 2);
       const first = writes[0];
       assert.equal(first.path, "/api/v2/workday/housekeeping-cycle");
       assert.equal(first.method, "POST");
@@ -267,11 +263,16 @@ test(
         .getByRole("button", { name: "Xác nhận", exact: true })
         .click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(
-        page.getByText("Đã lưu bộ 3 ca buồng phòng.", { exact: false }),
-      ).toBeVisible();
+      assert.equal(await page.evaluate(() => window.cycleSaved), true);
       assert.equal(writes[2].body.existingShifts[0].rowVersion, "new-version");
       assert.notEqual(writes[2].body.operationKey, first.body.operationKey);
+      await open();
+      await expect(
+        page.getByRole("button", {
+          name: "Thiết lập 3 ca buồng phòng",
+          exact: true,
+        }),
+      ).toHaveCount(0);
       await page.getByRole("button", { name: "Tạo ca", exact: true }).click();
       dialog = page.getByRole("dialog");
       await dialog

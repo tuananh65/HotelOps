@@ -355,6 +355,9 @@ export default function Workday() {
                           {!s.isActive && (
                             <small>Đã ngừng sử dụng · chỉ xem lịch sử</small>
                           )}
+                          {s.isActive && s.roleCode === "OPERATION_MANAGER" && (
+                            <small>Chỉ xem lịch sử · không phân công mới</small>
+                          )}
                           <small>
                             {time(s.startMinute)}–{time(s.endMinute)} ·{" "}
                             {s.capacity} người
@@ -414,6 +417,7 @@ export default function Workday() {
                                 (d === data.today &&
                                   s.endMinute > data.currentMinute)) &&
                                 s.isActive &&
+                                s.roleCode !== "OPERATION_MANAGER" &&
                                 occupied < s.capacity && (
                                   <button
                                     className="add-shift"
@@ -493,7 +497,7 @@ export default function Workday() {
           </>
         )}
       </State>
-      {slot && (
+      {slot && slot.roleCode !== "OPERATION_MANAGER" && (
         <WorkdayAssignment
           key={`${branch}:${slot.shiftId}:${slot.date}`}
           slot={slot}
@@ -558,7 +562,6 @@ export default function Workday() {
                 <textarea
                   name="reason"
                   required
-                  minLength={10}
                   maxLength={2000}
                 />
               </label>

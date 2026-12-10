@@ -14,12 +14,16 @@ export function floorAssignments(
   pairs: FloorPair[],
 ): FloorAssignment[] | null {
   const result: FloorAssignment[] = [];
+  const assignedPairs = new Set<string>();
   for (const userId of users)
     for (const workDate of dates) {
       const pair = pairs.find(
         (p) => p.key === selections[`${userId}:${workDate}`],
       );
       if (!pair) return null;
+      const datePair = `${workDate}:${pair.key}`;
+      if (assignedPairs.has(datePair)) return null;
+      assignedPairs.add(datePair);
       result.push({
         userId,
         workDate,

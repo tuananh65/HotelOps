@@ -103,6 +103,7 @@ export default function WorkdayAssignment({
   );
   useEffect(() => {
     setUsers([]);
+    setFloorSelections({});
     setAcknowledged(false);
     setHoursAcknowledged("");
     setError("");
@@ -156,9 +157,21 @@ export default function WorkdayAssignment({
     selected.length <= capacity &&
     hoursConfirmed &&
     (holidayDates.length === 0 || acknowledged);
+  const selectUsers = (next: number[]) => {
+    setUsers(next);
+    setFloorSelections((old) =>
+      Object.fromEntries(
+        Object.entries(old).filter(([key]) =>
+          next.includes(Number(key.split(":")[0])),
+        ),
+      ),
+    );
+  };
   const toggleUser = (id: number) =>
-    setUsers((old) =>
-      old.includes(id) ? old.filter((x) => x !== id) : [...old, id],
+    selectUsers(
+      selected.includes(id)
+        ? selected.filter((userId) => userId !== id)
+        : [...selected, id],
     );
   return (
     <Dialog
@@ -225,7 +238,10 @@ export default function WorkdayAssignment({
                 setExcluded([]);
               }}
             >
-              <option value="day">Ngày đang chọn</option>
+              <option value="day">
+                Ngày{" "}
+                {new Date(`${slot.date}T12:00:00`).toLocaleDateString("vi-VN")}
+              </option>
               <option value="week">Theo tuần (thứ Hai – Chủ nhật)</option>
               <option value="month">
                 Theo tháng {slot.date.slice(5, 7)}/{slot.date.slice(0, 4)}
@@ -265,66 +281,77 @@ export default function WorkdayAssignment({
               </div>
             </>
           )}
-          <State {...calendar} retry={() => refresh((x) => x + 1)}>
-            <p className="muted">{calendar.data?.notice}</p>
-            {markers.some((m) => allDates.includes(m.date)) && (
-              <button
-                type="button"
-                onClick={() =>
-                  setExcluded((old) => [
-                    ...new Set([
-                      ...old,
-                      ...allDates.filter((d) =>
-                        markers.some((m) => m.date === d),
-                      ),
-                    ]),
-                  ])
-                }
-              >
-                Bỏ các ngày có mốc lễ
-              </button>
-            )}
-            <div
-              className="workday-date-options"
-              role="group"
-              aria-label="Ngày phân ca"
-            >
-              {allDates.map((d) => (
-                <label
-                  key={d}
-                  className={`workday-check ${markers.some((m) => m.date === d) ? "workday-holiday" : ""}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={dates.includes(d)}
-                    disabled={
-                      period !== "day" &&
-                      !weekdays.includes(new Date(`${d}T12:00:00`).getDay())
-                    }
-                    onChange={() =>
-                      setExcluded((old) =>
-                        old.includes(d)
-                          ? old.filter((x) => x !== d)
-                          : [...old, d],
-                      )
-                    }
-                  />
-                  <span>
-                    {new Date(`${d}T12:00:00`).toLocaleDateString("vi-VN", {
-                      weekday: "short",
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
-                    {markers
-                      .filter((m) => m.date === d)
-                      .map((m) => (
-                        <small key={m.name}>{m.name}</small>
-                      ))}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </State>
+          {(period !== "day" || calendar.loading || !!calendar.error) && (
+            <State {...calendar} retry={() => refresh((x) => x + 1)}>
+              {period !== "day" && (
+                <>
+                  <p className="muted">{calendar.data?.notice}</p>
+                  {markers.some((m) => allDates.includes(m.date)) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExcluded((old) => [
+                          ...new Set([
+                            ...old,
+                            ...allDates.filter((d) =>
+                              markers.some((m) => m.date === d),
+                            ),
+                          ]),
+                        ])
+                      }
+                    >
+                      Bỏ các ngày có mốc lễ
+                    </button>
+                  )}
+                  <div
+                    className="workday-date-options"
+                    role="group"
+                    aria-label="Ngày phân ca"
+                  >
+                    {allDates.map((d) => (
+                      <label
+                        key={d}
+                        className={`workday-check ${markers.some((m) => m.date === d) ? "workday-holiday" : ""}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={dates.includes(d)}
+                          disabled={
+                            period !== "day" &&
+                            !weekdays.includes(
+                              new Date(`${d}T12:00:00`).getDay(),
+                            )
+                          }
+                          onChange={() =>
+                            setExcluded((old) =>
+                              old.includes(d)
+                                ? old.filter((x) => x !== d)
+                                : [...old, d],
+                            )
+                          }
+                        />
+                        <span>
+                          {new Date(`${d}T12:00:00`).toLocaleDateString(
+                            "vi-VN",
+                            {
+                              weekday: "short",
+                              day: "2-digit",
+                              month: "2-digit",
+                            },
+                          )}
+                          {markers
+                            .filter((m) => m.date === d)
+                            .map((m) => (
+                              <small key={m.name}>{m.name}</small>
+                            ))}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+            </State>
+          )}
           {!dates.length ? (
             <Empty>Chọn ít nhất một ngày.</Empty>
           ) : (
@@ -341,7 +368,7 @@ export default function WorkdayAssignment({
                       checked={selected.length === available.length}
                       disabled={available.length > capacity}
                       onChange={(e) =>
-                        setUsers(
+                        selectUsers(
                           e.target.checked
                             ? available.map((u) => u.userId)
                             : [],
@@ -392,8 +419,8 @@ export default function WorkdayAssignment({
             <State {...floors} retry={() => refresh((x) => x + 1)}>
               <h3>Cặp tầng phụ trách theo nhân viên / ngày</h3>
               <p>
-                Mỗi phân công lưu riêng phạm vi phụ trách. Lịch sử đã ghi không
-                thay đổi; nhiều người có thể cùng phụ trách một cặp tầng.
+                Chọn cặp tầng cho từng nhân viên và từng ngày. Trong cùng
+                ca/ngày, mỗi nhân viên phải phụ trách một cặp tầng khác nhau.
               </p>
               {floors.data?.unavailableReason && (
                 <p role="alert">{floors.data.unavailableReason}</p>
@@ -408,6 +435,16 @@ export default function WorkdayAssignment({
                     const userName = available.find(
                       (user) => user.userId === userId,
                     )?.fullName;
+                    const availablePairs = (
+                      floors.data?.floorPairs ?? []
+                    ).filter(
+                      (pair) =>
+                        !selected.some(
+                          (otherId) =>
+                            otherId !== userId &&
+                            floorSelections[`${otherId}:${date}`] === pair.key,
+                        ),
+                    );
                     return (
                       <label key={key}>
                         {userName} · {date}
@@ -423,17 +460,28 @@ export default function WorkdayAssignment({
                           }
                         >
                           <option value="">Chọn cặp tầng</option>
-                          {floors.data?.floorPairs.map((pair) => (
+                          {availablePairs.map((pair) => (
                             <option key={pair.key} value={pair.key}>
                               {pair.label}
                             </option>
                           ))}
                         </select>
+                        {availablePairs.length === 0 && (
+                          <small>
+                            Đã hết cặp tầng chưa chọn trong ngày này.
+                          </small>
+                        )}
                       </label>
                     );
                   }),
                 )}
               </div>
+              {!floorsReady && (
+                <p role="status">
+                  Chọn đủ cặp tầng hợp lệ, không trùng trong cùng ca/ngày để xác
+                  nhận phân ca.
+                </p>
+              )}
             </State>
           )}
           {holidayDates.length > 0 && (
