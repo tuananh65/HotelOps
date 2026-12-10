@@ -88,7 +88,7 @@ const errors: Record<string, string> = {
   SHIFT_ONE_MONTH_OR_WEEK_REQUIRED:
     "Chọn các ngày trong cùng một tuần hoặc một tháng.",
   SHIFT_HOURS_CONFIRMATION_REQUIRED:
-    "Lịch vượt 8 giờ/ngày hoặc 40 giờ/tuần, hoặc số giờ đã thay đổi. Hãy xem lại cảnh báo và xác nhận trước khi lưu.",
+    "Lịch vượt giới hạn giờ áp dụng cho đối tượng, hoặc số giờ đã thay đổi. Hãy xem lại cảnh báo và xác nhận trước khi lưu.",
   SHIFT_ROLE_DEPARTMENT_MISMATCH:
     "Đối tượng không thuộc bộ phận đã chọn hoặc không còn nhân viên đủ điều kiện. Hãy chọn lại.",
   SHIFT_EMPLOYEES_REQUIRED: "Chọn từ 1 đến 100 nhân viên, không trùng người.",

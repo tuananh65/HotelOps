@@ -15,7 +15,8 @@ public sealed class ShiftCommandFilter(HotelOpsCompactDbContext db,Actor actor,T
         var request=context.HttpContext.Request;
         // Refresh both read capabilities/candidates and writes before their transactions.
         // Anonymous authentication endpoints must not trigger operational mutations.
-        if(context.HttpContext.User.Identity?.IsAuthenticated==true)
+        // A PMS call is not a staff session and must not move any staff shift.
+        if(context.HttpContext.User.Identity?.IsAuthenticated==true&&!context.HttpContext.User.HasClaim(c=>c.Type==PmsApiKeyAuthentication.ClientClaim))
             await shifts.Synchronize(context.HttpContext.RequestAborted);
         if(!ShiftCommandAccess.IsBusinessCommand(request.Method,request.Path.Value??"")){await next();return;}
         var ct=context.HttpContext.RequestAborted;

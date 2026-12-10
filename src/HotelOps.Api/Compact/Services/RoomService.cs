@@ -29,7 +29,7 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
                 category=db.ReferenceValues.Where(c=>c.ReferenceId==i.CategoryId).Select(c=>c.Name).FirstOrDefault()}).ToArrayAsync(ct);
         return new{canViewAssets,canViewSupplies,assets,reusableItems,
             assetQuantities=assets.GroupBy(a=>new{a.AssetTypeId,a.typeName,a.ConditionCode}).Select(g=>new{g.Key.AssetTypeId,g.Key.typeName,g.Key.ConditionCode,quantity=g.Count()}),
-            events=(await db.RoomEvents.AsNoTracking().Where(x=>x.RoomId==id).OrderByDescending(x=>x.RoomEventId).Take(200).ToArrayAsync(ct)).Select(Output.Record),blocks=(await db.RoomBlocks.AsNoTracking().Where(x=>x.RoomId==id).ToArrayAsync(ct)).Select(Output.Record)};}
+            events=await RoomTimeline(r,ct),blocks=(await db.RoomBlocks.AsNoTracking().Where(x=>x.RoomId==id).ToArrayAsync(ct)).Select(Output.Record)};}
     public Task<object> Act(long id,string action,RoomActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         var room=await db.Rooms.SingleOrDefaultAsync(x=>x.RoomId==id,ct)??throw new ApiException(404,"ROOM_NOT_FOUND");
         await access.Require("ROOM_VIEW",room.BranchId,ct:ct);
@@ -41,30 +41,8 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
             Output.Require(await access.HasRole("RECEPTION",room.BranchId,ct),"RECEPTION_REQUIRED",403);
             await access.RequireRolePermission("RECEPTION",permission,room.BranchId,ct);
             Output.Require(await CurrentReceptionShift(room.BranchId,ct),"RECEPTION_NOT_ON_SHIFT",403);
-            if(action=="reserve"){
-                await Available(room,ct);room.OperationalStatus="RESERVED";
-            }else if(action=="cancel-reservation"){
-                Output.Require(room.OperationalStatus=="RESERVED","ROOM_NOT_RESERVED");
-                await ReservationReady(room,ct);room.OperationalStatus="READY";
-            }else if(action=="check-in"){
-                Output.Require(room.OperationalStatus=="RESERVED","ROOM_NOT_RESERVED");
-                await ReservationReady(room,ct);room.OperationalStatus="OCCUPIED";
-            }
-            else {
-                var reserved=room.OperationalStatus=="RESERVED";
-                Output.Require(room.OperationalStatus=="OCCUPIED"||(action=="move"&&reserved),"ROOM_NOT_OCCUPIED");
-                Output.Require(!await db.WorkItems.AnyAsync(w=>w.RoomId==id&&(w.Kind=="CLEANING"||w.Kind=="INSPECTION"||w.Kind=="REWORK")&&!WorkRules.Terminal.Contains(w.Status),ct),"ACTIVE_ROOM_WORK_BLOCKS_DEPARTURE");
-                if(action=="move"){
-                    Output.Reason(r.Reason);var target=await db.Rooms.SingleOrDefaultAsync(x=>x.RoomId==r.TargetRoomId&&x.BranchId==room.BranchId,ct)??throw new ApiException(404,"TARGET_ROOM_NOT_FOUND");
-                    Output.Require(target.RoomId!=room.RoomId,"TARGET_ROOM_MUST_DIFFER",400);
-                    Output.Version(target.RowVersion,r.TargetRowVersion??"");var previous=target.OperationalStatus;await Available(target,ct);
-                    if(reserved)await ReservationReady(room,ct);
-                    target.OperationalStatus=reserved?"RESERVED":"OCCUPIED";
-                    History(target,reserved?"RESERVATION_MOVE_IN":"OCCUPANCY_MOVE_IN",previous,r);
-                }
-                if(reserved)room.OperationalStatus="READY";
-                else {room.OperationalStatus="DIRTY";room.TurnoverNo++;room.CurrentCleaningWorkId=null;}
-            }
+            var moved=await ApplyStay(room,action,r,ct);
+            if(moved is { } move)History(move.Target,move.EventType,move.Before,r);
         }else{
             Output.Reason(r.Reason);
             if(action=="block"){
@@ -82,11 +60,41 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
             }
             db.Entry(room).Property(x=>x.Code).IsModified=true;
         }
-        var eventType=action=="move"&&before=="RESERVED"?"RESERVATION_MOVE_OUT":action.ToUpperInvariant();
+        var eventType=StayEventType(action,before);
         History(room,eventType,before,r);audit.Add("Room",id,eventType,room.BranchId,after:r,key:r.OperationKey);
         if(action=="unblock")await readiness.Reevaluate(id,r.SourceWorkId,r.OperationKey,"READINESS_REEVALUATED",ct);
         await db.SaveChangesAsync(ct);return (object)new{room=Output.Record(room),readiness=Output.Record(await db.VRoomReadinesses.SingleAsync(x=>x.RoomId==id,ct))};
     },ct);
+    // Room-state rules of a stay command, shared by the receptionist and PMS paths.
+    private async Task<(Room Target,string EventType,string Before)?> ApplyStay(Room room,string action,RoomActionRequest r,CancellationToken ct){
+        if(action=="reserve"){
+            await Available(room,ct);room.OperationalStatus="RESERVED";
+        }else if(action=="cancel-reservation"){
+            Output.Require(room.OperationalStatus=="RESERVED","ROOM_NOT_RESERVED");
+            await ReservationReady(room,ct);room.OperationalStatus="READY";
+        }else if(action=="check-in"){
+            Output.Require(room.OperationalStatus=="RESERVED","ROOM_NOT_RESERVED");
+            await ReservationReady(room,ct);room.OperationalStatus="OCCUPIED";
+        }else{
+            (Room Target,string EventType,string Before)? moved=null;
+            var reserved=room.OperationalStatus=="RESERVED";
+            Output.Require(room.OperationalStatus=="OCCUPIED"||(action=="move"&&reserved),"ROOM_NOT_OCCUPIED");
+            Output.Require(!await db.WorkItems.AnyAsync(w=>w.RoomId==room.RoomId&&(w.Kind=="CLEANING"||w.Kind=="INSPECTION"||w.Kind=="REWORK")&&!WorkRules.Terminal.Contains(w.Status),ct),"ACTIVE_ROOM_WORK_BLOCKS_DEPARTURE");
+            if(action=="move"){
+                Output.Reason(r.Reason);var target=await db.Rooms.SingleOrDefaultAsync(x=>x.RoomId==r.TargetRoomId&&x.BranchId==room.BranchId,ct)??throw new ApiException(404,"TARGET_ROOM_NOT_FOUND");
+                Output.Require(target.RoomId!=room.RoomId,"TARGET_ROOM_MUST_DIFFER",400);
+                Output.Version(target.RowVersion,r.TargetRowVersion??"");var previous=target.OperationalStatus;await Available(target,ct);
+                if(reserved)await ReservationReady(room,ct);
+                target.OperationalStatus=reserved?"RESERVED":"OCCUPIED";
+                moved=(target,reserved?"RESERVATION_MOVE_IN":"OCCUPANCY_MOVE_IN",previous);
+            }
+            if(reserved)room.OperationalStatus="READY";
+            else {room.OperationalStatus="DIRTY";room.TurnoverNo++;room.CurrentCleaningWorkId=null;}
+            return moved;
+        }
+        return null;
+    }
+    private static string StayEventType(string action,string before)=>action=="move"&&before=="RESERVED"?"RESERVATION_MOVE_OUT":action.ToUpperInvariant();
     private async Task Available(Room room,CancellationToken ct){
         var ready=await db.VRoomReadinesses.SingleAsync(x=>x.RoomId==room.RoomId,ct);
         Output.Require(room.IsActive&&room.OperationalStatus is "READY" or "AVAILABLE"&&ready.Readiness=="READY","ROOM_NOT_READY");

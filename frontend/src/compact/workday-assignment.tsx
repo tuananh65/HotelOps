@@ -461,8 +461,10 @@ export default function WorkdayAssignment({
               >
                 <h3>Vượt giới hạn phân ca</h3>
                 <p>
-                  Giới hạn thông thường: 8 giờ/ngày, 40 giờ/tuần (thứ Hai–Chủ
-                  nhật). Tổng dưới đây gồm lịch đã có và lịch đang thêm.
+                  {requiresFloorPair
+                    ? "Nhân viên buồng phòng chỉ cảnh báo vượt 40 giờ/tuần (thứ Hai–Chủ nhật), không cảnh báo 8 giờ/ngày."
+                    : "Giới hạn thông thường: 8 giờ/ngày, 40 giờ/tuần (thứ Hai–Chủ nhật)."}{" "}
+                  Tổng dưới đây gồm lịch đã có và lịch đang thêm.
                 </p>
                 <ul>
                   {warnings.map((w) => (

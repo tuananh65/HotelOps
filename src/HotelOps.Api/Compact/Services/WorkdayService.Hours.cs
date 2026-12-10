@@ -14,13 +14,13 @@ public sealed partial class WorkdayService
 {
     public static DateOnly WeekStart(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
-    public static WorkdayHourWarning[] HourWarnings(ScheduledMinutes[] existing, DateOnly[] dates, int duration)
+    public static WorkdayHourWarning[] HourWarnings(ScheduledMinutes[] existing, DateOnly[] dates, int duration, bool enforceDailyLimit = true)
     {
         var warnings = new List<WorkdayHourWarning>();
         foreach (var day in dates.Order())
         {
             var minutes = existing.Where(x => x.Date == day).Sum(x => x.Minutes);
-            if (minutes + duration > 480) warnings.Add(new("DAY", day, day, minutes, duration, 480));
+            if (enforceDailyLimit && minutes + duration > 480) warnings.Add(new("DAY", day, day, minutes, duration, 480));
         }
         foreach (var week in dates.GroupBy(WeekStart).OrderBy(g => g.Key))
         {
@@ -34,6 +34,7 @@ public sealed partial class WorkdayService
 
     private async Task<Dictionary<long, WorkdayHoursReview>> HoursReviews(WorkdayShift shift, DateOnly[] dates, long[] userIds, CancellationToken ct)
     {
+        var enforceDailyLimit = !await db.Roles.AsNoTracking().AnyAsync(r => r.RoleId == shift.RoleId && r.Code == "HK_STAFF", ct);
         var first = WeekStart(dates.Min()); var last = WeekStart(dates.Max()).AddDays(6);
         // Sum the employee's schedule across departments/branches, without exposing other branch records.
         // ENDED still counts toward assigned hours; CANCELLED does not. WorkDate is the
@@ -47,8 +48,8 @@ public sealed partial class WorkdayService
         return userIds.Distinct().ToDictionary(id => id, id =>
         {
             var rows = existing.Where(x => x.UserId == id).ToArray();
-            var warnings = HourWarnings(rows.Select(x => new ScheduledMinutes(x.WorkDate, x.minutes)).ToArray(), dates, shift.EndMinute - shift.StartMinute);
-            var fingerprint = JsonSerializer.Serialize(new { userId = id, shift.ShiftId, shift.RowVersion, shift.StartMinute, shift.EndMinute, dates = dates.Order().ToArray(), rows });
+            var warnings = HourWarnings(rows.Select(x => new ScheduledMinutes(x.WorkDate, x.minutes)).ToArray(), dates, shift.EndMinute - shift.StartMinute, enforceDailyLimit);
+            var fingerprint = JsonSerializer.Serialize(new { userId = id, enforceDailyLimit, shift.ShiftId, shift.RowVersion, shift.StartMinute, shift.EndMinute, dates = dates.Order().ToArray(), rows });
             return new WorkdayHoursReview(warnings, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint))));
         });
     }
@@ -59,6 +60,6 @@ public sealed partial class WorkdayService
 
     // Keep each event within the existing reason column; full-batch evidence remains in audit.
     private static string? HoursReason(WorkdayHoursReview review, DateOnly date) => review.Warnings.Length == 0 ? null :
-        "Đã xác nhận vượt giới hạn phân ca 8 giờ/ngày hoặc 40 giờ/tuần. " + string.Join("; ", review.Warnings.Where(w => date >= w.From && date <= w.To).Select(w =>
+        "Đã xác nhận vượt giới hạn phân ca. " + string.Join("; ", review.Warnings.Where(w => date >= w.From && date <= w.To).Select(w =>
             $"{(w.Period == "DAY" ? "Ngày" : "Tuần")} {w.From:dd/MM/yyyy}: {w.TotalMinutes} phút / {w.LimitMinutes} phút"));
 }

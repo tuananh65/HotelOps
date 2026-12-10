@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 : "${RELEASE_SHA:?}" "${RELEASE_BUCKET:?}" "${INSTANCE_ID:?}" "${AWS_REGION:?}" "${ECR_REGISTRY:?}"
 [[ "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ && "$RELEASE_BUCKET" =~ ^[a-z0-9][a-z0-9.-]+$ && "$INSTANCE_ID" =~ ^i-[a-f0-9]+$ ]] || exit 1
-tar -czf "/tmp/hotelops-$RELEASE_SHA.tar.gz" docker-compose.yml deployment scripts/database/compact-v2
+tar -czf "/tmp/hotelops-$RELEASE_SHA.tar.gz" docker-compose.yml deployment scripts/database/compact-v2 database/patches
 aws s3 cp "/tmp/hotelops-$RELEASE_SHA.tar.gz" "s3://$RELEASE_BUCKET/releases/$RELEASE_SHA.tar.gz" --sse AES256
 # Values are validated and transported via JSON; no shell-expanded workflow input.
 node --input-type=module > /tmp/hotelops-ssm.json <<'JS'

@@ -74,8 +74,8 @@ export default function WorkdayHousekeepingCycle({
       </p>
       <p>
         Chỉ thiết lập mẫu ca, không tự phân nhân viên hoặc bảo đảm có người
-        trực. Mỗi ca dài 9 giờ; cảnh báo 8 giờ/ngày và 40 giờ/tuần vẫn áp dụng
-        khi phân ca. Ngày lịch là ngày bắt đầu ca.
+        trực. Mỗi ca dài 9 giờ; không cảnh báo 8 giờ/ngày cho nhân viên
+        buồng phòng, vẫn cảnh báo vượt 40 giờ/tuần khi phân ca. Ngày lịch là ngày bắt đầu ca.
       </p>
       <form
         onSubmit={async (event) => {

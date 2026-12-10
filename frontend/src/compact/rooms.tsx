@@ -15,6 +15,7 @@ import {
   label,
 } from "./ui";
 import { useCatalogRows } from "./use-catalog-rows";
+import { pmsIntegrated } from "./pms-mode";
 import { SlidersHorizontal } from "lucide-react";
 import "./room-actions.css";
 export default function Rooms({
@@ -47,6 +48,21 @@ export default function Rooms({
     const timer = window.setInterval(() => bump((x) => x + 1), 30000);
     return () => window.clearInterval(timer);
   }, [command, pending]);
+  // Stays change outside this app (PMS), so room statuses are re-read often and
+  // as soon as the tab is shown again.
+  const [live, tick] = useState(0);
+  useEffect(() => {
+    if (command || pending) return;
+    const refresh = () => {
+      if (!document.hidden) tick((x) => x + 1);
+    };
+    const timer = window.setInterval(refresh, 5000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [command, pending]);
   const [table, setTable] = useState(false),
     [cleanliness, setCleanliness] = useState(""),
     [occupancy, setOccupancy] = useState(""),
@@ -60,6 +76,8 @@ export default function Rooms({
         ? `insights/owner/rooms?${readScope ? `branchId=${readScope}` : ""}`
         : `rooms?branchId=${branch}`,
       revision,
+      true,
+      live,
     ),
     room = query.data?.find((r) => r.roomId === selected),
     history = useQuery(selected ? `rooms/${selected}/history` : null, revision);
@@ -124,6 +142,7 @@ export default function Rooms({
     (r) =>
       r.code === "RECEPTION" && (r.branchId === branch || r.branchId === null),
   );
+  const stayDesk = reception && !pmsIntegrated;
   const staff =
     profile.roles.length > 0 &&
     profile.roles
@@ -464,6 +483,12 @@ export default function Rooms({
               room.readiness !== "READY" && <Badge value={room.readiness} />}
           </div>
           {roomInfo(room)}
+          {reception && pmsIntegrated && (
+            <p>
+              Đặt phòng, hủy đặt, nhận phòng, trả phòng và chuyển phòng được
+              thực hiện trên Booking Simulator.
+            </p>
+          )}
           {reception && room.canOperate !== true && (
             <p role="status">
               Bạn cần được phân ca và đang trong giờ làm việc để thay đổi trạng
@@ -565,7 +590,7 @@ export default function Rooms({
                 Việc dọn phòng & checklist của tôi
               </a>
             )}
-            {reception &&
+            {stayDesk &&
               room.canOperate === true &&
               !room.isOccupied &&
               !reserved(room) &&
@@ -578,7 +603,7 @@ export default function Rooms({
                   Đặt phòng
                 </button>
               )}
-            {reception &&
+            {stayDesk &&
               room.canOperate === true &&
               reserved(room) &&
               can("ROOM_CHECKIN") && (
@@ -599,7 +624,7 @@ export default function Rooms({
                   </button>
                 </>
               )}
-            {reception &&
+            {stayDesk &&
               room.canOperate === true &&
               room.isOccupied &&
               can("ROOM_CHECKOUT") && (
@@ -610,7 +635,7 @@ export default function Rooms({
                   Trả phòng
                 </button>
               )}
-            {reception &&
+            {stayDesk &&
               room.canOperate === true &&
               (room.isOccupied || reserved(room)) &&
               can("ROOM_OCCUPANCY_MOVE") && (

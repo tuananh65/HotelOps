@@ -1,10 +1,16 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định 07/12/2026 — chế độ PMS Integrated (tùy chọn, mặc định tắt)
+
+Khi HotelOps chạy cùng PMS bên ngoài (Booking Simulator), đặt `VITE_PMS_INTEGRATED=true` trong `frontend/.env.local` (hoặc biến môi trường lúc `npm run dev` / `npm run build`; Vite đọc lúc khởi động nên phải chạy lại). Khi đó màn Tình trạng phòng ẩn **Đặt phòng, Hủy đặt phòng, Khách đến nhận phòng, Trả phòng, Chuyển phòng** và nói rõ các thao tác này làm trên Booking Simulator. Trạng thái Đã đặt/Có khách/vệ sinh/bảo trì, lịch sử, chặn phòng, tạo việc dọn, báo sự cố giữ nguyên. Không đặt biến thì giao diện như hoạt động độc lập; các quyết định lễ tân bên dưới vẫn áp dụng.
+
+Cờ chỉ đổi giao diện: API `rooms/{id}/actions/*`, quyền và điều kiện ca lễ tân không đổi vì PMS vẫn gọi chúng bằng tài khoản lễ tân, nên lễ tân vẫn cần được phân ca. Phòng đang Đã đặt/Có khách mà PMS không có booking tương ứng sẽ không trả/hủy được trên giao diện khi cờ bật: hoàn tất chúng trước khi bật, hoặc tắt cờ tạm thời. Kiểm tra giao diện: chạy Vite có cờ tại cổng 5186 rồi `node tests/compact-pms-integrated.mjs` (API giả lập).
+
 ## Quyết định 07/12/2026 — ba ca buồng phòng phủ 24 giờ
 
 Mỗi nhóm nhân viên buồng phòng theo chi nhánh/bộ phận dùng đúng ba mẫu: **00:00–09:00**, **08:00–17:00**, **16:00–01:00 ngày hôm sau**. Giao ca 60 phút tại 00:00–01:00, 08:00–09:00 và 16:00–17:00. Cấu hình lưu nguyên bộ qua **Thiết lập 3 ca buồng phòng**; sửa riêng một ca không được phá vỡ bộ ba đã thiết lập.
 
-Ngày trên lịch là ngày bắt đầu ca. Giờ kết thúc ngày sau phải có nhãn rõ, không hiển thị 25:00. Lịch cá nhân và điều phối vẫn nhận biết ca của hôm trước sau nửa đêm; một nhân viên không được phân hai ca trùng nhau dù khác ngày. Mỗi ca tính đủ 9 giờ vào ngày/tuần bắt đầu theo quy ước hiện hành, giữ xác nhận vượt 8 giờ/ngày hoặc 40 giờ/tuần.
+Ngày trên lịch là ngày bắt đầu ca. Giờ kết thúc ngày sau phải có nhãn rõ, không hiển thị 25:00. Lịch cá nhân và điều phối vẫn nhận biết ca của hôm trước sau nửa đêm; một nhân viên không được phân hai ca trùng nhau dù khác ngày. Mỗi ca tính đủ 9 giờ vào ngày/tuần bắt đầu theo quy ước hiện hành. Theo quyết định ngày 08/12/2026, riêng nhân viên buồng phòng (HK_STAFF) không cảnh báo/xác nhận vượt 8 giờ/ngày; vẫn xác nhận vượt 40 giờ/tuần. Giám sát buồng phòng và các đối tượng khác giữ cả hai cảnh báo.
 
 Mẫu đã có lịch sử giữ nguyên giờ. Khi thay bộ, chỉ ngừng mẫu cũ nếu mọi lịch mở của mẫu đó đã qua giờ kết thúc; lịch còn trong giờ hoặc tương lai chặn thay bộ. Không tự kết/hủy lịch cũ; vẫn cho phép đóng ca, xử lý vật tư và tiếp tục công việc đã bắt đầu theo quyền hiện có. Thời gian dự phòng bàn giao công việc 10 phút không thay đổi.
 

@@ -109,6 +109,12 @@ public sealed partial class WorkService
         var priorities = await db.ReferenceValues.AsNoTracking().Where(v => v.Kind == "PRIORITY").ToDictionaryAsync(v => v.ReferenceId, v => v.SortOrder, ct);
         var arrivals = await db.RoomEvents.AsNoTracking().Where(e => e.BranchId == branchId)
             .GroupBy(e => new { e.RoomId, e.TurnoverNo }).Select(g => new { g.Key.RoomId, g.Key.TurnoverNo, At = g.Max(e => e.OccurredAt) }).ToArrayAsync(ct);
+        // A departure recorded by the PMS has no room event; its queue entry time comes from audit.
+        var waiting = needing.Select(id => id.ToString()).ToArray();
+        var departures = (await db.AuditLogs.AsNoTracking().Where(a => a.BranchId == branchId && a.ActorUserId == null
+                && a.EntityType == PmsRoomChange.EntityType && PmsRoomChange.Departures.Contains(a.Action) && waiting.Contains(a.EntityKey))
+            .Select(a => new { a.EntityKey, a.AfterJson, a.OccurredAt }).ToArrayAsync(ct))
+            .Select(a => new { a.EntityKey, a.OccurredAt, PmsRoomChange.Read(a.AfterJson)?.TurnoverNo }).ToArray();
         var result = new List<DispatchQueueRoom>();
         foreach (var room in rooms)
         {
@@ -122,7 +128,9 @@ public sealed partial class WorkService
                 && !current.Any(c => c.Kind == "REWORK" && c.Status != "PENDING_REINSPECTION"));
             if (work == null && parent == null && !needing.Contains(room.RoomId)) continue;
             var minutes = HousekeepingDispatchEvaluator.Duration(work?.PlannedStartAt, work?.DueAt);
-            var arrival = work?.CreatedAt ?? parent?.CompletedAt ?? arrivals.FirstOrDefault(a => a.RoomId == room.RoomId && a.TurnoverNo == room.TurnoverNo)?.At ?? room.CreatedAt;
+            var arrival = work?.CreatedAt ?? parent?.CompletedAt ?? arrivals.FirstOrDefault(a => a.RoomId == room.RoomId && a.TurnoverNo == room.TurnoverNo)?.At
+                ?? departures.Where(d => d.EntityKey == room.RoomId.ToString() && d.TurnoverNo == room.TurnoverNo).Select(d => (DateTime?)d.OccurredAt).Max()
+                ?? room.CreatedAt;
             var floor = HousekeepingFloorPairs.ResolveFloor(locations, room.LocationId);
             result.Add(new(new(room.RoomId, room.Code, room.Code, work?.WorkId, work?.Kind ?? (parent == null ? "CLEANING" : "REWORK"),
                 arrival, minutes ?? 30, minutes == null, false, false, null, null, null, work?.ParentWorkId ?? parent?.WorkId), floor,

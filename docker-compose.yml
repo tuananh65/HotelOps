@@ -32,6 +32,7 @@ services:
       Compact__EvidenceDirectory: /app/evidence
       Compact__WorkerEnabled: 'false'
       Compact__AutoEndShiftsEnabled: 'true'
+      PmsIntegration__ApiKey: ${PMS_API_KEY:-}
     secrets: [db-connection]
     volumes: [evidence:/app/evidence]
     networks:
