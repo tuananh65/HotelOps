@@ -252,7 +252,7 @@ export default function InternalSettings({
             </p>
             <p>
               <strong>Cần có:</strong> Vật tư trong bộ ca, số lượng nguyên
-              dương, lý do ít nhất 10 ký tự.
+              dương, lý do không được bỏ trống.
             </p>
           </article>
           <article>
@@ -267,7 +267,7 @@ export default function InternalSettings({
             </p>
             <p>
               <strong>Cần có:</strong> Kho nhận trong chi nhánh, mặt hàng, số
-              lượng dương, lý do ít nhất 10 ký tự.
+              lượng dương, lý do không được bỏ trống.
             </p>
           </article>
         </section>

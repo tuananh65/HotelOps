@@ -142,7 +142,7 @@ export default function InventoryDocumentForm({
         )}
         <label>
           Lý do
-          <textarea name="reason" minLength={10} maxLength={2000} required />
+          <textarea name="reason" maxLength={2000} required />
         </label>
         {kind === "TRANSFER" && (
           <p>Chuyển giữa hai kho được phép trong cùng chi nhánh.</p>
@@ -256,7 +256,7 @@ export default function InventoryDocumentForm({
         })}
         <label>
           Lý do
-          <textarea name="reason" required minLength={10} maxLength={2000} />
+          <textarea name="reason" required maxLength={2000} />
         </label>
         {["ADJUSTMENT", "RETURN", "REVERSAL"].includes(target) && (
           <p>Bản nháp cần được người khác duyệt trước khi ghi sổ.</p>
@@ -411,7 +411,6 @@ export default function InventoryDocumentForm({
         Lý do / ghi chú
         <textarea
           name="reason"
-          minLength={10}
           maxLength={2000}
           required={["cancel", "close", "reject"].includes(form.type)}
         />

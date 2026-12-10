@@ -343,7 +343,6 @@ export default function AccountManagement({
                     <textarea
                       name="reason"
                       required
-                      minLength={10}
                       maxLength={2000}
                     />
                   </label>

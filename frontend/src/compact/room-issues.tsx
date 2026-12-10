@@ -1006,7 +1006,6 @@ export default function RoomIssues({
                         <textarea
                           name="note"
                           required
-                          minLength={10}
                           maxLength={2000}
                         />
                       </label>
@@ -1051,7 +1050,6 @@ export default function RoomIssues({
                       <textarea
                         name="note"
                         required
-                        minLength={10}
                         maxLength={2000}
                       />
                     </label>
@@ -1197,17 +1195,6 @@ export default function RoomIssues({
                   "approve-purchase",
                   "reject-purchase",
                 ].includes(confirmation)}
-                minLength={
-                  [
-                    "approve",
-                    "reject",
-                    "reject-replacement",
-                    "approve-purchase",
-                    "reject-purchase",
-                  ].includes(confirmation)
-                    ? 10
-                    : undefined
-                }
                 maxLength={2000}
               />
             </label>

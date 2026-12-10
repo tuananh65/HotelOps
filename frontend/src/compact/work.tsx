@@ -1471,7 +1471,7 @@ export default function Work({
             </label>
             <label>
               Lý do
-              <textarea name="reason" minLength={10} required />
+              <textarea name="reason" required />
             </label>
             {error && <AlertPopup tone="error">{error}</AlertPopup>}
             <button disabled={pending} className="primary">
@@ -2152,7 +2152,6 @@ export default function Work({
                             Lý do / ghi chú
                             <textarea
                               name="reason"
-                              minLength={10}
                               maxLength={2000}
                               required={
                                 (kind === "MAINTENANCE" &&
@@ -2518,7 +2517,7 @@ export default function Work({
                     >
                       <label>
                         Ghi nhận lỗi cần làm lại
-                        <textarea name="description" required minLength={10} />
+                        <textarea name="description" required />
                       </label>
                       <button disabled={pending}>Ghi nhận lỗi</button>
                     </form>
@@ -2569,7 +2568,6 @@ export default function Work({
                             <textarea
                               name="reason"
                               required
-                              minLength={10}
                               maxLength={2000}
                             />
                           </label>

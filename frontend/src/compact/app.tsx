@@ -31,6 +31,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Auth, useAuth } from "./auth";
+import { useVietnameseValidation } from "./form-validation";
 import SetupPassword from "./setup-password";
 import { message } from "./api";
 import { kinds } from "./workflow";
@@ -1050,6 +1051,7 @@ function Shell() {
   );
 }
 export default function App() {
+  useVietnameseValidation();
   const [route, setRoute] = useState(location.hash);
   useEffect(() => {
     const changed = () => setRoute(location.hash);

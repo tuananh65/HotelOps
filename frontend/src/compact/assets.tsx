@@ -603,7 +603,6 @@ export default function Assets({
                             <textarea
                               name="reason"
                               required
-                              minLength={10}
                               maxLength={2000}
                             />
                           </label>

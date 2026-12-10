@@ -12,7 +12,7 @@ public record ActionRequest([Required] string RowVersion, Guid OperationKey, str
     [Range(10,30)] int? DurationMinutes = null, IReadOnlyList<long>? AttachmentIds = null, bool IsCrossFloorSupport = false);
 public sealed record ApprovedLineRequest(long LineId, decimal Quantity);
 public sealed record CreateWorkRequest(long BranchId, [Required] string Kind,
-    [Required, StringLength(250,MinimumLength=1)] string Title, string? Description,
+    [Required(ErrorMessage="Vui lòng nhập tiêu đề."),StringLength(250,ErrorMessage="Tiêu đề không được vượt quá 250 ký tự.")] string Title, string? Description,
     long? DepartmentId, long? RoomId, long? LocationId, long? AssetId, long? ParentWorkId,
     long? ChecklistTemplateId, long? PriorityId, long? SeverityId, long? CategoryId, DateTime? DueAt, long? RequesterDepartmentId = null,
     string? RoomRowVersion = null, long? AssigneeUserId = null, [Range(10,30)] int? DurationMinutes = null, bool IsCrossFloorSupport = false);

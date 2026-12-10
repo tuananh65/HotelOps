@@ -469,7 +469,6 @@ export default function Transfers() {
                 <textarea
                   name="reason"
                   required
-                  minLength={10}
                   maxLength={2000}
                 />
               </label>

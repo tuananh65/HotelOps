@@ -40,7 +40,7 @@ public static class Output
         if(supplied.Length!=8)throw new ApiException(400,"INVALID_ROW_VERSION");
         if(!actual.AsSpan().SequenceEqual(supplied))throw new ApiException(409,"STALE_ROW_VERSION");
     }
-    public static string Reason(string? reason) => reason?.Trim() is { Length: >=10 and <=2000 } valid
+    public static string Reason(string? reason) => reason?.Trim() is { Length: >0 and <=2000 } valid
         ? valid : throw new ApiException(400,"REASON_REQUIRES_10_TO_2000_CHARACTERS");
     public static Guid Key(Guid key) => key!=Guid.Empty?key:throw new ApiException(400,"OPERATION_KEY_REQUIRED");
     public static void Require(bool valid,string code,int status=409){if(!valid)throw new ApiException(status,code);}

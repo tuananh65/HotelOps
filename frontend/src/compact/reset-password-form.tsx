@@ -90,7 +90,7 @@ export default function ResetPasswordForm({
         </label>
         <label>
           Lý do đặt lại mật khẩu
-          <textarea name="reason" required minLength={10} maxLength={2000} />
+          <textarea name="reason" required maxLength={2000} />
         </label>
         <p>
           Xác nhận đặt lại mật khẩu cho tài khoản này? Mật khẩu tạm có hiệu lực
