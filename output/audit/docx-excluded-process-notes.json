@@ -1,0 +1,48 @@
+[
+  {
+    "file": "Report-3_Software Requirement Specification",
+    "reason": "Audit-process content kept outside business/design report",
+    "text": "Reconciliation evidence and implementation gaps (28 November 2026)"
+  },
+  {
+    "file": "Report-3_Software Requirement Specification",
+    "reason": "Audit-process content kept outside business/design report",
+    "text": "BF-02 and BF-03 are corrected diagrams embedded as image4 and image5; editable SVG and PNG copies are in srs-diagrams/. Other embedded diagrams and UI mockups are preserved, not newly certified as current screenshots. The corrected actor, action and field requirements govern where an older illustration differs; the remaining visual corpus requires separate review."
+  },
+  {
+    "file": "Report-3_Software Requirement Specification",
+    "reason": "Audit-process content kept outside business/design report",
+    "text": "These notes preserve requirements rather than treating current source as approval to remove them. Source baseline: 5495c8503497d70d4d0e9b7282581468d783dbea. The Record of Changes contains exact before/after text and source locations. No application, API or database test was rerun by this documentation edit."
+  },
+  {
+    "file": "Report-3_Software Requirement Specification",
+    "reason": "Audit-process content kept outside business/design report",
+    "text": "FindingRequirement retainedImplementation limitationStatusPL-S02UC-001/UC-002 login, lock and logout audit eventsAuthService Login/Logout lacks explicit audit.Add; only ChangePassword calls it. Live trigger compensation has not been verified.OPEN_SOURCEBUS-I01UC-138 notification to affected employeesWorkdayService.Assign and Scheduling.AssignBatch show WorkdayEvents/Audit but no notification enqueue. Worker/outbox/trigger delivery remains unverified.UNVERIFIEDBUS-I02GBR-089 verified repair must follow the current failureAssetService.Act(condition):70-71 accepts historical CLOSED verified maintenance without correlating the current failure. Prior read-only local metadata found no asset trigger; mutation/API reproduction remains not run.OPEN_SOURCE"
+  },
+  {
+    "file": "Report-4_Software Design Specification",
+    "reason": "Original generated TOC: update via Word fields, not Markdown",
+    "before": [
+      "7.1 ShiftExpiryWorker - automatic end of shift 106"
+    ]
+  },
+  {
+    "file": "Report-4_Software Design Specification",
+    "reason": "Original generated TOC: update via Word fields, not Markdown",
+    "before": [
+      "6.3 Action() - start - POST /api/v2/workday/assignments/{id}/start 104"
+    ]
+  },
+  {
+    "file": "Report-4_Software Design Specification",
+    "reason": "Original generated TOC: update via Word fields, not Markdown",
+    "before": [
+      "4.8 RoomIssueAction() - create-repair / report-remedy - POST /api/v2/work/room-issues/{id}/{command} 92"
+    ]
+  },
+  {
+    "file": "Report-5.0_Test_Documentation_Completed",
+    "reason": "Audit-process content kept outside business/design report",
+    "text": "See per-cell changes and evidence and validation report. All 1,307 historical rows were scanned for affected workflows, including method-group context. This is not a claim of full semantic verification of unrelated historical cases. No spreadsheet recalculation engine is available: formula/cache bytes are preserved; evaluated values remain unverified."
+  }
+]

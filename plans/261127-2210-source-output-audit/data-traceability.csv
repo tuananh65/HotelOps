@@ -1,0 +1,7 @@
+﻿ID,Classification,Severity,Source,OutputOrCounterEvidence,Verification
+DATA-S01,BUG,Medium,src/HotelOps.Api/Compact/Services/InsightService.Owner.cs:59,scripts/database/compact-v2/p0-readiness.sql:19,Static counterexample READY plus needCleaning
+DATA-S02,BUG,Medium,src/HotelOps.Api/Compact/Services/InsightService.OwnerReports.cs:33,src/HotelOps.Api/Compact/Services/StockBatchAccounting.cs:14,BaseQty classification versus AvailableQty
+DATA-S03,OPERATIONAL_GAP,Medium,deployment/migrate-database.sh:6,deployment/healthcheck.sh:8,P0 49 tables versus V2 57; not rehearsed
+DATA-D01,DOCUMENT_MISMATCH,Low,scripts/database/compact-v2/p0-requests.sql:32,docs/sds/database.md:159,Unique filtered FK versus many cardinality
+DATA-D02,DOCUMENT_MISMATCH,Low,scripts/database/compact-v2/01_Schema.sql:453,docs/sds/database-stock.md:166,decimal computed versus AS type
+PL-D01-reference,HISTORICAL_SNAPSHOT,Info,src/HotelOps.Api/Compact/Data,plans/261127-2210-source-output-audit/input-Report-4_Software Design Specification.docx.md:317,49 versus57; duplicate platform finding; ERD40 historical

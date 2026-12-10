@@ -1,0 +1,29 @@
+{
+  "tbl": [
+    248,
+    248
+  ],
+  "tr": [
+    3419,
+    3419
+  ],
+  "tc": [
+    8873,
+    8873
+  ],
+  "sectPr": [
+    1,
+    1
+  ],
+  "drawing": [
+    58,
+    58
+  ],
+  "word_normalization": "Only TOC cached content differs beyond planned edits; body text preserved exactly",
+  "original_images": 58,
+  "image_display_sizes": "All 58 unchanged",
+  "images": 58,
+  "text_edits": 237,
+  "image_edits": 11,
+  "layout_checks": "Page sizes, margins, table widths, table/row/cell/drawing counts preserved; Word refreshed TOC"
+}

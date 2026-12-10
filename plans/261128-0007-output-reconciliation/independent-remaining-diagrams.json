@@ -1,0 +1,135 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "scope": "Nine distinct diagrams visually examined, current embedded bytes equal original audit images. Not full129 coverage.",
+  "source_root": "src/HotelOps.Api/Compact/Services/",
+  "findings": [
+    {
+      "id": "DIAG-R01",
+      "severity": "High",
+      "location": "SRS image3 BF-01:616; SDS image50 Figure50:1772 and image51 Figure51:1778",
+      "contradiction": "BF-01 consumes after Complete. SDS51 calls Consume(workId,key), posts CONSUMED/Used/USE at completion; SDS50 omits acceptance consumption.",
+      "source": "WorkService.cs:423-424,443; StaffSupplyService.Completion.cs methods ConsumeForAcceptance, ConsumeAcceptedWork, ValidateForCompletion",
+      "minimum_edit": "Move consumption to CLEANING accept/start; completion validates existing consumption without another USE. Preserve historical idempotency. Do not add consumption to REWORK: source guard is CLEANING only."
+    },
+    {
+      "id": "DIAG-R02",
+      "severity": "Medium",
+      "location": "SRS image22 Figure5.1.4:1271; image23 Figure5.1.5:1277",
+      "contradiction": "Navigation retains Start Shift and Start / End Shift despite automatic activation and absent start route.",
+      "source": "../Controllers/WorkdayController.cs:20-23; ShiftExpiryService.cs:18-79",
+      "minimum_edit": "Replace Start Shift with automatic status/schedule viewing; preserve authorized End Shift and figure numbering."
+    },
+    {
+      "id": "DIAG-R03",
+      "severity": "High",
+      "location": "SRS image23 Figure5.1.5:1277",
+      "contradiction": "Caption is Maintenance Supervisor but Repair Detail leads to Report Completion / Attach Evidence, execution responsibilities of assigned Maintenance Staff.",
+      "source": "WorkService.RoomIssueActions.cs:84-101; WorkService.MaintenanceReports.cs:13-21,37-45; revised SRS UC054-058",
+      "minimum_edit": "Keep supervisor figure and replace execution actions with create/assign/review and read-only evidence. Explicitly separate Staff branches if retaining execution. Do not relabel entire diagram as Staff: MaintenanceInbox requires supervisor in WorkService.MaintenanceInbox.cs:12."
+    },
+    {
+      "id": "DIAG-R04",
+      "severity": "High",
+      "location": "SDS image42 Figure42:1722",
+      "contradiction": "Create refill inserts PENDING_SUPERVISOR and displays Pending Supervisor; source creates PENDING_STOREKEEPER.",
+      "source": "RequestWorkflowService.Actions.cs:26-28,69,96",
+      "minimum_edit": "Change inserted/displayed status to PENDING_STOREKEEPER, direct Storekeeper full issue or reject. Remove supervisor approval from new-refill path."
+    },
+    {
+      "id": "DIAG-R05",
+      "severity": "Medium",
+      "location": "SDS image46 Figure46:1746",
+      "contradiction": "Stock error branch says below approved quantity; source enforces every requested line and exact RequestedQuantity, with no independently reduced quantity.",
+      "source": "RequestWorkflowService.Actions.cs:135-149",
+      "minimum_edit": "Show exact requested count/quantity validation with APPROVED_LINES_MISMATCH before atomic full issue. Replace approved quantity label with full requested quantity."
+    },
+    {
+      "id": "DIAG-R06",
+      "severity": "Medium",
+      "location": "SDS image44 Figure44:1734",
+      "contradiction": "Approve sequence includes refill branch without explaining it only applies to compatibility records already in approval-pending states. New refills never enter it.",
+      "source": "RequestWorkflowService.Actions.cs:26,123-132",
+      "minimum_edit": "Preserve replenishment approval; label refill branch historical/compatibility only and point new requests to Figures42/46. Do not delete surviving compatibility code or claim approve endpoint was removed."
+    }
+  ],
+  "images": [
+    {
+      "doc": "srs",
+      "image": 3,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "501dfd7d0ead9c9c99bfe84479e2e378f15f2e5fd9d7e22c8f98dac8c801901d"
+    },
+    {
+      "doc": "srs",
+      "image": 22,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "9eaa204b5e09f93cdac6cea2daf6ed9f0ad302d0712c4ab377cef73d1096b957"
+    },
+    {
+      "doc": "srs",
+      "image": 23,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "1f8e1b82cc038ecd58d5589a20770bd9ecd1db3a02e7c36b69b2bcfa17bf8ee4"
+    },
+    {
+      "doc": "srs",
+      "image": 25,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "71a817c3bb7b2c7a91232d10868771aedff6cb17dd15fbc1594cde2fedc986aa"
+    },
+    {
+      "doc": "sds",
+      "image": 42,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "c9116053e075c813bd6b60d7207e1e4fa8eddc30b36b71b6163936f16abaae86"
+    },
+    {
+      "doc": "sds",
+      "image": 44,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "f9a29e911ac4af6390523668e862af4a4eab1d50d99eff195d8afa7a4df970f1"
+    },
+    {
+      "doc": "sds",
+      "image": 46,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "7f4f0a32a707aad22c616090ba9bc47e97e11118a525386ffae5fbdccb60e023"
+    },
+    {
+      "doc": "sds",
+      "image": 50,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "c77559fb9edb08d0b4761c62bd3c7939c23e2a511218a12d2c9c2ff26462e78e"
+    },
+    {
+      "doc": "sds",
+      "image": 51,
+      "visually_examined": true,
+      "same_as_original": true,
+      "sha256": "8e5277f6a96a941ceeb6d89bcef464d4356419843d36981ace9c75dd0b40fe44"
+    }
+  ],
+  "not_findings": [
+    "SRS image25 Issue Refill has no supervisor approval. Approve/Reject is under Material Request Detail, a distinct flow.",
+    "SDS line349 explicitly scopes historical ERD; its old inventory is not treated as an unlabelled current contract."
+  ],
+  "limits": [
+    "Recovery visual coverage not certified; no invented recovery finding.",
+    "SRS image14 and SDS image68 owned by parallel fixer; not edited or certified here.",
+    "Small PNGs constrain fine-label reading. Findings use readable labels and current source."
+  ],
+  "validation": {
+    "node --check validate-sds.cjs": "PASS",
+    "build": "NOT_RUN",
+    "tests": "NOT_RUN",
+    "api_database": "NOT_RUN"
+  }
+}

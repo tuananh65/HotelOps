@@ -59,7 +59,7 @@ const errors: Record<string, string> = {
   SHIFT_CONFIGURATION_CHANGED:
     "Mẫu ca buồng phòng đã thay đổi. Tải lại mẫu ca, kiểm tra danh sách thay thế rồi xác nhận lại.",
   HOUSEKEEPING_CYCLE_REQUIRED:
-    "Hãy dùng Thiết lập 3 ca buồng phòng để lưu trọn bộ ca, bảo đảm đủ 24 giờ và giao ca 60 phút.",
+    "Cấu hình ca buồng phòng phải bảo đảm đủ 24 giờ và giao ca 60 phút; không thể thay riêng ca làm phá vỡ bộ ca hiện tại.",
   HOUSEKEEPING_FLOORS_UNAVAILABLE:
     "Chi nhánh chưa có tầng hoạt động để phân công.",
   HOUSEKEEPING_FLOOR_ORDER_INVALID:

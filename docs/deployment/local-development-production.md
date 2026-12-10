@@ -14,7 +14,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local/run-local.ps1 
 Xem [báo cáo thay database V3 và vị trí backup](../../plans/reports/database-261206-1950-main-db-refresh.md). Snapshot chứa dữ liệu được giữ ngoài Git; không đưa `FinalDB.sql`, backup hoặc credential vào repository.
 
 
-Launcher local (30/11/2026): Development mặc định dùng `HotelOpsCompactWorkdayTestLocalDev_20261126`. Bộ đếm schema loại riêng bảng công cụ SSMS `dbo.sysdiagrams`, vẫn yêu cầu đúng tên DB và 57 bảng nghiệp vụ, đồng nhất với SchemaGate. Có thể truyền `-DevelopmentDatabase` để chọn DB local phù hợp guard. Connection string tiếp tục lấy từ .NET User Secrets; launcher không tự migrate.
+> Cập nhật ngày 30/11/2026: Người dùng đã chọn tạo lại `HotelOpsCompactDB` từ toàn bộ `HotelOpsCompactWorkdayTestLocalDev_20261126`. Backup/restore, DBCC CHECKDB, đối chiếu dữ liệu và ảnh minh chứng đạt. Development và Production local đều đang chạy, health và browser smoke đạt. Xem [báo cáo khôi phục Production](../../plans/reports/deployment-261130-0916-local-production-restore.md). Các mô tả dữ liệu và số liệu kiểm thử ngày 25–26/11 bên dưới là lịch sử.
+
+Lượt khôi phục ban đầu dùng launcher cục bộ `artifacts/local-runtime/run-verified-local.ps1`. Launcher chung `scripts/local/run-local.ps1` đã được sửa ngày 30/11: mặc định Development là `HotelOpsCompactWorkdayTestLocalDev_20261126`, bỏ bảng SSMS `dbo.sysdiagrams` khỏi bộ đếm 57 bảng nghiệp vụ, đồng nhất với SchemaGate. Dùng các lệnh Start/Stop/Status bên dưới; có thể truyền `-DevelopmentDatabase` để chọn DB local khác phù hợp với guard của script. Connection string vẫn lấy từ .NET User Secrets, không ghi credential vào repo.
 
 > Cập nhật26/11/2026: Đã được Owner cho phép và đã áp dụng Note25_11 vào HotelOpsCompactDB cùng Production local https://localhost:5080. Backup CHECKSUM/VERIFYONLY, healthcheck và browser smoke đã đạt. Chi tiết: docs/changes/note-25-11/05_PRODUCTION_DEPLOYMENT.md. Các dòng chưa triển khai bên dưới là trạng thái lịch sử trước cập nhật này.
 
@@ -89,3 +91,9 @@ Nếu chưa có certificate đáng tin cậy, chạy `dotnet dev-certs https --t
 Bằng chứng: [browser smoke](../../artifacts/local-runtime/browser-smoke.json), [official database verification](../../artifacts/official-v2-upgrade/HotelOpsCompactDB-verification.json), [ảnh Production](../../artifacts/local-runtime/production-login.png). Chạy lại smoke bằng `node scripts/local/verify-local-runtime.mjs`; kiểm tra database chính bằng `powershell -File scripts/local/verify-official-database.ps1`. Script `verify-runtime-databases.ps1` cũ chỉ kiểm hai clone ban đầu; không dùng `-InitializeSessions` trên môi trường đang phục vụ người dùng.
 
 Files mới: `scripts/local/run-local.ps1`, `scripts/local/verify-runtime-databases.ps1`, `scripts/local/verify-local-runtime.mjs`. File sản phẩm sửa: `src/HotelOps.Api/Compact/CompactHost.cs` thêm static files/SPA fallback khi có frontend; giữ nguyên chế độ API-only khi không có index.html.
+
+## Khởi tạo lại Development ngày 29/11/2026
+
+Runtime Development thực tế dùng `HotelOpsCompactWorkdayTestLocalDev_20261126`. Theo yêu cầu người dùng, đã reset nghiệp vụ và tồn kho, giữ tài khoản/danh mục/cấu hình. Sau đó khởi tạo 96 phòng READY không thêm log nghiệp vụ bằng cột nullable `rooms.baseline_ready_turnover_no` và điều kiện tương ứng trong `v_room_readiness`. Dấu khởi tạo chỉ có hiệu lực cho turnover hiện tại; trả phòng vẫn làm phòng cần vệ sinh. Đây là thay đổi database local, không phải migration đã triển khai Production; mã ứng dụng và EF entities không đổi.
+
+Bằng chứng, backup và kiểm chứng: [reset nghiệp vụ](../../plans/reports/database-261129-2302-reset-development-history.md), [khởi tạo phòng không ghi log](../../plans/reports/database-261129-2311-ready-rooms-no-log.md). Không chạy lại script khởi tạo sau khi đã có nghiệp vụ mới.

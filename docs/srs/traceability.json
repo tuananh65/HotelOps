@@ -1,0 +1,3282 @@
+{
+  "commit": "189630a48290dfac867e80fb39e5b119577b0686",
+  "date": "2026-11-27",
+  "meaning": "Static source trace; no application tests executed; table sets and tests are FR-level associations, not endpoint-level execution coverage.",
+  "requirements": [
+    {
+      "id": "FR-AUTH-001",
+      "file": "accounts-and-catalog.md",
+      "endpoints": [
+        "E002",
+        "E003",
+        "E004"
+      ],
+      "screens": [
+        "S01"
+      ],
+      "tables": [
+        "users",
+        "user_sessions",
+        "user_roles",
+        "role_permissions"
+      ],
+      "tests": [],
+      "notes": "Chưa đối chiếu test trực tiếp đủ login/session Compact; tests UI tài khoản không chứng minh toàn bộ session guard.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-AUTH-002",
+      "file": "accounts-and-catalog.md",
+      "endpoints": [
+        "E005",
+        "E006",
+        "E007"
+      ],
+      "screens": [
+        "S01",
+        "S03"
+      ],
+      "tables": [
+        "users",
+        "user_sessions",
+        "audit_logs"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/AccountRefinementTests.cs",
+        "tests/HotelOps.Compact.Tests/AccountManagementTests.cs"
+      ],
+      "notes": "Policy/DTO; chưa chứng minh toàn luồng profile/change password qua HTTP.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-AUTH-003",
+      "file": "accounts-and-catalog.md",
+      "endpoints": [
+        "E137",
+        "E138",
+        "E139",
+        "E140",
+        "E141",
+        "E142",
+        "E143"
+      ],
+      "screens": [
+        "S29"
+      ],
+      "tables": [
+        "users",
+        "memberships",
+        "user_roles",
+        "account_invitations",
+        "audit_logs"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/AccountManagementTests.cs",
+        "tests/HotelOps.Compact.Tests/AccountRefinementTests.cs",
+        "frontend/tests/compact-account-management.mjs"
+      ],
+      "notes": "Policy/DTO; harness có real reads và intercepted writes, không phải write E2E.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-AUTH-004",
+      "file": "accounts-and-catalog.md",
+      "endpoints": [
+        "E136",
+        "E144",
+        "E145",
+        "E146",
+        "E147",
+        "E148"
+      ],
+      "screens": [
+        "S29"
+      ],
+      "tables": [
+        "memberships",
+        "user_roles",
+        "roles",
+        "permissions",
+        "role_permissions"
+      ],
+      "tests": [
+        "frontend/tests/compact-permissions-ui.mjs"
+      ],
+      "notes": "UI harness; chưa có bằng chứng kiểm toàn bộ hard guard cấp/thu hồi trên DB.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-AUTH-005",
+      "file": "accounts-and-catalog.md",
+      "endpoints": [
+        "E018",
+        "E019",
+        "E020",
+        "E021"
+      ],
+      "screens": [
+        "S02",
+        "S29"
+      ],
+      "tables": [
+        "account_invitations",
+        "users",
+        "user_sessions"
+      ],
+      "tests": [],
+      "notes": "Thiếu đối chiếu trực tiếp invitation token/lease/SMTP và reset end-to-end.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-CAT-001",
+      "file": "accounts-and-catalog.md",
+      "endpoints": [
+        "E008",
+        "E009",
+        "E010"
+      ],
+      "screens": [
+        "S25"
+      ],
+      "tables": [
+        "branches",
+        "departments",
+        "locations",
+        "room_types",
+        "rooms"
+      ],
+      "tests": [
+        "frontend/tests/compact-structure-settings.mjs"
+      ],
+      "notes": "UI harness; coverage validation/service/constraint chưa xác định.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-CAT-002",
+      "file": "accounts-and-catalog.md",
+      "endpoints": [
+        "E008",
+        "E009",
+        "E010"
+      ],
+      "screens": [
+        "S26"
+      ],
+      "tables": [
+        "warehouses",
+        "inventory_items",
+        "inventory_policies",
+        "reference_values",
+        "assets",
+        "roles",
+        "permissions"
+      ],
+      "tests": [
+        "frontend/tests/compact-reference-settings.mjs"
+      ],
+      "notes": "Chỉ phần reference/UI; không chứng minh toàn whitelist catalog.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-CAT-003",
+      "file": "accounts-and-catalog.md",
+      "endpoints": [
+        "E164"
+      ],
+      "screens": [
+        "S25"
+      ],
+      "tables": [
+        "branches",
+        "departments",
+        "memberships",
+        "user_roles",
+        "reference_values"
+      ],
+      "tests": [],
+      "notes": "Chưa đối chiếu test trực tiếp cho toàn bộ options và scope.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-ROOM-001",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E062",
+        "E063",
+        "E064"
+      ],
+      "screens": [
+        "S12"
+      ],
+      "tables": [
+        "rooms",
+        "room_events",
+        "room_blocks",
+        "v_room_readiness",
+        "work_items"
+      ],
+      "tests": [
+        "frontend/tests/compact-reception-rooms.mjs"
+      ],
+      "notes": "Browser fixture/intercepted API; không phải live SQL.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-ROOM-002",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E065"
+      ],
+      "screens": [
+        "S12"
+      ],
+      "tables": [
+        "rooms",
+        "room_events",
+        "work_items",
+        "workday_assignments"
+      ],
+      "tests": [
+        "frontend/tests/compact-reception-rooms.mjs",
+        "tests/HotelOps.Compact.Tests/ShiftCommandPolicyTests.cs"
+      ],
+      "notes": "UI + policy ca; cần integration đầy đủ reserve/move/concurrency.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-ROOM-003",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E065"
+      ],
+      "screens": [
+        "S12"
+      ],
+      "tables": [
+        "rooms",
+        "room_blocks",
+        "room_events",
+        "work_items"
+      ],
+      "tests": [],
+      "notes": "Chưa chọn test trực tiếp block/unblock hiện hành.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-HK-001",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E041",
+        "E042",
+        "E043",
+        "E044",
+        "E050",
+        "E051",
+        "E054",
+        "E055"
+      ],
+      "screens": [
+        "S07",
+        "S15"
+      ],
+      "tables": [
+        "work_items",
+        "work_assignments",
+        "rooms",
+        "work_events"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/SupervisorHandoverPolicyTests.cs",
+        "tests/HotelOps.Compact.Tests/SupervisorHandoverDatabaseTests.cs",
+        "frontend/tests/compact-housekeeping-supervisor.mjs"
+      ],
+      "notes": "Policy và SQL gated cho handover; không phải tất cả queue/assignment.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-HK-002",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E055",
+        "E107"
+      ],
+      "screens": [
+        "S06",
+        "S14"
+      ],
+      "tables": [
+        "work_items",
+        "work_assignments",
+        "work_intervals",
+        "attachments",
+        "work_events",
+        "supply_reservations"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/CleaningPhotoValidationTests.cs",
+        "tests/HotelOps.Compact.Tests/CleaningContinuationPolicyTests.cs",
+        "frontend/tests/compact-cleaning-bf03.mjs"
+      ],
+      "notes": "Ảnh/continuation và UI; chưa chạy test.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-HK-003",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E039",
+        "E045"
+      ],
+      "screens": [
+        "S15",
+        "S16"
+      ],
+      "tables": [
+        "work_items",
+        "inspection_findings",
+        "rooms",
+        "work_events"
+      ],
+      "tests": [
+        "frontend/tests/compact-paper-inspection.mjs",
+        "frontend/tests/compact-cleaning-rework-verification.mjs"
+      ],
+      "notes": "Harness kiểm luồng/UI; cần đối chiếu fixture/runtime trước nghiệm thu.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-WORK-001",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E047",
+        "E048",
+        "E049",
+        "E050",
+        "E054",
+        "E055"
+      ],
+      "screens": [
+        "S18"
+      ],
+      "tables": [
+        "work_items",
+        "work_assignments",
+        "work_events",
+        "work_intervals",
+        "work_links"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/CompactV2Tests.cs"
+      ],
+      "notes": "Transition/version/DTO policy, không phải toàn bộ service workflow.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-WORK-002",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E046",
+        "E056",
+        "E057",
+        "E058",
+        "E059",
+        "E060",
+        "E061"
+      ],
+      "screens": [
+        "S18"
+      ],
+      "tables": [
+        "work_checklist_items",
+        "checklist_templates",
+        "inspection_findings",
+        "work_links"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/ExecutionChecklistPolicyTests.cs",
+        "tests/HotelOps.Compact.Tests/MaintenanceChecklistConfigurationTests.cs"
+      ],
+      "notes": "Policy checklist; chưa đủ finding/resolve/link API.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-WORK-003",
+      "file": "rooms-and-housekeeping.md",
+      "endpoints": [
+        "E107",
+        "E108",
+        "E109"
+      ],
+      "screens": [
+        "S14",
+        "S17"
+      ],
+      "tables": [
+        "attachments",
+        "audit_logs",
+        "work_items",
+        "inventory_documents",
+        "assets"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/CleaningPhotoValidationTests.cs",
+        "tests/HotelOps.Compact.Tests/MaintenanceWorkflowPolicyTests.cs"
+      ],
+      "notes": "Liên quan ảnh completion; upload/download/invalidate không được chứng minh trọn vẹn.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INC-001",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E028",
+        "E030",
+        "E031",
+        "E033",
+        "E035",
+        "E036"
+      ],
+      "screens": [
+        "S20"
+      ],
+      "tables": [
+        "work_items",
+        "work_events",
+        "room_blocks",
+        "reference_values",
+        "request_workflows",
+        "assets"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/RoomIssueQuantityTests.cs",
+        "tests/HotelOps.Compact.Tests/MissingItemsDatabaseTests.cs",
+        "frontend/tests/room-report-object-types.test.mjs"
+      ],
+      "notes": "Rule quantity, SQL gated, UI/source object type; không full batch E2E.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INC-002",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E038",
+        "E040",
+        "E053"
+      ],
+      "screens": [
+        "S20",
+        "S17"
+      ],
+      "tables": [
+        "work_items",
+        "work_assignments",
+        "request_workflows",
+        "inventory_documents",
+        "work_events"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/MissingItemsWorkflowDatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/MaintenanceExecutionDatabaseTests.cs"
+      ],
+      "notes": "SQL gated theo fixture; chưa chạy.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INC-003",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E038",
+        "E039"
+      ],
+      "screens": [
+        "S16",
+        "S20"
+      ],
+      "tables": [
+        "work_items",
+        "rooms",
+        "room_blocks",
+        "request_workflows",
+        "work_events"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/MissingItemsWorkflowDatabaseTests.cs",
+        "frontend/tests/compact-room-remediation.mjs"
+      ],
+      "notes": "Workflow/fixture cần đối chiếu stage mới; chưa chạy.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INC-004",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E028",
+        "E029",
+        "E034",
+        "E037"
+      ],
+      "screens": [
+        "S20",
+        "S27"
+      ],
+      "tables": [
+        "reference_values",
+        "work_items",
+        "work_links",
+        "work_events",
+        "request_workflows"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/MissingAssetClosureTests.cs",
+        "frontend/tests/room-report-object-types.test.mjs"
+      ],
+      "notes": "Liên quan missing asset/type; chưa đối chiếu trực tiếp recover legacy đầy đủ.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-MT-001",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E032",
+        "E050",
+        "E052",
+        "E053",
+        "E054",
+        "E055"
+      ],
+      "screens": [
+        "S08",
+        "S17"
+      ],
+      "tables": [
+        "work_items",
+        "work_assignments",
+        "work_intervals",
+        "attachments",
+        "asset_events"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/MaintenanceWorkflowPolicyTests.cs",
+        "tests/HotelOps.Compact.Tests/MaintenanceExecutionDatabaseTests.cs",
+        "frontend/tests/maintenance-photo-report.test.mjs"
+      ],
+      "notes": "Policy + SQL gated + UI ảnh; external compatibility chưa đầy đủ.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-MT-002",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E022",
+        "E023",
+        "E024"
+      ],
+      "screens": [
+        "S21"
+      ],
+      "tables": [
+        "work_items",
+        "work_events",
+        "work_links",
+        "assets",
+        "asset_events"
+      ],
+      "tests": [
+        "frontend/tests/asset-replacement-flow.test.mjs"
+      ],
+      "notes": "UI isolated/intercepted API; không kiểm transaction lắp/thay trên DB.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-AST-001",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E075",
+        "E076",
+        "E077"
+      ],
+      "screens": [
+        "S21"
+      ],
+      "tables": [
+        "assets",
+        "asset_events",
+        "rooms",
+        "locations",
+        "work_items"
+      ],
+      "tests": [],
+      "notes": "Chưa đối chiếu test trực tiếp đầy đủ move/condition/handover/retire Compact.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-TPL-001",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E078",
+        "E079",
+        "E080"
+      ],
+      "screens": [
+        "S27"
+      ],
+      "tables": [
+        "checklist_templates",
+        "checklist_items"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/MaintenanceChecklistConfigurationTests.cs"
+      ],
+      "notes": "Policy kind, không bao phủ mọi template CRUD/version.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-TPL-002",
+      "file": "maintenance-and-assets.md",
+      "endpoints": [
+        "E078",
+        "E081",
+        "E082",
+        "E083",
+        "E084"
+      ],
+      "screens": [
+        "S27"
+      ],
+      "tables": [
+        "work_templates",
+        "work_items",
+        "work_events"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/MaintenanceWorkerTests.cs",
+        "tests/HotelOps.Compact.Tests/WorkerIntegrationTests.cs"
+      ],
+      "notes": "Worker/policy và SQL gated; UI schedule giới hạn.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INV-001",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E011",
+        "E067",
+        "E068",
+        "E069",
+        "E070",
+        "E071"
+      ],
+      "screens": [
+        "S23"
+      ],
+      "tables": [
+        "inventory_documents",
+        "inventory_document_lines",
+        "document_events"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs"
+      ],
+      "notes": "Receipt posting là bằng chứng liên quan; draft/list/filter cần kiểm riêng.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INV-002",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E067",
+        "E068",
+        "E069",
+        "E070",
+        "E071",
+        "E072",
+        "E073"
+      ],
+      "screens": [
+        "S23"
+      ],
+      "tables": [
+        "inventory_documents",
+        "inventory_document_lines",
+        "stock_movements",
+        "document_events",
+        "stock_batch_entries"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/MissingItemsWorkflowDatabaseTests.cs"
+      ],
+      "notes": "SQL gated receipt/fulfillment; không bao phủ mọi loại post/reversal.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INV-003",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E066",
+        "E067",
+        "E068",
+        "E069",
+        "E070",
+        "E071",
+        "E072",
+        "E073"
+      ],
+      "screens": [
+        "S22",
+        "S23"
+      ],
+      "tables": [
+        "inventory_documents",
+        "inventory_document_lines",
+        "stock_movements",
+        "document_events"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/Note2511TransferDatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/TransferNotificationVisibilityTests.cs"
+      ],
+      "notes": "SQL gated source manager/partial receipt; policy visibility.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INV-004",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E012",
+        "E072",
+        "E073",
+        "E074"
+      ],
+      "screens": [
+        "S23"
+      ],
+      "tables": [
+        "inventory_documents",
+        "inventory_document_lines",
+        "stock_movements",
+        "stock_batches",
+        "stock_batch_entries"
+      ],
+      "tests": [],
+      "notes": "Chưa đối chiếu test trực tiếp đầy đủ kiểm kê/recount/adjustment batches Compact.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INV-005",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E013",
+        "E014",
+        "E015",
+        "E016",
+        "E017"
+      ],
+      "screens": [
+        "S22",
+        "S28"
+      ],
+      "tables": [
+        "item_lifecycle_profiles",
+        "stock_batches",
+        "stock_batch_entries",
+        "staff_batch_balances"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/ReusableShelfLifeTests.cs"
+      ],
+      "notes": "Shelf life policy liên quan, không đủ FIFO/FEFO/metadata API.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INV-006",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E118",
+        "E119",
+        "E120",
+        "E121",
+        "E122",
+        "E123",
+        "E124"
+      ],
+      "screens": [
+        "S22"
+      ],
+      "tables": [
+        "reusable_positions",
+        "reusable_movements",
+        "reusable_write_offs"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/ReusableIncidentTests.cs",
+        "tests/HotelOps.Compact.Tests/MissingDirtyProvenanceTests.cs",
+        "tests/HotelOps.Compact.Tests/AutomaticReusableReturnDatabaseTests.cs"
+      ],
+      "notes": "Policy và SQL return/provenance; không đủ mọi move/write-off.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-SUP-001",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E128",
+        "E129",
+        "E134",
+        "E135"
+      ],
+      "screens": [
+        "S28"
+      ],
+      "tables": [
+        "supply_configurations",
+        "inventory_policies",
+        "inventory_items",
+        "assets"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/SupplyMathTests.cs",
+        "tests/HotelOps.Compact.Tests/SupplyLifecycleGuardTests.cs"
+      ],
+      "notes": "Tính lượng/guard; chưa đầy đủ form/configuration API.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-SUP-002",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E055",
+        "E130",
+        "E133"
+      ],
+      "screens": [
+        "S06",
+        "S14"
+      ],
+      "tables": [
+        "staff_supply_allocations",
+        "staff_supply_balances",
+        "supply_reservations",
+        "staff_supply_ledger",
+        "staff_batch_balances"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/TaskSupplyDatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/HistoricalRoomAssessmentDatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/HistoricalSupplyEvidenceTests.cs"
+      ],
+      "notes": "SQL gated/snapshot policy; endpoint accept là trigger, không API cấp tùy ý.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-SUP-003",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E161"
+      ],
+      "screens": [
+        "S32"
+      ],
+      "tables": [
+        "workday_assignments",
+        "staff_supply_allocations",
+        "staff_supply_balances",
+        "staff_supply_ledger",
+        "reusable_movements"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/AutomaticReturnDatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/AutomaticReusableReturnDatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/AcceptedRecoveryDatabaseTests.cs"
+      ],
+      "notes": "HTTP end lên lịch; return thực hiện nội bộ. SQL gated mốc 5 phút/retry.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-SUP-004",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E125",
+        "E126",
+        "E127",
+        "E130",
+        "E131",
+        "E132",
+        "E133"
+      ],
+      "screens": [
+        "S06",
+        "S24"
+      ],
+      "tables": [
+        "staff_supply_allocations",
+        "staff_supply_balances",
+        "staff_supply_ledger",
+        "supply_stock_documents",
+        "inventory_documents"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/StaffIssueDocumentQueryTests.cs",
+        "tests/HotelOps.Compact.Tests/HistoricalRoomAssessmentDatabaseTests.cs"
+      ],
+      "notes": "Query policy/snapshot, không khẳng định mọi trang chứng từ.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-REQ-001",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E025",
+        "E026",
+        "E027",
+        "E112"
+      ],
+      "screens": [
+        "S19",
+        "S27"
+      ],
+      "tables": [
+        "reference_values",
+        "roles",
+        "departments",
+        "memberships"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/InternalRequestConfigurationDatabaseTests.cs",
+        "frontend/tests/compact-request-config.test.mjs"
+      ],
+      "notes": "SQL gated/configuration; test naming không phải chứng nhận runtime.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-REQ-002",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E048",
+        "E049",
+        "E050",
+        "E054",
+        "E055"
+      ],
+      "screens": [
+        "S18",
+        "S19"
+      ],
+      "tables": [
+        "work_items",
+        "work_assignments",
+        "work_events",
+        "work_intervals",
+        "request_workflows"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/CompactV2Tests.cs",
+        "tests/HotelOps.Compact.Tests/InternalRequestConfigurationDatabaseTests.cs"
+      ],
+      "notes": "Transition/type policy; không đủ mọi ownership/verify qua HTTP.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-REQ-003",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E110",
+        "E114",
+        "E116"
+      ],
+      "screens": [
+        "S19"
+      ],
+      "tables": [
+        "request_workflows",
+        "request_workflow_lines",
+        "request_workflow_events",
+        "staff_supply_allocations",
+        "staff_supply_ledger"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/TaskSupplyDatabaseTests.cs"
+      ],
+      "notes": "Test có reject partial/issue once; SQL env gated.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-REQ-004",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E115",
+        "E116",
+        "E117"
+      ],
+      "screens": [
+        "S19"
+      ],
+      "tables": [
+        "request_workflows",
+        "request_workflow_lines",
+        "request_workflow_events",
+        "inventory_documents",
+        "inventory_document_lines"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/ReplenishmentReceiptDatabaseTests.cs"
+      ],
+      "notes": "SQL gated receipt/retry, không bao phủ toàn ma trận handler.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-REQ-005",
+      "file": "inventory-and-requests.md",
+      "endpoints": [
+        "E111",
+        "E113",
+        "E116"
+      ],
+      "screens": [
+        "S19"
+      ],
+      "tables": [
+        "request_workflows",
+        "request_workflow_events",
+        "work_items",
+        "user_roles"
+      ],
+      "tests": [
+        "frontend/tests/compact-head-requests.mjs"
+      ],
+      "notes": "API intercepted UI; chưa đủ stale-claim/concurrency ở server.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-WD-001",
+      "file": "workday-and-insights.md",
+      "endpoints": [
+        "E156",
+        "E157",
+        "E158"
+      ],
+      "screens": [
+        "S13"
+      ],
+      "tables": [
+        "workday_shifts",
+        "roles",
+        "departments"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/WorkdayTests.cs",
+        "frontend/tests/compact-workday-scheduling.mjs"
+      ],
+      "notes": "Policy/scheduling harness; chưa full runtime.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-WD-002",
+      "file": "workday-and-insights.md",
+      "endpoints": [
+        "E150",
+        "E152",
+        "E153",
+        "E154",
+        "E155",
+        "E159",
+        "E160"
+      ],
+      "screens": [
+        "S13"
+      ],
+      "tables": [
+        "workday_shifts",
+        "workday_assignments",
+        "workday_events",
+        "memberships",
+        "user_roles"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/WorkdayCandidateTests.cs",
+        "tests/HotelOps.Compact.Tests/WorkdayHoursTests.cs",
+        "tests/HotelOps.Compact.Tests/WorkdayTests.cs"
+      ],
+      "notes": "Candidate/hours policy; không tự suy legal compliance.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-WD-003",
+      "file": "workday-and-insights.md",
+      "endpoints": [
+        "E149",
+        "E151",
+        "E161",
+        "E162",
+        "E163"
+      ],
+      "screens": [
+        "S10",
+        "S13",
+        "S32"
+      ],
+      "tables": [
+        "workday_assignments",
+        "workday_events",
+        "workday_shifts"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/AutomaticShiftDatabaseTests.cs",
+        "tests/HotelOps.Compact.Tests/HousekeepingShiftClosureTests.cs",
+        "tests/HotelOps.Compact.Tests/ShiftCommandPolicyTests.cs",
+        "tests/HotelOps.Compact.Tests/AttendanceSummaryTests.cs"
+      ],
+      "notes": "SQL gated auto-start + closure/access policy.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INS-001",
+      "file": "workday-and-insights.md",
+      "endpoints": [
+        "E092",
+        "E093",
+        "E094",
+        "E095",
+        "E096",
+        "E097",
+        "E099"
+      ],
+      "screens": [
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S10"
+      ],
+      "tables": [
+        "work_items",
+        "rooms",
+        "v_room_readiness",
+        "v_stock_balances",
+        "workday_assignments"
+      ],
+      "tests": [
+        "frontend/tests/compact-dashboard-pagination.mjs"
+      ],
+      "notes": "UI pagination; không xác nhận mọi aggregate/count.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INS-002",
+      "file": "workday-and-insights.md",
+      "endpoints": [
+        "E085",
+        "E086",
+        "E087",
+        "E088",
+        "E089",
+        "E090",
+        "E091"
+      ],
+      "screens": [
+        "S11"
+      ],
+      "tables": [
+        "branches",
+        "rooms",
+        "assets",
+        "work_items",
+        "work_templates",
+        "v_stock_balances"
+      ],
+      "tests": [
+        "frontend/tests/compact-owner-live.mjs"
+      ],
+      "notes": "Có harness live, không chạy và không dùng historical PASS.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-INS-003",
+      "file": "workday-and-insights.md",
+      "endpoints": [
+        "E098",
+        "E100",
+        "E101",
+        "E102"
+      ],
+      "screens": [
+        "S30"
+      ],
+      "tables": [
+        "audit_logs",
+        "stock_movements",
+        "work_intervals",
+        "v_work_duration",
+        "v_material_fulfillment"
+      ],
+      "tests": [
+        "frontend/tests/compact-report-csv.test.mjs"
+      ],
+      "notes": "CSV escaping/formula policy; server report/audit/time chưa được chứng minh đầy đủ.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-NOT-001",
+      "file": "workday-and-insights.md",
+      "endpoints": [
+        "E103",
+        "E104",
+        "E105",
+        "E106"
+      ],
+      "screens": [
+        "S31"
+      ],
+      "tables": [
+        "notifications",
+        "work_items",
+        "inventory_documents"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/NotificationTextTests.cs",
+        "tests/HotelOps.Compact.Tests/TransferNotificationVisibilityTests.cs",
+        "frontend/tests/compact-alert-popups.mjs"
+      ],
+      "notes": "Text/visibility/UI; chưa test LongPolling delivery/reconnect end-to-end.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "id": "FR-ADV-001",
+      "file": "workday-and-insights.md",
+      "endpoints": [
+        "E001"
+      ],
+      "screens": [
+        "S22"
+      ],
+      "tables": [
+        "stock_movements",
+        "stock_batches",
+        "inventory_policies",
+        "inventory_documents"
+      ],
+      "tests": [
+        "tests/HotelOps.Compact.Tests/AdvisoryTests.cs"
+      ],
+      "notes": "Deterministic math/policy; chưa gọi provider thật.",
+      "execution": "NOT_RUN"
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "E001",
+      "method": "POST",
+      "route": "/api/v2/advisory",
+      "controller": "AdvisoryController",
+      "action": "Analyze",
+      "source": "src/HotelOps.Api/Compact/Controllers/AdvisoryController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-ADV-001"
+      ]
+    },
+    {
+      "id": "E002",
+      "method": "POST",
+      "route": "/api/v2/auth/login",
+      "controller": "AuthController",
+      "action": "Login",
+      "source": "src/HotelOps.Api/Compact/Controllers/AuthController.cs",
+      "authorization": "anonymous",
+      "requirements": [
+        "FR-AUTH-001"
+      ]
+    },
+    {
+      "id": "E003",
+      "method": "GET",
+      "route": "/api/v2/auth/me",
+      "controller": "AuthController",
+      "action": "Me",
+      "source": "src/HotelOps.Api/Compact/Controllers/AuthController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-001"
+      ]
+    },
+    {
+      "id": "E004",
+      "method": "POST",
+      "route": "/api/v2/auth/logout",
+      "controller": "AuthController",
+      "action": "Logout",
+      "source": "src/HotelOps.Api/Compact/Controllers/AuthController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-001"
+      ]
+    },
+    {
+      "id": "E005",
+      "method": "POST",
+      "route": "/api/v2/auth/password",
+      "controller": "AuthController",
+      "action": "Password",
+      "source": "src/HotelOps.Api/Compact/Controllers/AuthController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-002"
+      ]
+    },
+    {
+      "id": "E006",
+      "method": "GET",
+      "route": "/api/v2/auth/profile",
+      "controller": "AuthController",
+      "action": "Profile",
+      "source": "src/HotelOps.Api/Compact/Controllers/AuthController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-002"
+      ]
+    },
+    {
+      "id": "E007",
+      "method": "PUT",
+      "route": "/api/v2/auth/profile",
+      "controller": "AuthController",
+      "action": "Profile",
+      "source": "src/HotelOps.Api/Compact/Controllers/AuthController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-002"
+      ]
+    },
+    {
+      "id": "E008",
+      "method": "GET",
+      "route": "/api/v2/catalog/{resource}",
+      "controller": "CatalogController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/CatalogController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-CAT-001",
+        "FR-CAT-002"
+      ]
+    },
+    {
+      "id": "E009",
+      "method": "POST",
+      "route": "/api/v2/catalog/{resource}",
+      "controller": "CatalogController",
+      "action": "Create",
+      "source": "src/HotelOps.Api/Compact/Controllers/CatalogController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-CAT-001",
+        "FR-CAT-002"
+      ]
+    },
+    {
+      "id": "E010",
+      "method": "PUT",
+      "route": "/api/v2/catalog/{resource}/{id:long}",
+      "controller": "CatalogController",
+      "action": "Update",
+      "source": "src/HotelOps.Api/Compact/Controllers/CatalogController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-CAT-001",
+        "FR-CAT-002"
+      ]
+    },
+    {
+      "id": "E011",
+      "method": "PUT",
+      "route": "/api/v2/documents/{id:long}/receipt-draft",
+      "controller": "InventoryDraftController",
+      "action": "Receipt",
+      "source": "src/HotelOps.Api/Compact/Controllers/InventoryDraftController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-001"
+      ]
+    },
+    {
+      "id": "E012",
+      "method": "POST",
+      "route": "/api/v2/documents/{id:long}/stocktake-items",
+      "controller": "InventoryDraftController",
+      "action": "Stocktake",
+      "source": "src/HotelOps.Api/Compact/Controllers/InventoryDraftController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-004"
+      ]
+    },
+    {
+      "id": "E013",
+      "method": "GET",
+      "route": "/api/v2/inventory-lifecycle/profiles",
+      "controller": "InventoryLifecycleController",
+      "action": "Profiles",
+      "source": "src/HotelOps.Api/Compact/Controllers/InventoryLifecycleController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-005"
+      ]
+    },
+    {
+      "id": "E014",
+      "method": "PUT",
+      "route": "/api/v2/inventory-lifecycle/profiles",
+      "controller": "InventoryLifecycleController",
+      "action": "Configure",
+      "source": "src/HotelOps.Api/Compact/Controllers/InventoryLifecycleController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-005"
+      ]
+    },
+    {
+      "id": "E015",
+      "method": "GET",
+      "route": "/api/v2/inventory-lifecycle/batches",
+      "controller": "InventoryLifecycleController",
+      "action": "Batches",
+      "source": "src/HotelOps.Api/Compact/Controllers/InventoryLifecycleController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-005"
+      ]
+    },
+    {
+      "id": "E016",
+      "method": "PUT",
+      "route": "/api/v2/inventory-lifecycle/batches/{id:long}",
+      "controller": "InventoryLifecycleController",
+      "action": "Verify",
+      "source": "src/HotelOps.Api/Compact/Controllers/InventoryLifecycleController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-005"
+      ]
+    },
+    {
+      "id": "E017",
+      "method": "GET",
+      "route": "/api/v2/inventory-lifecycle/batches/{id:long}/history",
+      "controller": "InventoryLifecycleController",
+      "action": "History",
+      "source": "src/HotelOps.Api/Compact/Controllers/InventoryLifecycleController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-005"
+      ]
+    },
+    {
+      "id": "E018",
+      "method": "GET",
+      "route": "/api/v2/invitations/users/{id:long}",
+      "controller": "InvitationsController",
+      "action": "Status",
+      "source": "src/HotelOps.Api/Compact/Controllers/InvitationsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-005"
+      ]
+    },
+    {
+      "id": "E019",
+      "method": "POST",
+      "route": "/api/v2/invitations/users/{id:long}/resend",
+      "controller": "InvitationsController",
+      "action": "Resend",
+      "source": "src/HotelOps.Api/Compact/Controllers/InvitationsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-005"
+      ]
+    },
+    {
+      "id": "E020",
+      "method": "POST",
+      "route": "/api/v2/invitations/setup-password",
+      "controller": "InvitationsController",
+      "action": "Setup",
+      "source": "src/HotelOps.Api/Compact/Controllers/InvitationsController.cs",
+      "authorization": "anonymous",
+      "requirements": [
+        "FR-AUTH-005"
+      ]
+    },
+    {
+      "id": "E021",
+      "method": "POST",
+      "route": "/api/v2/invitations/forgot-password",
+      "controller": "InvitationsController",
+      "action": "Forgot",
+      "source": "src/HotelOps.Api/Compact/Controllers/InvitationsController.cs",
+      "authorization": "anonymous",
+      "requirements": [
+        "FR-AUTH-005"
+      ]
+    },
+    {
+      "id": "E022",
+      "method": "GET",
+      "route": "/api/v2/work/replacements",
+      "controller": "WorkController",
+      "action": "Replacements",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-MT-002"
+      ]
+    },
+    {
+      "id": "E023",
+      "method": "GET",
+      "route": "/api/v2/work/{id:long}/replacement",
+      "controller": "WorkController",
+      "action": "Replacement",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-MT-002"
+      ]
+    },
+    {
+      "id": "E024",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/replacement/{command}",
+      "controller": "WorkController",
+      "action": "ReplaceAsset",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-MT-002"
+      ]
+    },
+    {
+      "id": "E025",
+      "method": "GET",
+      "route": "/api/v2/work/internal-request-types",
+      "controller": "WorkController",
+      "action": "InternalRequestTypes",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-001"
+      ]
+    },
+    {
+      "id": "E026",
+      "method": "POST",
+      "route": "/api/v2/work/internal-request-types",
+      "controller": "WorkController",
+      "action": "CreateInternalRequestType",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-001"
+      ]
+    },
+    {
+      "id": "E027",
+      "method": "PUT",
+      "route": "/api/v2/work/internal-request-types/{id:long}",
+      "controller": "WorkController",
+      "action": "UpdateInternalRequestType",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-001"
+      ]
+    },
+    {
+      "id": "E028",
+      "method": "GET",
+      "route": "/api/v2/work/room-issue-types",
+      "controller": "WorkController",
+      "action": "RoomIssueTypes",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-001",
+        "FR-INC-004"
+      ]
+    },
+    {
+      "id": "E029",
+      "method": "PUT",
+      "route": "/api/v2/work/room-issue-types",
+      "controller": "WorkController",
+      "action": "RoomIssueType",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-004"
+      ]
+    },
+    {
+      "id": "E030",
+      "method": "GET",
+      "route": "/api/v2/work/room-issue-objects",
+      "controller": "WorkController",
+      "action": "RoomIssueObjects",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-001"
+      ]
+    },
+    {
+      "id": "E031",
+      "method": "GET",
+      "route": "/api/v2/work/room-issues",
+      "controller": "WorkController",
+      "action": "RoomIssues",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-001"
+      ]
+    },
+    {
+      "id": "E032",
+      "method": "GET",
+      "route": "/api/v2/work/maintenance-inbox",
+      "controller": "WorkController",
+      "action": "MaintenanceInbox",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-MT-001"
+      ]
+    },
+    {
+      "id": "E033",
+      "method": "POST",
+      "route": "/api/v2/work/room-issues/batch",
+      "controller": "WorkController",
+      "action": "CreateRoomIssues",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-001"
+      ]
+    },
+    {
+      "id": "E034",
+      "method": "GET",
+      "route": "/api/v2/work/missing-asset-purchases",
+      "controller": "WorkController",
+      "action": "MissingAssetPurchases",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-004"
+      ]
+    },
+    {
+      "id": "E035",
+      "method": "POST",
+      "route": "/api/v2/work/room-issues",
+      "controller": "WorkController",
+      "action": "CreateRoomIssue",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-001"
+      ]
+    },
+    {
+      "id": "E036",
+      "method": "GET",
+      "route": "/api/v2/work/room-issues/{id:long}",
+      "controller": "WorkController",
+      "action": "RoomIssueDetail",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-001"
+      ]
+    },
+    {
+      "id": "E037",
+      "method": "POST",
+      "route": "/api/v2/work/room-issues/{id:long}/recover",
+      "controller": "WorkController",
+      "action": "RecoverRoomIssue",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-004"
+      ]
+    },
+    {
+      "id": "E038",
+      "method": "POST",
+      "route": "/api/v2/work/room-issues/{id:long}/{command}",
+      "controller": "WorkController",
+      "action": "RoomIssueAction",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-002",
+        "FR-INC-003"
+      ]
+    },
+    {
+      "id": "E039",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/inspection-result",
+      "controller": "WorkController",
+      "action": "InspectionResult",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-003",
+        "FR-INC-003"
+      ]
+    },
+    {
+      "id": "E040",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/confirm-room-issue",
+      "controller": "WorkController",
+      "action": "ConfirmRoomIssue",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-002"
+      ]
+    },
+    {
+      "id": "E041",
+      "method": "GET",
+      "route": "/api/v2/work/housekeeping-history",
+      "controller": "WorkController",
+      "action": "HousekeepingHistory",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-001"
+      ]
+    },
+    {
+      "id": "E042",
+      "method": "GET",
+      "route": "/api/v2/work/cleaning-queue",
+      "controller": "WorkController",
+      "action": "CleaningQueue",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-001"
+      ]
+    },
+    {
+      "id": "E043",
+      "method": "GET",
+      "route": "/api/v2/work/cleaning-rooms",
+      "controller": "WorkController",
+      "action": "CleaningRooms",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-001"
+      ]
+    },
+    {
+      "id": "E044",
+      "method": "GET",
+      "route": "/api/v2/work/housekeepers",
+      "controller": "WorkController",
+      "action": "Housekeepers",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-001"
+      ]
+    },
+    {
+      "id": "E045",
+      "method": "GET",
+      "route": "/api/v2/work/inspection-queue",
+      "controller": "WorkController",
+      "action": "InspectionQueue",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-003"
+      ]
+    },
+    {
+      "id": "E046",
+      "method": "GET",
+      "route": "/api/v2/work/defects",
+      "controller": "WorkController",
+      "action": "Defects",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-002"
+      ]
+    },
+    {
+      "id": "E047",
+      "method": "GET",
+      "route": "/api/v2/work/{id:long}/related",
+      "controller": "WorkController",
+      "action": "Related",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-001"
+      ]
+    },
+    {
+      "id": "E048",
+      "method": "GET",
+      "route": "/api/v2/work",
+      "controller": "WorkController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-001",
+        "FR-REQ-002"
+      ]
+    },
+    {
+      "id": "E049",
+      "method": "GET",
+      "route": "/api/v2/work/{id:long}",
+      "controller": "WorkController",
+      "action": "Detail",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-001",
+        "FR-REQ-002"
+      ]
+    },
+    {
+      "id": "E050",
+      "method": "GET",
+      "route": "/api/v2/work/candidates",
+      "controller": "WorkController",
+      "action": "Candidates",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-001",
+        "FR-WORK-001",
+        "FR-MT-001",
+        "FR-REQ-002"
+      ]
+    },
+    {
+      "id": "E051",
+      "method": "GET",
+      "route": "/api/v2/work/cleaning-creation-options",
+      "controller": "WorkController",
+      "action": "CleaningCreationOptions",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-001"
+      ]
+    },
+    {
+      "id": "E052",
+      "method": "GET",
+      "route": "/api/v2/work/technicians",
+      "controller": "WorkController",
+      "action": "Technicians",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-MT-001"
+      ]
+    },
+    {
+      "id": "E053",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/maintenance",
+      "controller": "WorkController",
+      "action": "Maintenance",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INC-002",
+        "FR-MT-001"
+      ]
+    },
+    {
+      "id": "E054",
+      "method": "POST",
+      "route": "/api/v2/work",
+      "controller": "WorkController",
+      "action": "Create",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-001",
+        "FR-WORK-001",
+        "FR-MT-001",
+        "FR-REQ-002"
+      ]
+    },
+    {
+      "id": "E055",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/actions/{command}",
+      "controller": "WorkController",
+      "action": "Act",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-001",
+        "FR-HK-002",
+        "FR-WORK-001",
+        "FR-MT-001",
+        "FR-SUP-002",
+        "FR-REQ-002"
+      ]
+    },
+    {
+      "id": "E056",
+      "method": "PUT",
+      "route": "/api/v2/work/{id:long}/checklist/{itemId:long}",
+      "controller": "WorkController",
+      "action": "Checklist",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-002"
+      ]
+    },
+    {
+      "id": "E057",
+      "method": "GET",
+      "route": "/api/v2/work/{id:long}/execution-checklists",
+      "controller": "WorkController",
+      "action": "ExecutionChecklists",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-002"
+      ]
+    },
+    {
+      "id": "E058",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/execution-checklist",
+      "controller": "WorkController",
+      "action": "AttachChecklist",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-002"
+      ]
+    },
+    {
+      "id": "E059",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/findings",
+      "controller": "WorkController",
+      "action": "Finding",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-002"
+      ]
+    },
+    {
+      "id": "E060",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/findings/{findingId:long}/resolve",
+      "controller": "WorkController",
+      "action": "Resolve",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-002"
+      ]
+    },
+    {
+      "id": "E061",
+      "method": "POST",
+      "route": "/api/v2/work/{id:long}/links",
+      "controller": "WorkController",
+      "action": "Link",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-002"
+      ]
+    },
+    {
+      "id": "E062",
+      "method": "GET",
+      "route": "/api/v2/rooms/{id:long}/workflow",
+      "controller": "RoomsController",
+      "action": "Workflow",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-ROOM-001"
+      ]
+    },
+    {
+      "id": "E063",
+      "method": "GET",
+      "route": "/api/v2/rooms",
+      "controller": "RoomsController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-ROOM-001"
+      ]
+    },
+    {
+      "id": "E064",
+      "method": "GET",
+      "route": "/api/v2/rooms/{id:long}/history",
+      "controller": "RoomsController",
+      "action": "History",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-ROOM-001"
+      ]
+    },
+    {
+      "id": "E065",
+      "method": "POST",
+      "route": "/api/v2/rooms/{id:long}/actions/{command}",
+      "controller": "RoomsController",
+      "action": "Act",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-ROOM-002",
+        "FR-ROOM-003"
+      ]
+    },
+    {
+      "id": "E066",
+      "method": "GET",
+      "route": "/api/v2/documents/transfer-catalog",
+      "controller": "DocumentsController",
+      "action": "TransferCatalog",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-003"
+      ]
+    },
+    {
+      "id": "E067",
+      "method": "GET",
+      "route": "/api/v2/documents",
+      "controller": "DocumentsController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-001",
+        "FR-INV-002",
+        "FR-INV-003"
+      ]
+    },
+    {
+      "id": "E068",
+      "method": "GET",
+      "route": "/api/v2/documents/{id:long}",
+      "controller": "DocumentsController",
+      "action": "Detail",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-001",
+        "FR-INV-002",
+        "FR-INV-003"
+      ]
+    },
+    {
+      "id": "E069",
+      "method": "POST",
+      "route": "/api/v2/documents",
+      "controller": "DocumentsController",
+      "action": "Create",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-001",
+        "FR-INV-002",
+        "FR-INV-003"
+      ]
+    },
+    {
+      "id": "E070",
+      "method": "POST",
+      "route": "/api/v2/documents/{id:long}/lines",
+      "controller": "DocumentsController",
+      "action": "AddLine",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-001",
+        "FR-INV-002",
+        "FR-INV-003"
+      ]
+    },
+    {
+      "id": "E071",
+      "method": "PUT",
+      "route": "/api/v2/documents/{id:long}/lines/{lineId:long}",
+      "controller": "DocumentsController",
+      "action": "Line",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-001",
+        "FR-INV-002",
+        "FR-INV-003"
+      ]
+    },
+    {
+      "id": "E072",
+      "method": "POST",
+      "route": "/api/v2/documents/{id:long}/actions/{command}",
+      "controller": "DocumentsController",
+      "action": "Act",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-002",
+        "FR-INV-003",
+        "FR-INV-004"
+      ]
+    },
+    {
+      "id": "E073",
+      "method": "POST",
+      "route": "/api/v2/documents/{id:long}/derive",
+      "controller": "DocumentsController",
+      "action": "Derive",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-002",
+        "FR-INV-003",
+        "FR-INV-004"
+      ]
+    },
+    {
+      "id": "E074",
+      "method": "PUT",
+      "route": "/api/v2/documents/{id:long}/adjustment-batches",
+      "controller": "DocumentsController",
+      "action": "SelectBatches",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-004"
+      ]
+    },
+    {
+      "id": "E075",
+      "method": "GET",
+      "route": "/api/v2/assets",
+      "controller": "AssetsController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AST-001"
+      ]
+    },
+    {
+      "id": "E076",
+      "method": "GET",
+      "route": "/api/v2/assets/{id:long}",
+      "controller": "AssetsController",
+      "action": "Detail",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AST-001"
+      ]
+    },
+    {
+      "id": "E077",
+      "method": "POST",
+      "route": "/api/v2/assets/{id:long}/actions/{command}",
+      "controller": "AssetsController",
+      "action": "Act",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AST-001"
+      ]
+    },
+    {
+      "id": "E078",
+      "method": "GET",
+      "route": "/api/v2/templates",
+      "controller": "TemplatesController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-TPL-001",
+        "FR-TPL-002"
+      ]
+    },
+    {
+      "id": "E079",
+      "method": "POST",
+      "route": "/api/v2/templates/checklists",
+      "controller": "TemplatesController",
+      "action": "Checklist",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-TPL-001"
+      ]
+    },
+    {
+      "id": "E080",
+      "method": "GET",
+      "route": "/api/v2/templates/checklists/{id:long}",
+      "controller": "TemplatesController",
+      "action": "ChecklistDetail",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-TPL-001"
+      ]
+    },
+    {
+      "id": "E081",
+      "method": "POST",
+      "route": "/api/v2/templates/schedules",
+      "controller": "TemplatesController",
+      "action": "Schedule",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-TPL-002"
+      ]
+    },
+    {
+      "id": "E082",
+      "method": "GET",
+      "route": "/api/v2/templates/schedules/{id:long}",
+      "controller": "TemplatesController",
+      "action": "Detail",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-TPL-002"
+      ]
+    },
+    {
+      "id": "E083",
+      "method": "PUT",
+      "route": "/api/v2/templates/schedules/{id:long}",
+      "controller": "TemplatesController",
+      "action": "Update",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-TPL-002"
+      ]
+    },
+    {
+      "id": "E084",
+      "method": "POST",
+      "route": "/api/v2/templates/schedules/{id:long}/disable",
+      "controller": "TemplatesController",
+      "action": "Disable",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-TPL-002"
+      ]
+    },
+    {
+      "id": "E085",
+      "method": "GET",
+      "route": "/api/v2/insights/owner",
+      "controller": "InsightsController",
+      "action": "Owner",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-002"
+      ]
+    },
+    {
+      "id": "E086",
+      "method": "GET",
+      "route": "/api/v2/insights/owner/rooms",
+      "controller": "InsightsController",
+      "action": "OwnerRooms",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-002"
+      ]
+    },
+    {
+      "id": "E087",
+      "method": "GET",
+      "route": "/api/v2/insights/owner/assets",
+      "controller": "InsightsController",
+      "action": "OwnerAssets",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-002"
+      ]
+    },
+    {
+      "id": "E088",
+      "method": "GET",
+      "route": "/api/v2/insights/owner/stock",
+      "controller": "InsightsController",
+      "action": "OwnerStock",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-002"
+      ]
+    },
+    {
+      "id": "E089",
+      "method": "GET",
+      "route": "/api/v2/insights/owner/room-links/{id:long}",
+      "controller": "InsightsController",
+      "action": "OwnerRoomLinks",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-002"
+      ]
+    },
+    {
+      "id": "E090",
+      "method": "GET",
+      "route": "/api/v2/insights/owner/preventive/{id:long}",
+      "controller": "InsightsController",
+      "action": "OwnerPreventive",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-002"
+      ]
+    },
+    {
+      "id": "E091",
+      "method": "GET",
+      "route": "/api/v2/insights/owner/reports/{report}",
+      "controller": "InsightsController",
+      "action": "OwnerReport",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-002"
+      ]
+    },
+    {
+      "id": "E092",
+      "method": "GET",
+      "route": "/api/v2/insights/personal",
+      "controller": "InsightsController",
+      "action": "Personal",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-001"
+      ]
+    },
+    {
+      "id": "E093",
+      "method": "GET",
+      "route": "/api/v2/insights/administration",
+      "controller": "InsightsController",
+      "action": "Administration",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-001"
+      ]
+    },
+    {
+      "id": "E094",
+      "method": "GET",
+      "route": "/api/v2/insights/stock",
+      "controller": "InsightsController",
+      "action": "Stock",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-001"
+      ]
+    },
+    {
+      "id": "E095",
+      "method": "GET",
+      "route": "/api/v2/insights/inventory",
+      "controller": "InsightsController",
+      "action": "Inventory",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-001"
+      ]
+    },
+    {
+      "id": "E096",
+      "method": "GET",
+      "route": "/api/v2/insights/maintenance",
+      "controller": "InsightsController",
+      "action": "Maintenance",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-001"
+      ]
+    },
+    {
+      "id": "E097",
+      "method": "GET",
+      "route": "/api/v2/insights/housekeeping",
+      "controller": "InsightsController",
+      "action": "Housekeeping",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-001"
+      ]
+    },
+    {
+      "id": "E098",
+      "method": "GET",
+      "route": "/api/v2/insights/ledger",
+      "controller": "InsightsController",
+      "action": "Ledger",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-003"
+      ]
+    },
+    {
+      "id": "E099",
+      "method": "GET",
+      "route": "/api/v2/insights/dashboard",
+      "controller": "InsightsController",
+      "action": "Dashboard",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-001"
+      ]
+    },
+    {
+      "id": "E100",
+      "method": "GET",
+      "route": "/api/v2/insights/reports/{report}",
+      "controller": "InsightsController",
+      "action": "Report",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-003"
+      ]
+    },
+    {
+      "id": "E101",
+      "method": "GET",
+      "route": "/api/v2/insights/audit",
+      "controller": "InsightsController",
+      "action": "Audit",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-003"
+      ]
+    },
+    {
+      "id": "E102",
+      "method": "GET",
+      "route": "/api/v2/insights/time",
+      "controller": "InsightsController",
+      "action": "Time",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INS-003"
+      ]
+    },
+    {
+      "id": "E103",
+      "method": "GET",
+      "route": "/api/v2/notifications/unread",
+      "controller": "NotificationsController",
+      "action": "Unread",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-NOT-001"
+      ]
+    },
+    {
+      "id": "E104",
+      "method": "GET",
+      "route": "/api/v2/notifications",
+      "controller": "NotificationsController",
+      "action": "Inbox",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-NOT-001"
+      ]
+    },
+    {
+      "id": "E105",
+      "method": "POST",
+      "route": "/api/v2/notifications/{id:long}/read",
+      "controller": "NotificationsController",
+      "action": "Read",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-NOT-001"
+      ]
+    },
+    {
+      "id": "E106",
+      "method": "POST",
+      "route": "/api/v2/notifications/{id:long}/acknowledge",
+      "controller": "NotificationsController",
+      "action": "Acknowledge",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-NOT-001"
+      ]
+    },
+    {
+      "id": "E107",
+      "method": "POST",
+      "route": "/api/v2/evidence",
+      "controller": "EvidenceController",
+      "action": "Upload",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-HK-002",
+        "FR-WORK-003"
+      ]
+    },
+    {
+      "id": "E108",
+      "method": "GET",
+      "route": "/api/v2/evidence/{id:long}",
+      "controller": "EvidenceController",
+      "action": "Download",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-003"
+      ]
+    },
+    {
+      "id": "E109",
+      "method": "POST",
+      "route": "/api/v2/evidence/{id:long}/invalidate",
+      "controller": "EvidenceController",
+      "action": "Invalidate",
+      "source": "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WORK-003"
+      ]
+    },
+    {
+      "id": "E110",
+      "method": "GET",
+      "route": "/api/v2/requests/refill-options",
+      "controller": "RequestWorkflowsController",
+      "action": "RefillOptions",
+      "source": "src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-003"
+      ]
+    },
+    {
+      "id": "E111",
+      "method": "GET",
+      "route": "/api/v2/requests",
+      "controller": "RequestWorkflowsController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-005"
+      ]
+    },
+    {
+      "id": "E112",
+      "method": "GET",
+      "route": "/api/v2/requests/types",
+      "controller": "RequestWorkflowsController",
+      "action": "Types",
+      "source": "src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-001"
+      ]
+    },
+    {
+      "id": "E113",
+      "method": "GET",
+      "route": "/api/v2/requests/{id:long}",
+      "controller": "RequestWorkflowsController",
+      "action": "Detail",
+      "source": "src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-005"
+      ]
+    },
+    {
+      "id": "E114",
+      "method": "POST",
+      "route": "/api/v2/requests/refills",
+      "controller": "RequestWorkflowsController",
+      "action": "Refill",
+      "source": "src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-003"
+      ]
+    },
+    {
+      "id": "E115",
+      "method": "POST",
+      "route": "/api/v2/requests/replenishments",
+      "controller": "RequestWorkflowsController",
+      "action": "Replenish",
+      "source": "src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-004"
+      ]
+    },
+    {
+      "id": "E116",
+      "method": "POST",
+      "route": "/api/v2/requests/{id:long}/actions/{command}",
+      "controller": "RequestWorkflowsController",
+      "action": "Act",
+      "source": "src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-003",
+        "FR-REQ-004",
+        "FR-REQ-005"
+      ]
+    },
+    {
+      "id": "E117",
+      "method": "POST",
+      "route": "/api/v2/requests/{id:long}/receive",
+      "controller": "RequestWorkflowsController",
+      "action": "Receive",
+      "source": "src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-REQ-004"
+      ]
+    },
+    {
+      "id": "E118",
+      "method": "GET",
+      "route": "/api/v2/reusable-inventory",
+      "controller": "ReusableInventoryController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/ReusableInventoryController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-006"
+      ]
+    },
+    {
+      "id": "E119",
+      "method": "GET",
+      "route": "/api/v2/reusable-inventory/destinations",
+      "controller": "ReusableInventoryController",
+      "action": "Destinations",
+      "source": "src/HotelOps.Api/Compact/Controllers/ReusableInventoryController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-006"
+      ]
+    },
+    {
+      "id": "E120",
+      "method": "GET",
+      "route": "/api/v2/reusable-inventory/history",
+      "controller": "ReusableInventoryController",
+      "action": "History",
+      "source": "src/HotelOps.Api/Compact/Controllers/ReusableInventoryController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-006"
+      ]
+    },
+    {
+      "id": "E121",
+      "method": "POST",
+      "route": "/api/v2/reusable-inventory/positions/{id:long}/move",
+      "controller": "ReusableInventoryController",
+      "action": "Move",
+      "source": "src/HotelOps.Api/Compact/Controllers/ReusableInventoryController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-006"
+      ]
+    },
+    {
+      "id": "E122",
+      "method": "POST",
+      "route": "/api/v2/reusable-inventory/positions/{id:long}/write-off",
+      "controller": "ReusableInventoryController",
+      "action": "Propose",
+      "source": "src/HotelOps.Api/Compact/Controllers/ReusableInventoryController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-006"
+      ]
+    },
+    {
+      "id": "E123",
+      "method": "GET",
+      "route": "/api/v2/reusable-inventory/write-offs",
+      "controller": "ReusableInventoryController",
+      "action": "WriteOffs",
+      "source": "src/HotelOps.Api/Compact/Controllers/ReusableInventoryController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-006"
+      ]
+    },
+    {
+      "id": "E124",
+      "method": "POST",
+      "route": "/api/v2/reusable-inventory/write-offs/{id:long}/decision",
+      "controller": "ReusableInventoryController",
+      "action": "Decide",
+      "source": "src/HotelOps.Api/Compact/Controllers/ReusableInventoryController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-INV-006"
+      ]
+    },
+    {
+      "id": "E125",
+      "method": "GET",
+      "route": "/api/v2/documents/staff-issues",
+      "controller": "StaffIssuesController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/StaffIssuesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-004"
+      ]
+    },
+    {
+      "id": "E126",
+      "method": "GET",
+      "route": "/api/v2/documents/staff-issues/documents",
+      "controller": "StaffIssuesController",
+      "action": "Documents",
+      "source": "src/HotelOps.Api/Compact/Controllers/StaffIssuesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-004"
+      ]
+    },
+    {
+      "id": "E127",
+      "method": "GET",
+      "route": "/api/v2/documents/staff-issues/documents/{key}",
+      "controller": "StaffIssuesController",
+      "action": "Detail",
+      "source": "src/HotelOps.Api/Compact/Controllers/StaffIssuesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-004"
+      ]
+    },
+    {
+      "id": "E128",
+      "method": "GET",
+      "route": "/api/v2/supplies/configuration",
+      "controller": "SuppliesController",
+      "action": "Configuration",
+      "source": "src/HotelOps.Api/Compact/Controllers/SuppliesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-001"
+      ]
+    },
+    {
+      "id": "E129",
+      "method": "PUT",
+      "route": "/api/v2/supplies/configuration",
+      "controller": "SuppliesController",
+      "action": "Save",
+      "source": "src/HotelOps.Api/Compact/Controllers/SuppliesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-001"
+      ]
+    },
+    {
+      "id": "E130",
+      "method": "GET",
+      "route": "/api/v2/supplies/allocations",
+      "controller": "SuppliesController",
+      "action": "Allocations",
+      "source": "src/HotelOps.Api/Compact/Controllers/SuppliesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-002",
+        "FR-SUP-004"
+      ]
+    },
+    {
+      "id": "E131",
+      "method": "GET",
+      "route": "/api/v2/supplies/allocations/{id:long}/history",
+      "controller": "SuppliesController",
+      "action": "History",
+      "source": "src/HotelOps.Api/Compact/Controllers/SuppliesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-004"
+      ]
+    },
+    {
+      "id": "E132",
+      "method": "GET",
+      "route": "/api/v2/supplies/documents/{id:long}",
+      "controller": "SuppliesController",
+      "action": "Document",
+      "source": "src/HotelOps.Api/Compact/Controllers/SuppliesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-004"
+      ]
+    },
+    {
+      "id": "E133",
+      "method": "GET",
+      "route": "/api/v2/supplies/room-assessments/{id:long}",
+      "controller": "SuppliesController",
+      "action": "RoomAssessment",
+      "source": "src/HotelOps.Api/Compact/Controllers/SuppliesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-002",
+        "FR-SUP-004"
+      ]
+    },
+    {
+      "id": "E134",
+      "method": "GET",
+      "route": "/api/v2/supplies/minimum",
+      "controller": "SuppliesController",
+      "action": "Minimum",
+      "source": "src/HotelOps.Api/Compact/Controllers/SuppliesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-001"
+      ]
+    },
+    {
+      "id": "E135",
+      "method": "PUT",
+      "route": "/api/v2/supplies/minimum",
+      "controller": "SuppliesController",
+      "action": "SaveMinimum",
+      "source": "src/HotelOps.Api/Compact/Controllers/SuppliesController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-001"
+      ]
+    },
+    {
+      "id": "E136",
+      "method": "GET",
+      "route": "/api/v2/users/roles/{id:long}/permissions",
+      "controller": "UsersController",
+      "action": "RolePermissions",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-004"
+      ]
+    },
+    {
+      "id": "E137",
+      "method": "GET",
+      "route": "/api/v2/users",
+      "controller": "UsersController",
+      "action": "List",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-003"
+      ]
+    },
+    {
+      "id": "E138",
+      "method": "GET",
+      "route": "/api/v2/users/creation-options",
+      "controller": "UsersController",
+      "action": "CreationOptions",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-003"
+      ]
+    },
+    {
+      "id": "E139",
+      "method": "GET",
+      "route": "/api/v2/users/{id:long}",
+      "controller": "UsersController",
+      "action": "Detail",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-003"
+      ]
+    },
+    {
+      "id": "E140",
+      "method": "PUT",
+      "route": "/api/v2/users/{id:long}",
+      "controller": "UsersController",
+      "action": "Update",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-003"
+      ]
+    },
+    {
+      "id": "E141",
+      "method": "POST",
+      "route": "/api/v2/users/{id:long}/reset-password",
+      "controller": "UsersController",
+      "action": "ResetPassword",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-003"
+      ]
+    },
+    {
+      "id": "E142",
+      "method": "POST",
+      "route": "/api/v2/users",
+      "controller": "UsersController",
+      "action": "Create",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-003"
+      ]
+    },
+    {
+      "id": "E143",
+      "method": "POST",
+      "route": "/api/v2/users/{id:long}/{command:regex(^(activate|deactivate)$)}",
+      "controller": "UsersController",
+      "action": "Status",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-003"
+      ]
+    },
+    {
+      "id": "E144",
+      "method": "POST",
+      "route": "/api/v2/users/{id:long}/memberships",
+      "controller": "UsersController",
+      "action": "Membership",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-004"
+      ]
+    },
+    {
+      "id": "E145",
+      "method": "POST",
+      "route": "/api/v2/users/memberships/{id:long}/revoke",
+      "controller": "UsersController",
+      "action": "RevokeMembership",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-004"
+      ]
+    },
+    {
+      "id": "E146",
+      "method": "POST",
+      "route": "/api/v2/users/{id:long}/roles",
+      "controller": "UsersController",
+      "action": "Role",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-004"
+      ]
+    },
+    {
+      "id": "E147",
+      "method": "POST",
+      "route": "/api/v2/users/role-assignments/{id:long}/revoke",
+      "controller": "UsersController",
+      "action": "RevokeRole",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-004"
+      ]
+    },
+    {
+      "id": "E148",
+      "method": "PUT",
+      "route": "/api/v2/users/roles/{id:long}/permissions",
+      "controller": "UsersController",
+      "action": "Permissions",
+      "source": "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-AUTH-004"
+      ]
+    },
+    {
+      "id": "E149",
+      "method": "GET",
+      "route": "/api/v2/workday/command-access",
+      "controller": "WorkdayController",
+      "action": "CommandAccess",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-003"
+      ]
+    },
+    {
+      "id": "E150",
+      "method": "GET",
+      "route": "/api/v2/workday/personnel",
+      "controller": "WorkdayController",
+      "action": "Personnel",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-002"
+      ]
+    },
+    {
+      "id": "E151",
+      "method": "GET",
+      "route": "/api/v2/workday/personal-summary",
+      "controller": "WorkdayController",
+      "action": "PersonalSummary",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-003"
+      ]
+    },
+    {
+      "id": "E152",
+      "method": "GET",
+      "route": "/api/v2/workday",
+      "controller": "WorkdayController",
+      "action": "Week",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-002"
+      ]
+    },
+    {
+      "id": "E153",
+      "method": "GET",
+      "route": "/api/v2/workday/candidates",
+      "controller": "WorkdayController",
+      "action": "Candidates",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-002"
+      ]
+    },
+    {
+      "id": "E154",
+      "method": "GET",
+      "route": "/api/v2/workday/candidates/batch",
+      "controller": "WorkdayController",
+      "action": "BatchCandidates",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-002"
+      ]
+    },
+    {
+      "id": "E155",
+      "method": "POST",
+      "route": "/api/v2/workday/assignments/batch",
+      "controller": "WorkdayController",
+      "action": "AssignBatch",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-002"
+      ]
+    },
+    {
+      "id": "E156",
+      "method": "GET",
+      "route": "/api/v2/workday/configuration",
+      "controller": "WorkdayController",
+      "action": "Configuration",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-001"
+      ]
+    },
+    {
+      "id": "E157",
+      "method": "POST",
+      "route": "/api/v2/workday/shifts",
+      "controller": "WorkdayController",
+      "action": "CreateShift",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-001"
+      ]
+    },
+    {
+      "id": "E158",
+      "method": "PUT",
+      "route": "/api/v2/workday/shifts/{id:long}",
+      "controller": "WorkdayController",
+      "action": "UpdateShift",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-001"
+      ]
+    },
+    {
+      "id": "E159",
+      "method": "GET",
+      "route": "/api/v2/workday/calendar",
+      "controller": "WorkdayController",
+      "action": "Calendar",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-002"
+      ]
+    },
+    {
+      "id": "E160",
+      "method": "POST",
+      "route": "/api/v2/workday/assignments",
+      "controller": "WorkdayController",
+      "action": "Assign",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-002"
+      ]
+    },
+    {
+      "id": "E161",
+      "method": "POST",
+      "route": "/api/v2/workday/assignments/{id:long}/end",
+      "controller": "WorkdayController",
+      "action": "End",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-SUP-003",
+        "FR-WD-003"
+      ]
+    },
+    {
+      "id": "E162",
+      "method": "POST",
+      "route": "/api/v2/workday/assignments/{id:long}/cancel",
+      "controller": "WorkdayController",
+      "action": "Cancel",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-003"
+      ]
+    },
+    {
+      "id": "E163",
+      "method": "GET",
+      "route": "/api/v2/workday/assignments/{id:long}/history",
+      "controller": "WorkdayController",
+      "action": "History",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-WD-003"
+      ]
+    },
+    {
+      "id": "E164",
+      "method": "GET",
+      "route": "/api/v2/workspace/options",
+      "controller": "WorkspaceController",
+      "action": "Options",
+      "source": "src/HotelOps.Api/Compact/Controllers/WorkspaceController.cs",
+      "authorization": "authenticated; service permission and scope",
+      "requirements": [
+        "FR-CAT-003"
+      ]
+    }
+  ],
+  "revalidated_at_commit": "ef653aae11d6ece87f7cf7a197d972babb8c97a7",
+  "revalidation_report": "docs/sds/validation.json"
+}

@@ -1,0 +1,220 @@
+{
+  "changes": [
+    {
+      "finding": "PL-D01/PL-D03",
+      "before": "Original image2",
+      "after": "Replacement embedded image2, matching PNG/SVG in sds-diagrams",
+      "evidence": "CompactHost.cs; ShiftExpiryService.cs; WorkService.MaintenanceOutcome.cs; WorkService.MaintenanceReports.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D02",
+      "before": "Original image3",
+      "after": "Replacement embedded image3, matching PNG/SVG in sds-diagrams",
+      "evidence": "CompactHost.cs; ShiftExpiryService.cs; WorkService.MaintenanceOutcome.cs; WorkService.MaintenanceReports.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "WFC-D01/UI-D01",
+      "before": "Original image55",
+      "after": "Replacement embedded image55, matching PNG/SVG in sds-diagrams",
+      "evidence": "CompactHost.cs; ShiftExpiryService.cs; WorkService.MaintenanceOutcome.cs; WorkService.MaintenanceReports.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "BUS-D03/FE-D01",
+      "before": "Original image65",
+      "after": "Replacement embedded image65, matching PNG/SVG in sds-diagrams",
+      "evidence": "CompactHost.cs; ShiftExpiryService.cs; WorkService.MaintenanceOutcome.cs; WorkService.MaintenanceReports.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "BUS-D03/FE-D01",
+      "before": "Original image67",
+      "after": "Replacement embedded image67, matching PNG/SVG in sds-diagrams",
+      "evidence": "CompactHost.cs; ShiftExpiryService.cs; WorkService.MaintenanceOutcome.cs; WorkService.MaintenanceReports.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "BUS-D03/FE-D01",
+      "before": "Original image69",
+      "after": "Replacement embedded image69, matching PNG/SVG in sds-diagrams",
+      "evidence": "CompactHost.cs; ShiftExpiryService.cs; WorkService.MaintenanceOutcome.cs; WorkService.MaintenanceReports.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D03",
+      "before": "Two hosted services run scheduled work. Evidence files are stored on the local file system, and temporary passwords are sent through an SMTP server.",
+      "after": "Three hosted services run scheduled work. Evidence files are stored on the local file system. SMTP delivers single-use setup/recovery links through the invitation outbox; the separate administrative reset path retains temporary-password email.",
+      "evidence": "CompactHost.cs; InvitationDeliveryWorker.cs; InvitationEmail.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D02",
+      "before": "| 02 | Controllers | 16 \\[ApiController\\] classes under /api/v2 with 128 endpoints. A controller binds the request contract and calls one service. |",
+      "after": "| 02 | Controllers | Only HotelOps.Api.Compact.Controllers are exposed under /api/v2. Controllers bind request contracts and invoke services; CompactHost excludes legacy controllers outside that namespace. |",
+      "evidence": "CompactHost.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D03",
+      "before": "| 05 | Background workers | OperationsWorker (every 30 seconds: overdue cleaning, recurring work, overdue alerts, low stock) and ShiftExpiryWorker (every 30 seconds: automatic end of shift). |",
+      "after": "| 05 | Background workers | OperationsWorker (30 seconds: recurring work, overdue and stock alerts), ShiftExpiryWorker (30 seconds: synchronization, automatic start and role-aware expiry), InvitationDeliveryWorker (10 seconds: leased setup/recovery email outbox delivery). |",
+      "evidence": "CompactHost.cs; ShiftExpiryService.cs; InvitationDeliveryWorker.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D01",
+      "before": "| 08 | Data access | HotelOpsCompactDbContext (EF Core 10, SQL Server) maps 49 tables and 6 views. EF migrations are not used. |",
+      "after": "| 08 | Data access | HotelOpsCompactDbContext (EF Core 10, SQL Server) maps the V2 source contract of 57 tables and 6 views. Database First; no EF migrations. SchemaGate compiles empty queries for mapped scalar columns before startup. |",
+      "evidence": "SchemaGate.cs; DATABASE_SCHEMA_DELTA.md",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D01",
+      "before": "| 01 | SQL Server 2022 | Schema 3.0.0: 49 tables, 601 columns, 205 foreign keys, 97 CHECK constraints, 38 triggers and 6 views. The database name starts with HotelOpsCompact. ConnectionStrings:HotelOpsDb comes from User Secrets or the environment. |",
+      "after": "| 01 | SQL Server 2022 | Current source contract: schema property 3.0.0 plus 57 tables, 234 foreign keys, 116 CHECK constraints, 38 table triggers and 6 mapped views. FK/CHECK constraints must be enabled and trusted; triggers enabled. The earlier 49-table / 205-FK / 97-CHECK snapshot also used 3.0.0, so that string alone is insufficient. Live database counts are UNVERIFIED in this reconciliation. ConnectionStrings:HotelOpsDb comes from User Secrets or environment. |",
+      "evidence": "SchemaGate.cs:14-23; DATABASE_SCHEMA_DELTA.md",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D03",
+      "before": "| 04 | SMTP server | Used only for temporary-password e-mails (PasswordResetEmail section or a Gmail app password entered per request). |",
+      "after": "| 04 | SMTP server | Email configuration serves invitation/setup and username-only recovery links via InvitationDeliveryWorker; PasswordResetEmail separately serves the existing administrative temporary-password reset. Email settings include SMTP, PublicBaseUrl, TLS/live-delivery guards and DataProtectionKeysPath for protected pending tokens. |",
+      "evidence": "InvitationEmail.cs; AccountInvitationService.cs; CompactHost.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D02",
+      "before": "| 01 | HotelOps.Api.Controllers | HTTP endpoints. One class per resource or use-case group, named {Resource}Controller (e.g. MaterialRequestsController, UserRoleAssignmentController). Routes use attribute routing under api/... Controllers depend on services through constructor injection and contain no persistence code. |\n| 02 | HotelOps.Api.Controllers.Filters | MVC filters used by user-directory endpoints: UserDirectoryReadFilter and UserAccessReviewAttribute. |\n| 03 | HotelOps.Api.Middleware | Request pipeline components named {Purpose}Middleware: AuthenticationExceptionMiddleware, InvalidCookieMiddleware, ApiCsrfMiddleware, RestrictedSessionMiddleware, SessionTouchMiddleware. |\n| 04 | HotelOps.Api.Security | Authentication infrastructure: HotelOpsCookieInfrastructure (DI registration), HotelOpsCookieTicket, HotelOpsCookieEvents, CookieSessionValidator, CookieRequestRules, HotelOpsAntiforgery, SessionAntiforgeryAdditionalDataProvider, AuthenticationProblem, AuthenticationApiBehavior. |\n| 05 | HotelOps.Api.Security.Authorization (+ .Resources) | Permission-based authorization: PermissionPolicy/PermissionRequirement, PermissionPolicyProvider, PermissionAuthorizationHandler, PermissionService, EfPermissionDataSource, PermissionGrantRules, CurrentUserAccessor; Resources holds resource resolvers (CleaningTaskResourceResolver, EfCleaningTaskAccessReader). Interfaces use the I prefix. |\n| 06 | HotelOps.Api.Services.Authentication | Login, logout, password change, lockout, temporary credentials, SQL sessions and admin re-authentication: AuthenticationLoginService, AuthenticationCredentialWorkflow, CredentialLockoutService/Policy, PasswordCredentialService, SqlSessionService/Policy, SessionCredential, TemporaryCredentialService, ReauthenticationProofStore. Policies are static classes named \\*Policy. |\n| 07 | HotelOps.Api.Services.Users | User directory, account creation/activation, profile, branch and role assignment, credential reset, access review and deactivation queries (e.g. UserDirectoryService, UserAccountCreationService, UserRoleAssignmentService, UserEligibilityLock). Access-rule helpers are named \\*Access. |\n| 08 | HotelOps.Api.Services.HotelStructure | Branch structure, floors, areas, rooms, departments, room types (UC017), inspection checklists, operational history and evidence download. Housekeeping services cover planning, assignments, inspection execution and work progress. |\n| 09 | HotelOps.Api.Services.Rooms | RoomDirectoryService: branch-scoped room queries. |\n| 10 | HotelOps.Api.Services.Incidents | IIncidentService/IncidentService: incident reporting, queries and status changes. |\n| 11 | HotelOps.Api.Services.Maintenance | IMaintenanceWorkService/MaintenanceWorkService : maintenance work orders and material usage. |\n| 12 | HotelOps.Api.Services.Assets | IAssetService/AssetService (partial files per concern: Create, Update, Condition, Location, Handover, Retirement, MaintenanceHistory, Statistics, Queries, Validation, Auditing). |\n| 13 | HotelOps.Api.Services.Inventory | InventoryService  and InventoryAccess. Exposes integration primitives IInventoryIssuePosting, IInventoryReceiptPosting, IInventoryQuantityContext and IInventoryIssueCapacity to other modules. |\n| 14 | HotelOps.Api.Services.MaterialRequests | MaterialRequestService : request drafting, approval cycles and issue through IInventoryIssuePosting. |\n| 15 | HotelOps.Api.Services.Replenishments | ReplenishmentService and ReplenishmentRules (internal static shared rules, also used by Inventory to reverse linked receipts). |\n| 16 | HotelOps.Api.DTOs.\\* | Request and response contracts grouped by module (Assets, Authentication, HotelStructure, Housekeeping, Incidents, Inventory, Maintenance, MaterialRequests, Replenishments, Rooms, Users). Naming: \\*Request/\\*Dto/\\*Write/\\*Command (requests), \\*Dto/\\*Summary/\\*Paged (responses). |\n| 17 | HotelOps.Api.Data | HotelOpsDbContext (generated) with partial files HotelOpsDbContext.RoomTypes.cs and HotelOpsDbContext.Checklists.cs, StartupSchemaValidator and \\*Schema compatibility gates. |\n| 18 | HotelOps.Api.Entities | Database entity classes mapped from the approved schema (singular PascalCase names mapped to snake\\_case plural tables, e.g. MaterialRequest \\-\\> material\\_requests) plus V1 read-only projections (RoomTypeBranchV1, ChecklistScopeV1, ...). Database-first entity mappings should be regenerated after approved schema changes. |",
+      "after": "| 01 | HotelOps.Api.Compact | CompactHost composes the active application and registers only Compact controllers; Program.cs starts it. |\n| 02 | HotelOps.Api.Compact.Controllers | HTTP endpoints under /api/v2; request binding, authorization and service calls. Includes invitations, workday, work, rooms, inventory and documents. |\n| 03 | HotelOps.Api.Compact.Security | SessionAuthentication validates opaque Bearer tokens with SQL sessions; Access evaluates permissions/scopes; shift checks precede operational commands. No cookie/CSRF authentication path is registered. |\n| 04 | HotelOps.Api.Compact.Services | AuthService, AccountManagementService and AccountInvitationService own accounts. WorkService, RoomService, DocumentService, RequestWorkflowService, WorkdayService and related services enforce business rules, scope, transactions, concurrency, evidence and audit. |\n| 05 | HotelOps.Api.Compact.Contracts | Request/response records independent of mapped entities; Output.Record removes secret fields from responses. |\n| 06 | HotelOps.Api.Compact.Infrastructure | Atomic, Audit, Actor, Output, ApiException, ErrorMiddleware, SchemaGate and configuration helpers. |\n| 07 | HotelOps.Api.Compact.Data | HotelOpsCompactDbContext and mapped views; SQL Server access through EF Core and guarded SQL. |\n| 08 | HotelOps.Api.Compact.Entities | Compact database entities for the V2 contract, distinct from legacy HotelOps.Api.Entities. |\n| 09 | Workers in Compact.Services | OperationsWorker, ShiftExpiryWorker and InvitationDeliveryWorker resolve scoped services and database contexts. |\n| 10 | Legacy namespaces outside Compact | HotelOps.Api.Controllers, Middleware, Security, Services, DTOs, Data and Entities remain source artifacts; their cookie/CSRF packages and controllers are not the runtime shown in Figure 2. |",
+      "evidence": "Program.cs; CompactHost.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D01",
+      "before": "***Inter-module foreign keys (count of FK constraints from tables of one module to tables of another)***",
+      "after": "The table descriptions and inter-module counts below retain the earlier 49-table design snapshot. They are not a complete V2 inventory or a claim about the live database. Startup now requires the 57-table contract in section I.1. The eight additional tables are listed below. The version string 3.0.0 alone cannot distinguish the snapshots. Current column mappings are owned by HotelOpsCompactDbContext and the approved SQL scripts in scripts/database/compact-v2; the historical ERD has not been regenerated as a full V2 ERD.\n\n| Added V2 table | Design responsibility | SQL source |\n| :---- | :---- | :---- |\n| account_invitations | Single-use token hash, password fingerprint, protected delivery payload, lease, attempts and invitation/recovery lifecycle. | v2-invitations.sql |\n| item_lifecycle_profiles | Branch/item classification and expiry policy. | v2-inventory-batches.sql |\n| stock_batches | Stock lot origin, expiry, remaining quantity and state. | v2-inventory-batches.sql |\n| stock_batch_entries | Movement allocation by lot. | v2-inventory-batches.sql |\n| staff_batch_balances | Lot quantities in staff custody. | v2-inventory-batches.sql |\n| reusable_positions | Reusable quantity by position/state. | v2-reusable-inventory.sql |\n| reusable_movements | Custody transfers preserving total ownership. | v2-reusable-inventory.sql |\n| reusable_write_offs | Independent write-off request and decision. | v2-reusable-inventory.sql |\n\nRoom assessment adds usable_quantity, assessed_at and assessed_by to supply_reservations; it does not add a separate table. Source: docs/restructure-v2/DATABASE_SCHEMA_DELTA.md and Compact/Infrastructure/SchemaGate.cs. Live SQL validation remains UNVERIFIED.\n\n***Inter-module foreign keys (historical 49-table snapshot; not the V2 count)***",
+      "evidence": "DATABASE_SCHEMA_DELTA.md; SchemaGate.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "WFC-D01",
+      "before": "RoomIssueAction() \\- create-repair / report-remedy",
+      "after": "RoomIssueAction() / Act() \\- create-repair / worker outcome",
+      "evidence": "WorkService.RoomIssueActions.cs; WorkService.MaintenanceOutcome.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "WFC-D01",
+      "before": "***Figure 55\\. Sequence diagram \\- WorkController.RoomIssueAction() / Act() \\- create-repair / worker outcome : POST /api/v2/work/room-issues/{id}/{command}***",
+      "after": "***Figure 55\\. Sequence diagram \\- create-repair then assigned Maintenance Staff complete / unrepairable with photos***",
+      "evidence": "WorkService.MaintenanceReports.cs; WorkService.MaintenanceOutcome.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "WFC-D01/UI-D01",
+      "before": "![W07\\_seq\\_room\\_issue\\_repair.png][image55]",
+      "after": "![W07\\_seq\\_room\\_issue\\_repair.png][image55]\n\nThe supervisor creates/assigns repair work using POST /api/v2/work/room-issues/{id}/create-repair. The accepted Maintenance Staff assignee reports directly using POST /api/v2/work/{id}/actions/complete or /unrepairable with RowVersion, OperationKey, Reason and AttachmentIds. At least one valid photo must belong to this work, branch, assignee, assignment and execution and pass stored-image validation. Success records the result and hands the room issue to independent Housekeeping inspection; it does not set READY or release blocks. Unrepairable work records COMPLETED/FAIL, keeps the incident/block open and notifies the maintenance supervisor. For broken equipment supervisor report-remedy returns 403 MAINTENANCE_STAFF_RESULT_REQUIRED; it is not a completion shortcut.",
+      "evidence": "WorkService.MaintenanceReports.cs; WorkService.MaintenanceOutcome.cs; WorkService.RoomIssueActions.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "BUS-D03/FE-D01",
+      "before": "Action() \\- start \\- POST /api/v2/workday/assignments/{id}/start",
+      "after": "Synchronize() \\- automatic shift start",
+      "evidence": "WorkdayController.cs; ShiftExpiryService.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "BUS-D03/FE-D01",
+      "before": "***Figure 67\\. Sequence diagram \\- WorkdayController.Action() \\- start : POST /api/v2/workday/assignments/{id}/start***",
+      "after": "***Figure 67\\. Sequence diagram \\- ShiftExpiryService.Synchronize() \\- automatic shift start***",
+      "evidence": "ShiftExpiryService.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "BUS-D03/FE-D01",
+      "before": "![T02\\_seq\\_shift\\_start.png][image67]",
+      "after": "![T02\\_seq\\_shift\\_start.png][image67]\n\nSynchronization starts eligible PLANNED assignments automatically within the branch-local shift window. Eligibility requires active user, branch, shift, department and role, current branch/employment memberships and ATTENDANCE_RECORD permission. An existing WORKING shift, open supply allocation or pending missing custody prevents another start. StartedAt is the actual synchronization time; AUTO_START audit uses a null system actor. Automatic kit allocation shares the transaction. WorkdayController exposes End/Cancel, not a manual start endpoint. ShiftCommandFilter synchronizes before operational transactions; the enabled worker repeats every 30 seconds.",
+      "evidence": "ShiftExpiryService.cs; ShiftCommandFilter.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "BUS-D03",
+      "before": "ShiftExpiryWorker \\- automatic end of shift",
+      "after": "ShiftExpiryWorker \\- automatic synchronization and role-aware expiry",
+      "evidence": "ShiftExpiryService.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "BUS-D03",
+      "before": "![T04\\_seq\\_shift\\_expiry\\_worker.png][image69]",
+      "after": "![T04\\_seq\\_shift\\_expiry\\_worker.png][image69]\n\nHK_STAFF attendance remains WORKING after scheduled end until explicit closure. Open cleaning/rework generates a once-per-assignment unfinished-work notification; continuing eligible existing work does not require overtime approval. Other WORKING roles expire through AUTO_END. Never-started PLANNED assignments are cancelled after the one-hour end-time grace period using AUTO_CANCEL_EXPIRED rather than fabricated attendance.",
+      "evidence": "ShiftExpiryService.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D03",
+      "before": "# **III. Design for Non-Functional Requirements**",
+      "after": "### **7.3 InvitationDeliveryWorker \\- account setup and recovery**\n\nThe third worker polls every 10 seconds. Under a serializable transaction and HotelOps.InvitationDelivery lock, it claims a valid pending outbox row with a two-minute lease, checks active user/password fingerprint and increments attempts. It decrypts the protected token and sends the setup link outside that transaction. The same lease must still own the row before recording SENT or FAILED. Retry delay grows exponentially, capped at 60 minutes; selection stops after five attempts or token expiry/revocation/use. Successful delivery clears the protected payload. Email settings and persisted Data Protection keys are distinct from PasswordResetEmail. SMTP delivery has not been executed for this reconciliation.\n\n# **III. Design for Non-Functional Requirements**",
+      "evidence": "InvitationDeliveryWorker.cs; InvitationEmail.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D03",
+      "before": "* **Administrative reset:** POST /api/v2/users/{id}/reset-password requires the administrator's own password, sends a temporary password by e-mail and revokes the sessions of the user; 5 requests per minute per IP address and one reset per user per minute.",
+      "after": "* **Administrative reset:** POST /api/v2/users/{id}/reset-password requires the administrator's own password, sends a temporary password by e-mail and revokes the sessions of the user; 5 requests per minute per IP address and one reset per user per minute.  \n* **Invitation / recovery:** POST /api/v2/invitations/forgot-password accepts Username only and returns the same generic response for every account. A qualifying account queues a 30-minute single-use token with a five-minute queue cooldown; requesting recovery does not change credentials, revoke sessions or invalidate a usable link. New-account invitations expire after 24 hours. POST /api/v2/invitations/setup-password validates token hash, expiry/use/revocation, active account and password fingerprint, then changes the password, rotates the security stamp, revokes sessions and requires login again.",
+      "evidence": "AccountInvitationService.cs; InvitationsController.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "UI-D01",
+      "before": "| Role model | 8 roles: SYS\\_ADMIN, OPERATION\\_MANAGER, OWNER, HOUSEKEEPING\\_SUPERVISOR, HK\\_STAFF, MAINTENANCE\\_SUPERVISOR, RECEPTION, STOREKEEPER. user\\_roles assigns a role globally or per branch with a validity window; role\\_permissions holds 113 grants with a data scope. There is no role hierarchy. |",
+      "after": "| Role model | Includes SYS\\_ADMIN, OPERATION\\_MANAGER, OWNER, HOUSEKEEPING\\_SUPERVISOR, HK\\_STAFF, MAINTENANCE\\_SUPERVISOR, MAINTENANCE\\_STAFF, RECEPTION and STOREKEEPER. Supervisors coordinate/assign maintenance; Maintenance Staff execute and submit their own evidence/results. user_roles has scoped validity windows and role_permissions supplies grants. The previous 8-role/113-grant count is historical, not verified live data. No role hierarchy is assumed. |",
+      "evidence": "WorkService.cs; docs/ui/compact-ux.md; v2-recover-maintenance.sql",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D03",
+      "before": "| Coverage | All controllers require authentication except POST /api/v2/auth/login and GET /health. |",
+      "after": "| Coverage | Operational endpoints require authentication. Public exceptions include POST /api/v2/auth/login, POST /api/v2/invitations/forgot-password, POST /api/v2/invitations/setup-password and GET /health. Invitation status/resend require authorization. |",
+      "evidence": "AuthController.cs; InvitationsController.cs; CompactHost.cs",
+      "status": "RESOLVED_IN_SDS"
+    },
+    {
+      "finding": "PL-D03",
+      "before": "* **Background jobs:** Two hosted services run every 30 seconds. An application lock prevents two instances from processing the same schedule.  ",
+      "after": "* **Background jobs:** Three hosted services: OperationsWorker and ShiftExpiryWorker every 30 seconds; InvitationDeliveryWorker every 10 seconds. Operations/shift processing uses application locks; invitation delivery claims outbox leases, sends SMTP outside the claiming transaction and checks lease ownership before persisting the outcome.",
+      "evidence": "CompactHost.cs; InvitationDeliveryWorker.cs",
+      "status": "RESOLVED_IN_SDS"
+    }
+  ],
+  "validation": {
+    "image_ids": 71,
+    "unchanged_images": 65,
+    "changed_images": [
+      "[image2]",
+      "[image3]",
+      "[image55]",
+      "[image65]",
+      "[image67]",
+      "[image69]"
+    ],
+    "anchors_preserved": 128,
+    "figure_numbers_preserved": 71,
+    "svg_xml": "PASS",
+    "png_base64": "PASS",
+    "visual_review": "PASS: six replacement PNGs inspected at native size; architecture storage arrow corrected to originate at services.",
+    "live_database": "UNVERIFIED",
+    "smtp": "NOT_RUN",
+    "build": "NOT_RUN (docs only)",
+    "tests": "NOT_RUN (application unchanged)",
+    "limitations": [
+      "49-table detailed schema and ERD retained as historical; not a regenerated full V2 ERD.",
+      "Other images preserved byte-for-byte; full semantic audit not claimed."
+    ],
+    "node_check": "PASS: validate-sds.cjs syntax and execution",
+    "renderer": "Pillow PNG and matching SVG primitives; rsvg-convert unavailable; no external dependency installed."
+  }
+}

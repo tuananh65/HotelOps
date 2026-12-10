@@ -1,0 +1,10 @@
+# Maintenance backend contract — 27/11/2026 14:16
+
+- GET /api/v2/work/candidates?kind=MAINTENANCE and /technicians: only active MAINTENANCE_STAFF currently within their assigned WORKING role/department shift; idle first then workload/name. Assignment and create-with-assignee recheck in transaction; error MAINTENANCE_ASSIGNEE_NOT_ON_SHIFT.
+- Existing POST /work/{id}/actions/request-handover and accept-handover-request extended to maintenance, before acceptance only. Existing capabilities canRequestHandover, canAcceptHandover, hasPendingHandover apply. Pending blocks accept/start; accepted supervisor handover ends assignment and returns PENDING for reassignment. Error MAINTENANCE_HANDOVER_BEFORE_ACCEPT_ONLY / HANDOVER_REQUEST_PENDING.
+- Existing complete and unrepairable actions require attachmentIds (ActionRequest already supports); PNG/JPEG validated and bound to work, current assignment and START execution. Notes remain required for maintenance. Existing maintenance execution checklist preserved. Success remains COMPLETED/PASS directly, no technical lead review; independent HK room readiness preserved.
+- unrepairable remains COMPLETED/FAIL; lead uses existing replacement/propose with reason + plan, creating REPLACEMENT_CONFIRMED and notifying OM. OM replacement/approve/reject unchanged, genuine asset installation remains required.
+- Remove POST /work/room-issues/{id}/investigation and service write path, retain historical event reads. Parent owns room-issue UI and RoomIssueActions; backend agent removes dedicated investigation file/controller/contract only.
+- No schema/entity/config/runtime/DB changes. Tests/build isolated .artifacts/maintenance-1416. Current sandbox helper fails; read-only escalation works.
+
+Integration note: EligibleMaintenanceAssignee now includes current shift validation, therefore RoomIssueActions create-repair is covered without parent-file edits. Three SQL maintenance scenarios are in Note2511MaintenanceDatabaseTests, now restricted to HOTELOPS_TASK_SUPPLY_TEST + NormSql20261127; not run by worker. Final build 0 warnings/errors; 305 tests passed, 28 integration skipped on final shared-source snapshot.

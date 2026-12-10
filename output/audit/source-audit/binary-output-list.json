@@ -1,0 +1,135 @@
+[
+  {
+    "path": "docs/database/compact-v2/erd/access.mmd",
+    "size": "3881",
+    "sha256": "75394bd5925d0c9ea80dcc7e79cbf34fa638de30c3f150c4bcfa162bfc17c109",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/database/compact-v2/erd/assets.mmd",
+    "size": "3066",
+    "sha256": "3a78acbf9791b7ffcba1408dfbb1f97760c4874cb94df55706fcd6433b1648f4",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/database/compact-v2/erd/hotelops-full.mmd",
+    "size": "31233",
+    "sha256": "d04d22f20ee49aaccd157d3bc2e2f97de979c9dceab7c3b5aa7c92238cb76064",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/database/compact-v2/erd/inventory.mmd",
+    "size": "6773",
+    "sha256": "64bc6e0a87d67c1a974c923bb6317106e712b19d38ad747daa29ecf6273d8103",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/database/compact-v2/erd/overview.mmd",
+    "size": "10204",
+    "sha256": "848e8d8d2e3acf914937dec55d1f3885cb1e0f3f02fda25262b55b4fb10775a7",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/database/compact-v2/erd/structure.mmd",
+    "size": "4202",
+    "sha256": "4d0e63b3205ab7a46a864d22569611daccd433cb892b76712310ccb77189f8d6",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/database/compact-v2/erd/system.mmd",
+    "size": "4070",
+    "sha256": "e94c57fb5a5ce530af5e7274b62fe72919ed92a0c3226e7784b364fc7c2aff88",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/database/compact-v2/erd/work.mmd",
+    "size": "10157",
+    "sha256": "72e33a78b9298605bc6988fecf77526392bc78e9533cee8ba1acd5747cea40c7",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/database/compact-v2/erd/workday.mmd",
+    "size": "2005",
+    "sha256": "8b8110461dd8ce6496296bcf29c9a5d986b290d8e5561d5e6ba48348dc16b863",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/requirements/HotelOps_SRS_DRAFT.docx",
+    "size": "9270554",
+    "sha256": "4ae3dcbc4e5c7c88041a6ca2f6124712b1e67b41397c8918ecddc964b04309bd",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/srs-revised/hotelops-srs-original.docx",
+    "size": "8565345",
+    "sha256": "21145eadf93276a35d6b2e7b03c91ec3ac611441afc61cb682027096f17ac97d",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/srs-revised/HotelOps-SRS-Revised-2026-11-27.docx",
+    "size": "24567601",
+    "sha256": "89693ee598451cc4d52525e6c85f997463ebe0d65f3747be58120918463adce4",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/srs-revised/HotelOps-SRS-Revised-2026-11-27.pdf",
+    "size": "9730363",
+    "sha256": "a9ec2cdcdca5c9af4df34eb88dba9850410d5f1050cdaf9ccb92a5438e6f7317",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/srs-revised/~$telOps-SRS-Revised-2026-11-27.docx",
+    "size": "162",
+    "sha256": "14e5565c0ea555821734e8a9b664c7350f125dfc003ea1b4e24a724514931e65",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/user-guide/Huong-dan-demo-HotelOps.docx",
+    "size": "28182",
+    "sha256": "3ddd0bf12d23087562fa473c8b7b4a4ced96cc40d1f132d5ae13eaf859a74bb6",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/user-guide/Kich-ban-6-luong-don-khach-buoi-chieu.docx",
+    "size": "30850",
+    "sha256": "761306d1d4195c361021bb597fe476c9b7b828f96b0a16801ba5caf3af58a6c0",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "docs/user-guide/Test-6-luong-tung-buoc.docx",
+    "size": "8687",
+    "sha256": "83381427cf64e00065ee3838fc9554301b94e4c9ab9fc7b6353d3556bbe5dbe8",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "plans/261127-1049-srs-revision/original.pdf",
+    "size": "9634863",
+    "sha256": "4a1ea11a616aebe60a08330bd24af3015cd96474f941537aefc204c0315b939d",
+    "status": "INVENTORIED",
+    "reason": ""
+  },
+  {
+    "path": "plans/261127-1049-srs-revision/python-deps/docx/templates/default.docx",
+    "size": "38116",
+    "sha256": "2094b5bddffe9cf973d61fe03388413804f034160718494a65db7e98da40d35d",
+    "status": "INVENTORIED",
+    "reason": ""
+  }
+]

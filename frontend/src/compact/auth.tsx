@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react";
 import { api, session, hasSession, message, type Row } from "./api";
-import { useVietnameseValidation } from "./form-validation";
 import { PasswordChecklist, accountMessage } from "./account-policy";
 import { Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import ForgotPassword from "./forgot-password";
@@ -31,7 +30,6 @@ const Context = createContext<{
 }>(null!);
 export const useAuth = () => useContext(Context);
 export function Auth({ children }: { children: ReactNode }) {
-  useVietnameseValidation();
   const [newPassword, setNewPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);

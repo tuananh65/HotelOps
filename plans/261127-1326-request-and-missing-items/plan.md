@@ -1,0 +1,15 @@
+# Request navigation and missing room items
+
+Outcome: unify material request navigation under a dedicated internal-request tab; concise queue labels and explain origin vs status, claim vs issue. Notifications use Chi tiết with correct destinations. Work-detail buttons in two purposeful rows with semantic colors. Missing-room report offers checkbox lists for reusable items versus assets; no duplicate clean debit, record actual missing used returns, supervisor-verified asset procurement routed to OM.
+
+Constraints: preserve existing dirty tree, no Git writes or schema invention; current local runtime reused; backup before database data/schema changes. Existing shift/role/branch checks remain. User confirmed at 13:32: supervisor verification precedes missing-used correction. Current source only checks reusable availability at task acceptance, so complete actual placement once before implementing loss correction; do not assume clean has already moved on historical tasks.
+
+Owners: requests_merge_1326 requests/app navigation; missing_material_scout_1326 backend read-only analysis; parent notifications/work actions/room report integration and backend.
+
+Acceptance: legacy links remain usable; material requests and histories accessible without duplicate nav; semantic queue explanations; notification details correct for each source; two-row task controls; batch report validation, replay safe, missing assets not routed into consumable refill; clean and used counts conserved except auditable confirmed loss. Build/tests and real browser/read API verification; isolated SQL regression for stock transitions.
+
+Integration note 13:54: parent added pending-DIRTY check to StaffSupplyService.AllocateAutomatic, after existing previous-allocation check. ReturnReusable can close allocation while withholding disputed DIRTY; without this guard the next kit would open into old pooled custody, violating the explicit return-old-before-next-kit rule. Guard PREVIOUS_MISSING_VERIFICATION_PENDING blocks a new kit until independent review releases/returns old custody. Reviewer-fix owner retains Reusable.cs; no other parent backend edits yet.
+
+Progress: frontend merged and browser read-only checks passed for HK Staff, HK Supervisor, Maintenance Supervisor and Storekeeper at desktop/mobile. Compact tests 23/23 passed. Backend and isolated SQL verification ongoing; independent review found legacy discrepancy, batch continuation, asset-purchase closure and rejection capabilities; review-fix agent owns these corrections after backend handoff. API PID38012/5081 and Vite PID27456/5173 reused. Live backup before temporary test sessions: HotelOps-before-missing-items-20261127-1332.bak, verified.
+
+Final integration: implementation complete; default solution build passed (0 warnings/errors); integrated tests 306 passed/9 skipped/0 failed; frontend compact 23 passed; browser five roles passed on new API PID42556/5081. SQL rollback fixtures cover missing source custody and asset delivery closure. See plans/reports/implementation-261127-1332-request-and-missing-items.md for final evidence and limitations. No Git writes or schema changes.

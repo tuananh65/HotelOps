@@ -20,7 +20,7 @@ public sealed record ChangeAccountPasswordRequest(
 // Identity and privileges are deliberately absent: the authenticated actor owns this update.
 public sealed record UpdatePersonalProfileRequest(
     [Required] string RowVersion,
-    [Required,StringLength(200,MinimumLength=1)] string FullName,
+    [Required(ErrorMessage="Vui lòng nhập họ tên."),StringLength(200,ErrorMessage="Họ tên không được vượt quá 200 ký tự.")] string FullName,
     [EmailAddress,StringLength(254)] string? Email,
     [Phone,StringLength(30)] string? Phone);
 

@@ -3,7 +3,8 @@ namespace HotelOps.Api.Compact.Services;
 /// <summary>Pure scheduling rules shared by dispatch commands and board forecasts.</summary>
 public static class HousekeepingDispatchEvaluator
 {
-    public sealed record Job(long WorkId, bool Started, DateTime? PlannedStartAt, DateTime? DueAt);
+    public sealed record Job(long WorkId, bool Started, DateTime? PlannedStartAt, DateTime? DueAt,
+        bool IsCrossFloorSupport = false, bool IsCurrentLocalWork = false);
     public sealed record Load(DateTime? AvailableAt, long? CurrentWorkId, long? NextWorkId, string? Blocker);
     public sealed record Projection(DateTime StartAt, DateTime EndAt, double RemainingMinutes);
     public sealed record Worker(long UserId, DateTime AvailableAt, DateTime ShiftEndAt);
@@ -40,6 +41,20 @@ public static class HousekeepingDispatchEvaluator
         foreach (var job in next) available = available.AddMinutes(Duration(job.PlannedStartAt, job.DueAt)!.Value);
         return new(available, currentId, nextId,
             enforceNextSlot && next.Length != 0 ? "CLEANING_NEXT_SLOT_FULL" : null);
+    }
+
+    public static Load EvaluateSupportLoad(DateTime now, IEnumerable<Job> jobs)
+    {
+        var rows = jobs.ToArray();
+        var load = EvaluateLoad(now, rows);
+        // Support provenance remains occupied even after the employee changes duty or branch.
+        if (rows.Any(j => j.IsCrossFloorSupport))
+            return load with { AvailableAt = null, Blocker = "CLEANING_SUPPORT_ALREADY_ASSIGNED" };
+        // Only idle staff or one currently running local job can accept support.
+        // Accepted/unstarted, held, stale-duty and unresolved-floor jobs do not qualify.
+        if (rows.Length > 1 || rows.Any(j => !j.Started || !j.IsCurrentLocalWork))
+            return load with { AvailableAt = null, Blocker = "CLEANING_NEXT_SLOT_FULL" };
+        return load;
     }
 
     public static Projection? Project(DateTime now, DateTime shiftStartAt, DateTime shiftEndAt,

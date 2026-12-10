@@ -1,0 +1,125 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "artifact_editor": false,
+  "findings": [
+    {
+      "id": "DOCS-F01",
+      "status": "VERIFIED_STRUCTURE_RENDER_UNVERIFIED",
+      "evidence": "All database Markdown separator widths match headers; 68 five-column tables scanned, 67 corrections in manifest. Target renderer not checked."
+    },
+    {
+      "id": "DATA-D01",
+      "status": "RESOLVED",
+      "evidence": "database.md optional one-to-one workflow/document agrees with p0-requests.sql:32 filtered unique document_id."
+    },
+    {
+      "id": "DATA-D02",
+      "status": "RESOLVED",
+      "evidence": "database-stock.md decimal(19,6) persisted agrees with 01_Schema.sql:453 and HotelOpsCompactDbContext.cs:606-609."
+    },
+    {
+      "id": "FE-D02",
+      "status": "RESOLVED",
+      "evidence": "S22 drops UI advisory mapping only; stock.tsx has no advisory match while AdvisoryController retains POST api/v2/advisory."
+    },
+    {
+      "id": "BUS-D04",
+      "status": "RESOLVED",
+      "evidence": "Current opening text: full refill or reject, HK manual end, delayed return. Verified RequestWorkflowService.Actions.cs:26,135-146; StaffSupplyService.Return.cs:10-25; ShiftExpiryService.cs:164. Superseded text preserved in repository backup and diff."
+    },
+    {
+      "id": "FE-D04",
+      "status": "RESOLVED_DUPLICATE",
+      "evidence": "Same correction as BUS-D04."
+    },
+    {
+      "id": "DOC-01",
+      "status": "VERIFIED_SOURCE_AND_HISTORY_RENDER_E2E_UNVERIFIED",
+      "evidence": "Six Markdown originals preserved byte-identically as suffix. Three DOCX preserve original run sequence as suffix, and all other parts except document.xml and document.xml.rels byte-identically; ZIP CRC passes. New guide has zero broken local links. app.tsx role/hash paths, housekeeping-workspace history, supply return/refill, HK expiry exception and completion photo/reason contracts checked. Word rendering and live walkthrough not verified."
+    },
+    {
+      "id": "TEST-01",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    },
+    {
+      "id": "TEST-02",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    },
+    {
+      "id": "TEST-03",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    },
+    {
+      "id": "TEST-04",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    },
+    {
+      "id": "TEST-05",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    },
+    {
+      "id": "TEST-06",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    },
+    {
+      "id": "TEST-07",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    },
+    {
+      "id": "TEST-08",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    },
+    {
+      "id": "FE-D03",
+      "status": "PENDING_TEST_ARTIFACT_REVIEW",
+      "evidence": "test-changes.json absent; author still editing. No pass or failure inferred for unchanged work in progress."
+    }
+  ],
+  "corrective_findings": [
+    {
+      "id": "REVIEW-TRACE-01",
+      "status": "OPEN_MANIFEST_DRIFT",
+      "files": [
+        "docs/sds/database-access.md",
+        "docs/sds/database-core.md",
+        "docs/sds/database-legacy-created.md",
+        "docs/sds/database-lifecycle.md",
+        "docs/sds/database-stock.md",
+        "docs/sds/database-supplies.md",
+        "docs/sds/database-templates-assets.md",
+        "docs/sds/database-work.md",
+        "docs/sds/database-workday-requests.md",
+        "docs/sds/database.md",
+        "docs/srs/interfaces.md",
+        "docs/ui/compact-ux.md",
+        "docs/SRS_HotelOps.md",
+        "docs/SDS_HotelOps.md"
+      ],
+      "correction": "Refresh repository-changes.json final hashes and diffs after all authors finish; current after_sha256 values do not match 14 files. This proves stale manifest, not incorrect document behavior."
+    }
+  ],
+  "pending": [
+    "Compare Report5.0 and four workbooks to originals once test-changes.json exists: IDs, formulas, historical results, changed expectations, regression NOT RUN, changes record.",
+    "TEST-03 historical harness and coverage evidence must remain unverified unless provided.",
+    "Target Markdown/Word rendering and live guide E2E unverified."
+  ],
+  "checks": {
+    "build": "NOT_RUN",
+    "application_tests": "NOT_RUN",
+    "api_database": "NOT_RUN",
+    "node_check": "PASS corrected stdin syntax invocation; no JS module modified",
+    "encoding": "UTF-8"
+  },
+  "limits": [
+    "Initial shell Python probes failed due newline escaping; corrected probes passed. Initial node --check --eval rejected; corrected stdin --check passed.",
+    "One report write was blocked by context-filter interpreting prose as ignored path; no ignored files were accessed."
+  ]
+}

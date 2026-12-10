@@ -1,0 +1,30 @@
+{
+  "commit": "189630a48290dfac867e80fb39e5b119577b0686",
+  "date": "2026-11-27",
+  "scope": "static documentation validation only",
+  "checks": {
+    "json_parse": "PASS",
+    "tracked_inventory_exact": true,
+    "active_http_attributes_vs_inventory": true,
+    "active_endpoint_unique": true,
+    "active_controllers": true,
+    "active_endpoint_sources_exist": true,
+    "anonymous_actions": true,
+    "compact_mappings": true,
+    "all_compact_entity_files_exist": true,
+    "schema_chain_sources_exist": true,
+    "legacy_patches_all_read": true,
+    "legacy_patch_create_table_count": true,
+    "markdown_local_links_exist": true,
+    "markdown_under_800_lines": true,
+    "no_tracked_changes": true,
+    "no_staged_changes": true,
+    "snapshot_still_main": true
+  },
+  "problems": [],
+  "application_build": "NOT_RUN",
+  "application_tests": "NOT_RUN",
+  "live_api": "NOT_RUN",
+  "live_database": "NOT_RUN",
+  "browser": "NOT_RUN"
+}

@@ -553,7 +553,7 @@ function DocumentList({
               </label>
               <label>
                 Lý do
-                <textarea name="reason" minLength={10} maxLength={2000} />
+                <textarea name="reason" maxLength={2000} />
               </label>
               <button className="primary" disabled={pending}>
                 Tạo bản nháp
@@ -774,7 +774,6 @@ function DocumentList({
                         Lý do / ghi chú
                         <textarea
                           name="reason"
-                          minLength={10}
                           required={["cancel", "close", "reject"].includes(
                             command,
                           )}

@@ -1,0 +1,717 @@
+{
+  "baseline": "5495c8503497d70d4d0e9b7282581468d783dbea",
+  "changes": [
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "username or email",
+      "after": "username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "Username/email",
+      "after": "Username",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "PL-D04",
+      "before": "| GBR-019 | Login accepts a username with a password. Wrong password, unknown account and Inactive account all return the same message (MSG11) so that account existence is not disclosed. | UC-001, UC-003 | Prevent account enumeration | Server validation |",
+      "after": "| GBR-019 | Login accepts a username and password only. Email is a delivery address, not a login identifier. Wrong password, unknown account and Inactive account return the same generic message (MSG11). | UC-001, UC-003 | Prevent account enumeration | Server validation |",
+      "evidence": "src/HotelOps.Api/Compact/Services/AuthService.cs:20-22; AccountInvitationService.cs:71-89; docs/requirements/SRS_CHANGE_NOTES.md (approved 25 November)"
+    },
+    {
+      "id": "UI-D02",
+      "before": "| Alternative Flows | ***Step 2.1\\_Forgot Password*** User selects Forgot Password and enters a username. System displays the same instruction for every input, without revealing whether the account exists (MSG14, GBR-024). The flow ends. ***Step 7.1\\_Temporary Password*** The password used is a valid temporary password. System creates a restricted session that only allows changing the password (GBR-023). System opens the Change Password screen (UC-003); the flow ends. |  |  |",
+      "after": "| Alternative Flows | ***Forgot Password*** User enters their username. The anonymous recovery endpoint gives the same generic response for all accounts; an eligible account receives a single-use recovery link at its registered email. Opening the link leads to password setup; see GBR-024. ***Temporary Password*** A valid temporary password creates a restricted session that permits only password change (GBR-023, UC-003). |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/AccountInvitationService.cs Queue,Setup,Forgot; Compact/Controllers/InvitationsController.cs:12-15",
+      "uc": "UC-001"
+    },
+    {
+      "id": "UI-D02",
+      "before": "| GBR-024 | Forgot Password never reveals whether an account exists; it always shows MSG14 and the user contacts the Administrator, who resets the credential in UC-005. | UC-001, UC-005 | No public reset token in V1 | Server validation |",
+      "after": "| GBR-024 | Forgot Password is anonymous and accepts username only; it never reveals whether the account exists. Eligible active accounts with a valid stored email receive a single-use setup link, valid for 30 minutes, through the invitation outbox. Repeated requests within five minutes do not enqueue another link. Requesting recovery does not change credentials, revoke sessions or invalidate an existing valid link. Setup rejects expired, used, revoked or credential-stale tokens and inactive accounts; successful setup changes the password, consumes the token, clears the temporary credential state and revokes existing sessions, then requires sign-in. Initial account invitation links expire after 24 hours, distinct from recovery links. | UC-001, UC-005 | No public reset token in V1 | Server validation |",
+      "evidence": "src/HotelOps.Api/Compact/Services/AccountInvitationService.cs Queue,Setup,Forgot; Compact/Controllers/InvitationsController.cs:12-15"
+    },
+    {
+      "id": "UI-D02",
+      "before": "| GBR-023 | A new account receives an initial temporary password entered by the Administrator; a credential reset generates a random temporary password that is sent only to the stored email (GBR-192). Temporary passwords are valid for SYS-PAR-05 hours. A session created with a temporary password can only change the password; all other functions are blocked until it is changed. | UC-001, UC-003 to UC-005, UC-167 | Secure first login without email integration | Server validation |",
+      "after": "| GBR-023 | Account provisioning supports an initial temporary credential and an emailed invitation link. A temporary-password login is restricted to password change; the temporary credential expires under SYS-PAR-05. Initial invitation setup is anonymous, single-use and valid for 24 hours. Administrator credential reset remains a distinct flow in UC-167; anonymous username recovery follows GBR-024. | UC-001, UC-003 to UC-005, UC-167 | Secure first login without email integration | Server validation |",
+      "evidence": "src/HotelOps.Api/Compact/Services/AccountInvitationService.cs Queue,Setup,Forgot; Compact/Controllers/InvitationsController.cs:12-15"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| Primary Actors | Housekeeping Staff, Housekeeping Supervisor, Storekeeper | Secondary Actors | N/A |",
+      "after": "| Primary Actors | Housekeeping Staff, Storekeeper |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill",
+      "uc": "UC-153"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| Description | Allows Housekeeping Staff to request a refill of their shift supplies; the Housekeeping Supervisor approves (possibly reduced quantities) and the Storekeeper issues the approved quantities. |  |  |",
+      "after": "| Description | Allows Housekeeping Staff to request additional supplies directly from the branch Storekeeper, who claims and issues every requested line in full or rejects with a reason. New refill requests have no supervisor or Operations Manager approval stage. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill",
+      "uc": "UC-153"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| Postconditions | POST-01: The approved quantities leave the warehouse and increase the housekeeper's supplies, or the request is rejected/cancelled. |  |  |",
+      "after": "| Postconditions | POST-01: A fulfilled request issues all requested quantities exactly once and updates staff balances; a rejected or cancelled request changes no stock. Claiming alone changes neither stock nor quantities. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill",
+      "uc": "UC-153"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| Normal Flow | ***Request and Process Supply Refill*** 1\\.\tHousekeeping Staff opens Staff Supplies and selects Request Refill. 2\\.\tSystem displays the items of the allocation with available quantity. 3\\.\tHousekeeping Staff enters quantities and the reason and selects Submit. 4\\.\tSystem validates the input and business conditions (GBR-175, GBR-012, GBR-006). 5\\.\tSystem creates the request in the Housekeeping Supervisor's queue (GBR-176). 6\\.\tHousekeeping Supervisor opens the request, adjusts the quantities and selects Approve (GBR-175). 7\\.\tSystem moves the request to the Storekeeper's queue. 8\\.\tStorekeeper opens the request and selects Issue. 9\\.\tSystem validates the input and business conditions (GBR-097, GBR-175, GBR-006). 10\\.\tSystem posts the supply issue, increases the balances and sets the request Fulfilled. 11\\.\tSystem saves every step and records the audit log in the same transaction (GBR-007, GBR-008). 12\\.\tSystem sends an in-app notification to the next handlers and the requester (GBR-010). |  |  |",
+      "after": "| Normal Flow | ***Request and Process Supply Refill*** 1. Housekeeping Staff opens Staff Supplies and selects Request Refill. 2. System displays the current allocation items. 3. Staff enters positive quantities and a reason, then submits. 4. System validates allocation, shift, items, quantities and duplicate open requests (GBR-175). 5. System creates PENDING_STOREKEEPER in the branch Storekeeper queue. 6. An eligible on-shift Storekeeper claims responsibility (GBR-176). 7. Storekeeper selects Issue Full Request. 8. System rechecks the active allocation, exact requested lines and sufficient stock for all lines. 9. System atomically posts the issue, updates balances and marks the request Fulfilled with audit history. 10. The requester receives the workflow notification. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill",
+      "uc": "UC-153"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| Alternative Flows | ***Step 6.1\\_Reject*** Housekeeping Supervisor or Storekeeper selects Reject and enters the reason (GBR-012). System sets the request Rejected; the flow ends. ***Step 5.1\\_Cancel*** The requester selects Cancel before the request is finished. System sets the request Cancelled; the flow ends. |  |  |",
+      "after": "| Alternative Flows | ***Reject*** The responsible Storekeeper rejects with a reason; no quantity is issued. ***Cancel*** The requester cancels an eligible unfinished request. ***Historical requests*** Prior approval events remain in history; they do not add an approval step to newly created refills. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill",
+      "uc": "UC-153"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| Exceptions | ***Step 4.1\\_Refill Already Open*** The allocation has an open refill request. System displays MSG03 (GBR-175). The flow ends. ***Step 9.1\\_Insufficient Stock*** The warehouse stock does not cover the approved quantities. System displays MSG16; nothing is issued. Return to step 8 of the normal flow. ***Step 9.2\\_Shift No Longer Active*** The housekeeper's shift or allocation has ended. System displays MSG24. The flow ends. |  |  |",
+      "after": "| Exceptions | An existing open refill, invalid item/quantity, stale version, unauthorized handler or inactive allocation rejects the action. If any requested line lacks stock, nothing is issued; the Storekeeper may retry when stock is available or reject with a reason. Partial issue and reduced quantities are not allowed for new refills. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill",
+      "uc": "UC-153"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| GBR-175 | A refill request covers only items of the housekeeper's current allocation; one open refill per allocation. The Housekeeping Supervisor may reduce but not remove quantities; the Storekeeper issues all approved quantities or none. | UC-153 | Approved operation decisions (11/2026) | Server validation |",
+      "after": "| GBR-175 | A new refill covers items of the current shift allocation and permits only one open refill per allocation. It routes directly to the Storekeeper. The responsible Storekeeper issues every requested line at its full requested quantity or rejects with a reason; no supervisor approval, quantity reduction or partial issue is allowed. Historical approvals remain traceable. | UC-153 | Approved operation decisions (11/2026) | Server validation |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| GBR-176 | A request waits in one role queue and has at most one handler. Only a user of the queue role who is on shift may claim and process it; a claim by a handler who is no longer valid can be taken over. Request status changes only through the actions of its workflow. | UC-054, UC-100, UC-153, UC-155, UC-157, UC-158, UC-166 | Approved operation decisions (11/2026) | Server validation |",
+      "after": "| GBR-176 | A request waits in one role queue and has at most one handler. An eligible on-shift user of that role claims and processes it; an invalid handler can be replaced under takeover rules. Claiming does not change stock. New staff refills start at PENDING_STOREKEEPER; their handler may issue in full or reject. Other request types retain their own workflow actions. | UC-054, UC-100, UC-153, UC-155, UC-157, UC-158, UC-166 | Approved operation decisions (11/2026) | Server validation |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| Description | Unused amenities of a housekeeper are returned to the warehouse automatically when the shift is ended (UC-154). Materials issued through a material request are returned in UC-082. |  |  |",
+      "after": "| Description | Ending the Housekeeping Staff shift schedules the remaining supply return for five minutes later. Shift end and stock return are separate events; general material-request returns still use UC-082. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81",
+      "uc": "UC-090"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| Postconditions | POST-01: The remaining supplies are back in stock and the allocation is closed. |  |  |",
+      "after": "| Postconditions | POST-01: Manual end records ENDED and RETURN_SCHEDULED with dueAt, without immediately increasing warehouse stock or closing the allocation. POST-02: At or after dueAt, successful processing posts the actual remaining return and records RETURNED_CLOSED; allocation status becomes CLOSED. The two return names are audit events, not new allocation status values. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81",
+      "uc": "UC-090"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| Normal Flow | ***Return Unused Materials*** 1\\.\tHousekeeping Staff selects End Shift (UC-139). 2\\.\tSystem calculates the remaining quantity of every item of the allocation. 3\\.\tSystem posts a supply return for the remaining quantities and closes the allocation (GBR-174). 4\\.\tSystem saves the return, ledger and allocation and records the audit log in the same transaction (GBR-007, GBR-008). 5\\.\tSystem sends an in-app notification to the Storekeeper of the branch (GBR-010). 6\\.\tSystem displays a success message (MSG08). |  |  |",
+      "after": "| Normal Flow | ***Scheduled Supply Return*** 1. Staff selects End Shift. 2. System validates shift ownership and work blockers. 3. In the end transaction it cancels unfinished refills and schedules return with dueAt equal to scheduledAt plus five minutes. 4. The shift is Ended while return remains pending. 5. At or after dueAt, synchronization or the worker processes the allocation under the supply lock. 6. It releases remaining holds without inventing consumption, posts remaining consumable returns and applies the reusable custody return policy. 7. Return ledger, allocation closure and RETURNED_CLOSED audit are committed together. 8. Failed processing leaves the allocation pending for retry; repeating processing must not duplicate stock movements. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81",
+      "uc": "UC-090"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| Exceptions | ***Step 1.1\\_Shift Cannot Be Ended*** Open work, reserved supplies or an open refill request exists. System displays the reason (MSG34, GBR-174). The flow ends. |  |  |",
+      "after": "| Exceptions | Blocking unfinished work prevents manual end and leaves the shift Working. An unfinished refill is cancelled by scheduling rather than treated as an approval prerequisite. A failed return transaction must not report completion or change stock partially; the pending allocation is retried after its due time. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81",
+      "uc": "UC-090"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| Description | Checks that the housekeeper's work is settled, returns all remaining supplies to the warehouse and closes the allocation in the same operation as the shift end. |  |  |",
+      "after": "| Description | Ending the Housekeeping Staff shift schedules the remaining supply return for five minutes later. Shift end and stock return are separate events; general material-request returns still use UC-082. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81",
+      "uc": "UC-154"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| Postconditions | POST-01: The allocation is Closed with zero remaining supplies; stock is increased by the returned quantities. |  |  |",
+      "after": "| Postconditions | POST-01: Manual end records ENDED and RETURN_SCHEDULED with dueAt, without immediately increasing warehouse stock or closing the allocation. POST-02: At or after dueAt, successful processing posts the actual remaining return and records RETURNED_CLOSED; allocation status becomes CLOSED. The two return names are audit events, not new allocation status values. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81",
+      "uc": "UC-154"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| Normal Flow | ***Return Supplies at Shift End*** 1\\.\tHousekeeping Staff selects End Shift. 2\\.\tSystem checks for open work, reserved supplies and open refill requests (GBR-174). 3\\.\tSystem posts a supply return for the remaining quantities. 4\\.\tSystem closes the allocation and ends the shift. 5\\.\tSystem saves the return, allocation and shift and records the audit log in the same transaction (GBR-007, GBR-008). 6\\.\tSystem sends an in-app notification to the Storekeeper of the branch (GBR-010). 7\\.\tSystem displays a success message (MSG08). |  |  |",
+      "after": "| Normal Flow | ***Scheduled Supply Return*** 1. Staff selects End Shift. 2. System validates shift ownership and work blockers. 3. In the end transaction it cancels unfinished refills and schedules return with dueAt equal to scheduledAt plus five minutes. 4. The shift is Ended while return remains pending. 5. At or after dueAt, synchronization or the worker processes the allocation under the supply lock. 6. It releases remaining holds without inventing consumption, posts remaining consumable returns and applies the reusable custody return policy. 7. Return ledger, allocation closure and RETURNED_CLOSED audit are committed together. 8. Failed processing leaves the allocation pending for retry; repeating processing must not duplicate stock movements. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81",
+      "uc": "UC-154"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| Exceptions | ***Step 2.1\\_Shift Cannot Be Ended*** A blocking condition exists. System displays the reason and keeps the shift Working (MSG34, GBR-174). The flow ends. |  |  |",
+      "after": "| Exceptions | Blocking unfinished work prevents manual end and leaves the shift Working. An unfinished refill is cancelled by scheduling rather than treated as an approval prerequisite. A failed return transaction must not report completion or change stock partially; the pending allocation is retried after its due time. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81",
+      "uc": "UC-154"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "| GBR-174 | A Housekeeping Staff shift can be ended only when no assigned work is open (work already submitted for inspection or verification is allowed), no supply is reserved and no refill request is open. Ending returns all remaining supplies to the warehouse and closes the allocation. | UC-090, UC-139, UC-154 | Approved operation decisions (11/2026) | Server validation |",
+      "after": "| GBR-174 | Manual Housekeeping Staff shift end requires the applicable work blockers to be clear. Ending records ENDED, cancels unfinished refills and schedules the allocation return for five minutes later; it does not immediately credit warehouse stock. At or after dueAt, successful processing atomically returns the canonical remainder, applies reusable custody rules and closes the allocation. RETURN_SCHEDULED and RETURNED_CLOSED are audit events. A pending or failed return remains retryable and must not be posted twice. | UC-090, UC-139, UC-154 | Approved operation decisions (11/2026) | Server validation |",
+      "evidence": "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "| Postconditions | POST-01: Employees can start their workday for assigned shifts (UC-139). Data is not used for payroll (GBR-017). |  |  |",
+      "after": "| Postconditions | POST-01: Eligible assignments are activated automatically according to their scheduled window (UC-139); employees do not submit Start. Data is not used for payroll (GBR-017). |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision",
+      "uc": "UC-138"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "| Trigger | An employee starts or ends the workday. |  |  |",
+      "after": "| Trigger | The scheduled shift window becomes eligible for synchronization, or an employee selects End Shift. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision",
+      "uc": "UC-139"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "| Description | Allows an employee to record the start and end of the workday/shift; workday time is kept separate from task time recorded in UC-111. |  |  |",
+      "after": "| Description | Records automatic shift activation and manual or scheduled end; shift time remains separate from work-item time in UC-111. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision",
+      "uc": "UC-139"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "| Normal Flow | ***Record Workday Start and End*** 1\\.\tUser opens Work Schedule and selects Start on today's planned shift. 2\\.\tSystem shows the shift time and the supplies to be allocated for Housekeeping Staff. 3\\.\tUser confirms. 4\\.\tSystem validates the input and business conditions (GBR-142). 5\\.\tSystem changes the assignment to Working with start time \\= server time (GBR-014); for Housekeeping Staff it allocates the shift supplies (UC-152). 6\\.\tSystem saves the workday and records the audit log in the same transaction (GBR-007, GBR-008). 7\\.\tSystem displays a success message (MSG08). 8\\.\tAt the end of the shift User selects End Shift. 9\\.\tSystem validates the input and business conditions (GBR-143, GBR-174). 10\\.\tSystem returns the remaining supplies (Housekeeping Staff, UC-090), sets the end time and changes the assignment to Ended. 11\\.\tSystem saves the workday end and records the audit log in the same transaction (GBR-007, GBR-008). 12\\.\tSystem displays a success message (MSG08). |  |  |",
+      "after": "| Normal Flow | ***Record Workday Start and End*** 1. System synchronizes eligible planned assignments in the branch time zone. 2. System checks the active account, role, branch, schedule and overlapping working shift. 3. System activates the assignment automatically and records AUTO_START; staff do not press Start and there is no public assignment start endpoint. 4. Housekeeping supplies are allocated from the applicable snapshot (UC-152); a stock shortage is reported without inventing stock. 5. User views the current shift. 6. At manual end, System rechecks ownership and work blockers, records Ended and schedules the Housekeeping return (UC-154). 7. Return posting occurs at or after its separate five-minute due time. 8. Automatic expiry follows UC-164 and its role-specific rules. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision",
+      "uc": "UC-139"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "| Exceptions | ***Step 4.1\\_No Shift Assignment*** User has no planned shift today or the shift has not started or has already ended. System displays MSG40 (GBR-142). The flow ends. ***Step 4.2\\_Already Working*** User already has a Working shift. System displays MSG03. The flow ends. ***Step 9.1\\_Open Work*** Housekeeping Staff still has open work, reserved supplies or an open refill request. System displays the reason (MSG34, GBR-174). The flow ends. |  |  |",
+      "after": "| Exceptions | An assignment outside its window or without a valid account, role or branch scope must not be activated. An overlapping Working assignment must not create duplicate attendance. Manual end with blocking work is rejected. Supply return pending is displayed separately from Ended. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision",
+      "uc": "UC-139"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "| GBR-142 | A user can start only a shift planned for them today, within its scheduled time. A user cannot have two Working shifts. | UC-139 | Workday tied to schedule | Server validation |",
+      "after": "| GBR-142 | System synchronizes eligible planned shifts automatically within the applicable schedule and branch time zone after checking account, role and branch eligibility. A user cannot have two Working shifts. AUTO_START is a system event; no user Start action or public /assignments/{id}/start endpoint is required. | UC-139 | Workday tied to schedule | Server validation |",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "| Trigger | Housekeeping Staff starts a shift (UC-139). |  |  |",
+      "after": "| Trigger | System automatically activates an eligible Housekeeping Staff shift (UC-139). |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision",
+      "uc": "UC-152"
+    },
+    {
+      "id": "WFC-D02",
+      "before": "| Postconditions | **POST-01:** Stock at the destination is updated; every dispatched unit is received, damaged or missing. |  |  |",
+      "after": "| Postconditions | POST-01: Only actual received quantities increase destination stock. Unreceived dispatched quantities remain in transit pending reconciliation; they are not automatically lost, damaged or returned to the source. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/DocumentService.Transfers.cs:194-215; docs/requirements/SRS_CHANGE_NOTES.md D12",
+      "uc": "UC-084"
+    },
+    {
+      "id": "WFC-D02",
+      "before": "| Normal Flow | ***Confirm Stock Transfer Receipt*** 1\\.\tStorekeeper opens the transfer and selects Confirm Receipt. 2\\.\tSystem displays each line with dispatched and already confirmed quantities. 3\\.\tStorekeeper enters received, damaged and missing quantities per line (with reasons for damaged/missing) and selects Confirm. 4\\.\tSystem validates the input and business conditions (GBR-104, GBR-095, GBR-006, GBR-005). 5\\.\tSystem increases destination stock by the received quantities and records damaged/missing quantities as transfer losses (GBR-104). 6\\.\tSystem sets the transfer to Received when all dispatched quantities are confirmed, otherwise Partially Received. 7\\.\tSystem saves the confirmation and ledger and records the audit log in the same transaction (GBR-007, GBR-008). 8\\.\tSystem sends an in-app notification to the source Storekeeper (GBR-010). 9\\.\tSystem displays the result (MSG08 or MSG18). |  |  |",
+      "after": "| Normal Flow | ***Confirm Stock Transfer Receipt*** 1. Destination Storekeeper opens the dispatched transfer. 2. System displays shipped, received and outstanding quantities. 3. Storekeeper enters actual quantities received and discrepancy notes. 4. System validates destination scope, version and that receipt does not exceed outstanding dispatch. 5. System atomically posts actual destination receipt and its audit/ledger. 6. The transfer remains Partially Received until all shipped quantities have been received; unmatched quantities remain in transit pending reconciliation. 7. System displays the resulting receipt and outstanding quantities. A later authorized loss decision is separate from receipt and is not inferred from a shortage. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/DocumentService.Transfers.cs:194-215; docs/requirements/SRS_CHANGE_NOTES.md D12",
+      "uc": "UC-084"
+    },
+    {
+      "id": "WFC-D02",
+      "before": "| GBR-104 | The destination confirms received, damaged and missing quantities per line, possibly in several batches; their total cannot exceed the dispatched quantity not yet confirmed. The transfer is Received when everything dispatched is confirmed, otherwise Partially Received. Damaged and missing quantities need a reason and are reported as transfer losses. | UC-084 | Explain every unit | Server transaction |",
+      "after": "| GBR-104 | Destination receipt may occur in batches and cannot exceed shipped quantities not yet received. Only actual received quantities increase destination stock. Unmatched quantities remain in transit pending reconciliation, without automatic loss, damage or source return. The transfer is Received only when all dispatched quantities are received; otherwise it remains Partially Received. | UC-084 | Explain every unit | Server transaction |",
+      "evidence": "src/HotelOps.Api/Compact/Services/DocumentService.Transfers.cs:194-215; docs/requirements/SRS_CHANGE_NOTES.md D12"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Primary Actors | Maintenance Supervisor | Secondary Actors | N/A |",
+      "after": "| Primary Actors | Maintenance Staff |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303",
+      "uc": "UC-058"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Trigger | The external repair has been finished. |  |  |",
+      "after": "| Trigger | The assigned technician is ready to report success or an unrepairable outcome with photos. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303",
+      "uc": "UC-058"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Description | Allows the Maintenance Supervisor to report that the repair of a room issue is completed so that it can be reinspected. |  |  |",
+      "after": "| Description | The current Maintenance Staff assignee submits the maintenance result directly; successful repair proceeds to independent Housekeeping reinspection without a supervisor technical-approval step. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303",
+      "uc": "UC-058"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Postconditions | POST-01: The room issue is Resolved and waits for reinspection by the Housekeeping Supervisor; the room stays blocked. |  |  |",
+      "after": "| Postconditions | POST-01: Success ends the attempt, records its evidence and sends the incident for Housekeeping reinspection; room blocks remain. POST-02: Failure ends the attempt with FAIL, keeps the incident and block open and routes replacement handling to the Maintenance Supervisor, then Operations Manager decision and Housekeeping inspection. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303",
+      "uc": "UC-058"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Normal Flow | ***Resolve Maintenance Incident*** 1\\.\tMaintenance Supervisor opens the repair and selects Report Completion. 2\\.\tSystem displays a result note field and the evidence. 3\\.\tMaintenance Supervisor enters the result note and confirms. 4\\.\tSystem validates the input and business conditions (GBR-077, GBR-180, GBR-012, GBR-005). 5\\.\tSystem changes the repair to Completed, closes the work interval and changes the room issue to Resolved (GBR-138). 6\\.\tSystem saves the result and records the audit log in the same transaction (GBR-007, GBR-008). 7\\.\tSystem sends an in-app notification to the Housekeeping Supervisor of the branch (GBR-010). 8\\.\tSystem displays a success message (MSG09). |  |  |",
+      "after": "| Normal Flow | ***Resolve Maintenance Incident*** 1. Current technician opens the In Progress assignment. 2. Technician attaches completion photos and submits the success outcome. 3. System validates assignee, execution, branch, version and photo ownership. 4. System closes the execution interval and records the result and evidence atomically. 5. For a successful room repair, System requests independent Housekeeping Supervisor reinspection directly. 6. No automatic Ready transition or room-block release occurs at worker completion. 7. Housekeeping inspection and remaining readiness conditions determine incident closure (UC-059). |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303",
+      "uc": "UC-058"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Alternative Flows | N/A |  |  |",
+      "after": "| Alternative Flows | ***Unrepairable*** Technician submits failure with required photos and reason. The failed attempt remains terminal. Maintenance Supervisor handles the replacement escalation; Operations Manager confirms the replacement decision. Replacement evidence proceeds to independent Housekeeping inspection. The failed attempt is not rewritten as a successful repair. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303",
+      "uc": "UC-058"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Exceptions | ***Step 4.1\\_Repair Not Started*** The repair is not In Progress or is handled by another user. System displays MSG24. The flow ends. |  |  |",
+      "after": "| Exceptions | Reject if work is not In Progress, the caller is not its current assignee, execution/shift or version is invalid, or required photo evidence is missing or belongs to another assignment. Broken equipment does not use the supervisor report-remedy compatibility action. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303",
+      "uc": "UC-058"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| GBR-180 | A damage is handled by the Maintenance Supervisor who accepts it: one repair work is created, started and reported completed by the same user. The Maintenance Supervisor does not verify the result. | UC-054, UC-055, UC-058 | Approved operation decisions (11/2026) | Server validation |",
+      "after": "| GBR-180 | Maintenance Supervisor coordinates and assigns repair; Maintenance Staff executes the assigned work and submits mandatory photo evidence with success or unrepairable result. Success proceeds directly to independent Housekeeping reinspection. Failure preserves the failed attempt and open incident/block, then routes through the supervisor and Operations Manager replacement decision to Housekeeping inspection. Supervisor approval of a successful technician result is not required. | UC-054, UC-055, UC-058 | Approved operation decisions (11/2026) | Server validation |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303"
+    },
+    {
+      "id": "UI-D01",
+      "before": "| GBR-018 | The system has eight operational roles: Administrator, Owner, Operations Manager, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Reception and Storekeeper. The former Department Head duties belong to the Operations Manager; Maintenance Lead and Maintenance Staff are replaced by the Maintenance Supervisor. A user may hold several roles and is still subject to segregation of duties. | UC-008, UC-010 | Fit small teams without weakening controls | Server permission check |",
+      "after": "| GBR-018 | The operational actors are Administrator, Owner, Operations Manager, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Maintenance Staff, Reception and Storekeeper. Department Head duties remain with Operations Manager. Maintenance Supervisor coordinates and assigns; Maintenance Staff executes and reports outcomes. Multiple roles do not bypass segregation of duties. | UC-008, UC-010 | Fit small teams without weakening controls | Server permission check |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303"
+    },
+    {
+      "id": "UI-D01",
+      "before": "Maintainance Staff",
+      "after": "Maintenance Staff",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303"
+    },
+    {
+      "id": "UI-D01",
+      "before": "system roles (the eight actors)",
+      "after": "system roles (the defined operational actors)",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303"
+    },
+    {
+      "id": "UI-D01",
+      "before": "| 9 | Maintenance Staff | Nhân viên dọn phòng. Bắt đầu/kết thúc ca, nhận yêu cầu bảo trì, thực hiện việc được giao.  |",
+      "after": "| 9 | Maintenance Staff | Nhân viên bảo trì. Thực hiện công việc được phân công, báo kết quả thành công hoặc không sửa được kèm ảnh; không thay vai trò phân công của giám sát bảo trì. |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303"
+    },
+    {
+      "id": "UI-D01",
+      "before": "Giám sát bảo trì. Tiếp nhận thiết bị hỏng đã được xác minh, giám sát đơn vị sửa chữa bên ngoài, báo hoàn tất và xử lý lại khi tái kiểm tra không đạt. Xem tài sản và lịch sử sửa chữa.",
+      "after": "Giám sát bảo trì. Tiếp nhận và phân công sửa chữa; xử lý báo cáo không sửa được và chuyển đề xuất thay thế cho quản lý vận hành. Nhân viên bảo trì báo kết quả thực hiện; giám sát buồng phòng kiểm tra độc lập.",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "; duyệt yêu cầu bổ sung đồ tiêu hao của nhân viên.",
+      "after": "; nhân viên gửi yêu cầu cấp bù trực tiếp cho thủ kho.",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "Bắt đầu/kết thúc ca, nhận vật tư đầu ca",
+      "after": "Xem ca được kích hoạt tự động, kết thúc ca và nhận vật tư đầu ca",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "Employees start/end their shift",
+      "after": "Employees view automatically activated shifts and end their shift",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "Start / End Own Shift",
+      "after": "View Automatic Activation / End Own Shift",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "User has started the current Reception shift",
+      "after": "User is on the automatically activated current Reception shift",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "User has started the current Reception shift",
+      "after": "User is on the automatically activated current Reception shift",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "User has started the current Reception shift",
+      "after": "User is on the automatically activated current Reception shift",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "Housekeeping Supervisor has started the current shift",
+      "after": "Housekeeping Supervisor is on the automatically activated current shift",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "Storekeeper has started the current shift",
+      "after": "Storekeeper is on the automatically activated current shift",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "UI-D01",
+      "before": "Read-only responsible Maintenance Supervisor.",
+      "after": "Read-only responsible Maintenance Staff assignee.",
+      "evidence": "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs:20-22; ShiftExpiryService.cs:12-79; docs/ui/compact-ux.md automatic shift decision"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "| Supply Refill | Approve | No | No | No | R³ | No | No | No | No |",
+      "after": "| Supply Refill | Supervisor approval (not used for new refills) | No | No | No | No | No | No | No | No |",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Room Issue | Repair / Report Completion | No | No | No | No | No | R³ | No | No |",
+      "after": "| Room Issue | Coordinate / Assign Repair | No | No | No | No | No | R³ | No | No |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303"
+    },
+    {
+      "id": "UI-D01",
+      "before": "### **4.4 Permission Matrix** {#4.4-permission-matrix}",
+      "after": "### **4.4 Permission Matrix** {#4.4-permission-matrix}\n\nMaintenance Staff is a separate actor. The base matrix below retains its established columns; the supplemental matrix records the staff execution boundary, without granting the supervisor execution rights through role substitution.\n\n| Actor | Action | Scope and conditions |\n| --- | --- | --- |\n| Maintenance Staff | View and execute assigned maintenance; submit success or unrepairable result | Current assignment, branch, role and execution checks; mandatory completion photos |\n| Maintenance Staff | View automatic shift and end own shift | Own eligible shift; work blockers apply |\n| Maintenance Staff | Coordinate assignment / approve replacement / inspect room | Not granted by the staff role |\n| Maintenance Supervisor | Assign maintenance and handle failed-repair escalation | Branch scope and role checks; distinct from worker completion |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs:14-85; WorkService.RoomIssueActions.cs:120; WorkService.Replacement.cs; docs/ui/compact-ux.md:299-303"
+    },
+    {
+      "id": "DIA-01",
+      "before": "***End condition: The requested materials have been fully or partially issued, any remaining quantity is tracked, and unused amenities have been returned to the warehouse at the end of the shift.***",
+      "after": "***End condition: New staff refill requests are issued in full or rejected. General material-request partial fulfillment remains separately tracked. Manual shift end schedules the remaining supply return for five minutes later; stock changes only when return processing succeeds.***",
+      "evidence": "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:26,135-149; StaffSupplyService.cs Refill; src/HotelOps.Api/Compact/Services/StaffSupplyService.cs End; StaffSupplyService.Return.cs:10-27,29-37,39-81"
+    },
+    {
+      "id": "RECORD",
+      "before": "|  |  |  |  |",
+      "after": "| 28/11/2026 | M | Documentation reconciliation | Record of Changes: username-only login/recovery; automatic shift activation; direct full-issue/refuse refill; delayed return; separate maintenance staff and photo outcomes; actual transfer receipt. Earlier change entries remain historical. Source gaps remain open; no runtime verification is implied. |",
+      "evidence": "plans/261128-0007-output-reconciliation/plan.md"
+    },
+    {
+      "id": "PL-S02/BUS-I01/BUS-I02",
+      "before": "No explicit source-gap qualification beside the retained requirements.",
+      "after": "**Reconciliation evidence and implementation gaps (28 November 2026)**\n\nThese notes preserve requirements rather than treating current source as approval to remove them. Source baseline: `5495c8503497d70d4d0e9b7282581468d783dbea`. The [Record of Changes](../../plans/261128-0007-output-reconciliation/srs-changes.md) contains exact before/after text and source locations. No application, API or database test was rerun by this documentation edit.\n\n| Finding | Requirement retained | Implementation limitation | Status |\n| --- | --- | --- | --- |\n| PL-S02 | UC-001/UC-002 login, lock and logout audit events | AuthService Login/Logout lacks explicit audit.Add; only ChangePassword calls it. Live trigger compensation has not been verified. | OPEN_SOURCE |\n| BUS-I01 | UC-138 notification to affected employees | WorkdayService.Assign and Scheduling.AssignBatch show WorkdayEvents/Audit but no notification enqueue. Worker/outbox/trigger delivery remains unverified. | UNVERIFIED |\n| BUS-I02 | GBR-089 verified repair must follow the current failure | AssetService.Act(condition):70-71 accepts historical CLOSED verified maintenance without correlating the current failure. Prior read-only local metadata found no asset trigger; mutation/API reproduction remains not run. | OPEN_SOURCE |",
+      "evidence": "plans/261127-2210-source-output-audit/platform-review.md; business-review.md; workflow-completion-review.md"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "before": "Original image4 SHA256 9c23547c36d9a3172d47a5278f51ea8ee49e398e363a0c0a91dd3c5ef29ae527",
+      "after": "srs-diagrams/bf02-maintenance-resolution.png; PNG SHA256 c8ba5ae3b6f304b3a7740f9d709c15e33b4f681fd57e11a0a70d1095ef9e705d",
+      "evidence": "WorkdayController; RequestWorkflowService.Actions; StaffSupplyService.Return; WorkService.MaintenanceOutcome; original diagrams inspected",
+      "validation": "PNG visually reviewed; standalone SVG generated from same layout. Only image4/image5 replaced."
+    },
+    {
+      "id": "DIA-01",
+      "before": "Original image5 SHA256 45f9996ed222a1cb9c33e77bd4c05d754ac95b30df689ace8d9a9840e7ceb4c7",
+      "after": "srs-diagrams/bf03-supply-lifecycle.png; PNG SHA256 f0ef7bd6815a452509e3b34f579b406a2fe7eecd644a089a754f3f0c8265e776",
+      "evidence": "WorkdayController; RequestWorkflowService.Actions; StaffSupplyService.Return; WorkService.MaintenanceOutcome; original diagrams inspected",
+      "validation": "PNG visually reviewed; standalone SVG generated from same layout. Only image4/image5 replaced."
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-053",
+      "before": "| Normal Flow | ***Assign Maintenance Work*** 1\\.\tMaintenance Supervisor opens the incident and selects Assign. 2\\.\tSystem lists eligible technicians in the branch with their open incidents and occurrences (GBR-071). 3\\.\tMaintenance Supervisor selects the technician (themself only if another active Maintenance Supervisor of the branch can verify), instructions and planned end time, then selects Assign. 4\\.\tSystem validates the input and business conditions (GBR-071, GBR-014, GBR-005). 5\\.\tSystem sets the assignee and changes the incident to Assigned. 6\\.\tSystem saves the assignment with previous and new assignee and records the audit log in the same transaction (GBR-007, GBR-008). 7\\.\tSystem sends an in-app notification to the technician (and the previous assignee when reassigning) (UC-124) (GBR-010). 8\\.\tSystem displays a success message (MSG08). |  |  |\r",
+      "after": "| Normal Flow | 1. Maintenance Supervisor opens the approved room issue. 2. System lists eligible Maintenance Staff in branch. 3. Supervisor selects another eligible staff member and submits repair assignment. 4. System validates current role, shift, scope, version and absence of duplicate repair. 5. System creates the linked repair and assignment and notifies the technician with audit history. The supervisor does not become the worker by creating the repair. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-053",
+      "before": "| Exceptions | ***Step 4.1\\_Invalid Data*** The selected user is inactive or not Maintenance Supervisor of the branch. System highlights the invalid fields and shows the reason (MSG03). Return to step 3 of the normal flow. |  |  |\r",
+      "after": "| Exceptions | Reject an inactive, out-of-scope or ineligible technician, self-assignment through the internal-repair flow, stale version, or an already active repair. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-054",
+      "before": "| Primary Actors | Maintenance Supervisor | Secondary Actors | N/A |\r",
+      "after": "| Primary Actors | Maintenance Staff |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-054",
+      "before": "| Trigger | A room equipment damage has been verified and routed to maintenance. |  |  |\r",
+      "after": "| Trigger | An eligible Maintenance Staff user starts their assigned repair. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-054",
+      "before": "| Description | Allows the Maintenance Supervisor to accept an approved equipment damage, which creates the repair work, and start supervising the (external) repair. |  |  |\r",
+      "after": "| Description | Allows the assigned Maintenance Staff user to accept and start the repair created by the Maintenance Supervisor. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-054",
+      "before": "| Preconditions | PRE-01: User has logged in and has permission for this function (GBR-001, GBR-002). PRE-02: The room issue is approved and routed to maintenance (UC-157) and User is on shift. |  |  |\r",
+      "after": "| Preconditions | User has the current active maintenance assignment, valid branch/role/shift scope and an executable work state. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-054",
+      "before": "| Postconditions | POST-01: The repair work is In Progress and assigned to the Maintenance Supervisor; the room remains blocked. |  |  |\r",
+      "after": "| Postconditions | The assigned repair is In Progress with its execution interval recorded; the incident and room block remain. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-054",
+      "before": "| Normal Flow | ***Accept and Start Maintenance*** 1\\.\tMaintenance Supervisor opens the Maintenance Inbox. 2\\.\tSystem displays the room issues waiting for repair with room, asset, quantity and impact. 3\\.\tMaintenance Supervisor selects an issue and selects Accept Repair. 4\\.\tSystem validates the input and business conditions (GBR-180, GBR-176, GBR-005). 5\\.\tSystem creates one repair work linked to the issue, assigns it to User, starts it and opens a work interval (GBR-138, GBR-180). 6\\.\tSystem saves the repair work and issue event and records the audit log in the same transaction (GBR-007, GBR-008). 7\\.\tSystem displays a success message (MSG08). |  |  |\r",
+      "after": "| Normal Flow | 1. Maintenance Staff opens assigned repair work. 2. User selects Start. 3. System checks current assignment, role, branch, shift, version and execution conflicts. 4. System records acceptance/start and opens the work interval atomically with audit history. 5. User performs the repair and reports its outcome in UC-058. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-054",
+      "before": "| Alternative Flows | ***Step 3.1\\_Restart After Failed Reinspection*** The repair was returned by a failed reinspection. Maintenance Supervisor selects Start Repair; System changes the repair from Pending to In Progress. Return to step 6 of the normal flow. |  |  |\r",
+      "after": "| Alternative Flows | Follow-up after failed Housekeeping reinspection preserves the previous attempt and follows authorized assignment/execution transitions; it does not replace a failed attempt with a successful historical record. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-054",
+      "before": "| Exceptions | ***Step 4.1\\_Already Accepted*** Another Maintenance Supervisor handles the issue or an open repair exists. System displays MSG24 (GBR-176). The flow ends. ***Step 4.2\\_Not On Shift*** User has no working shift in the branch. System displays MSG30. The flow ends. |  |  |\r",
+      "after": "| Exceptions | Reject missing/current-assignee mismatch, invalid scope or shift, stale version, non-executable state or another open work interval. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-055",
+      "before": "| Primary Actors | Maintenance Supervisor | Secondary Actors | N/A |\r",
+      "after": "| Primary Actors | Maintenance Staff |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-055",
+      "before": "| Trigger | The Maintenance Supervisor needs to note the course of an external repair or pause it. |  |  |\r",
+      "after": "| Trigger | The Maintenance Staff needs to note the course of an assigned repair or pause it. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-055",
+      "before": "| Description | Allows the Maintenance Supervisor to follow a repair: view its timeline, attach evidence and pause or resume the repair work. |  |  |\r",
+      "after": "| Description | Allows the Maintenance Staff to follow a repair: view its timeline, attach evidence and pause or resume the repair work. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01/UI-D01",
+      "uc": "UC-055",
+      "before": "| Normal Flow | ***Update Maintenance Progress*** 1\\.\tMaintenance Supervisor opens the repair work. 2\\.\tSystem displays the issue, room, asset, evidence, events and status. 3\\.\tMaintenance Supervisor attaches evidence (UC-051) or pauses/resumes the work with a reason where permitted. 4\\.\tSystem validates the input and business conditions (GBR-073, GBR-016, GBR-005). 5\\.\tSystem saves the change and records the audit log in the same transaction (GBR-007, GBR-008). 6\\.\tSystem displays a success message (MSG08). |  |  |\r",
+      "after": "| Normal Flow | ***Update Maintenance Progress*** 1\\.\tMaintenance Staff opens the repair work. 2\\.\tSystem displays the issue, room, asset, evidence, events and status. 3\\.\tMaintenance Staff attaches evidence (UC-051) or pauses/resumes the work with a reason where permitted. 4\\.\tSystem validates the input and business conditions (GBR-073, GBR-016, GBR-005). 5\\.\tSystem saves the change and records the audit log in the same transaction (GBR-007, GBR-008). 6\\.\tSystem displays a success message (MSG08). |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "UI-D01",
+      "before": "| GBR-071 | A repair is accepted by a Maintenance Supervisor, who becomes responsible for it and supervises the external repairer. HotelOps does not manage or assign internal technicians. One open repair per room issue. | UC-053, UC-054 | Right technician | Server validation |\r",
+      "after": "| GBR-071 | Repair assignment requires an eligible active Maintenance Staff member in the branch with the necessary role, shift and execution permission. Maintenance Supervisor coordinates and assigns a different staff member for internal room repair. Assignment history is preserved and the worker cannot independently inspect their own remedy. | UC-053, UC-054 | Right technician | Server validation |\r",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "BUS-D01",
+      "before": "Requests additional amenities during the shift; supervisor approves and storekeeper issues.",
+      "after": "Requests additional shift supplies directly from the Storekeeper for full issue or rejection.",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "Returns a housekeeper's unused supplies automatically at the end of the shift.",
+      "after": "Schedules a housekeeper's remaining supply return five minutes after manual shift end.",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "BUS-D02",
+      "before": "Returns the remaining supplies to the warehouse when a housekeeper ends the shift.",
+      "after": "Schedules return at manual shift end; warehouse posting occurs at or after its five-minute deadline.",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "130. Start and end the user's own shift and view the personal attendance summary.",
+      "after": "130. View automatic activation, end the user's own shift and view the personal attendance summary.",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "BUS-D03/BUS-D02",
+      "before": "| Start / End Shift | Employee actions on their own shift. Housekeeping Staff receive supplies at start and return the remainder at end. |",
+      "after": "| Automatic Start / End Shift | System activates eligible shifts automatically. Staff may end their own shift after work checks; Housekeeping return is scheduled five minutes later and remains separate from attendance end. |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "*Please start your shift before starting work.*",
+      "after": "*No eligible active shift is available for this work.*",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "BUS-D03",
+      "before": "*You have no planned shift that can be started now.*",
+      "after": "*No eligible scheduled shift is active now.*",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "UI-D01",
+      "before": "| Accept and Start | Action available to a Maintenance Supervisor on shift when the issue waits for repair. Creates, assigns and starts the repair. |",
+      "after": "| Accept and Start | Current Maintenance Staff assignee starts an eligible assigned repair. Supervisor assignment is a separate action. |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Submit Result | Action available from In Progress to the responsible Maintenance Supervisor. Changes the repair to Completed and the issue to Resolved, and closes the work interval. |",
+      "after": "| Submit Result | Current Maintenance Staff assignee submits success or unrepairable result with required photos. Success proceeds directly to independent HK inspection; failure follows supervisor escalation and OM replacement decision. Neither outcome releases room blocks at submission. |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "WFC-D01",
+      "before": "| Evidence | Data type: file upload. Optional. JPG/PNG/PDF; max 10 MB/file, 5 files/upload. |\r",
+      "after": "| Evidence | Mandatory completion photos tied to the current assignment, execution, user and branch. Evidence is validated before recording success or unrepairable outcome; a checklist is not a prerequisite for this result submission. |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "UI-D01",
+      "uc": "UC-001",
+      "before": "| Primary Actors | Administrator, Operations Manager, Owner, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Storekeeper, Reception | Secondary Actors | N/A |\r",
+      "after": "| Primary Actors | Administrator, Operations Manager, Owner, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Maintenance Staff, Storekeeper, Reception |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "UI-D01",
+      "uc": "UC-002",
+      "before": "| Primary Actors | Administrator, Operations Manager, Owner, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Storekeeper, Reception | Secondary Actors | N/A |\r",
+      "after": "| Primary Actors | Administrator, Operations Manager, Owner, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Maintenance Staff, Storekeeper, Reception |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "UI-D01",
+      "uc": "UC-003",
+      "before": "| Primary Actors | Administrator, Operations Manager, Owner, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Storekeeper, Reception | Secondary Actors | N/A |\r",
+      "after": "| Primary Actors | Administrator, Operations Manager, Owner, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Maintenance Staff, Storekeeper, Reception |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "UI-D01",
+      "uc": "UC-139",
+      "before": "| Primary Actors | Operations Manager, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Reception, Storekeeper | Secondary Actors | N/A |\r",
+      "after": "| Primary Actors | Operations Manager, Housekeeping Supervisor, Housekeeping Staff, Maintenance Supervisor, Maintenance Staff, Reception, Storekeeper |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "BUS-D03",
+      "uc": "UC-139",
+      "before": "| Frequency of Use | Twice per employee per workday (start and end). |  |  |\r",
+      "after": "| Frequency of Use | Automatic synchronization during the schedule; manual or scheduled end as applicable. |  |  |",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "UI-D01",
+      "before": "This screen allows Maintenance Supervisor; Operations Manager and Owner (read-only) to:",
+      "after": "This screen provides Maintenance Supervisor coordination and Maintenance Staff execution views; Operations Manager and Owner have read-only visibility except explicitly authorized replacement decisions. Users may:",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    },
+    {
+      "id": "RECORD",
+      "before": "**Reconciliation evidence and implementation gaps (28 November 2026)**",
+      "after": "**Reconciliation evidence and implementation gaps (28 November 2026)**\n\nBF-02 and BF-03 are corrected diagrams embedded as image4 and image5; editable SVG and PNG copies are in `srs-diagrams/`. Other embedded diagrams and UI mockups are preserved, not newly certified as current screenshots. The corrected actor, action and field requirements govern where an older illustration differs; the remaining visual corpus requires separate review.",
+      "evidence": "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs:83-104; WorkService.MaintenanceOutcome.cs; ShiftExpiryService.cs:12-79; StaffSupplyService.Return.cs; RequestWorkflowService.Actions.cs"
+    }
+  ],
+  "validation": {
+    "idsPreserved": true,
+    "anchorsPreserved": true,
+    "imageDefinitionsBefore": 58,
+    "imageDefinitionsAfter": 58,
+    "changedImageDefinitions": [
+      "image4",
+      "image5"
+    ],
+    "unchangedImages": 56,
+    "diagramReview": "BF02/BF03 final PNG visually reviewed; no clipping or label overlap; SVG XML parsed successfully. PNG rendered directly from shared geometry using Pillow (rsvg-convert unavailable).",
+    "runtimeTests": "NOT_RUN",
+    "build": "NOT_RUN (documentation only)",
+    "pending": [
+      "PL-S02 OPEN_SOURCE",
+      "BUS-I01 UNVERIFIED",
+      "BUS-I02 OPEN_SOURCE",
+      "Other original diagrams/screenshots not recertified",
+      "No browser/docx-export rendering validation"
+    ],
+    "imageReferencesResolve": true,
+    "changes": 104,
+    "findings": {
+      "PL-D04": "UPDATED",
+      "BUS-D01": "UPDATED",
+      "BUS-D02": "UPDATED",
+      "BUS-D03": "UPDATED",
+      "WFC-D01": "UPDATED",
+      "WFC-D02": "UPDATED",
+      "UI-D01": "UPDATED_WITH_VISUAL_REVIEW_LIMIT",
+      "UI-D02": "UPDATED",
+      "DIA-01": "UPDATED_VISUALLY_VERIFIED",
+      "PL-S02": "OPEN_SOURCE",
+      "BUS-I01": "UNVERIFIED",
+      "BUS-I02": "OPEN_SOURCE"
+    }
+  }
+}

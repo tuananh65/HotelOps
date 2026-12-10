@@ -51,7 +51,7 @@ public sealed class HousekeepingDispatchReviewTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task ReassignmentSupportIsRejectedDuringOverlapOnReadAndWrite()
+    public async Task ReassignmentSupportIsAllowedDuringOverlapOnReadAndWrite()
     {
         await using var f = await Open();
         var seed = await OverloadedReassignment(f);
@@ -62,30 +62,25 @@ public sealed class HousekeepingDispatchReviewTests
         await f.Login(f.Supervisor);
         var result = await f.Work.CleaningDispatch(f.Branch, seed.Target.RoomId!.Value, 30, Ct, seed.Target.WorkId, support: true);
         Assert.True(result.OverlapActive);
-        Assert.False(result.CanRequestAssistance);
-        Assert.Empty(result.Candidates);
-        Assert.Contains(result.RejectionReasons, r => r.Code == "CLEANING_OVERLAP_WAIT");
-        Assert.Equal("CLEANING_OVERLAP_WAIT", (await Assert.ThrowsAsync<ApiException>(() =>
-            f.Work.Act(seed.Target.WorkId, "assign", Reassign(seed.Target, seed.Helper), Ct))).Code);
-        Assert.Equal(f.Staff, (await f.Db.WorkAssignments.SingleAsync(a => a.WorkId == seed.Target.WorkId && a.AssignmentStatus == "ACTIVE", Ct)).AssigneeUserId);
+        Assert.True(result.CanRequestAssistance);
+        Assert.Equal(seed.Helper, Assert.Single(result.Candidates).UserId);
+        await f.Work.Act(seed.Target.WorkId, "assign", Reassign(seed.Target, seed.Helper), Ct);
+        Assert.Equal(seed.Helper, (await f.Db.WorkAssignments.SingleAsync(a => a.WorkId == seed.Target.WorkId && a.AssignmentStatus == "ACTIVE", Ct)).AssigneeUserId);
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task StaleSupportReassignmentIsRejectedAfterOriginalPairBecomesAvailable()
+    public async Task ManualSupportReassignmentRemainsAllowedAfterOriginalPairBecomesAvailable()
     {
         await using var f = await Open();
         var seed = await OverloadedReassignment(f);
         Assert.Single((await f.Work.CleaningDispatch(f.Branch, seed.Target.RoomId!.Value, 30, Ct, seed.Target.WorkId, support: true)).Candidates);
         var request = Reassign(seed.Target, seed.Helper);
-        var originalStart = seed.Target.PlannedStartAt;
-        var originalDue = seed.Target.DueAt;
         await f.Work.Act(seed.Current.WorkId, "cancel", new(Convert.ToBase64String(seed.Current.RowVersion), Guid.NewGuid(),
             Reason: "Release original pair for stale dispatch regression"), Ct);
-        Assert.Equal("CLEANING_SUPPORT_NOT_REQUIRED", (await Assert.ThrowsAsync<ApiException>(() =>
-            f.Work.Act(seed.Target.WorkId, "assign", request, Ct))).Code);
-        Assert.Equal(originalStart, seed.Target.PlannedStartAt);
-        Assert.Equal(originalDue, seed.Target.DueAt);
-        Assert.Equal(f.Staff, (await f.Db.WorkAssignments.SingleAsync(a => a.WorkId == seed.Target.WorkId && a.AssignmentStatus == "ACTIVE", Ct)).AssigneeUserId);
+        await f.Work.Act(seed.Target.WorkId, "assign", request, Ct);
+        Assert.Equal(f.Clock.Now, seed.Target.PlannedStartAt);
+        Assert.Equal(f.Clock.Now.AddMinutes(30), seed.Target.DueAt);
+        Assert.Equal(seed.Helper, (await f.Db.WorkAssignments.SingleAsync(a => a.WorkId == seed.Target.WorkId && a.AssignmentStatus == "ACTIVE", Ct)).AssigneeUserId);
     }
 
     [HousekeepingDispatchDatabaseFact]
@@ -109,8 +104,10 @@ public sealed class HousekeepingDispatchReviewTests
             Assert.Equal(current.DueAt, ordinary.ExpectedStartAt);
             Assert.Equal(current.DueAt!.Value.AddMinutes(duration), ordinary.ExpectedEndAt);
             var support = await f.Work.CleaningDispatch(f.Branch, target.RoomId.Value, duration, Ct, target.WorkId, support: true);
-            Assert.False(support.CanRequestAssistance);
-            Assert.Contains(support.RejectionReasons, r => r.Code == "CLEANING_SUPPORT_NOT_REQUIRED");
+            Assert.True(support.CanRequestAssistance);
+            var candidate = Assert.Single(support.Candidates);
+            Assert.Equal(helper, candidate.UserId);
+            Assert.Equal(f.Clock.Now.AddMinutes(duration), candidate.ExpectedEndAt);
         }
         var thirty = await f.Work.CleaningDispatch(f.Branch, target.RoomId!.Value, 30, Ct, target.WorkId, support: true);
         Assert.True(thirty.CanRequestAssistance);
@@ -127,9 +124,10 @@ public sealed class HousekeepingDispatchReviewTests
         await f.NewRoom();
         f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
         var forecast = await f.Work.CleaningDispatch(f.Branch, target.RoomId!.Value, 30, Ct, target.WorkId, support: true);
-        // The earlier target fits; appending it after the waiting room would incorrectly require support.
-        Assert.False(forecast.CanRequestAssistance);
-        Assert.Contains(forecast.RejectionReasons, r => r.Code == "CLEANING_SUPPORT_NOT_REQUIRED");
+        // Manual support is available independently of queue forecast; no other-floor staff exists here.
+        Assert.True(forecast.CanRequestAssistance);
+        Assert.Empty(forecast.Candidates);
+        Assert.Contains(forecast.RejectionReasons, r => r.Code == "CLEANING_NO_ELIGIBLE_FLOOR_STAFF");
         Assert.Single((await f.Work.CleaningDispatchBoard(f.Branch, false, Ct)).Groups.SelectMany(g => g.WaitingRooms));
     }
 

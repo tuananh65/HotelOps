@@ -4,7 +4,8 @@ import {
   floorAssignments,
   successorStart,
 } from "../src/compact/workday-floor-pairs.ts";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, stop } from "esbuild";
 import { chromium, expect } from "@playwright/test";
@@ -76,6 +77,32 @@ test("missing or stale pair selections prevent sending incomplete assignments", 
   assert.equal(
     floorAssignments([8], ["2026-12-07"], { "8:2026-12-07": "21-22" }, []),
     null,
+  );
+});
+test("duplicate pairs in one day prevent submission but different days can reuse a pair", () => {
+  assert.equal(
+    floorAssignments(
+      [8, 9],
+      ["2026-12-07"],
+      {
+        "8:2026-12-07": "21-22",
+        "9:2026-12-07": "21-22",
+      },
+      pairs,
+    ),
+    null,
+  );
+  assert.equal(
+    floorAssignments(
+      [8],
+      ["2026-12-07", "2026-12-08"],
+      {
+        "8:2026-12-07": "21-22",
+        "8:2026-12-08": "21-22",
+      },
+      pairs,
+    ).length,
+    2,
   );
 });
 test("deselected employee/date do not leak into a later batch", () => {
@@ -197,8 +224,11 @@ test(
               users: [
                 { userId: 8, fullName: "An", employeeCode: "NV8" },
                 { userId: 9, fullName: "Bình", employeeCode: "NV9" },
+                { userId: 10, fullName: "Chi", employeeCode: "NV10" },
               ],
-              slots: [{ workDate: slot.date, remaining: 3 }],
+              slots: url.searchParams
+                .getAll("dates")
+                .map((workDate) => ({ workDate, remaining: 3 })),
             },
           });
         if (url.pathname.endsWith("configuration"))
@@ -226,7 +256,45 @@ test(
         }, settingsMode);
         await page.addScriptTag({ content: result.outputFiles[0].text });
       };
+      const capture = async (name) => {
+        const directory = process.env.COMPACT_UI_ARTIFACTS;
+        if (!directory) return;
+        mkdirSync(directory, { recursive: true });
+        for (const css of ["compact.css", "workday.css", "alert-popup.css"])
+          await page.addStyleTag({
+            content: readFileSync(
+              new URL(`../src/compact/${css}`, import.meta.url),
+              "utf8",
+            ),
+          });
+        for (const width of [375, 768, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          assert.ok(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            `overflow at ${width}`,
+          );
+          await page.screenshot({
+            path: join(directory, `${name}-${width}.png`),
+          });
+        }
+        const html = await page.evaluate(() => {
+          const copy = document.documentElement.cloneNode(true);
+          copy.querySelectorAll("script").forEach((script) => script.remove());
+          return "<!doctype html>" + copy.outerHTML;
+        });
+        writeFileSync(join(directory, `${name}.html`), html);
+      };
       await open(false);
+      const period = page.getByRole("combobox", { name: "Phạm vi phân ca" });
+      await expect(period).toHaveValue("day");
+      await expect(period.locator("option:checked")).toHaveText(
+        "Ngày 7/12/2026",
+      );
+      await expect(
+        page.getByRole("group", { name: "Ngày phân ca", exact: true }),
+      ).toHaveCount(0);
       await page.getByLabel("An · NV8", { exact: true }).check();
       await page.getByLabel("Bình · NV9", { exact: true }).check();
       const save = page.getByRole("button", {
@@ -237,10 +305,52 @@ test(
       await page
         .getByLabel("An · 2026-12-07", { exact: true })
         .selectOption("21-22");
+      await expect(
+        page
+          .getByLabel("Bình · 2026-12-07", { exact: true })
+          .locator('option[value="21-22"]'),
+      ).toHaveCount(0);
       await expect(save).toBeDisabled();
       await page
         .getByLabel("Bình · 2026-12-07", { exact: true })
         .selectOption("23");
+      await expect(save).toBeEnabled();
+      await capture("assignment-ready");
+      await page.getByLabel("Chi · NV10", { exact: true }).check();
+      await expect(
+        page.getByLabel("Chi · 2026-12-07", { exact: true }).locator("option"),
+      ).toHaveCount(1);
+      await expect(save).toBeDisabled();
+      await capture("assignment-incomplete");
+      await page.getByLabel("Chi · NV10", { exact: true }).uncheck();
+      await page.getByLabel("Bình · NV9", { exact: true }).uncheck();
+      await expect(
+        page
+          .getByLabel("An · 2026-12-07", { exact: true })
+          .locator('option[value="23"]'),
+      ).toHaveCount(1);
+      await page
+        .getByLabel("An · 2026-12-07", { exact: true })
+        .selectOption("23");
+      await page.getByLabel("Bình · NV9", { exact: true }).check();
+      await expect(
+        page.getByLabel("Bình · 2026-12-07", { exact: true }),
+      ).toHaveValue("");
+      await expect(
+        page
+          .getByLabel("Bình · 2026-12-07", { exact: true })
+          .locator('option[value="23"]'),
+      ).toHaveCount(0);
+      await expect(save).toBeDisabled();
+      await page
+        .getByLabel("An · 2026-12-07", { exact: true })
+        .selectOption("");
+      await page
+        .getByLabel("Bình · 2026-12-07", { exact: true })
+        .selectOption("23");
+      await page
+        .getByLabel("An · 2026-12-07", { exact: true })
+        .selectOption("21-22");
       await save.click();
       await expect.poll(() => page.evaluate(() => window.savedCount)).toBe(2);
       assert.deepEqual(writes[0].body.floorAssignments, [
@@ -257,7 +367,56 @@ test(
           secondFloorLocationId: null,
         },
       ]);
+      assert.deepEqual(writes[0].body.workDates, [slot.date]);
+      await period.selectOption("week");
+      const dateOptions = page.getByRole("group", {
+        name: "Ngày phân ca",
+        exact: true,
+      });
+      await expect(dateOptions.getByRole("checkbox")).toHaveCount(7);
+      await expect(
+        page.getByLabel("An · NV8", { exact: true }),
+      ).not.toBeChecked();
+      await page.getByLabel("An · NV8", { exact: true }).check();
+      await expect(
+        page.getByLabel("An · 2026-12-07", { exact: true }),
+      ).toHaveValue("");
+      await page
+        .getByLabel("An · 2026-12-07", { exact: true })
+        .selectOption("21-22");
+      await expect(
+        page
+          .getByLabel("An · 2026-12-08", { exact: true })
+          .locator('option[value="21-22"]'),
+      ).toHaveCount(1);
+      await page
+        .getByLabel("An · 2026-12-08", { exact: true })
+        .selectOption("21-22");
+      await expect(save).toBeDisabled();
+      await dateOptions.getByRole("checkbox").last().uncheck();
+      await expect(dateOptions.locator("input:checked")).toHaveCount(6);
+      await period.selectOption("month");
+      await expect(dateOptions.getByRole("checkbox")).toHaveCount(26);
+      await page
+        .getByRole("group", { name: "Thứ áp dụng" })
+        .getByLabel("Chủ nhật", { exact: true })
+        .uncheck();
+      await expect(dateOptions.locator("input:disabled")).toHaveCount(4);
+      await period.selectOption("day");
+      await expect(dateOptions).toHaveCount(0);
+      await page.getByLabel("An · NV8", { exact: true }).check();
+      await expect(
+        page.getByLabel("An · 2026-12-07", { exact: true }),
+      ).toHaveValue("");
+      await expect(save).toBeDisabled();
       await open(true);
+      await expect(
+        page.getByRole("button", {
+          name: "Thiết lập 3 ca buồng phòng",
+          exact: true,
+        }),
+      ).toHaveCount(0);
+      await capture("shift-settings");
       await page
         .getByRole("button", { name: "Sửa Ca trước", exact: true })
         .click();

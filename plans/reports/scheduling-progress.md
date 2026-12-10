@@ -1,0 +1,11 @@
+# Scheduling integration
+
+Shared DTOs and HousekeepingFloorPairs.Load/ResolveRoomFloor are implemented in the agreed paths. Load throws ApiException with Vietnamese detail for missing/null/duplicate floor ordering. GET /api/v2/workday/floor-pairs is in the separate WorkdayController, owned here.
+
+Selected schedule policy: do not rewrite historical templates. A new successive HK template names PreviousShiftId and must start exactly predecessor.EndMinute - 60, end after predecessor and share branch/department/role. The first definition may be created without a predecessor; active earlier HK definitions require selecting a predecessor. Per-person overlapping assignments remain blocked. Assignment floor scope is immutable; cancel/recreate future duties to change it.
+
+`database/patches/20261206_housekeeping_dispatch.sql` is ready for the parent to rehearse against the cloned FinalDB. It adds 4 nullable columns / 3 FKs / 2 checks / 3 triggers, expects 57/237/119/44, adds `HotelOpsHousekeepingDispatch=1.0.0`, preserves `HotelOpsCompactSchema=3.0.0`. It checks the new definitions and exact target on repeat, and makes no business-row mutations. No database mutations are executed by this worker.
+
+Future scheduling enforcement also applies to NEW assignments using older templates: the first HK template may be scheduled; a later template needs an active same branch/department/role predecessor whose end is its start + 60 and whose end precedes its end. Existing attendance is preserved. Thus legacy 08:00–16:00 following 00:00–08:00 cannot receive new duty; create a new overlapping template, without changing old hours.
+
+Renderer `v3` and `schema-only` append housekeeping. On an already-upgraded target `v3` skips the frozen V3 patch and validates housekeeping; dedicated mode `housekeeping` / migrate flag `--housekeeping` is available. New SchemaGate requires delta. `node --check deployment/render-migration.mjs` and all 10 deployment tests passed. First solution build passed (0 warnings/errors); scheduling tests 13/13 passed; solution tests 372 passed / 94 skipped / 0 failed (one apphost copy retry warning). Final report: worker-261206-2015-housekeeping-scheduling.md. Read the latest SQL file for rehearsal: final review strengthened check-definition validation and kept unrelated non-HK deletes unaffected.

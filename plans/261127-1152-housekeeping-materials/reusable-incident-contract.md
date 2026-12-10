@@ -1,0 +1,12 @@
+# Reusable incident API
+
+- Existing create endpoint: server derives `info.reusable` from item lifecycle REUSABLE; existing BROKEN/MISSING type IDs retained. Objects response adds `reusableItems: [{ itemId, name }]`, usable for either kind.
+- Detail: `info.reusable`, `canIssueReusable`, `canReviewReusable`, `reusableRemedy` (issuedQuantity, returnedQuantity, lossAccountingReviewRequired).
+- Warehouse commands `issue-replacement` / `reject-replacement`. Issue requires existing `warehouseId`, `quantity` exactly equal to report quantity, new `returnedQuantity` (0 for missing, actual received damaged quantity for broken). Both retain rowVersion, operationKey, note. Rejection requires note and leaves room blocked pending supervisor decision.
+- Supervisor commands `inspection-pass` / `inspection-fail`; pass requires roomRowVersion. Failed inspection returns warehouse ownership; warehouse may re-submit `report-remedy` with quantity null/0 and additional actual returnedQuantity (warehouseId required if positive), without issuing more stock. Replacement never issues twice for the same report. Partial damaged receipt cannot pass until cumulative returnedQuantity equals reported quantity.
+- After warehouse refusal, supervisor `approve` with note routes back to warehouse (stage REPLACEMENT_REOPENED), or `reject` with note cancels the erroneous report. Reopened reports retain their original metadata event.
+- Stages: REPORTED -> INSPECTION_REQUESTED -> INSPECTION_PASSED / INSPECTION_FAILED; refusal REPLACEMENT_REJECTED awaits supervisor rejection or reassessment.
+- Direct request workflow uses ROOM_DURABLE_ITEM_MISSING / PENDING_STOREKEEPER even for broken reusable linen. Existing ordinary BROKEN maintenance flow unchanged.
+- Missing stock stays on its existing ledger pending separately approved loss reconciliation: no invented return, LEGACY_REVIEW or write-off. Detail explicitly flags this limitation. Damaged returns enter DAMAGED, never READY. Partial actual old returns remain disclosed and cannot be passed until all reported damaged units have been received.
+- Parent owns reporter overtime security and cleaning completion independence. No database schema writes.
+- Integration caution: normal dirty exchange must exclude outstanding reported missing/damaged quantities from automatic returns. Missing book quantity remains reserved even after incident closure; do not auto-return it or classify it LEGACY_REVIEW. Parent owns that shared exchange path.

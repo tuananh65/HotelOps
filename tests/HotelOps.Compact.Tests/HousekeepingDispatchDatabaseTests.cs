@@ -133,7 +133,7 @@ public sealed class HousekeepingDispatchDatabaseTests
         var board = await f.Work.CleaningDispatchBoard(f.Branch, false, Ct);
         var waiting = Assert.Single(board.Groups.SelectMany(g => g.WaitingRooms));
         Assert.False(waiting.OverCapacity);
-        Assert.False(waiting.CanRequestAssistance);
+        Assert.True(waiting.CanRequestAssistance);
         Assert.Equal(next.DueAt, waiting.ExpectedStartAt);
         Assert.Equal(next.DueAt!.Value.AddMinutes(30), waiting.ExpectedEndAt);
         Assert.Equal(2, await f.Db.WorkAssignments.CountAsync(a => a.AssigneeUserId == f.Staff && a.AssignmentStatus == "ACTIVE", Ct));
@@ -228,14 +228,14 @@ public sealed class HousekeepingDispatchDatabaseTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task AssistanceRequiresForecastOverloadAndPersistsOriginalDuty()
+    public async Task ManualAssistanceAllowsAvailableLocalPairAndPersistsOriginalDuty()
     {
         await using var f = await Open();
         var helper = await f.NewUser("HK_STAFF"); var helperDuty = await f.AddDuty(helper, f.Shift, f.Pairs[1]);
         var room = await f.NewRoom();
-        var unnecessary = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct, support: true);
-        Assert.Empty(unnecessary.Candidates);
-        Assert.Contains(unnecessary.RejectionReasons, r => r.Code == "CLEANING_SUPPORT_NOT_REQUIRED");
+        var manual = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct, support: true);
+        Assert.True(manual.CanRequestAssistance);
+        Assert.Equal(helper, Assert.Single(manual.Candidates).UserId);
         // One room takes 30 minutes; at 08:20 one can fit before 08:50, the second cannot.
         f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
         var second = await f.NewRoom();
@@ -252,7 +252,7 @@ public sealed class HousekeepingDispatchDatabaseTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task SixtyMinuteOverlapBlocksCrossFloorSupportEvenWhenPairIsOverloaded()
+    public async Task SixtyMinuteOverlapAllowsManualSupportWithEligibleHelper()
     {
         await using var f = await Open();
         var helper = await f.NewUser("HK_STAFF"); await f.AddDuty(helper, f.Shift, f.Pairs[1]);
@@ -264,8 +264,10 @@ public sealed class HousekeepingDispatchDatabaseTests
         await f.NewRoom(); var room = await f.NewRoom();
         var board = await f.Work.CleaningDispatchBoard(f.Branch, false, Ct);
         Assert.True(board.OverlapActive);
-        Assert.Contains(board.Groups.SelectMany(g => g.WaitingRooms), r => r.OverCapacity && !r.CanRequestAssistance);
+        Assert.Contains(board.Groups.SelectMany(g => g.WaitingRooms), r => r.OverCapacity && r.CanRequestAssistance);
         var result = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct, support: true);
-        Assert.Empty(result.Candidates); Assert.Contains(result.RejectionReasons, r => r.Code == "CLEANING_OVERLAP_WAIT");
+        Assert.True(result.CanRequestAssistance);
+        Assert.Equal(helper, Assert.Single(result.Candidates).UserId);
+        await f.Create(room, helper, support: true);
     }
 }

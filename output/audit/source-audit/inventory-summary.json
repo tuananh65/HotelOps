@@ -1,0 +1,380 @@
+{
+  "files": 7472,
+  "sources": 3872,
+  "outputs": 3303,
+  "source_lines": 3053879,
+  "outputs_by_extension": {
+    ".md": 1150,
+    ".png": 281,
+    ".cjs": 13,
+    ".json": 715,
+    ".log": 24,
+    ".trx": 22,
+    ".mjs": 2,
+    ".txt": 814,
+    ".tests": 1,
+    ".dll": 217,
+    ".exe": 2,
+    ".pdb": 2,
+    ".ps1": 5,
+    ".sql": 12,
+    ".csv": 8,
+    ".mmd": 9,
+    ".svg": 8,
+    ".html": 2,
+    ".docx": 8,
+    ".jpg": 1,
+    ".pdf": 2,
+    ".jpeg": 1,
+    ".xlsx": 4
+  },
+  "source_by_root": {
+    "docker-compose.yml": 1,
+    "global.json": 1,
+    "HotelOps.slnx": 1,
+    ".github": 2,
+    "database": 4,
+    "deployment": 15,
+    "frontend": 810,
+    "scripts": 1515,
+    "src": 1293,
+    "tests": 230
+  },
+  "workbooks": [
+    {
+      "file": "Report-5.1_Unit_Test_Completed.xlsx",
+      "sheets": [
+        {
+          "name": "Cover",
+          "rows": 14,
+          "formulas": 0
+        },
+        {
+          "name": "Test Cases",
+          "rows": 27,
+          "formulas": 2
+        },
+        {
+          "name": "Test Statistics",
+          "rows": 38,
+          "formulas": 169
+        },
+        {
+          "name": "AuthService",
+          "rows": 33,
+          "formulas": 13
+        },
+        {
+          "name": "AccountManagementService",
+          "rows": 29,
+          "formulas": 13
+        },
+        {
+          "name": "UserService",
+          "rows": 57,
+          "formulas": 13
+        },
+        {
+          "name": "CatalogService",
+          "rows": 31,
+          "formulas": 13
+        },
+        {
+          "name": "RoomService",
+          "rows": 30,
+          "formulas": 13
+        },
+        {
+          "name": "WorkdayService",
+          "rows": 69,
+          "formulas": 13
+        },
+        {
+          "name": "ShiftExpiryService",
+          "rows": 16,
+          "formulas": 13
+        },
+        {
+          "name": "SupplyConfigurationService",
+          "rows": 28,
+          "formulas": 13
+        },
+        {
+          "name": "StaffSupplyService",
+          "rows": 42,
+          "formulas": 13
+        },
+        {
+          "name": "LowStockService",
+          "rows": 13,
+          "formulas": 13
+        },
+        {
+          "name": "RoomReadinessService",
+          "rows": 13,
+          "formulas": 13
+        },
+        {
+          "name": "CleaningDeadline",
+          "rows": 18,
+          "formulas": 13
+        },
+        {
+          "name": "DocumentService",
+          "rows": 75,
+          "formulas": 13
+        },
+        {
+          "name": "RequestWorkflowService",
+          "rows": 48,
+          "formulas": 13
+        },
+        {
+          "name": "AssetService",
+          "rows": 22,
+          "formulas": 13
+        },
+        {
+          "name": "TemplateService",
+          "rows": 34,
+          "formulas": 13
+        },
+        {
+          "name": "NotificationService",
+          "rows": 22,
+          "formulas": 13
+        },
+        {
+          "name": "EvidenceService",
+          "rows": 24,
+          "formulas": 13
+        },
+        {
+          "name": "InsightService",
+          "rows": 48,
+          "formulas": 13
+        },
+        {
+          "name": "WorkService",
+          "rows": 67,
+          "formulas": 13
+        },
+        {
+          "name": "WorkService-Cleaning",
+          "rows": 57,
+          "formulas": 13
+        },
+        {
+          "name": "WorkService-RoomIssue",
+          "rows": 53,
+          "formulas": 13
+        }
+      ]
+    },
+    {
+      "file": "Report-5.2_Integration_Test_Completed.xlsx",
+      "sheets": [
+        {
+          "name": "Cover",
+          "rows": 12,
+          "formulas": 0
+        },
+        {
+          "name": "Test Cases",
+          "rows": 174,
+          "formulas": 2
+        },
+        {
+          "name": "Test Statistics",
+          "rows": 29,
+          "formulas": 80
+        },
+        {
+          "name": "API Test Data",
+          "rows": 569,
+          "formulas": 0
+        },
+        {
+          "name": "SystemInfrastructure",
+          "rows": 22,
+          "formulas": 13
+        },
+        {
+          "name": "Authentication",
+          "rows": 50,
+          "formulas": 13
+        },
+        {
+          "name": "UserManagement",
+          "rows": 85,
+          "formulas": 13
+        },
+        {
+          "name": "HotelStructure",
+          "rows": 55,
+          "formulas": 13
+        },
+        {
+          "name": "WorkdaySupplies",
+          "rows": 110,
+          "formulas": 13
+        },
+        {
+          "name": "RoomsHousekeeping",
+          "rows": 94,
+          "formulas": 13
+        },
+        {
+          "name": "IncidentMaintenance",
+          "rows": 69,
+          "formulas": 13
+        },
+        {
+          "name": "InventoryMaster",
+          "rows": 27,
+          "formulas": 13
+        },
+        {
+          "name": "InventoryDocuments",
+          "rows": 53,
+          "formulas": 13
+        },
+        {
+          "name": "MaterialRequests",
+          "rows": 36,
+          "formulas": 13
+        },
+        {
+          "name": "Replenishment",
+          "rows": 43,
+          "formulas": 13
+        },
+        {
+          "name": "AssetManagement",
+          "rows": 35,
+          "formulas": 13
+        },
+        {
+          "name": "TasksRequests",
+          "rows": 88,
+          "formulas": 13
+        },
+        {
+          "name": "NotificationsInsights",
+          "rows": 89,
+          "formulas": 13
+        },
+        {
+          "name": "SecurityTest",
+          "rows": 33,
+          "formulas": 0
+        }
+      ]
+    },
+    {
+      "file": "Report-5.3_System_Test_FRs_Completed.xlsx",
+      "sheets": [
+        {
+          "name": "Cover",
+          "rows": 13,
+          "formulas": 1
+        },
+        {
+          "name": "Test Cases",
+          "rows": 19,
+          "formulas": 2
+        },
+        {
+          "name": "Test Statistics",
+          "rows": 23,
+          "formulas": 80
+        },
+        {
+          "name": "WF1-RoomCleaning",
+          "rows": 27,
+          "formulas": 13
+        },
+        {
+          "name": "WF2-RoomIssue",
+          "rows": 27,
+          "formulas": 13
+        },
+        {
+          "name": "WF3-MaterialRequest",
+          "rows": 26,
+          "formulas": 13
+        },
+        {
+          "name": "WF4-Replenishment",
+          "rows": 19,
+          "formulas": 13
+        },
+        {
+          "name": "WF5-TaskWorkTime",
+          "rows": 24,
+          "formulas": 13
+        },
+        {
+          "name": "WF6-InternalRequest",
+          "rows": 23,
+          "formulas": 13
+        },
+        {
+          "name": "WF7-AccessAdmin",
+          "rows": 35,
+          "formulas": 13
+        },
+        {
+          "name": "WF8-Configuration",
+          "rows": 16,
+          "formulas": 13
+        },
+        {
+          "name": "WF9-HotelStructure",
+          "rows": 17,
+          "formulas": 13
+        },
+        {
+          "name": "WF10-Reception",
+          "rows": 16,
+          "formulas": 13
+        },
+        {
+          "name": "WF11-InventoryOps",
+          "rows": 20,
+          "formulas": 13
+        },
+        {
+          "name": "WF12-AssetLifecycle",
+          "rows": 15,
+          "formulas": 13
+        },
+        {
+          "name": "WF13-Monitoring",
+          "rows": 17,
+          "formulas": 13
+        },
+        {
+          "name": "WF14-Usability",
+          "rows": 18,
+          "formulas": 13
+        }
+      ]
+    },
+    {
+      "file": "Report-5.4_System_Test_NFRs_Completed.xlsx",
+      "sheets": [
+        {
+          "name": "Security",
+          "rows": 25,
+          "formulas": 0
+        },
+        {
+          "name": "Performance",
+          "rows": 18,
+          "formulas": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "status": "DONE",
+  "scope": "Independent follow-up of the two discrepancies in final-diagram-verification.json only.",
+  "checks": [
+    {
+      "id": "DIAG-R04-FINAL",
+      "status": "VERIFIED",
+      "source": [
+        "src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs:3",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs:10-30",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.cs:126"
+      ],
+      "result": "PNG and SVG show AllocationId, Items, Reason, OperationKey; own active allocation, whole positive quantities, snapshot/lifecycle checks. No warehouse input or active-warehouse guard. Direct PENDING_STOREKEEPER routing retained.",
+      "png_sha256": "1b52439cb1fd8cc57597cb3e13595d1d5c33b866fae4f57e4e04f15e74be66a5",
+      "svg_sha256": "fc08f8057989b0f17597d89d4e69ba42e66a6adda79f3a893f8c6ba8db37555c",
+      "embedded_equals_standalone": true,
+      "correction_ledger_png_hash_matches": true,
+      "svg_xml_parse": "PASS",
+      "png_visually_examined": true,
+      "clipping_observed": false
+    },
+    {
+      "id": "DIAG-ROC-FINAL",
+      "status": "VERIFIED",
+      "source": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md:576",
+      "result": "Exactly one Re-audit correction row remains, inside the Change Log table, with four cells. Date / M / Re-audit correction / description preserved; duplicate orphan removed.",
+      "row": {
+        "line": 576,
+        "text": "| 28/11/2026 | M | Re-audit correction | DIAG-R01–06: corrected affected figures for consumption timing, automatic shifts, actor duties and refill routing. Original figure IDs retained; see reconciliation change log. |"
+      }
+    }
+  ],
+  "validation": {
+    "focused_assertions": "PASS",
+    "node_check_existing_validate_sds_cjs": "PASS",
+    "build": "NOT_RUN (no application changes)",
+    "application_tests": "NOT_RUN",
+    "api_database": "NOT_RUN"
+  },
+  "limits": [
+    "Only two requested follow-up fixes audited; not whole-corpus certification.",
+    "Viewed standalone PNG; equality verifies embedded content. Whole Markdown/Word/PDF rendering and independent SVG-to-PNG rerender not performed.",
+    "Correction ledger supplies a PNG hash, not an expected SVG hash; current SVG hash recorded for traceability."
+  ],
+  "files_written": [
+    "plans/261128-0007-output-reconciliation/final-diagram-followup.md",
+    "plans/261128-0007-output-reconciliation/final-diagram-followup.json"
+  ]
+}

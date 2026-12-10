@@ -98,8 +98,8 @@ export default function CleaningCompletionReport({
         const note = String(
           new FormData(event.currentTarget).get("reason") || "",
         ).trim();
-        if (maintenanceOutcome === "unrepairable" && note.length < 10) {
-          setError("Ghi lý do không thể sửa chữa ít nhất 10 ký tự.");
+        if (maintenanceOutcome === "unrepairable" && !note) {
+          setError("Vui lòng ghi lý do không thể sửa chữa.");
           return;
         }
         locked.current = true;
@@ -206,7 +206,6 @@ export default function CleaningCompletionReport({
           <textarea
             name="reason"
             required={maintenanceOutcome === "unrepairable"}
-            minLength={maintenanceOutcome === "unrepairable" ? 10 : undefined}
             maxLength={2000}
             disabled={pending}
           />

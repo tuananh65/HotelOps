@@ -66,7 +66,6 @@ export default function CleaningSupplyReconciliation({
               Lý do đối soát
               <textarea
                 required
-                minLength={10}
                 maxLength={2000}
                 value={reason}
                 disabled={pending}

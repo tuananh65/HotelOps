@@ -5,10 +5,10 @@ public sealed record RoomIssueCreateRequest(long BranchId,long RoomId,long TypeI
     [Required] string RoomRowVersion,Guid OperationKey,[StringLength(2000)] string? Note,
     decimal Quantity=1,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool GeneralIssue=false);
-public sealed record RoomIssueTypeRequest(string Kind,[Required,StringLength(120,MinimumLength=1)] string Name,
+public sealed record RoomIssueTypeRequest(string Kind,[Required(ErrorMessage="Vui lòng nhập tên loại sự cố."),StringLength(120,ErrorMessage="Tên loại sự cố không được vượt quá 120 ký tự.")] string Name,
     bool IsActive,string? RowVersion=null,[StringLength(2000)] string? Description=null,
     RoomIssueImpactOption[]? Impacts=null,bool RequireNote=false,long? ReferenceId=null,bool CreateNew=false);
-public sealed record RoomIssueImpactOption(string Code,[Required,StringLength(120,MinimumLength=1)] string Name,bool IsActive);
+public sealed record RoomIssueImpactOption(string Code,[Required(ErrorMessage="Vui lòng nhập tên mức ảnh hưởng."),StringLength(120,ErrorMessage="Tên mức ảnh hưởng không được vượt quá 120 ký tự.")] string Name,bool IsActive);
 public sealed record LegacyRoomIssueRecoveryRequest([Required] string RowVersion,[Required] string RoomRowVersion,
     Guid OperationKey,long AssetId,[Required,StringLength(2000)] string Note);
 public sealed record RoomIssueActionRequest([Required] string RowVersion,Guid OperationKey,

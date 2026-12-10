@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1490" viewBox="0 0 1500 1490"><rect width="100%" height="100%" fill="white"/>
+<text x="40" y="52" font-family="Arial" font-size="29" fill="#173047">BF-02 | Room issue, maintenance outcome and independent inspection</text>
+<polyline points="750.0,205 750.0,237.5 750.0,237.5 750.0,270" fill="none" stroke="#506579" stroke-width="3"/><path d="M 750.0 270 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="750.0,380 750.0,425.0 375.0,425.0 375.0,470" fill="none" stroke="#506579" stroke-width="3"/><path d="M 375.0 470 l -7 -12 h 14 z" fill="#506579"/>
+<text x="387.0" y="420.0" font-family="Arial" font-size="22">Approved broken</text>
+<polyline points="750.0,380 750.0,425.0 1125.0,425.0 1125.0,470" fill="none" stroke="#506579" stroke-width="3"/><path d="M 1125.0 470 l -7 -12 h 14 z" fill="#506579"/>
+<text x="1137.0" y="420.0" font-family="Arial" font-size="22">Approved missing</text>
+<polyline points="375.0,580 375.0,615.0 375.0,615.0 375.0,650" fill="none" stroke="#506579" stroke-width="3"/><path d="M 375.0 650 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="375.0,760 375.0,805.0 375.0,805.0 375.0,850" fill="none" stroke="#506579" stroke-width="3"/><path d="M 375.0 850 l -7 -12 h 14 z" fill="#506579"/>
+<text x="387.0" y="800.0" font-family="Arial" font-size="22">Success</text>
+<polyline points="375.0,760 375.0,805.0 1125.0,805.0 1125.0,850" fill="none" stroke="#506579" stroke-width="3"/><path d="M 1125.0 850 l -7 -12 h 14 z" fill="#506579"/>
+<text x="1137.0" y="800.0" font-family="Arial" font-size="22">Failure</text>
+<polyline points="375.0,980 375.0,1030.0 750.0,1030.0 750.0,1080" fill="none" stroke="#506579" stroke-width="3"/><path d="M 750.0 1080 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="1125.0,980 1125.0,1030.0 750.0,1030.0 750.0,1080" fill="none" stroke="#506579" stroke-width="3"/><path d="M 750.0 1080 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="1450,545 1475,545 1475,1045 750,1045 750.0,1080" fill="none" stroke="#506579" stroke-width="3"/><path d="M 750.0 1080 l -7 -12 h 14 z" fill="#506579"/>
+<polyline points="750.0,1240 750.0,1285.0 750.0,1285.0 750.0,1330" fill="none" stroke="#506579" stroke-width="3"/><path d="M 750.0 1330 l -7 -12 h 14 z" fill="#506579"/>
+<rect x="370" y="95" width="760" height="110" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="386" y="130" font-family="Arial" font-size="22" fill="#173047">STAFF / RECEPTION / HK SUPERVISOR: report eligible room issue.</text>
+<text x="386" y="159" font-family="Arial" font-size="22" fill="#173047">SYSTEM creates issue and room block.</text>
+<rect x="370" y="270" width="760" height="110" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="386" y="305" font-family="Arial" font-size="22" fill="#173047">HK SUPERVISOR validates report (UC-157). Reject: retain history, release</text>
+<text x="386" y="334" font-family="Arial" font-size="22" fill="#173047">this issue block, reevaluate readiness.</text>
+<rect x="50" y="470" width="650" height="110" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="66" y="505" font-family="Arial" font-size="22" fill="#173047">BROKEN ASSET: MAINTENANCE SUPERVISOR coordinates</text>
+<text x="66" y="534" font-family="Arial" font-size="22" fill="#173047">repair and assigns MAINTENANCE STAFF.</text>
+<rect x="50" y="650" width="650" height="110" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="66" y="685" font-family="Arial" font-size="22" fill="#173047">MAINTENANCE STAFF starts assigned work and submits</text>
+<text x="66" y="714" font-family="Arial" font-size="22" fill="#173047">required photos with success or unrepairable result (UC-058).</text>
+<rect x="50" y="850" width="650" height="130" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="66" y="885" font-family="Arial" font-size="22" fill="#173047">SUCCESS: record outcome directly and request HK</text>
+<text x="66" y="914" font-family="Arial" font-size="22" fill="#173047">reinspection. No supervisor approval of successful completion.</text>
+<text x="66" y="943" font-family="Arial" font-size="22" fill="#173047">Block remains.</text>
+<rect x="800" y="850" width="650" height="130" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="816" y="885" font-family="Arial" font-size="22" fill="#173047">FAILURE: preserve failed attempt and incident/block.</text>
+<text x="816" y="914" font-family="Arial" font-size="22" fill="#173047">Supervisor handles escalation; OPERATIONS MANAGER</text>
+<text x="816" y="943" font-family="Arial" font-size="22" fill="#173047">decides replacement; record replacement evidence.</text>
+<rect x="800" y="470" width="650" height="150" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="816" y="505" font-family="Arial" font-size="22" fill="#173047">MISSING ITEM: HK SUPERVISOR requests remedy;</text>
+<text x="816" y="534" font-family="Arial" font-size="22" fill="#173047">STOREKEEPER issues room supplies. Asset replacement</text>
+<text x="816" y="563" font-family="Arial" font-size="22" fill="#173047">uses its separate approval/evidence flow. Remedy then awaits</text>
+<text x="816" y="592" font-family="Arial" font-size="22" fill="#173047">inspection.</text>
+<rect x="370" y="1080" width="760" height="160" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="386" y="1115" font-family="Arial" font-size="22" fill="#173047">HK SUPERVISOR independently reinspects remedy (UC-059 / UC-159).</text>
+<text x="386" y="1144" font-family="Arial" font-size="22" fill="#173047">Fail: return for follow-up and keep history/block. Pass: close this issue,</text>
+<text x="386" y="1173" font-family="Arial" font-size="22" fill="#173047">release only its block; Safety block requires OPERATIONS MANAGER.</text>
+<rect x="370" y="1330" width="760" height="110" rx="12" fill="#f2f6fa" stroke="#506579" stroke-width="2"/>
+<text x="386" y="1365" font-family="Arial" font-size="22" fill="#173047">SYSTEM reevaluates readiness only after all current cleaning, inspection</text>
+<text x="386" y="1394" font-family="Arial" font-size="22" fill="#173047">and blocking conditions are satisfied. No automatic Ready at worker</text>
+<text x="386" y="1423" font-family="Arial" font-size="22" fill="#173047">completion.</text>
+</svg>

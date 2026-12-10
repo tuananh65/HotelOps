@@ -6,7 +6,7 @@ import { chromium, expect } from "@playwright/test";
 
 async function fixture(component, props, respond, role = "HK_STAFF", granted = null) {
   const bundle = await build({
-    stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import Component from './src/compact/${component}';createRoot(document.getElementById('root')).render(<Auth><Component {...${JSON.stringify(props)}} close={()=>{}} saved={id=>window.saved=id}/></Auth>);` },
+    stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import {useVietnameseValidation} from './src/compact/form-validation';import Component from './src/compact/${component}';function Fixture(){useVietnameseValidation();return <Auth><Component {...${JSON.stringify(props)}} close={()=>{}} saved={id=>window.saved=id}/></Auth>;}createRoot(document.getElementById('root')).render(<Fixture/>);` },
     bundle: true, write: false, outfile: "test.js", format: "iife", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"test"', "import.meta.env": "{}" },
   });
@@ -56,6 +56,38 @@ for (const status of [400, 403]) test(`terminal ${status} clears loading and nev
     await expect(f.page.getByText(/Bạn cần được phân ca và đang trong giờ ca/)).toBeVisible();
     await f.page.getByRole("button", { name: "Thử lại", exact: true }).click();
     await expect.poll(() => reads).toBe(2);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("merged additional form accepts short reasons and rejects whitespace with Vietnamese validation", async () => {
+  const writes = [];
+  const f = await fixture("personal-material-request", { initial: false }, (route, path) => {
+    if (path.endsWith("/refill-options")) return route.fulfill({ json: options });
+    writes.push(route.request().postDataJSON());
+    return writes.length === 1
+      ? route.fulfill({ status: 400, json: { title: "REASON_REQUIRES_10_TO_2000_CHARACTERS" } })
+      : route.fulfill({ json: { documentId: 44 } });
+  });
+  try {
+    await f.page.getByRole("checkbox", { name: "Chọn Khăn lau", exact: true }).check();
+    const reason = f.page.getByRole("textbox", { name: "Lý do yêu cầu" });
+    const submit = f.page.getByRole("button", { name: "Gửi yêu cầu", exact: true });
+    assert.equal(await reason.getAttribute("minlength"), null);
+    await expect(reason).toHaveAttribute("maxlength", "2000");
+    await reason.fill("   ");
+    await submit.click();
+    assert.equal(await reason.evaluate(element => element.validationMessage), "Vui lòng nhập hoặc chọn thông tin này.");
+    assert.equal(writes.length, 0);
+    await reason.fill("X");
+    await submit.click();
+    await expect(f.page.getByText("Vui lòng nhập lý do không rỗng, tối đa 2.000 ký tự.")).toBeVisible();
+    assert.equal(writes[0].reason, "X");
+    await reason.fill("Hủy");
+    await submit.click();
+    await expect.poll(() => f.page.evaluate(() => window.saved)).toBe(44);
+    assert.equal(writes.length, 2);
+    assert.deepEqual(writes[1].items, [{ itemId: 22, quantity: 1 }]);
     assert.deepEqual(f.errors, []);
   } finally { await f.browser.close(); }
 });

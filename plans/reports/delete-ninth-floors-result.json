@@ -1,0 +1,8 @@
+﻿{
+    "rooms":  96,
+    "at":  "2026-11-29T18:33:19.9298320Z",
+    "deleted":  2,
+    "backup":  "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\MSSQL\\Backup\\HotelOpsCompactWorkdayTestLocalDev_20261126_before_workday_20261130_013306205.bak",
+    "database":  "HotelOpsCompactWorkdayTestLocalDev_20261126",
+    "remaining":  0
+}

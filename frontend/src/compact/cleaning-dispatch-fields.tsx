@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useAuth } from "./auth";
 import { Empty, State, useQuery } from "./ui";
 import {
@@ -29,10 +29,6 @@ export default function CleaningDispatchFields({
   const { branch } = useAuth();
   const [duration, setDuration] = useState(30);
   const [support, setSupport] = useState(initialSupport);
-  const [selection, setSelection] = useState<{
-    path: string | null;
-    userId: number;
-  } | null>(null);
   const [retry, refresh] = useState(0);
   const path = dispatchPath({
     branchId: branch,
@@ -42,20 +38,11 @@ export default function CleaningDispatchFields({
     durationMinutes: duration,
     support,
   });
-  const query = useQuery<DispatchResult>(path, revision + retry);
-  const selected =
-    !query.loading && !query.error && selection?.path === path
-      ? query.data?.candidates.find(
-          (person) => person.userId === selection.userId,
-        )
-      : undefined;
   useEffect(() => {
-    setSelection(null);
-  }, [path, revision, retry]);
-  useEffect(() => {
-    onReady(!!selected);
-  }, [selected, onReady]);
-  useEffect(() => () => onReady(false), [onReady]);
+    if (pending) return;
+    const timer = window.setInterval(() => refresh((n) => n + 1), 30000);
+    return () => window.clearInterval(timer);
+  }, [pending]);
   return (
     <section
       className="cleaning-dispatch-fields"
@@ -71,10 +58,7 @@ export default function CleaningDispatchFields({
                 name="durationMinutes"
                 value={minutes}
                 checked={duration === minutes}
-                onChange={() => {
-                  setSelection(null);
-                  setDuration(minutes);
-                }}
+                onChange={() => setDuration(minutes)}
                 required
               />
               {minutes} phút
@@ -86,67 +70,137 @@ export default function CleaningDispatchFields({
         Lịch dự kiến tính sau công việc đang làm; dành riêng 10 phút cuối ca để
         bàn giao.
       </p>
-      {!roomId ? (
+      <label>
+        <input
+          type="checkbox"
+          checked={support}
+          disabled={pending}
+          onChange={(event) => setSupport(event.target.checked)}
+        />
+        Hỗ trợ dọn phòng
+      </label>
+      {support && (
+        <p className="hint">
+          Chọn nhân viên ngoài cặp tầng phụ trách, đang rảnh hoặc chỉ có một
+          việc dọn tầng mình đã bắt đầu. Việc chưa bắt đầu không đủ điều kiện
+          nhận hỗ trợ. Mỗi người chỉ nhận một việc hỗ trợ chưa hoàn thành tại
+          một thời điểm; cặp tầng phụ trách giữ nguyên.
+        </p>
+      )}
+      <DispatchAssignee
+        key={`${path}:${revision}:${retry}`}
+        path={path}
+        support={support}
+        name={name}
+        pending={pending}
+        onReady={onReady}
+        retry={() => refresh((n) => n + 1)}
+      />
+      <input type="hidden" name="isCrossFloorSupport" value={String(support)} />
+    </section>
+  );
+}
+
+function DispatchAssignee({
+  path,
+  support,
+  name,
+  pending,
+  onReady,
+  retry,
+}: {
+  path: string | null;
+  support: boolean;
+  name: string;
+  pending: boolean;
+  onReady: (ready: boolean) => void;
+  retry: () => void;
+}) {
+  const query = useQuery<DispatchResult>(path);
+  const [selection, setSelection] = useState<{
+    data: DispatchResult;
+    userId: number;
+  } | null>(null);
+  const data = !query.loading && !query.error ? query.data : undefined;
+  const candidates = data?.candidates ?? [];
+  const idle = candidates.filter((person) => !person.isBusy);
+  const chooseOverlap = !!data?.overlapActive && idle.length >= 2;
+  const manual = support || chooseOverlap;
+  const choices = support ? candidates : idle;
+  const selected = manual
+    ? selection?.data === data
+      ? choices.find((person) => person.userId === selection?.userId)
+      : undefined
+    : (idle[0] ?? candidates[0]);
+  useEffect(() => {
+    onReady(!!selected);
+  }, [selected, onReady]);
+  useEffect(() => () => onReady(false), [onReady]);
+  return (
+    <>
+      <input type="hidden" name={name} value={selected?.userId ?? ""} />
+      {!path ? (
         <Empty>Chọn phòng hoặc công việc gốc trước khi tìm nhân viên.</Empty>
       ) : (
-        <State
-          {...query}
-          retry={() => {
-            setSelection(null);
-            refresh((n) => n + 1);
-          }}
-        >
-          {support && (
-            <p role="status">
-              Đang tìm hỗ trợ ngoài cặp tầng. Phạm vi tầng phụ trách ban đầu giữ
-              nguyên.
-            </p>
-          )}
-          {query.data?.overlapActive && (
+        <State {...query} retry={retry}>
+          {!support && chooseOverlap && (
             <p>
-              Đang giao ca 60 phút: xét cả hai ca cùng cặp tầng nếu còn đủ thời
-              gian; chưa mở hỗ trợ khác tầng.
+              Đang giao ca 60 phút: cả hai nhân viên phụ trách đều rảnh và đủ
+              thời gian. Chọn người của ca trước hoặc ca sau.
             </p>
           )}
-          <label>
-            Nhân viên đủ điều kiện
-            <select
-              name={name}
-              required
-              value={selected?.userId ?? ""}
-              disabled={pending || query.loading || !!query.error}
-              onChange={(e) =>
-                setSelection({ path, userId: Number(e.target.value) })
-              }
-            >
-              <option value="">Chọn nhân viên</option>
-              {query.data?.candidates.map((person) => (
-                <option key={person.userId} value={person.userId}>
-                  {person.fullName} · {person.employeeCode} · {person.shiftName}{" "}
-                  ·{" "}
-                  {person.isBusy
-                    ? "Đang bận — có thể nhận việc tiếp theo"
-                    : "Đang rảnh"}{" "}
-                  · {dispatchTime(person.expectedStartAt, query.data!.timeZone)}{" "}
-                  → {dispatchTime(person.expectedEndAt, query.data!.timeZone)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {manual && (
+            <label>
+              {support
+                ? "Nhân viên hỗ trợ khác tầng"
+                : "Nhân viên trong giờ giao ca"}
+              <select
+                required
+                value={selected?.userId ?? ""}
+                disabled={pending || query.loading || !!query.error}
+                onChange={(event) =>
+                  data &&
+                  setSelection({ data, userId: Number(event.target.value) })
+                }
+              >
+                <option value="">Chọn nhân viên</option>
+                {choices.map((person) => (
+                  <option key={person.userId} value={person.userId}>
+                    {person.fullName} · {person.employeeCode} ·{" "}
+                    {person.shiftName} ·{" "}
+                    {person.isBusy
+                      ? "Đang bận — có thể nhận việc tiếp theo"
+                      : "Đang rảnh"}{" "}
+                    · {dispatchTime(person.expectedStartAt, data!.timeZone)} →{" "}
+                    {dispatchTime(person.expectedEndAt, data!.timeZone)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {selected && (
             <p role="status">
+              <strong>
+                {selected.fullName} · {selected.employeeCode}
+              </strong>
+              {!manual && " · Tự chọn nhân viên phụ trách"}
+              <br />
+              {selected.isBusy
+                ? "Đang bận — có thể nhận việc tiếp theo"
+                : "Đang rảnh"}
+              <br />
               {selected.floorPair.label} · {selected.shiftName} (đến{" "}
-              {dispatchTime(selected.shiftEndAt, query.data!.timeZone)})<br />
+              {dispatchTime(selected.shiftEndAt, data!.timeZone)})<br />
               Bắt đầu dự kiến:{" "}
-              {dispatchTime(selected.expectedStartAt, query.data!.timeZone)} ·
-              Kết thúc dự kiến:{" "}
-              {dispatchTime(selected.expectedEndAt, query.data!.timeZone)}
+              {dispatchTime(selected.expectedStartAt, data!.timeZone)} · Kết
+              thúc dự kiến:{" "}
+              {dispatchTime(selected.expectedEndAt, data!.timeZone)}
             </p>
           )}
-          {!query.data?.candidates.length && (
+          {!candidates.length && (
             <Empty>
               Không có nhân viên phù hợp cho phòng và thời lượng này.
-              {query.data?.rejectionReasons.map((reason) => (
+              {data?.rejectionReasons.map((reason) => (
                 <p key={reason.code}>
                   {reason.message}
                   {reason.count > 0 ? ` (${reason.count} người)` : ""}
@@ -154,35 +208,8 @@ export default function CleaningDispatchFields({
               ))}
             </Empty>
           )}
-          {support && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setSelection(null);
-                setSupport(false);
-              }}
-            >
-              Tìm trong cặp tầng phụ trách
-            </button>
-          )}
-          {!support &&
-            query.data?.canRequestAssistance &&
-            !query.data.overlapActive && (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  setSelection(null);
-                  setSupport(true);
-                }}
-              >
-                Ưu tiên — tìm nhân viên hỗ trợ
-              </button>
-            )}
         </State>
       )}
-      <input type="hidden" name="isCrossFloorSupport" value={String(support)} />
-    </section>
+    </>
   );
 }

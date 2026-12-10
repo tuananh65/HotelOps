@@ -1,5 +1,31 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định 10/12/2026 — giao phòng mặc định và hỗ trợ khác tầng
+
+Khi chọn phòng/tầng, form phân việc tự chọn nhân viên phụ trách cặp tầng đó. Checkbox **Hỗ trợ dọn phòng** mới mở danh sách người thuộc cặp tầng khác. Đây là lựa chọn chủ động của giám sát, thay điều kiện cũ chỉ hỗ trợ khi hàng chờ vượt khả năng xử lý và ngoài thời gian giao ca.
+
+Người được gọi hỗ trợ phải đang rảnh hoặc chỉ có đúng một phòng ở tầng mình đang dọn. Người dùng xác nhận phòng mới giao/nhận nhưng chưa bắt đầu dọn không đủ điều kiện hỗ trợ. Tính cả CLEANING/REWORK và mọi phân công hỗ trợ chưa hoàn thành; chỉ một phòng hỗ trợ mỗi người, tính ngay từ lúc giao, kể cả đang chờ nhận. Khi hoàn thành hoặc hủy/chuyển người theo lifecycle hiện hành, hệ thống đánh giá lại tải để cho xuất hiện trong danh sách hỗ trợ.
+
+Giao thường và hỗ trợ đều phải dự kiến xong trước mốc kết ca trừ 10 phút bàn giao, sau khi tính công việc hiện tại với thời lượng 20/25/30 phút. Giữ giới hạn một việc đang làm và một việc tiếp theo, chặn việc quá hạn/thiếu ước tính, quyền và chi nhánh. Trong 60 phút giao ca, hai người của hai ca cùng phụ trách tầng được chọn nếu cả hai đang rảnh và đủ thời gian. Khi ca trước không đủ thời gian, tự chọn ca sau và không hiện bộ chọn hai người. Nếu chỉ một người đang rảnh, ưu tiên người đó; nếu đều đang bận nhưng còn đủ điều kiện nhận việc tiếp theo, ưu tiên dự kiến hoàn thành sớm nhất.
+
+Backend kiểm tra lại trong transaction khi giao hoặc chuyển người để danh sách cũ/hai lệnh đồng thời không giao thêm phòng hỗ trợ. Giữ nguyên lịch sử phạm vi tầng của từng phân công.
+
+## Quyết định 10/12/2026 — nội dung ngắn và thông báo nhập liệu tiếng Việt
+
+Các ô tên, nội dung, ghi chú và lý do trên Compact bỏ yêu cầu số ký tự tối thiểu, bao gồm lý do hủy ca. Nội dung ngắn như “Hủy” hợp lệ nếu đáp ứng các điều kiện khác. Trường bắt buộc vẫn phải có nội dung không chỉ gồm khoảng trắng; giữ giới hạn tối đa, định dạng và các điều kiện số/ngày/nghiệp vụ. Người dùng xác nhận giữ nguyên quy tắc mật khẩu. Thông báo kiểm tra biểu mẫu, kể cả thông báo native của trình duyệt, dùng tiếng Việt ở cả màn đăng nhập và các trang sau đăng nhập. Backend áp dụng cùng quy tắc nội dung, không chỉ bỏ ràng buộc trên giao diện.
+
+## Quyết định 10/12/2026 — không phân ca cho Quản lý vận hành
+
+Quản lý vận hành (`OPERATION_MANAGER`) không là đối tượng tạo/phân ca. Giao diện không cho chọn vai trò này khi tạo/sửa ca và không mở phân công mới cho mẫu ca quản lý cũ. Backend cũng chặn tạo ca/phân ca mới cho vai trò này; không chỉ ẩn lựa chọn trên giao diện. Giữ quyền quản lý cấu hình/phân ca cho nhân viên khác, lịch sử và thao tác ngừng/hủy lịch cũ theo điều kiện hiện có. Không thay đổi role/permission trong database.
+
+## Quyết định 10/12/2026 — đơn giản hóa phân ca và chọn cặp tầng
+
+Form phân ca mặc định dùng ngày tại ô lịch vừa bấm, ghi rõ ngày trong lựa chọn **Phạm vi phân ca** và không hiện thêm dòng checkbox ngày ở chế độ một ngày. Chế độ tuần/tháng giữ chọn thứ, bỏ từng ngày, mốc lễ và xác nhận vượt giờ hiện có.
+
+Trong lượt phân ca, chọn đủ cặp tầng hợp lệ cho mọi nhân viên/ngày trước khi bật **Xác nhận phân ca**. Cặp đã chọn cho một người không xuất hiện ở lựa chọn của người khác trong cùng ca/ngày; các ngày khác được dùng lại cặp đó. Bỏ nhân viên giải phóng lựa chọn tầng; đổi danh sách ngày chọn lại nhân viên và tầng. Đây là kiểm tra trên form; không thay đổi lịch sử hoặc quy tắc API đã có.
+
+Bỏ nút **Thiết lập 3 ca buồng phòng** khỏi Cấu hình ca. Giữ tạo/sửa/ngừng từng ca và điều kiện hợp lệ của bộ ca hiện hành. Quyết định này thay thế hướng dẫn sử dụng nút thiết lập trong ghi chú ngày 07/12 bên dưới.
+
 ## Quyết định 07/12/2026 — chế độ PMS Integrated (tùy chọn, mặc định tắt)
 
 Khi HotelOps chạy cùng PMS bên ngoài (Booking Simulator), đặt `VITE_PMS_INTEGRATED=true` trong `frontend/.env.local` (hoặc biến môi trường lúc `npm run dev` / `npm run build`; Vite đọc lúc khởi động nên phải chạy lại). Khi đó màn Tình trạng phòng ẩn **Đặt phòng, Hủy đặt phòng, Khách đến nhận phòng, Trả phòng, Chuyển phòng** và nói rõ các thao tác này làm trên Booking Simulator. Trạng thái Đã đặt/Có khách/vệ sinh/bảo trì, lịch sử, chặn phòng, tạo việc dọn, báo sự cố giữ nguyên. Không đặt biến thì giao diện như hoạt động độc lập; các quyết định lễ tân bên dưới vẫn áp dụng.

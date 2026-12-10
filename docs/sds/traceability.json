@@ -1,0 +1,905 @@
+{
+  "commit": "ef653aae11d6ece87f7cf7a197d972babb8c97a7",
+  "entries": [
+    {
+      "id": "FR-AUTH-001",
+      "design": "backend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Controllers/AuthController.cs",
+        "src/HotelOps.Api/Compact/Services/AuthService.cs",
+        "src/HotelOps.Api/Compact/CompactHost.cs"
+      ],
+      "endpoints": [
+        "E002",
+        "E003",
+        "E004"
+      ]
+    },
+    {
+      "id": "FR-AUTH-002",
+      "design": "backend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/AuthService.cs",
+        "src/HotelOps.Api/Compact/Services/AccountManagementService.cs",
+        "frontend/src/compact/personal-profile.tsx"
+      ],
+      "endpoints": [
+        "E005",
+        "E006",
+        "E007"
+      ]
+    },
+    {
+      "id": "FR-AUTH-003",
+      "design": "backend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+        "src/HotelOps.Api/Compact/Services/UserService.cs",
+        "src/HotelOps.Api/Compact/Services/AccountManagementService.cs"
+      ],
+      "endpoints": [
+        "E137",
+        "E138",
+        "E139",
+        "E140",
+        "E141",
+        "E142",
+        "E143"
+      ]
+    },
+    {
+      "id": "FR-AUTH-004",
+      "design": "backend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/UserService.cs",
+        "src/HotelOps.Api/Compact/Security/Access.cs",
+        "frontend/src/compact/role-permissions.tsx"
+      ],
+      "endpoints": [
+        "E136",
+        "E144",
+        "E145",
+        "E146",
+        "E147",
+        "E148"
+      ]
+    },
+    {
+      "id": "FR-AUTH-005",
+      "design": "backend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Controllers/UsersController.cs",
+        "src/HotelOps.Api/Compact/Services/UserService.cs",
+        "src/HotelOps.Api/Compact/Services/AccountManagementService.cs"
+      ],
+      "endpoints": [
+        "E018",
+        "E019",
+        "E020",
+        "E021"
+      ]
+    },
+    {
+      "id": "FR-CAT-001",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/CatalogService.cs",
+        "src/HotelOps.Api/Compact/Services/DependencyGuard.cs",
+        "src/HotelOps.Api/Compact/Controllers/CatalogController.cs"
+      ],
+      "endpoints": [
+        "E008",
+        "E009",
+        "E010"
+      ]
+    },
+    {
+      "id": "FR-CAT-002",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/CatalogService.cs",
+        "src/HotelOps.Api/Compact/Infrastructure/ApiSupport.cs",
+        "frontend/src/compact/catalog-specs.ts"
+      ],
+      "endpoints": [
+        "E008",
+        "E009",
+        "E010"
+      ]
+    },
+    {
+      "id": "FR-CAT-003",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Controllers/WorkspaceController.cs",
+        "frontend/src/compact/app.tsx"
+      ],
+      "endpoints": [
+        "E164"
+      ]
+    },
+    {
+      "id": "FR-ROOM-001",
+      "design": "lifecycles.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/RoomService.cs",
+        "src/HotelOps.Api/Compact/Services/RoomService.Workflow.cs",
+        "src/HotelOps.Api/Compact/Services/RoomReadinessService.cs"
+      ],
+      "endpoints": [
+        "E062",
+        "E063",
+        "E064"
+      ]
+    },
+    {
+      "id": "FR-ROOM-002",
+      "design": "lifecycles.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/RoomService.cs",
+        "src/HotelOps.Api/Compact/Services/RoomService.Attendance.cs",
+        "frontend/src/compact/rooms.tsx"
+      ],
+      "endpoints": [
+        "E065"
+      ]
+    },
+    {
+      "id": "FR-ROOM-003",
+      "design": "lifecycles.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/RoomService.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs"
+      ],
+      "endpoints": [
+        "E065"
+      ]
+    },
+    {
+      "id": "FR-HK-001",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.Housekeeping.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.Cleaning.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.SupervisorHandover.cs"
+      ],
+      "endpoints": [
+        "E041",
+        "E042",
+        "E043",
+        "E044",
+        "E050",
+        "E051",
+        "E054",
+        "E055"
+      ]
+    },
+    {
+      "id": "FR-HK-002",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.Housekeeping.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.Cleaning.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.SupervisorHandover.cs"
+      ],
+      "endpoints": [
+        "E055",
+        "E107"
+      ]
+    },
+    {
+      "id": "FR-HK-003",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.PaperInspection.cs",
+        "src/HotelOps.Api/Compact/Services/RoomReadinessService.cs",
+        "frontend/src/compact/paper-inspection.tsx"
+      ],
+      "endpoints": [
+        "E039",
+        "E045"
+      ]
+    },
+    {
+      "id": "FR-WORK-001",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkRules.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.Authorization.cs"
+      ],
+      "endpoints": [
+        "E047",
+        "E048",
+        "E049",
+        "E050",
+        "E054",
+        "E055"
+      ]
+    },
+    {
+      "id": "FR-WORK-002",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.PaperInspection.cs",
+        "src/HotelOps.Api/Compact/Services/RoomReadinessService.cs",
+        "frontend/src/compact/paper-inspection.tsx"
+      ],
+      "endpoints": [
+        "E046",
+        "E056",
+        "E057",
+        "E058",
+        "E059",
+        "E060",
+        "E061"
+      ]
+    },
+    {
+      "id": "FR-WORK-003",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/EvidenceService.cs",
+        "src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs"
+      ],
+      "endpoints": [
+        "E107",
+        "E108",
+        "E109"
+      ]
+    },
+    {
+      "id": "FR-INC-001",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.RoomIssues.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueConfig.cs",
+        "src/HotelOps.Api/Compact/Services/RoomIssueQuantityRules.cs"
+      ],
+      "endpoints": [
+        "E028",
+        "E030",
+        "E031",
+        "E033",
+        "E035",
+        "E036"
+      ]
+    },
+    {
+      "id": "FR-INC-002",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueMaterials.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MissingItems.cs"
+      ],
+      "endpoints": [
+        "E038",
+        "E040",
+        "E053"
+      ]
+    },
+    {
+      "id": "FR-INC-003",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueActions.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.RemediationInspection.cs",
+        "src/HotelOps.Api/Compact/Services/RoomReadinessService.cs"
+      ],
+      "endpoints": [
+        "E038",
+        "E039"
+      ]
+    },
+    {
+      "id": "FR-INC-004",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueConfig.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.RoomIssueRecovery.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MissingItems.cs"
+      ],
+      "endpoints": [
+        "E028",
+        "E029",
+        "E034",
+        "E037"
+      ]
+    },
+    {
+      "id": "FR-MT-001",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.Maintenance.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceHandover.cs"
+      ],
+      "endpoints": [
+        "E032",
+        "E050",
+        "E052",
+        "E053",
+        "E054",
+        "E055"
+      ]
+    },
+    {
+      "id": "FR-MT-002",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.Replacement.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.ReplacementInstallation.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.ReplacementFollowup.cs"
+      ],
+      "endpoints": [
+        "E022",
+        "E023",
+        "E024"
+      ]
+    },
+    {
+      "id": "FR-AST-001",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/AssetService.cs",
+        "frontend/src/compact/assets.tsx",
+        "frontend/src/compact/asset-tree.tsx"
+      ],
+      "endpoints": [
+        "E075",
+        "E076",
+        "E077"
+      ]
+    },
+    {
+      "id": "FR-TPL-001",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/TemplateService.cs",
+        "scripts/database/compact-v2/v2-checklist-permissions.sql",
+        "frontend/src/compact/housekeeping-checklists.tsx"
+      ],
+      "endpoints": [
+        "E078",
+        "E079",
+        "E080"
+      ]
+    },
+    {
+      "id": "FR-TPL-002",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/TemplateService.cs",
+        "src/HotelOps.Api/Compact/Services/OperationsWorker.cs",
+        "docker-compose.yml"
+      ],
+      "endpoints": [
+        "E078",
+        "E081",
+        "E082",
+        "E083",
+        "E084"
+      ]
+    },
+    {
+      "id": "FR-INV-001",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/DocumentService.cs",
+        "src/HotelOps.Api/Compact/Services/DocumentService.Draft.cs",
+        "src/HotelOps.Api/Compact/Controllers/InventoryDraftController.cs"
+      ],
+      "endpoints": [
+        "E011",
+        "E067",
+        "E068",
+        "E069",
+        "E070",
+        "E071"
+      ]
+    },
+    {
+      "id": "FR-INV-002",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/DocumentService.cs",
+        "src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs",
+        "src/HotelOps.Api/Compact/Services/DocumentService.RoomRemediation.cs",
+        "src/HotelOps.Api/Compact/Services/StockBatchAccounting.cs"
+      ],
+      "endpoints": [
+        "E067",
+        "E068",
+        "E069",
+        "E070",
+        "E071",
+        "E072",
+        "E073"
+      ]
+    },
+    {
+      "id": "FR-INV-003",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/DocumentService.Transfers.cs",
+        "src/HotelOps.Api/Compact/Services/TransferStatusProjection.cs",
+        "frontend/src/compact/transfers.tsx"
+      ],
+      "endpoints": [
+        "E066",
+        "E067",
+        "E068",
+        "E069",
+        "E070",
+        "E071",
+        "E072",
+        "E073"
+      ]
+    },
+    {
+      "id": "FR-INV-004",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/DocumentService.Draft.cs",
+        "src/HotelOps.Api/Compact/Services/DocumentService.BatchAdjustment.cs",
+        "src/HotelOps.Api/Compact/Services/DocumentService.cs"
+      ],
+      "endpoints": [
+        "E012",
+        "E072",
+        "E073",
+        "E074"
+      ]
+    },
+    {
+      "id": "FR-INV-005",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/InventoryLifecycleService.cs",
+        "src/HotelOps.Api/Compact/Services/StockBatchAccounting.cs",
+        "src/HotelOps.Api/Compact/Services/ExpiryWarningPolicy.cs"
+      ],
+      "endpoints": [
+        "E013",
+        "E014",
+        "E015",
+        "E016",
+        "E017"
+      ]
+    },
+    {
+      "id": "FR-INV-006",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/ReusableInventoryService.cs",
+        "src/HotelOps.Api/Compact/Services/ReusableAccounting.cs",
+        "src/HotelOps.Api/Compact/Services/ReusableMissingCustody.cs"
+      ],
+      "endpoints": [
+        "E118",
+        "E119",
+        "E120",
+        "E121",
+        "E122",
+        "E123",
+        "E124"
+      ]
+    },
+    {
+      "id": "FR-SUP-001",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/SupplyConfigurationService.cs",
+        "frontend/src/compact/supply-configuration.tsx"
+      ],
+      "endpoints": [
+        "E128",
+        "E129",
+        "E134",
+        "E135"
+      ]
+    },
+    {
+      "id": "FR-SUP-002",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Reservations.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Assessment.cs"
+      ],
+      "endpoints": [
+        "E055",
+        "E130",
+        "E133"
+      ]
+    },
+    {
+      "id": "FR-SUP-003",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Return.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Reusable.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.AcceptedRecovery.cs"
+      ],
+      "endpoints": [
+        "E161"
+      ]
+    },
+    {
+      "id": "FR-SUP-004",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Assessment.cs",
+        "src/HotelOps.Api/Compact/Services/DocumentService.StaffIssues.cs"
+      ],
+      "endpoints": [
+        "E125",
+        "E126",
+        "E127",
+        "E130",
+        "E131",
+        "E132",
+        "E133"
+      ]
+    },
+    {
+      "id": "FR-REQ-001",
+      "design": "lifecycles.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkService.InternalRequestConfig.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.cs"
+      ],
+      "endpoints": [
+        "E025",
+        "E026",
+        "E027",
+        "E112"
+      ]
+    },
+    {
+      "id": "FR-REQ-002",
+      "design": "lifecycles.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkRules.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.RequestVisibility.cs",
+        "src/HotelOps.Api/Compact/Services/InternalRequestVisibility.cs"
+      ],
+      "endpoints": [
+        "E048",
+        "E049",
+        "E050",
+        "E054",
+        "E055"
+      ]
+    },
+    {
+      "id": "FR-REQ-003",
+      "design": "lifecycles.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.RefillRouting.cs"
+      ],
+      "endpoints": [
+        "E110",
+        "E114",
+        "E116"
+      ]
+    },
+    {
+      "id": "FR-REQ-004",
+      "design": "lifecycles.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/DocumentService.cs",
+        "src/HotelOps.Api/Compact/Services/DocumentService.Draft.cs",
+        "src/HotelOps.Api/Compact/Controllers/InventoryDraftController.cs"
+      ],
+      "endpoints": [
+        "E115",
+        "E116",
+        "E117"
+      ]
+    },
+    {
+      "id": "FR-REQ-005",
+      "design": "lifecycles.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Domain.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowVisibility.cs"
+      ],
+      "endpoints": [
+        "E111",
+        "E113",
+        "E116"
+      ]
+    },
+    {
+      "id": "FR-WD-001",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkdayService.Scheduling.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "frontend/src/compact/workday-settings.tsx"
+      ],
+      "endpoints": [
+        "E156",
+        "E157",
+        "E158"
+      ]
+    },
+    {
+      "id": "FR-WD-002",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkdayService.cs",
+        "src/HotelOps.Api/Compact/Services/WorkdayService.Scheduling.cs",
+        "src/HotelOps.Api/Compact/Services/WorkdayService.Hours.cs",
+        "src/HotelOps.Api/Compact/Services/WorkdayService.Personnel.cs"
+      ],
+      "endpoints": [
+        "E150",
+        "E152",
+        "E153",
+        "E154",
+        "E155",
+        "E159",
+        "E160"
+      ]
+    },
+    {
+      "id": "FR-WD-003",
+      "design": "sequences.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Services/WorkdayService.cs",
+        "src/HotelOps.Api/Compact/Services/WorkdayService.CommandAccess.cs",
+        "src/HotelOps.Api/Compact/Services/WorkdayService.Summary.cs"
+      ],
+      "endpoints": [
+        "E149",
+        "E151",
+        "E161",
+        "E162",
+        "E163"
+      ]
+    },
+    {
+      "id": "FR-INS-001",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/InsightService.cs",
+        "src/HotelOps.Api/Compact/Services/InsightService.Personal.cs",
+        "src/HotelOps.Api/Compact/Services/InsightService.Housekeeping.cs",
+        "src/HotelOps.Api/Compact/Services/InsightService.Maintenance.cs",
+        "src/HotelOps.Api/Compact/Services/InsightService.Inventory.cs"
+      ],
+      "endpoints": [
+        "E092",
+        "E093",
+        "E094",
+        "E095",
+        "E096",
+        "E097",
+        "E099"
+      ]
+    },
+    {
+      "id": "FR-INS-002",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/InsightService.Owner.cs",
+        "src/HotelOps.Api/Compact/Services/InsightService.OwnerReports.cs",
+        "frontend/src/compact/owner-workspace.tsx"
+      ],
+      "endpoints": [
+        "E085",
+        "E086",
+        "E087",
+        "E088",
+        "E089",
+        "E090",
+        "E091"
+      ]
+    },
+    {
+      "id": "FR-INS-003",
+      "design": "modules.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/InsightService.cs",
+        "src/HotelOps.Api/Compact/Services/InsightService.ResourceReports.cs",
+        "frontend/src/compact/report-csv.ts"
+      ],
+      "endpoints": [
+        "E098",
+        "E100",
+        "E101",
+        "E102"
+      ]
+    },
+    {
+      "id": "FR-NOT-001",
+      "design": "frontend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/NotificationService.cs",
+        "src/HotelOps.Api/Compact/Services/NotificationRealtimeReader.cs",
+        "frontend/src/compact/notification-realtime.tsx"
+      ],
+      "endpoints": [
+        "E103",
+        "E104",
+        "E105",
+        "E106"
+      ]
+    },
+    {
+      "id": "FR-ADV-001",
+      "design": "security.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/AdvisoryService.cs",
+        "src/HotelOps.Api/Compact/Services/AdvisoryMath.cs",
+        "src/HotelOps.Api/Compact/Services/AdvisoryProvider.cs",
+        "src/HotelOps.Api/Compact/Controllers/AdvisoryController.cs"
+      ],
+      "endpoints": [
+        "E001"
+      ]
+    },
+    {
+      "id": "NFR-001",
+      "design": "backend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/AuthService.cs",
+        "src/HotelOps.Api/Compact/Security"
+      ]
+    },
+    {
+      "id": "NFR-002",
+      "design": "security.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/AuthService.cs",
+        "src/HotelOps.Api/Compact/CompactHost.cs",
+        "src/HotelOps.Api/Compact/Services/AccountManagementService.cs"
+      ]
+    },
+    {
+      "id": "NFR-003",
+      "design": "security.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Security/Access.cs",
+        "src/HotelOps.Api/Compact/Security/ShiftCommandAccess.cs"
+      ]
+    },
+    {
+      "id": "NFR-004",
+      "design": "security.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/CompactHost.cs"
+      ]
+    },
+    {
+      "id": "NFR-005",
+      "design": "operations.md",
+      "sources": [
+        "deployment/nginx.conf",
+        "deployment/api-entrypoint.sh",
+        "docker-compose.yml"
+      ]
+    },
+    {
+      "id": "NFR-006",
+      "design": "backend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Infrastructure/ApiSupport.cs",
+        "src/HotelOps.Api/Compact/Infrastructure/ApiSupport.cs"
+      ]
+    },
+    {
+      "id": "NFR-007",
+      "design": "backend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Infrastructure/ApiSupport.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/DocumentService.cs"
+      ]
+    },
+    {
+      "id": "NFR-008",
+      "design": "api.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Infrastructure/ApiSupport.cs",
+        "src/HotelOps.Api/Compact/CompactHost.cs"
+      ]
+    },
+    {
+      "id": "NFR-009",
+      "design": "security.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/EvidenceService.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.CleaningReports.cs"
+      ]
+    },
+    {
+      "id": "NFR-010",
+      "design": "api.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/CatalogService.cs",
+        "src/HotelOps.Api/Compact/Services/RoomService.cs"
+      ]
+    },
+    {
+      "id": "NFR-011",
+      "design": "database.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Infrastructure/SchemaGate.cs",
+        "src/HotelOps.Api/Compact/CompactHost.cs"
+      ]
+    },
+    {
+      "id": "NFR-012",
+      "design": "operations.md",
+      "sources": [
+        "deployment/backup-database.sh"
+      ]
+    },
+    {
+      "id": "NFR-013",
+      "design": "operations.md",
+      "sources": [
+        "docker-compose.yml",
+        "deployment/rollback.sh"
+      ]
+    },
+    {
+      "id": "NFR-014",
+      "design": "testing.md",
+      "sources": [
+        "HotelOps.slnx",
+        ".github/workflows/ci.yml",
+        "tests/HotelOps.Compact.Tests/HotelOps.Compact.Tests.csproj"
+      ]
+    },
+    {
+      "id": "NFR-015",
+      "design": "frontend.md",
+      "sources": [
+        "frontend/src/compact/api.ts",
+        "frontend/src/compact/compact.css",
+        "frontend/src/compact/task-ux.css"
+      ]
+    },
+    {
+      "id": "NFR-016",
+      "design": "risks.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/WorkdayService.cs",
+        "src/HotelOps.Api/Compact/Services/InventoryLifecycleService.cs",
+        "frontend/src/compact/api.ts"
+      ]
+    },
+    {
+      "id": "NFR-017",
+      "design": "frontend.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/CompactHost.cs",
+        "frontend/src/compact/notification-realtime.tsx"
+      ]
+    },
+    {
+      "id": "NFR-018",
+      "design": "security.md",
+      "sources": [
+        "src/HotelOps.Api/Compact/Services/AdvisoryService.cs",
+        "src/HotelOps.Api/Compact/Services/InvitationDeliveryWorker.cs"
+      ]
+    }
+  ],
+  "application_tests": "NOT_RUN"
+}

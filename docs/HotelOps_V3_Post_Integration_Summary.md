@@ -3124,3 +3124,1781 @@ COMMIT_READINESS = CONDITIONAL_REVIEW
 INTEGRATION_READINESS = NOT_READY
 RELEASE_READINESS = NOT_READY
 ~~~
+
+
+## X. MAIN BRANCH MERGE AND TWO-DEVELOPER INTEGRATION VERIFICATION
+
+Ngày 10/12/2026. Theo attachment MAIN BRANCH INTEGRATION và quyết định trực tiếp tiếp theo về GBR-012. A–W được giữ nguyên byte; kết quả X thuộc source hợp nhất, không ghi ngược vào lịch sử. Evidence local: `%TEMP%/hotelops-main-integration/`. Không có agent phụ được sử dụng trong lượt này.
+
+### X1. Executive summary
+
+Đã thực hiện `git merge --no-ff --no-commit 2239f8a6` trực tiếp trên main. Có một content conflict trong requests.tsx; đã giải quyết và stage. Năm file chồng lấn khác tự merge được nhưng vẫn được kiểm semantic. Giữ local fixed9/manual materials/assets và incoming Dispatch/floor support/manager shift exclusion/validation. Không commit, push hoặc deploy.
+
+Owner đã trả lời rõ: **“Phê duyệt thay GBR-012: lý do không rỗng (1–2000 ký tự); owner tự cập nhật constraint SQL sau review.”** Giữ incoming Output.Reason; đồng bộ form bổ sung local còn minLength=10 và thông báo lỗi tiếng Việt. Không thay mật khẩu, mã định danh, giới hạn tên, số lượng, quyền hoặc trạng thái vì quyết định này.
+
+Merge đã hoàn tất các kiểm tra khả dụng tại X11 và sẵn sàng cho owner review/commit; **integration/release chưa READY**. Database hiện vẫn yêu cầu 10 ký tự ở request_workflow_events reject/rework/fail. Các short review reasons có thể qua frontend/backend rồi bị SQL từ chối; không tính chúng PASS. Chưa có fixture được phép cho full current lifecycle hoặc concurrent writes. 120 AC vẫn đánh giá theo phương pháp cụ thể tại X13, không suy build/UI mock thành SQL/E2E.
+
+### X2. Git identities và recovery
+
+| Mốc | Định danh thực tế |
+| --- | --- |
+| BASE | 2134595ddd1c716252eca390cbc9c8f8d3feab4c |
+| LOCAL / HEAD | aeca531476f06557cfdb9bcdfbd8e7f77dd5db96 |
+| REMOTE / origin/main / MERGE_HEAD | 2239f8a641f3ed31fb2853ea7954287144fc9364 |
+| Branch | main |
+| Recovery branch | recovery/main-before-integration-aeca5314 → aeca531476f06557cfdb9bcdfbd8e7f77dd5db96 |
+| Remote verification | git ls-remote origin refs/heads/main trả đúng 2239f8a6; không fetch/pull/rebase/squash |
+
+Local commit có đúng 50 files. Incoming delta BASE→REMOTE có 980 paths; merge index không giới hạn vào manifest 50 cũ. 173 file ngoài phạm vi được ghi hash trước merge, không có path cản merge; không stash/move/discard chúng. Recovery branch được tạo theo authorization của attachment. Sandbox không cho ghi .git ở lượt đầu; retry ngoài sandbox được duyệt, không có auto-review rejection tồn đọng.
+
+Cycle a8fabb3f ở local và 411b148d ở incoming có cùng stable patch-id `0942367da731502df7caf7cf5520e8de59b9f9a0`. Commit hashes khác không phải hai implementation khác. Không chạy lại SQL patch hoặc nhân đôi workflow. Incoming history vẫn là merge parent, bao gồm các records/documentation commit.
+
+### X3. Actual conflict inventory và resolutions
+
+| File | BASE | LOCAL | REMOTE | Kết quả hợp nhất / ảnh hưởng |
+| --- | --- | --- | --- | --- |
+| frontend/src/compact/requests.tsx — content conflict duy nhất | Form refill legacy, hướng dẫn reason10 | PersonalMaterials/PersonalMaterialRequest, fixed9, mixed, scoped history, explicit retry; refill listener đã bỏ | Cùng form cũ nhưng đổi hướng dẫn reason không rỗng | Giữ kiến trúc local; không khôi phục biến/refill branch đã bỏ. Mô tả “Kho nhận, vật tư, số lượng dương và lý do yêu cầu.”; giữ incoming validation ở phần còn tồn tại. Không đổi HTTP DTO/quyền/schema |
+| frontend/src/compact/app.tsx — auto merge | Navigation cũ | Materials capability cho supervisor, asset catalog navigation | useVietnameseValidation tại App | Giữ cả menu/capability và hook; không mở quyền từ UI |
+| frontend/src/compact/assets.tsx — auto merge | Luồng asset cũ | Unified automatic single/bulk, types, preview | Bỏ minLength ở action reason | Giữ toàn bộ registration local; áp dụng short reason cho action form. Global types/branch registration authority không đổi |
+| frontend/src/compact/documents.tsx — auto merge | Generic MR UI | Scoped room create/history, direct keeper | Reason form bớt minLength | Giữ capability/room options/history và validation mới; required theo command vẫn giữ |
+| frontend/src/compact/rooms.tsx — auto merge | Room detail generic labels | Asset/inventory labels Việt, ba phần dữ liệu | Reason form bớt minLength | Giữ cả status display và form validation; persisted conditions không đổi |
+| frontend/src/compact/workday.tsx — auto merge | Lịch/ca hiện có | Personal supply panel chỉ HK/maintenance | OM role target chỉ lịch sử; chặn form phân công mới; short reason | Giữ personal panel, role gate của target và lịch sử. Không biến OM thành HK vì dùng chung màn |
+
+Các source/backend/API files local ngoài sáu overlap được giữ theo diff Git. Đã kiểm incoming contracts, ApiSupport, Dispatch evaluator/service, Workday scheduling/service, frontend shared validators và tests; không chỉ resolve marker rồi dừng.
+
+### X4. Local business preservation
+
+Fixed9 vẫn CL-MOP1, CL-CLOTH3, găng4đôi, dầu gội/sữa tắm/bàn chải/kem đánh răng/nước suối mỗi món10, giấy5. InitialKit không query room count/capacity/A; trừ usable holdings/pipeline, exact KitVersion/pending/key guards. Start không tự xuất, end không tự trả. 24 additional options vẫn PERSONAL13/LINEN6/ROOM5, maintenance6 bị loại, catalog30/5 chỉ đọc.
+
+PERSONAL và ROOM tạo MR riêng; LINEN tạo INTERNAL_REQUEST tới keeper; outer Atomic/StaffSupplies lock và audit/key replay giữ. Full/partial approval và physical issue là hai bước; personal chỉ tăng usable sau actual receipt, room tăng position qua post chứ không staff holding. USE/unused return/keeper confirmation, batch/custody/provenance/history không bị thay bằng legacy refill. Không supervisor/OM intermediate approval mới. LINEN completion vẫn chỉ coordination, không chứng nhận hàng sạch hoặc laundry.
+
+Giữ unified fixed asset modal, single/bulk add/target, dynamic active types, suggested/manual names, generated global-unique codes/history collision guard, preview/confirm, real room/department, GOOD mặc định/optional metadata, code immutable, events/audit và no-inventory accounting. Asset backend core và Access không đổi so local commit. UC-064 admin catalog và UC-065 OM branch asset giữ theo V; không cấp global authority cho OM, không tự cấp operational asset authority cho admin. AC23/98/100 không mở lại thành blocker quyền.
+
+Local-only production/tests không bị xem như remote deletions. X14 liệt kê đủ manifest local để owner đối chiếu; source review W được tái sử dụng cho phần byte/content không đổi, còn changed dependency Output.Reason/Dispatch/Workday được rà lại trong X.
+
+### X5. Incoming business preservation
+
+Dispatch giữ floor owner mặc định, lựa chọn hỗ trợ khác tầng có chủ đích, eligibility cùng branch/department/ca/quyền và thời gian còn đủ trước 10 phút bàn giao. Hỗ trợ chỉ khi idle hoặc đúng một local job đang chạy; unfinished support ở duty/branch khác vẫn chiếm slot; unstarted/held/stale/unknown floor không được xem là idle hợp lệ. Giữ 20/25/30 phút, actual assignment provenance và tải công việc. Incoming cho xét hỗ trợ trong overlap, không khôi phục restriction cũ chỉ hỗ trợ khi overload ngoài overlap.
+
+Workday giữ mandatory explicit floor pair, không tự chọn cặp duy nhất, không trùng cặp theo ngày, xóa selection đã bỏ employee/date. OPERATION_MANAGER không là **role target** cho mẫu/phân ca mới ở cả server và UI; lịch sử/cancel/end hợp lệ vẫn tồn tại. Người đa vai trò vẫn có thể nhận ca bằng vai trò employee hợp lệ; không suy thành cấm mọi user có thêm role OM. Giữ ba ca overlap và WorkDate gốc.
+
+Incoming account/name/title/room-issue/reference required/max validation và thông báo Việt được giữ; password/token lengths không đổi. Shared hook dịch native validation, chặn whitespace required, giải phóng lỗi cũ khi input/constraints đổi; không thay backend authorization. Các tests/docs incoming được giữ. Không chạy scripts reset/ready/cleanup lịch sử.
+
+### X6. Vietnamese localization và correction thực tế
+
+Status display local (`ui.tsx`/asset presentation/category mapping) và form validation incoming là hai lớp độc lập. GOOD/FAULTY/UNDER_REPAIR và các nhãn hiện có vẫn theo source; không sửa persisted enums hoặc mã API.
+
+Hai semantic mismatches được sửa trong một nhóm validation integration:
+
+| Defect | Root cause / before | Sửa cuối | Evidence |
+| --- | --- | --- | --- |
+| X-VAL-01, BF03/04/05/08 | personal-material-request.tsx là local-only nên incoming không bỏ minLength10; browser còn chặn X dù server đã nhận | Bỏ minLength ở lý do bổ sung, giữ required/max2000, quantity/key/role/context guards | Test mới thực hiện whitespace→không POST, X→POST, error400→sửa Hủy→POST; UI_MOCK |
+| X-VAL-02, các action dùng Output.Reason | Backend giữ legacy error code REASON_REQUIRES_10_TO_2000_CHARACTERS để tương thích; Compact thiếu message cho code này | Thêm thông báo Việt “Vui lòng nhập lý do không rỗng, tối đa 2.000 ký tự.” vào api.ts; không đổi API code | Cùng test nhận server400 và assert message; UNIT TextValidation vẫn kiểm max/blank/password |
+
+Test fixture local mount chính hook useVietnameseValidation mà App sử dụng, nên regression kiểm sự kết hợp hai phía. Không bỏ assertion hoặc xóa test để làm xanh. Hai mismatch này được phát hiện bằng source contract analysis; không gọi chúng là lỗi SQL đã tái hiện. Không xác định P0/P1 source defect mới ngoài database compatibility blocker đã công bố.
+
+### X7. Semantic integration: floor support, assigned-room và personal workspace
+
+WorkService.Create/assign gọi RequireDispatchAssignee; incoming EvaluateSupportLoad quyết định candidate dựa trên tải thực. Assignment lưu WorkdayAssignmentId và IsCrossFloorSupport. Trigger TR_work_assignment_dispatch_scope giữ provenance immutable, kiểm actor/branch/duty/role và tương quan room floor với flag support; constraint/triggers đang enabled/trusted.
+
+DocumentService.AssignedSupplyRooms chỉ nhận ACTIVE own assignment chưa ended, CLEANING/REWORK chưa complete/close, branch/department/duty HK WORKING thực đã bắt đầu, template active, Covers giờ ca và room active/current turnover. Không query toàn tầng làm quyền yêu cầu; không có predicate “room phải thuộc primary floor” loại assignment support hợp lệ. RequireAssignedSupplyDocument còn kiểm private audit marker; generic/inherited/bulk HK không được bật capability qua payload. Không chạy lại eligibility của việc giao mới để phủ nhận assignment support đang thực hiện.
+
+SELECT current có 1 active assignment, 0 active support, 0 duty/branch/actor mismatch. **Không có support data không chứng minh positive support material request**: BF05/AC82/83/84 tiếp tục BLOCKED cho SQL integrated. Unit evaluator và UI candidate/payload đã chạy; trigger/query review là SOURCE_REVIEW, không SQL fulfillment.
+
+Workday và personal supplies dùng authority hiện hữu, panel chỉ HK/technician; OM target exclusion không xóa panel của employee. App/requests còn route/tab scoped supervisor, keeper fulfillment, HK own history. Options personal vẫn realtime=false/explicit retry, không phục hồi shift-required feedback loop. Incoming dispatch refresh riêng không phải retry loop của personal options.
+
+### X8. Database compatibility — read-only
+
+SELECT lúc 12:02:52 UTC ngày10/12/2026 trên HotelOpsCompact: 57 business tables/237 FK/119 CHECK/44 table triggers; Schema3.0.0, Dispatch1.0.0, Cycle1.0.0, WarehouseV2=2.0-demo. Disabled/untrusted FK/CHECK=0; disabled table triggers=0. Current catalog30 active items/5 categories. Các quan hệ/mapping/SchemaGate/schema patch/deployment files không thay bởi incoming delta. User-owned dispatch patch ngoài index được giữ nguyên hash; không đưa hardcoded local target vào triển khai chung.
+
+Đã kiểm cả scripts/database ngoài database/: incoming có allow-short-request-reasons.sql, chỉ là script để owner review, chưa thực thi. Fresh installer scripts/database/compact-v2/p0-requests.sql còn >=10. deployment/render-migration.mjs không include script mới; workflow không tự chạy nó. SchemaGate kiểm counts/markers/trust và một số định nghĩa cụ thể, **không kiểm definition CK_request_event_rejection_reason**. Vì vậy metadata gate tương thích không đồng nghĩa short reasons tương thích.
+
+Chỉ hai database HotelOpsCompact và HotelOpsCompactSimulationTest đọc được theo HAS_DBACCESS; không dùng chúng thay V3/Dispatch/Cycle test fixture. Không đổi env guards/mappings/markers để bật SQL tests. Test suite chạy không có HOTELOPS_* fixture variables. Không SQL_ROLLBACK/SQL_COMMITTED/HTTP business mutation mới. Vite test riêng dùng mọi API mock, không start backend/login ứng dụng thật.
+
+Historical EF SELECT trong AdditionalMaterialOptions được chạy đọc lại thành công; lỗi `Incorrect syntax near ')'` không tái hiện. Giữ **NOT_REPRODUCED_ROOT_CAUSE_UNCONFIRMED**, không gọi đây là service test hay root-cause fix. Current source không đổi global EF settings.
+
+### X9. Short-reason validation: quyết định và SQL handoff
+
+BASE/LOCAL Output.Reason: trim, 10–2000; nhiều Compact form minLength10. REMOTE: trim, >0–2000, bỏ non-password minlength; name/title giữ required và maxima, password/token không thay. Original SRS GBR-012 quy định ≥10 cho cancellation/rejection/reversal/reopen/deactivation/manual override, không áp cho mọi name/title. Incoming reconciled SRS là source-derived, journal tự ghi không phải durable authority. Vì vậy đã hỏi chính xác, không tự suy owner phê duyệt1ký tự. Owner nay đã phê duyệt thay GBR-012 như X1; lựa chọn cuối là **trimmed nonblank 1–2000** cho Output.Reason, cùng các validation field-specific còn lại.
+
+Table: dbo.request_workflow_events. Constraint: CK_request_event_rejection_reason. Definition live:
+
+```sql
+(NOT ([action]='fail' OR [action]='rework' OR [action]='reject')
+ OR len(ltrim(rtrim(isnull([reason],N'')))) >= (10))
+```
+
+is_disabled=0,is_not_trusted=0; SELECT có0existing events vi phạm mức1. RecordDomainTransition và RequestWorkflowService rejection ghi bảng này; các specialized room remediation/maintenance/reinspection và request actions phải xét action thực. Không suy mọi inspection paper FAIL đều ghi action fail trong bảng này; paper inspection note1–2000 đã có contract riêng. Inventory document events không phải cùng constraint. Runtime short reason1–9 ở những đường ghi request event tương ứng còn **BLOCKED_DATABASE_CONTRACT**.
+
+Owner thực hiện thủ công sau khi xác nhận backup/recovery có thể khôi phục của đúng target (export schema+data đã có phải được owner kiểm khả năng khôi phục; Codex không tạo/verify/restore backup). Dừng writer theo quy trình vận hành của owner trong cửa sổ cập nhật. Chạy preflight đọc:
+
+```sql
+SELECT DB_NAME() AS target_database;
+SELECT name, definition, is_disabled, is_not_trusted
+FROM sys.check_constraints
+WHERE parent_object_id=OBJECT_ID(N'dbo.request_workflow_events')
+  AND name=N'CK_request_event_rejection_reason';
+SELECT COUNT(*) AS invalid_for_new_contract
+FROM dbo.request_workflow_events
+WHERE action IN ('reject','rework','fail')
+  AND LEN(LTRIM(RTRIM(ISNULL(reason,N''))))<1;
+SELECT COUNT(*) AS events_before FROM dbo.request_workflow_events;
+```
+
+Chỉ khi đúng database, constraint enabled/trusted và invalid_for_new_contract=0, owner mới chạy đoạn sau trong SSMS. Đây là **hướng dẫn chưa thực thi**; không đổi file patch trong repo:
+
+```sql
+USE [HotelOpsCompact];
+IF DB_NAME()<>N'HotelOpsCompact' THROW 51000,N'Sai database đích.',1;
+SET XACT_ABORT ON;
+BEGIN TRY
+  BEGIN TRANSACTION;
+  IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id=OBJECT_ID(N'dbo.request_workflow_events')
+      AND name=N'CK_request_event_rejection_reason'
+      AND is_disabled=0 AND is_not_trusted=0)
+    THROW 51000,N'Constraint chưa đúng trạng thái đã review.',1;
+  ALTER TABLE dbo.request_workflow_events
+    DROP CONSTRAINT CK_request_event_rejection_reason;
+  ALTER TABLE dbo.request_workflow_events WITH CHECK
+    ADD CONSTRAINT CK_request_event_rejection_reason CHECK (
+      action NOT IN ('reject','rework','fail')
+      OR LEN(LTRIM(RTRIM(ISNULL(reason,N''))))>=1);
+  ALTER TABLE dbo.request_workflow_events
+    CHECK CONSTRAINT CK_request_event_rejection_reason;
+  COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+  IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+  THROW;
+END CATCH;
+```
+
+Sau cập nhật: chạy lại preflight, xác minh definition>=1, is_disabled=0 và is_not_trusted=0, event count/snapshot giữ nguyên, 119 CHECK, 237 FK, 44 table triggers; không disable constraints. Regression thực tế phải gồm trim/blank/1/9/10/2000/2001, rollback/no partial event, permissions, đúng action/state trên fixture được owner provision. Không coi metadata đổi là full lifecycle PASS.
+
+Deploy/fresh install: backend/frontend đồng phiên bản; mọi target mới được dựng từ installer hiện tại vẫn cần bước manual constraint này trước nhận traffic. Script incoming tồn tại không có nghĩa tự áp dụng. Không tự sửa shared deployment hoặc SQL patches trong task này. Muốn rollback về10: trước tiên SELECT các reject/rework/fail có trimmed length1–9; nếu có, không được WITH NOCHECK, xóa hay đệm lý do để lách. Owner phải quyết định khôi phục backup/policy với bảo toàn dữ liệu. Nếu không có dữ liệu mới vi phạm, owner có thể thay lại constraint trong transaction với WITH CHECK>=10; phối hợp rollback validation UI/API. Không rollback chỉ app để che khác biệt contract.
+
+### X10. Documentation reconciliation
+
+| Nguồn / mâu thuẫn thật | Quyết định áp dụng |
+| --- | --- |
+| Original Report3/HotelOps_SRS_DRAFT GBR-012≥10 vs incoming helper nonblank | Owner trả lời mới supersedes trong scope Compact; không tự coi journal là approval; X9 |
+| docs/SRS_HotelOps.md tự ghi đặc tả source-derived, chưa customer-approved; docs/srs inventory FR-SUP-001/002/003 và FR-REQ-003 còn legacy A/auto issue/auto consume/delayed auto return/allocation refill | Giữ docs incoming như lịch sử/reconciliation; current WarehouseV3+S/T owner fixed9/manual receipt/use/return/directkeeper là authority. Không đưa legacy automation trở lại source |
+| docs/ui/compact-ux.md ghi restriction support ngoài overlap/overload từ06/12 vs incoming10/12 support rules | Attachment hiện tại yêu cầu giữ incoming Dispatch; apply current support evaluator, ghi rõ supersession ở X5/X7 |
+| docs/srs maintenance/assets mô tả catalog/asset cũ vs U/V | Giữ U/V modal/preview/dynamic types, UC-064 global admin/UC-065 branch OM; không thêm grants |
+| Original SRS/Change Notes có role/pending revisions lịch sử | Current explicit scope/capability và code authorization đã review thắng phần draft xung đột; không invent UC/status/permissions |
+| Incoming SDS/implementation records | Dùng để đối chiếu architecture/endpoints, không dùng historical test counts hoặc data mutations làm evidence lượt X; không chạy scripts theo journal |
+
+Không sửa nghiệp vụ trong SRS chính thức hoặc ghi đè A–W. Đã xử lý 2.464 lỗi whitespace do diff-check báo trong 52 documents/artifacts incoming; Markdown hard breaks được biểu diễn bằng backslash khi cần, không đổi nghiệp vụ. Các script lịch sử trong danh sách này chỉ đổi khoảng trắng/EOF, không thực thi. Manifest tại X14 phân biệt các normalization với source integration.
+
+### X11. Regression results trên source cuối
+
+| Kiểm chứng | Kết quả | Evidence / phương pháp |
+| --- | --- | --- |
+| dotnet restore HotelOps.slnx | PASS | restore.log; dependencies up-to-date |
+| dotnet build HotelOps.slnx | PASS,0warning/0error | build-final.log |
+| Full backend | 635total: 467PASS/168SKIP/0FAIL | backend-full-final.log; no fixture environment |
+| Focused backend | 132total: 96PASS/36SKIP/0FAIL | backend-focused-final.log; Dispatch/roles/text/kit/material/room/assets/access/contracts |
+| New SQL mutation tests | NOT_RUN | No admitted isolated fixture; no redirects/grants/schema changes |
+| Frontend build | PASS,2existing SignalR annotation warnings | frontend-build-final.log |
+| Full frontend | 3888total: 3887PASS/1SKIP/0FAIL | frontend-full.log; final source hashes unchanged |
+| Focused browser | 52PASS/0FAIL | frontend-focused-final.log; nine requested test files + new test within existing file |
+| Vietnamese validation script | PASS | frontend-validation-final.log; local Vite5198, every API intercepted |
+| Compact CI | 86PASS/0FAIL | compact-verified.log; earlier compact-final85PASS/1CANCELLED timeout retained, not PASS |
+| Deployment unit tests | 16PASS/0FAIL | deployment-tests.log; pure renderer/tests; no scripts applied |
+| Current DB SELECT | PASS metadata; short reason mismatch retained | database-contract.log; database-dispatch-catalog.log; SchemaGate metadata SELECT returns1 |
+| Historical EF SELECT | PASS read-only; root cause unconfirmed | historical-ef-select.log; not service execution |
+| Git checks | PASS | No unresolved index stages; diff checks; 173 owner hashes; A–W preserved; rechecked after staging report |
+
+Evidence labels: SOURCE_REVIEW = so source/contracts, UNIT_TEST = pure/query translation/runtime unit không database connection, UI_MOCK = browser/DOM với intercepted API, SQL_ROLLBACK/SQL_COMMITTED = không chạy mới, HTTP_INTEGRATION/BROWSER_E2E = không chạy business chain mới. Frontend build vẫn hai SignalR PURE annotation warnings cũ. Full backend conditional skip không thành PASS; SQL lịch sử S/T/U chỉ tham chiếu khi source/contract còn áp dụng.
+
+Lượt first frontend build bị sandbox/esbuild Access denied, retry ngoài sandbox PASS; không đổi package/config/execution policy. Lượt full frontend đầu bị chủ động dừng sau owner chốt policy và source cuối thay đổi; không tính hoàn tất, log output cuối dùng lượt mới. taskkill cây process test riêng trả128 do vài child đã tự kết thúc, root test đã dừng; không dừng host owner. Không có validation failure bị giấu thành PASS. Lỗi shell đọc wildcard PowerShell được sửa bằng glob rg/lệnh đúng; không liên quan code production. Diff-check đầu fail do imported whitespace, được sửa và kiểm lại, không tắt whitespace checks.
+
+Lượt Compact trước có 85 PASS, 0 FAIL và 1 CANCELLED do bài rendered Dispatch vượt timeout 60 giây. Bài đó đã PASS trong focused suite; chạy lại nguyên lệnh Compact trên cùng source đạt 86 PASS, 0 FAIL, 0 CANCELLED. Giữ cả log lỗi `compact-final.log` và log chạy lại `compact-verified.log`; không tăng timeout, bỏ test hoặc kết luận chắc chắn nguyên nhân là tải máy.
+
+168 backend skips được phân loại theo reason thực tế:
+
+| Reason thực tế | Số |
+| --- | --- |
+| Requires isolated HotelOpsCompactV3Test database; never production. | 92 |
+| Run Test-Worker.ps1 against an isolated API fixture database. | 1 |
+| Requires the authorized FinalDB-derived dispatch rollback clone. | 31 |
+| Requires an isolated TaskSupplies clone with the owner-approved receipt fixture. | 5 |
+| Requires a backed-up, isolated audit clone via HOTELOPS_SHIFT_NOTICE_TEST. | 1 |
+| Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. | 7 |
+| Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. | 15 |
+| Requires the dedicated dispatch concurrency clone; uniquely tagged fixtures are committed. | 4 |
+| Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. | 7 |
+| Requires an explicitly isolated V3 + Dispatch + Cycle baseline; set both test connections to that fixture. No schema provisioning. | 3 |
+| Run Test-Backend.ps1 -MaintenanceLead against an isolated API fixture. | 1 |
+| Requires an isolated HotelOpsCompactWorkdayTestAccount database. | 1 |
+
+<details><summary>Đủ tên và lý do 168 skipped tests của lượt X</summary>
+
+| Test | Skip reason |
+| --- | --- |
+| HotelOps.Compact.Tests.WorkdayCandidateTests.RecoveredMaintenanceStaffCanJoinRemainingShiftWithoutBackdatingTheirRoles | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.WorkerIntegrationTests.RecurrenceAndLowStockAreCommittedOnceAcrossRepeatedTicks | Run Test-Worker.ps1 against an isolated API fixture database. |
+| HotelOps.Compact.Tests.WorkdayTargetRoleDatabaseTests.ManagerGrantDoesNotPreventAssignmentThroughEmployeeRole | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.WorkdayTargetRoleDatabaseTests.LegacyManagerTemplateRejectsSingleAndBatchAssignmentsButRetainsHistoryAndCancellation | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.WorkdayTargetRoleDatabaseTests.ManagerMayConfigureStaffButCannotCreateOrReactivateManagerTemplate | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.TaskSupplyDatabaseTests.AcceptanceConsumesFullNormOnceAndCompletionAfterShiftDoesNotChargeAgain | Requires an isolated TaskSupplies clone with the owner-approved receipt fixture. |
+| HotelOps.Compact.Tests.SupervisorHandoverDatabaseTests.PendingSupervisorRequestBlocksAcceptanceStartAndLegacyHandoverWithoutConsumption | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.ShiftAccessNoticeDatabaseTests.OldShiftAndPendingReturnAreExplainedWithoutChangingCommandAuthorization | Requires a backed-up, isolated audit clone via HOTELOPS_SHIFT_NOTICE_TEST. |
+| HotelOps.Compact.Tests.ReplenishmentReceiptDatabaseTests.ApprovedMixedReplenishmentReceivesOnceWithoutClassifyingAssetsAsConsumables | Requires an isolated TaskSupplies clone with the owner-approved receipt fixture. |
+| HotelOps.Compact.Tests.Note2511TransferDatabaseTests.SourceManagerApprovesAndPartialReceiptKeepsShortageInTransit | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.Note2511MaintenanceDatabaseTests.SuccessfulRepairQueuesHousekeepingInspectionWithoutReleasingRoom | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.Note2511MaintenanceDatabaseTests.MaintenanceHandoverBlocksAcceptanceAndAssignmentRechecksCurrentShift | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.Note2511MaintenanceDatabaseTests.FailedRepairStaysReadableAndManagerReplacementRequestsRoomInspection | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.Note2511DatabaseTests.SixOperationalRolesRequireActualCurrentBranchAttendance | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.Note2511DatabaseTests.ReceiptPostsOnceRejectsStaleVersionAndRollsBackFixture | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.Note2511DatabaseTests.ConsumableRefillRejectsPartialIssueAndRecordsFullIssueOnce | Requires an isolated TaskSupplies clone with the owner-approved receipt fixture. |
+| HotelOps.Compact.Tests.MissingItemsWorkflowDatabaseTests.ActualServicesPlaceOnceBatchAtomicallyVerifyAndRouteMissingAssets | Requires an isolated TaskSupplies clone with the owner-approved receipt fixture. |
+| HotelOps.Compact.Tests.MissingItemsDatabaseTests.WholeDirtyHandoverPreservesSourceButPartialTransferMakesRemainderUnreportable | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.MissingItemsDatabaseTests.PendingReportProtectsDirtyAndConfirmedCorrectionLeavesCleanAndOtherTaskUntouched | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.MissingAssetClosureTests.PurchaseRejectionDeliveryReinspectionAndClosureUseActualRegisteredAssets | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.MissingAssetClosureTests.PassedAssetInspectionRetainsExplicitSafetyHold | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.MaintenanceExecutionDatabaseTests.RealPhotosGateBothOutcomesAndFailureRoutesThroughLeadToManager | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.MaintenanceExecutionDatabaseTests.ShiftEligibilityIdleOrderAndSupervisorHandoverAreEnforcedInSql | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.LegacyCleaningShiftDatabaseTests.CurrentShiftConsumesFullNormForPreviouslyStartedCleaningAndPreservesHistory | Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. |
+| HotelOps.Compact.Tests.InternalRequestConfigurationDatabaseTests.ConfigurationPersistsRoutingAndRejectsWrongDepartmentOrMissingDescription | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.HousekeepingRosterDatabaseTests.PersonnelRosterRetainsPreviousDateForOvernightDuty | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingRetiredTemplateRuntimeTests.RetiredExpiredDutyAllowsExistingWorkToPauseAndResumeButNeverNewDispatch | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchSupportTests.LocalUnstartedAndAcceptedWorkMustStartBeforeSupportAndOnlyOneSupportFits | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchSupportTests.EveryUnfinishedSupportStateBlocksAnotherAndCompletionReleasesIt | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchSupportTests.HeldLocalJobAndUnresolvedOtherFloorJobCannotQualifyAsRunningLocalWork | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchSupportTests.CancellationAndReassignmentAwayReleaseSupportCapacity | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchSupportTests.PendingSupportReworkBlocksAnotherButRunningLocalReworkQualifies | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchSupportTests.StaleCandidateCannotReassignSecondSupportAndReportsSelectedEmployeesBlocker | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchSupportTests.SupportFromPreviousDutyStillBlocksAfterCurrentFloorPairChanges | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchReviewTests.ReassignmentForecastUsesSelectedDurationAndCountsTargetExactlyOnce | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchReviewTests.ReassignmentSupportIsAllowedDuringOverlapOnReadAndWrite | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchReviewTests.SupportReassignmentUsesHypotheticalTargetAndPersistsNewProvenance | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchReviewTests.PersonalBoardKeepsOvertimeCurrentAndAcceptedNextWithOnlyRecordedFloorScope | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchReviewTests.LegacyPersonalWorkKeepsIdsWithoutInventingFloorProvenance | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchReviewTests.ManualSupportReassignmentRemainsAllowedAfterOriginalPairBecomesAvailable | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchReviewTests.ReassignmentRetainsQueueArrivalAndDoesNotRequeueOtherAssignments | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchReviewTests.OvertimeSupportWorkKeepsOriginalDutyPairRatherThanSupportedRoomFloor | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.AcceptedNextWorkBlocksThirdButForecastStillProjectsSequentialQueue | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.ReassignmentAndCancellationReleaseSlotsUsingPersistedAssignments | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.RevokedRoleExpiredMembershipAndInactiveAccountAreExcludedFromSqlCandidates | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.PendingInspectionDoesNotConsumeCleaningSlotAndHistoricalDeadlineIsUnchanged | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.WrongFloorAndForeignRoomAreRejectedAndPersonalBoardContainsOnlyOwnPairAndStaff | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.SqlSnapshotAt0020UsesCurrentFinish0030AndOvernightCutoff0050 | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.WorkdayRequiresCanonicalBranchFloorPairBeforeSavingDuty | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.SixtyMinuteOverlapAllowsManualSupportWithEligibleHelper | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.ManualAssistanceAllowsAvailableLocalPairAndPersistsOriginalDuty | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.FutureShiftDoesNotDispatchUntilStartedAndSameEmployeeCannotOverlap | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.OverdueWorkBlocksNewAssignmentWithoutMovingItsDeadline | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchDatabaseTests.DispatchPersistsScheduleAndShiftProvenanceAndRejectsDuplicateTurnover | Requires the authorized FinalDB-derived dispatch rollback clone. |
+| HotelOps.Compact.Tests.HousekeepingDispatchConcurrencyTests.SimultaneousSupportAssignmentsCannotSpendSingleSupportSlotTwice | Requires the dedicated dispatch concurrency clone; uniquely tagged fixtures are committed. |
+| HotelOps.Compact.Tests.HousekeepingDispatchConcurrencyTests.SimultaneousSupportReassignmentsCannotSpendSingleSupportSlotTwice | Requires the dedicated dispatch concurrency clone; uniquely tagged fixtures are committed. |
+| HotelOps.Compact.Tests.HousekeepingDispatchConcurrencyTests.SimultaneousAssignmentsCannotSpendSameStaffNextSlotAndRemainingTimeTwice | Requires the dedicated dispatch concurrency clone; uniquely tagged fixtures are committed. |
+| HotelOps.Compact.Tests.HousekeepingDispatchConcurrencyTests.SimultaneousSupervisorsCannotAssignSameRoomTurnoverTwice | Requires the dedicated dispatch concurrency clone; uniquely tagged fixtures are committed. |
+| HotelOps.Compact.Tests.HistoricalRoomAssessmentDatabaseTests.HistoricalConsumptionWithoutAuditUsesOriginalNormAfterLiveConfigurationChanges | Requires an isolated TaskSupplies clone with the owner-approved receipt fixture. |
+| HotelOps.Compact.Tests.CycleTimezoneDatabaseTests.SqlGuardResolvesSupportedNamesAndStillDetectsOvernightConflicts | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.ExpiredInactiveTemplateStillAllowsExplicitAttendanceClosure | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.HousekeepingFifthNineHourDutyStillRequiresWeeklyAcknowledgement | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.CancelledOvernightDutyDoesNotBlockNextMorningAndCannotBeReactivatedOverIt | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.PreviousDayDutyAt0030CanExecuteAndDispatchAndStopsAtOne | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.HousekeepingSupervisorRetainsDailyWarning | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.NineHourHousekeepingDutyNeedsNoDailyAcknowledgementAndCountsStartDay | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.ChangedSnapshotAndStaffPermissionCannotReplaceCycle | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.FutureOrCurrentHistoricalAssignmentBlocksRetirementAtomically | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.OvernightCollisionIsExcludedByCandidatesAndRejectedByAssignInBothDirections | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.SqlTriggerRejectsOvernightCollisionInBothDirections | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.CapacityFailureOnLaterShiftLeavesWholeCycleUnchanged | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.InvalidHandoverOrCountCannotPartiallyChangeConfiguration | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.CycleDatabaseTests.ReplacementIsCompleteIdempotentAndPreservesAllFiveHistoricalAssignments | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. |
+| HotelOps.Compact.Tests.AutomaticShiftDatabaseTests.InitialKitShortageIssuesNothingAndKeepsSnapshotForRefill | Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. |
+| HotelOps.Compact.Tests.AutomaticShiftDatabaseTests.StaleInitialKitUnitDoesNotAbortShiftSynchronizationOrIssuePartialStock | Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. |
+| HotelOps.Compact.Tests.AutomaticShiftDatabaseTests.ScheduledStaffWaitForOldCustodyBeforeNewShiftAndOperateWithoutCheckIn | Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. |
+| HotelOps.Compact.Tests.V3IntegrationTests.AssetAutomaticRejectsInvalidCrossBranchAndUnauthorizedBeforeMutation | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.V3PreviouslyStartedCleaningUsesActualCurrentHoldingsAndPreservesOtherWorkHistory | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.DirectWarehouseToRoomReusableMoveRequiresApprovedRequest | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.WriteOffBranchOmApprovesWithoutConfigurationPermissionOrStockMovement | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PartialReusableReturnRequiresPhysicalStorekeeperConfirmationAndKeepsDirtySeparate | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.AssetAutomaticHistoryStalePreviewAndImmutableCode | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.StartedReworkCanRecordActualUseAfterShiftAndBeIndependentlyInspected | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.WriteOffOmCannotApproveOwnProposal | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.DirectIssueWithoutSourceCannotPostOrMoveStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomHistoryReadsActualFixedAssetsAndReusablePositions | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.V3ActualConsumptionHistorySurvivesRoomCapacityChangeAndRemainsReadOnly | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.BulkMultipleRoomsPartialDeliveryRetryAndRemainingIssuePreserveExactQuantities | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.WriteOffDecisionRequiresActiveSessionRoleMembershipAccountAndBranch | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.TargetQuantityRecheckedAtPostingAfterAnotherRoomDelivery | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.DirectIssueAgainstPendingRequestCannotPostOrMoveStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.WriteOffOmRejectionReleasesReservationAndCannotBePhysicallyPosted | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ShiftFilterHandoverUsesDocumentBranchDespiteCrossBranchWorkIdCollision | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ExecutionMaintenanceReceivedMaterialsUsedOnceAndRemainderReturned | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.BulkAssetRegistrationPreservesIdentitiesAndCreatesNoStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomSupplyKeeperFullPartialRejectPhysicalRoomAndHistory | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ManualPartialReceiptCreditsOnlyAcceptedBatchesAndRetryDoesNotMoveStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ConcurrentEmployeeReceiptWithSameKeyCreditsHoldingExactlyOnce | Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomSupplyCatalogSqlDiagnosticAndRepeatedOptions | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.WriteOffOmApprovalReservesQuantityAndOnlyKeeperPhysicallyPostsOnce | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ExpiredWarehouseBatchesCannotBeIssuedDespitePositivePhysicalStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalMaterialsOutstandingDoesNotDoubleCountPartialApprovalAndPostedIssue | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.WriteOffDecisionRejectsOtherRolesAndOtherBranchOm | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RequestPartialApprovalAndPhysicalRoomIssueAreSeparateAndIdempotent | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.FullApprovalRejectsOverIssueAndEmployeeCannotPost | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalMaterialsGenericDocumentCannotBypassLifecycleRouting | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ManualReusableReceiptKeepsOutstandingInTransit | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ManualPartialReturnRequiresStorekeeperAndPreservesRemainingHoldings | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.WriteOffHistoricalDecisionMovementCannotBePostedAgain | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.AssetAutomaticBulkAddTargetCountsFaultyAndAboveTarget | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ConcurrentDuplicateIssuePostsCannotExceedApprovedQuantity | Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. |
+| HotelOps.Compact.Tests.V3IntegrationTests.BaselinePreservesFiveActiveCategoriesThirtyItemsAndSeparateAssets | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.QuarantinedHeldBatchCannotBeUsedForCleaning | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.BulkRoomTargetRequestsReuseDocumentsAndRetryWithoutMovement | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalKitFixedNineTargetsWithoutNormsOrAssignmentsValidateAndReplay | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomSupplySupervisorScopeAndGenericLinesAreRevalidated | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.DirectIssueSplitLinesCannotExceedApprovalInAggregate | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalMaterialsRejectForeignWarehouseAndFractionalReusableAndPreserveCatalog | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.StartedCleaningCanConfirmZeroUseAfterShiftButCannotRequestNewMaterials | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.AssetAutomaticSinglePreviewIdentityHistoryAndNoInventoryChanges | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalMaterialsRequireCurrentDutyAndRejectRoomDestinationForOrdinaryStaff | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.OutOfShiftStorekeeperCannotConfirmManualReturn | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ReceiptDraftDoesNotMoveStockUntilStorekeeperPosts | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ExpiredHeldBatchCannotBeConsumedAndPartialReturnRemainsExpired | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ExecutionCleaningActualMaterialsPhotoAndIndependentInspection | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ConcurrentDuplicateReceiptPostsCreditWarehouseExactlyOnce | Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. |
+| HotelOps.Compact.Tests.V3IntegrationTests.MaintenanceFailedIndependentInspectionReopensActualRepairAndAcceptsAdditionalUse | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalMaterialsMixedCoordinationPreservesInventoryAndReplaysAllGroups | Requires an explicitly isolated V3 + Dispatch + Cycle baseline; set both test connections to that fixture. No schema provisioning. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomSupplyManagersCreateSingleAndMultipleWithoutGeneralGrants | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomSupplyKeeperCannotSelfApproveAndExpiredSessionCannotUseCapability | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.AssetAutomaticDepartmentsManualNameAndNonRoomLocation | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ReworkActualUseIsSeparateFromParentAndRetrySafe | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.AssetTypesDuplicateNormalizedInvalidImmutableAndInactive | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomReportsUseActualAssetsWithoutSupplyConfigurationAndReusableRoomPositions | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalMaterialsRoutingRejectsMaintenanceAndInvalidCoordinationWithoutDocuments | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ReusableReplacementRequiresApprovalAndPhysicalIssueBeforeRecoveryAndInspection | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ConcurrentDistinctIssuesCannotSpendSameApprovedQuantityTwice | Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ReusableCustodyAppearsOnceAcrossTwoManuallyReceivedShiftAllocations | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.CrossBranchRoomAllocationRejected | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomSupplyHkCannotGenericBulkInheritApproveOrIssueAndOnlyReadsOwn | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ShiftFilterReturnUsesRequestedAuditBranchDespiteCrossBranchWorkIdCollision | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.GeneralRoomIssueBatchUsesExistingIncidentWorkflowWithoutObjectOrStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.LegacyNoAuditConsumptionUsesExistingInactiveSnapshotAndRejectsMissingUse | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.RoomSupplyAssignedHkCreatesSeparateRoomDocumentDirectKeeperAndReplays | Requires an explicitly isolated V3 + Dispatch + Cycle baseline; set both test connections to that fixture. No schema provisioning. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ActualReceivedUseDeductsHoldingOnceWithoutWarehouseMovement | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.CleaningMaterialAcceptanceWithNoConfiguredNormDoesNotCreateInitialAllocation | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.V3MissingBatchUsesActualIssuedRoomCustodyAndIndependentVerification | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.WorkdayStartsWithoutAllocationAndRepeatedSynchronizationNeverMovesStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.EmployeeCannotApproveAndStorekeeperCanRejectWithoutStockMovement | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.V3ManualReusableReturnsSegregateConditionsReservePendingDisposalAndKeepNewReceipts | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.AssetTypesGlobalAuthorityDynamicTypeAndRegistrationNoInventory | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PartialReturnAcrossTwoActualReceiptBatchesPreservesOriginAndLedger | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ExecutionMaintenanceWithoutMaterialsRequiresPhotoAndMovesNoStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ConcurrentRoomTargetRequestsCreateOnlyOnePendingAllocation | Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ConcurrentRoomTargetPhysicalIssuesCannotExceedTarget | Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalMaterialsRejectRoleBranchAndInactiveAccountWithoutRelaxingAccess | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.DifferentEmployeeCannotReceiveOrUseAnotherEmployeesMaterials | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.ConcurrentApprovedIssuesCannotOversellWarehouse | Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. |
+| HotelOps.Compact.Tests.V3IntegrationTests.DirectIssueOverApprovedQuantityIsRejectedByDatabaseWithoutStockDelta | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.IssueCannotExceedWarehouseStock | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalKitAuthoritativePreviewRejectsTamperingAndReplaysWithoutStock | Requires an explicitly isolated V3 + Dispatch + Cycle baseline; set both test connections to that fixture. No schema provisioning. |
+| HotelOps.Compact.Tests.V3IntegrationTests.PersonalMaterialsZeroHoldingsCanRequestAdditionalAndRetryWithoutIssuance | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.V3IntegrationTests.DamagedPartialReturnKeepsReadyWarehouseQuantityUnchanged | Requires isolated HotelOpsCompactV3Test database; never production. |
+| HotelOps.Compact.Tests.AutomaticReusableReturnDatabaseTests.ReturnsCleanDirtyDamagedAndPendingApprovalWithoutSweepingNewerCustody | Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. |
+| HotelOps.Compact.Tests.AutomaticReturnDatabaseTests.EndedShiftReturnsCanonicalRemainderAndRetryPostsNothing | Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. |
+| HotelOps.Compact.Tests.AcceptedRecoveryDatabaseTests.RecoveryIsAtomicPreservesHistoryAndReturnsOnlyUnusedCurrentCustody | Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. |
+| HotelOps.Compact.Tests.MaintenanceWorkerTests.LeadPlanCreatesOneMaintenanceOccurrenceAcrossRepeatedTicks | Run Test-Backend.ps1 -MaintenanceLead against an isolated API fixture. |
+| HotelOps.Compact.Tests.AccountManagementTests.ManagementAndResetPreserveSecurityAndRollbackOnEmailFailure | Requires an isolated HotelOpsCompactWorkdayTestAccount database. |
+
+</details>
+
+Một frontend skip AuthProvider vẫn cần mounted authorization revalidation; text legacy “NOT_RUN_AUTHORIZATION_REQUIRED” không phải quyền đang chờ. Các tests browser khác đã chạy. Không cộng focused/Compact vào full total vì có overlap.
+
+### X12. Business flow matrix BF01–BF20
+
+W3 vẫn chứa normal/alternative/exception, actor/state/effects/audit của20BF. Bảng sau đối chiếu source hiện tại và dependencies merge; không tăng số BF hoặc coi validation group là BF21. Mọi workflow giữ wrong actor/branch/state/version/quantity/evidence/stock/transaction/retry guards theo contract thực; concurrency chỉ ghi verified nếu thật sự chạy.
+
+| BF | Flow | Changed source / preservation review | Executed / applicable evidence | Remaining limitation |
+| --- | --- | --- | --- | --- |
+| BF01 | Workday / Overnight | Workday scheduling/service và floor UI mới; manual supply Start/End không đổi | UNIT_TEST: target role/overnight; UI_MOCK: cycle/floor/manager | Current start→work→end/retained holdings SQL; new manager API SQL skipped |
+| BF02 | Fixed initial kit | InitialKit/ledger/accounting không đổi; source review version/pipeline/holdings | UNIT_TEST: PersonalKitPolicy; UI_MOCK: read-only9/pending/tamper/error; SQL_ROLLBACK historical S/T/U | Current condition joins/full issue→receive→use→return; concurrency |
+| BF03 | Additional24 | Minlength local và message đồng bộ; backend classifier/stock guards giữ | UI_MOCK current includes short/blank reason, categories/key/retry; UNIT_TEST classifier | Full current personal lifecycle SQL; service historic evidence không là rerun |
+| BF04 | Linen coordination | MaterialCoordination/Work APIs không đổi ngoài shared reason; không inventory calls | SOURCE_REVIEW + UI_MOCK mixed/recipient; SQL tests skipped | Positive creation→completion/no-stock assertion |
+| BF05 | HK assigned-room | Actual assignment/duty/turnover predicate giữ; trace incoming support authorization + SQL trigger metadata | SOURCE_REVIEW; UI_MOCK own room/context; SQL_READONLY one active assignment, zero support | Authorized cross-floor support→room MR→post positive SQL, stale/foreign variants |
+| BF06 | Supervisor room | Scoped CLEANING_ASSIGN/department capability, direct keeper, target guards không đổi | UI_MOCK scoped options/progress; SQL_ROLLBACK historical manager path | Current full target/concurrent/HTTP chain; short review action SQL where applicable |
+| BF07 | OM room | MR_VIEW branch capability; no generic MR grants | UI_MOCK room progress + SOURCE_REVIEW; SQL_ROLLBACK historical manager path | Current full target/concurrent/HTTP chain |
+| BF08 | Mixed groups | Same Atomic transaction/lock, IDs, private room marker, LINEN work; reason input now nonblank | UI_MOCK groups/uncertain retry/rollback error; UNIT_TEST purposes | Actual multi-group rollback/replay/concurrency SQL |
+| BF09 | Dispatch | Incoming EvaluateSupportLoad, selected candidate, provenance/floor owner kept | UNIT_TEST evaluator/support load; UI_MOCK owner/support/overlap/refresh | SQL support execution/assignment races skipped; full chain |
+| BF10 | Inspection PASS | Inspection/readiness code unchanged; independent actor/turnover/remaining findings checked in source | UNIT_TEST rules + UI_MOCK Compact regression, historical review applicability | Current independent PASS/readiness E2E |
+| BF11 | Inspection FAIL/REWORK | Parent/child/USE retained; shared reason new policy; distinguish paper vs request event | UNIT_TEST reason/rules; UI_MOCK dynamic required note | Full child rework/reinspection; request-event short reason DB mismatch |
+| BF12 | Maintenance no materials | Assigned execution/report/attachments/no kit requirement unchanged | SOURCE_REVIEW + existing UNIT_TEST/UI_MOCK regression | Incident→repair result→condition/readiness current SQL/E2E |
+| BF13 | Maintenance with materials | Work-specific request, actual receipt/use/unused return/confirmation unchanged | SOURCE_REVIEW + UNIT_TEST/UI_MOCK materials/retry | Current physical chain/evidence/condition; short review event mismatch |
+| BF14 | Ordinary IR | Work create/process/complete/history unchanged; required text/recipient retained | SOURCE_REVIEW + UI_MOCK validation; no current stock delta assertion | AC18 NOT_RUN; positive SQL no-stock and terminal flow |
+| BF15 | Write-off/disposal | Keeper proposal→OM decision→independent physical confirm; reservation/accounting unchanged | SOURCE_REVIEW + UI_MOCK OM/keeper rules; historical evidence scoped | Current approval/physical confirm/reject SQL and races |
+| BF16 | Dynamic asset types | Global admin only; immutable code/duplicate/type dependencies unchanged | UI_MOCK current admin/OM controls; UNIT_TEST; SQL_ROLLBACK U historical | Full HTTP/concurrent catalog lifecycle; no new runtime OM update/deactivate |
+| BF17 | Single asset | Local preview/auto code/name/department/events unchanged; incoming action reason retained | UI_MOCK current; SQL_ROLLBACK U identity/no-stock historical, AC23 applicable | HTTP/SQL new target; concurrent code and downstream repair |
+| BF18 | Bulk asset | Local filters/add/target/identity/preview/idempotency retained | UI_MOCK current bulk/retry; SQL_ROLLBACK U historical | Multi-session target/code race and HTTP final chain |
+| BF19 | New type→repair | No type allowlist; real asset IDs through incident/repair; unchanged service core | SOURCE_REVIEW + U partial SQL catalog→asset; current UI_MOCK registration | AC119 full dynamic-type incident→repair→history current chain |
+| BF20 | PMS/Booking | PMS auth/key/room events/turnover source unchanged; existing app hook coexists | SOURCE_REVIEW + UNIT_TEST access/contracts + UI_MOCK refresh | External simulator/API/browser sync not run |
+
+**20 source reviewed/reconciled,20 partially verified,0 full E2E;20 còn thiếu ít nhất một đoạn end-to-end.** “Partially” và “blocked E2E” chồng lấn, không phải40flows. BF04/05/08 thiếu SQL positive; BF19/20 thiếu downstream/external chain; phần còn lại thiếu current physical/HTTP/concurrency theo W/X. New short-reason SQL blocker áp dụng ở event actions tương ứng, không thành AC121.
+
+### X13. Acceptance matrix AC01–AC120
+
+| AC | Requirement | Previous W | Merge impact / evidence applicability / new verification | Final X | Remaining limitation / historical evidence |
+| --- | --- | --- | --- | --- | --- |
+| AC01 | Initial fixed9 zero holdings | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL: preview/tamper/replay/pending với 9 targets và 0 assignments; không phải full lifecycle. Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC02 | Start không issue | BLOCKED | BF01, BF02, BF09; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Chưa current SQL start→work; assert không stock/initial khi start.BF01/02/09. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC03 | Request không stock | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL initial/additional no stock hoặc allocation mới; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC04 | Keeper approve/post integrated | BLOCKED | BF02, BF09; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1/B3:Partial approve/post service SQL U PASS; thiếu full integrated request→issue chain và concurrency. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC05 | Employee receipt | BLOCKED | BF02; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Actual employee receipt trên current contract, chỉ nhận đúng issued/owner/batch; không SQL mới. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC06 | Partial/no double stock | BLOCKED | BF02; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1/B3:Partial receipt/transit/no double stock delta và samekey multi-session chưa current SQL. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC07 | Additional V3 | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: 5 SQL tests + browser additional; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC08 | Eligible 403 sửa đúng | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Zero-holdings SQL options, không allocation prerequisite; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC09 | Unauthorized 403 | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Role/branch/account/duty SQL tests; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC10 | Không loop | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: 400/403, 20 events + focus; một read trước retry; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC11 | Loading/error Việt | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Focused browser; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC12 | Own workspace | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Browser holdings/handovers/history; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC13 | Other-user holdings deny | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL Supplies.List other user 403; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC14 | Technician không HK form | PASS | BF03, BF13; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: UI no fetch + service 403; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC15 | Maintenance có vật tư | BLOCKED | BF13; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1/B4:Assigned repair request→issue→actual receipt/use/return→report toàn chuỗi chưa chạy. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC16 | Maintenance không vật tư | BLOCKED | BF12; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1/B4:No-material repair execution/evidence/result/readiness SQL chain chưa chạy. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC17 | Personal/room tách | PASS | BF05; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL personal/no ReceivingRoom + room deny; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC18 | Ordinary request no stock | NOT_RUN | BF04, BF14; SOURCE_REVIEW Work unchanged; no runtime stock assertion | NOT_RUN | B2:Ordinary IR create→submit→process→complete trước/sau inventory documents/movements/holdings chưa execute.W chỉ SELECT existing COMPLETED record và source review, không PASS. Không nâng; AC18 còn thiếu before/after stock. |
+| AC19 | Supervisor/OM tạo room request và thủ kho physical issue | PASS | BF06, BF07; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL: cả hai vai trò tạo single/multiple add không MR_CREATE; keeper full/partial/reject; post một phần tăng room IN_USE, không staff balance; UI scoped options không ROOM_VIEW. Target guard giữ source/Compact, chưa race target SQL. Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC20 | Năm nhóm đúng | PASS | BF03; SOURCE_REVIEW + SQL_READONLY metadata/catalog và Git integrity; historical evidence scoped | PASS | T/S historical evidence: SELECT 5/30 + SQL options/category + Stock browser; SELECT/HASH/SQL SELECT không đóng băng database hoặc thay lifecycle SQL. |
+| AC21 | Catalog unchanged | PASS | BF03; SOURCE_REVIEW + SQL_READONLY metadata/catalog và Git integrity; historical evidence scoped | PASS | T/S historical evidence: Read-only SELECT và task scope; SELECT/HASH/SQL SELECT không đóng băng database hoặc thay lifecycle SQL. |
+| AC22 | Stock filters/paging | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: 60-row browser regression; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC23 | Đăng ký tài sản không đổi inventory/stock | PASS | BF17, BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | SQL_ROLLBACK U: single, bulk, dynamic-type tests so full rows11 tables+ITEM_CATEGORY; source49/49khớp.W tái đánh giá evidence, không SQL mới; W9. Không nâng thành HTTP/concurrent/full repair. |
+| AC24 | Bulk identities UI | PASS | BF18; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Compact component tests, không concurrency SQL; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC25 | Vietnamese labels | PASS | BF01–20; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Browser status/conditions/categories; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC26 | Room data display | PASS | BF19, BF20; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Browser identities/conditions/events; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC27 | End no-auto-return SQL | BLOCKED | BF01; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Current end/continuation guards và remaining holdings không tự return chưa SQL lifecycle. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC28 | Overnight runtime | PASS | BF01; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Existing overnight runtime unit + Compact; không live ca; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC29 | Inspection/REWORK E2E | BLOCKED | BF10, BF11; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Cleaning→independent inspection PASS/FAIL→REWORK child→reinspect/readiness chưa integrated SQL/E2E. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC30 | PMS/Booking E2E | BLOCKED | BF20; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B5:PMS/Booking external APIkey/real transport/stay transitions/readiness/replay chưa chạy; UNIT/UI only. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC31 | Branch/warehouse/department scope deny | PASS | BF03, BF06, BF07; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL personal foreign branch/warehouse; supervisor other branch và room DepartmentId=null bị 403. Không chứng nhận mọi tổ hợp scope. Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC32 | OM/keeper SQL disposal | BLOCKED | BF15; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1/B3:Independent keeper→OM→physical confirm, condition/reservation/replay/race chưa current SQL. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC33 | Không live mutation | PASS | BF01–20; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Chỉ SELECT; không start/login live; SELECT/HASH/SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC34 | Không schema/patch changes | PASS | BF01–20; SOURCE_REVIEW + SQL_READONLY metadata/catalog và Git integrity; historical evidence scoped | PASS | T/S historical evidence: Database file hash 0 khác; SELECT/HASH/SQL SELECT không đóng băng database hoặc thay lifecycle SQL. |
+| AC35 | Bỏ giải thích dư | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Browser initial/additional, code review UI; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC36 | Không selector branch/kho | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Browser combobox count 0; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC37 | Resolve kho authoritative | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL unique warehouse options + resolver policy tests; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC38 | Kho ambiguous/unavailable | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Resolver conflict tests, no fallback ID; terminal error UI; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC39 | Initial tools + cleaning + six amenities | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL 9 lines theo policy thực; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC40 | Read-only initial UI | PASS | BF02; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Không qty/checkbox/reason controls; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC41 | Server validates initial fixed targets | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL stale/tampered quantity 409, replay/pending; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC42 | Zero holdings có thể request | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Additional SQL không allocation/holdings; initial giới hạn ở AC39/41; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC43 | Usable holdings reduce kit | BLOCKED | BF02; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Formula UNIT PASS; actual usable vs damaged/expired/quarantined/reserved holdings joins chưa đủ SQL. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC44 | Covered holdings không cấp thừa | BLOCKED | BF02; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Covered UNIT/UI PASS; actual current holdings/pipeline đủ khiến no additional issuance chưa SQL đầy đủ. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC45 | Outstanding không cộng trùng | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL requested6→approved4→ posted 2 giữ pipeline 4; receipt retest vẫn thiếu. Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC46 | Initial no stock/holdings | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL counts trước/sau không đổi; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC47 | Năm category tabs | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Actual category DTO + browser five labels; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC48 | Group/eligibility filters | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL catalog subset, policy lifecycle tests, browser per-ID grouping; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC49 | Table alignment | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Actual CSS browser 44px rows/18px checkbox, mobile screenshot; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC50 | Select-all current only | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Cross-category browser payload; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC51 | Indeterminate | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: DOM property assertion; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC52 | Selections/qty qua tab | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: 0.125 Lít giữ sau đổi tab, item khác không đổi; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC53 | Combined summary | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: 3 selected → bỏ current category còn 1; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC54 | Only selected payload | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Browser payload chỉ Dầu gội 2; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC55 | Invalid quantity/duplicates | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL empty/zero/duplicate/precision/fractional reusable deny; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC56 | Submit lock/idempotency | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL same-key replay/different-payload reject + UI uncertain retry; chưa race multi-session; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC57 | Terminal403 no loop | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Focused/Compact terminal event test; SQL/UNIT/UI/CI (phạm vi mô tả) Mock API; không SQL/E2E. |
+| AC58 | Overnight original date | PASS | BF01; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Runtime unit + 08/12/2026 browser format; không browser clock identity; SQL/UNIT/UI/CI (phạm vi mô tả) Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC59 | Integrated manual lifecycle | BLOCKED | BF02, BF09, BF13; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Full current manual receive→use→partialreturn→confirm→end thiếu admitted fixture. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC60 | No DB/schema/patch/permission changes | PASS | BF01–20; SOURCE_REVIEW + SQL_READONLY metadata/catalog và Git integrity; historical evidence scoped | PASS | T/S historical evidence: Task command scope + hashes; SELECT/HASH/SQL SELECT không đóng băng database hoặc thay lifecycle SQL. |
+| AC61 | MOP/CLOTH lifecycle/UOM | PASS | BF02; SOURCE_REVIEW + SQL_READONLY metadata/catalog và Git integrity; historical evidence scoped | PASS | T/S historical evidence: Live SELECT REUSABLE/P0-EACH + policy eligibility; SELECT/HASH/SQL SELECT không đóng băng database hoặc thay lifecycle SQL. |
+| AC62 | Glove lifecycle/UOM | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | Historical SELECT CONSUMABLE/PAIR; SQL_ROLLBACK U request/approve/post và fixed9 preview đúng4đôi.W không chạy SQL mutation mới. Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC63 | Sáu room consumables trong fixed kit | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL đủ 6 mã thực, không đọc A; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC64 | Target khớp policy fixed9 | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL 1/3/4/10/10/10/10/10/5; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC65 | Initial không phụ thuộc assignment/capacity/A | BLOCKED | BF02, BF09; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Fixed9 zeroassignment SQL U PASS; thay assignment/capacity/floor trên integrated fixture và so kit chưa chạy. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC66 | Zero assignments vẫn tạo kit9 | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL actor có 0 active assignments và tạo MR thành công; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC67 | Initial vs actual use độc lập | BLOCKED | BF02, BF11; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Initial request SQL U PASS; actual use provenance/count độc lập initial trong integrated lifecycle chưa chạy. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC68 | Không consume reusable | BLOCKED | BF02; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Reusable classifier/source guards giữ; actual current tool custody qua completion/use/return chưa SQL chain. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC69 | Used gloves không returned usable | BLOCKED | BF02; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Consumed gloves actual USE→attempt return USED vs unused condition/remainder chưa current SQL. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC70 | Giữ 30/5 | PASS | BF02; SOURCE_REVIEW + SQL_READONLY metadata/catalog và Git integrity; historical evidence scoped | PASS | T/S historical evidence: Live SELECT, SQL catalog test, không catalog write; SELECT/HASH/SQL SELECT không đóng băng database hoặc thay lifecycle SQL. |
+| AC71 | Nine codes/lifecycle/UOM resolve | PASS | BF02; SOURCE_REVIEW + SQL_READONLY metadata/catalog và Git integrity; historical evidence scoped | PASS | T/S historical evidence: SELECT + SQL fixed9; SQL/SELECT SELECT không đóng băng database hoặc thay lifecycle SQL. |
+| AC72 | Không cần active Group A | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL 0 active/current norms, request đủ9; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC73 | Đổi assignment không đổi KitVersion | BLOCKED | BF02, BF09; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1:Source initial không query assignment; SQL mutation current assignment→KitVersion unchanged chưa chạy. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC74 | Missing/incompatible kit rõ lỗi | PASS | BF02; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL inactive CL-MOP warning; UI missing không covered/submit; UOM check source; SQL/UI Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC75 | 24 non-maintenance options | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL options24:13 PERSONAL+6 LINEN+5 ROOM; ROOM là document, không còn IR cho supervisor; không đồng nghĩa24 full lifecycle. Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC76 | Cả6 maintenance bị deny | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL iterate6 item IDs, không document mới; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC77 | Chặn maintenance và generic personal bypass | PASS | BF03, BF05, BF06; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL chặn 6 maintenance ở requests; generic personal Line 17 và submit sai; thêm MT-REMOTE bị chặn ở manager room Line/options. HK specialized ROOM gồm 5 món chỉ cho own work, positive current SQL chưa chạy. Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC78 | Linen6 gửi trực tiếp keeper qua INTERNAL_REQUEST | BLOCKED | BF04; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B2:Linen6 options/negative validation PASS U; actual IR create/submit/recipient/process/complete chưa integrated SQL. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC79 | Linen intent không tiêu hao | BLOCKED | BF04; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B2:Linen positive completion before/after stock/USE delta chưa SQL, source no-stock không thay assertion. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC80 | Linen không tạo inventory/laundry giả | BLOCKED | BF04; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B2:Linen positive before/after holdings/reusable/clean availability/laundry invariants chưa SQL. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC81 | RM-SLIPPER đúng consumable route | PASS | BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SELECT PAIR/CONSUMABLE; SQL personal MR không room/stock; SQL/SELECT Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC82 | HK own-work ROOM gồm 5 món tạo MR trực tiếp keeper | BLOCKED | BF05; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B2:AssignedHk positive test SKIP; own current work→ROOM MR→keeper→physical room chain chưa chạy. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC83 | ROOM không vào personal holdings | BLOCKED | BF05; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B2:Manager room SQL no staff PASS U; HK assigned-room full chain chưa kiểm personal holding invariant. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC84 | HK room context theo assignment/duty/turnover | BLOCKED | BF05; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B2:Current positive/negative assignment+duty+department+turnover joins còn thiếu; UI/source không là runtime. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC85 | HK không bypass generic/inherited/bulk/issue/history | PASS | BF05, BF06, BF07; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL chặn generic direct/inherited/bulk, ISSUE create, approve request người khác và đọc history người khác; manager scope deny. HK self-approve/derive/post giữ source guards, chưa kiểm positive assigned-room chain. Không cho client tự bật capability. Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC86 | Mixed PERSONAL/LINEN/ROOM đúng workflow | PASS | BF04, BF08; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Policy+browser:PERSONAL document, ROOM document, LINEN work; IDs/purpose riêng, không supervisor recipient. Chỉ unit/mock. Mock API; không SQL/E2E. |
+| AC87 | Mixed all-or-none, không false success | BLOCKED | BF04, BF08; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B2/B3:Mixed integrated test SKIP; actual all-or-none rollback/midwrite failure chưa execute; mock/source insufficient. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC88 | Mixed replay không tạo duplicate | BLOCKED | BF04, BF08; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B2/B3:Personal/bulk replay SQL U PASS; actual mixed replay/multi-session chưa execute. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC89 | Select-all loại maintenance/disabled | PASS | BF03; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Browser disabled row/maintenance excluded, chọn current only; UI Mock API; không SQL/E2E. |
+| AC90 | Selections/quantity/room context giữ | PASS | BF03, BF05, BF08; UI_MOCK current focused/Compact; lý do ngắn/blank/message được test mới | PASS | T/S historical evidence: Focused browser+Compact:cross-category, authoritative room/work, no roomRecipientId; uncertain retry khóa payload/key. Mock API; không SQL/E2E. |
+| AC91 | Expanded catalog không thay initial9 | PASS | BF02, BF03; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: SQL options24, initial9 fixed; không lấy additional làm initial; SQL Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC92 | Manual lifecycle invariants | BLOCKED | BF02, BF03, BF09, BF11; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B1/B3:Request/partial approve/post/manager room post SQL U only; full physical receipt/use/return/end thiếu. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC93 | Maintenance task-specific giữ | PASS | BF03, BF12, BF13; UNIT_TEST/UI_MOCK current ở BF liên quan + SOURCE_REVIEW; SQL_ROLLBACK S/T/U historical còn đúng scenario | PASS | T/S historical evidence: Source unchanged; unit/Compact regression, không claim SQL full chain; UNIT/CI Shared reason changed; không suy short1–9 SQL PASS, không có SQL mới. |
+| AC94 | Không live/schema/patch/grant/lifecycle mutation | PASS | BF01–20; SOURCE_REVIEW + SQL_READONLY metadata/catalog và Git integrity; historical evidence scoped | PASS | T/S historical evidence: Live SELECT metadata/catalog; 10 database file hashes0khác; SQL mutation chỉ rollback clone, không host/login application. SELECT không đóng băng database hoặc thay lifecycle SQL. |
+| AC95 | Một primary registration action | PASS | BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: UI asset page chỉ có một + Thêm tài sản cố định Không nâng thành HTTP/concurrent/full repair. |
+| AC96 | Một phòng/Nhiều phòng | PASS | BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: UI mode switch, draft/filters Không nâng thành HTTP/concurrent/full repair. |
+| AC97 | Active types authoritative | PASS | BF16, BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL Types/preview; UI loại inactive khỏi selector Không nâng thành HTTP/concurrent/full repair. |
+| AC98 | Authorized Administrator can create a valid new asset type through the existing reference catalog workflow. | PASS | BF16, BF17, BF19; UI_MOCK current authority; SOURCE_REVIEW Catalog/Access unchanged; SQL_ROLLBACK U historical | PASS | SQL_ROLLBACK U actual SYS_ADMIN/global MASTER_DATA_MANAGE; V correction giữ, không OM capability.W4/W9. Không cấp OM/global quyền; không có SQL mới. |
+| AC99 | Duplicate/invalid types denied | PASS | BF16, BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL code/name normalized, empty/invalid code, lowercase kind validation Không nâng thành HTTP/concurrent/full repair. |
+| AC100 | Ngăn actor không đủ quyền tạo ASSET_TYPE, bao gồm OM thiếu global catalog authority | PASS | BF16, BF17; UI_MOCK current authority; SOURCE_REVIEW Catalog/Access unchanged; SQL_ROLLBACK U historical | PASS | SQL_ROLLBACK U OM create403+UI_MOCK denial; update/deactivate source-only, không claim new runtime.W4. Không cấp OM/global quyền; không có SQL mới. |
+| AC101 | New type selected, draft giữ | PASS | BF16, BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | UI_MOCK canManage=true:save type→refresh→select actual ID/giữdraft; không chứng minh OM được global quyền.Admin catalog→OMselect là luồng thật V; chưa browserE2E. Không nâng thành HTTP/concurrent/full repair. |
+| AC102 | Type alone không asset/item | PASS | BF16, BF17, BF19; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL counts + inventory row snapshots unchanged Không nâng thành HTTP/concurrent/full repair. |
+| AC103 | Default asset name | PASS | BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL và UI type/room, manual override không mất Không nâng thành HTTP/concurrent/full repair. |
+| AC104 | Backend unique generated code | PASS | BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL actual register/default preview; global index; concurrency riêng AC115 Không nâng thành HTTP/concurrent/full repair. |
+| AC105 | Department authoritative | PASS | BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL Room.DepartmentId active cùng branch Không nâng thành HTTP/concurrent/full repair. |
+| AC106 | Missing department không arbitrary | PASS | BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL null relation error; fallback explicit; non-room actual location/department Không nâng thành HTTP/concurrent/full repair. |
+| AC107 | GOOD default, condition choices giữ | PASS | BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL default GOOD; UI/source sáu choices của single cũ, không condition mới Không nâng thành HTTP/concurrent/full repair. |
+| AC108 | Không fabricate optional metadata | PASS | BF17; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL null serial/purchase/warranty; UI collapsed; schema không manufacturer/model Không nâng thành HTTP/concurrent/full repair. |
+| AC109 | Bulk add đúng quantity | PASS | BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL ba phòng×2, asset/event riêng Không nâng thành HTTP/concurrent/full repair. |
+| AC110 | Target chỉ shortage | PASS | BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL preview và actual target confirm; re-preview zero Không nâng thành HTTP/concurrent/full repair. |
+| AC111 | Đủ/trên target không thêm | PASS | BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL existing FAULTY vẫn tính, zero/covered; UI khóa confirm Không nâng thành HTTP/concurrent/full repair. |
+| AC112 | Select-all/filter persistence | PASS | BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: UI floor/type/current select-all, hidden selection giữ Không nâng thành HTTP/concurrent/full repair. |
+| AC113 | Preview row/totals không mutation | PASS | BF17, BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL counts/snapshots; UI no writes trước confirm Không nâng thành HTTP/concurrent/full repair. |
+| AC114 | Individual identity/code | PASS | BF17, BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL từng ID/code, distinct codes cho batch target; manual API regression giữ Không nâng thành HTTP/concurrent/full repair. |
+| AC115 | Concurrent/repeated no duplicate | BLOCKED | BF17, BF18; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B3:Sequential replay/payload conflict/historical collisions SQL U PASS; concurrent generated-code/target/multi-session chưa run. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC116 | Cross-branch/unauthorized registration | PASS | BF16, BF17, BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL HK403, room foreign/invalid selection bị từ chối trước asset mutation Không nâng thành HTTP/concurrent/full repair. |
+| AC117 | Actual REGISTER/audit provenance | PASS | BF17, BF18, BF19; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL asset event actor/key/condition/room, Audit Asset CREATE và batch receipt Không nâng thành HTTP/concurrent/full repair. |
+| AC118 | Existing identity/condition/history giữ | PASS | BF17, BF18; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL đối chiếu original asset records và immutable code; live chỉ SELECT Không nâng thành HTTP/concurrent/full repair. |
+| AC119 | Dynamic type downstream maintenance | BLOCKED | BF12, BF13, BF17, BF19; SOURCE_REVIEW dependencies + UNIT_TEST/UI_MOCK khi có trong BF; SQL test vẫn SKIP | BLOCKED | B4:U type→asset→roomdetail SQL PASS; dynamic-type incident→assigned repair→condition/history chưa integrated. Giữ blocker W; thêm short-review DB mismatch khi action ghi request event. |
+| AC120 | No inventory/stock/holdings/reusable mutation | PASS | BF16, BF17, BF18, BF19; UI_MOCK assets current; SOURCE_REVIEW backend identity/registration unchanged; SQL_ROLLBACK U historical | PASS | U historical evidence: SQL JSON row snapshots11 tables + ITEM_CATEGORY trước/sau; không chỉ count Không nâng thành HTTP/concurrent/full repair. |
+
+**120 = 90 PASS + 29 BLOCKED + 1 NOT_RUN + 0 FAIL.** Không tăng total; PASS có giới hạn method như bảng, không phải mọi normal/alternative/exception đã chạy.
+
+Giữ evidence AC23 từ U whole-row snapshots11inventorytables+ITEM_CATEGORY vì asset registration backend core không đổi; shared reason chỉ ảnh hưởng action workflows khác, không thêm inventory call vào registration. AC98/100 admin catalog/OM deny vẫn theo U/V và current UI/authority review; không gọi OM update/deactivate/admin-only register đã có SQL mới. Changed form reason được test mới, không suy lịch sử short reason PASS. AC18 vẫn NOT_RUN: không có ordinary IR before/after stock runtime assertion mới.
+
+### X14. Merge commit inventory và Git integrity
+
+Final index **984paths = 980incoming paths + 3integration source/test paths (api.ts, personal-material-request.tsx, compact-post-integration.test.mjs) + report**. 52whitespace normalizations và requests.tsx conflict đã nằm trong980incoming, không cộng lặp. Recovery/main/HEAD/MERGE_HEAD đúng; 173owner files hash-identical/outside index. Không deletion. Source frontend cuối 864files giữ hash từ trước lượt full-final.
+
+50local files đã committed ở aeca5314, không phải danh sách cần tick lại như working tree cũ:
+
+<details><summary>Exact local implementation manifest:50paths</summary>
+
+```text
+docs/HotelOps_V3_Post_Integration_Summary.md
+frontend/src/compact/api.ts
+frontend/src/compact/app.tsx
+frontend/src/compact/asset-bulk-registration.tsx
+frontend/src/compact/asset-registration.css
+frontend/src/compact/asset-types.tsx
+frontend/src/compact/assets.tsx
+frontend/src/compact/documents.tsx
+frontend/src/compact/housekeeping-personal.tsx
+frontend/src/compact/inventory-categories.ts
+frontend/src/compact/material-request-history.tsx
+frontend/src/compact/personal-material-request.css
+frontend/src/compact/personal-material-request.tsx
+frontend/src/compact/personal-materials.tsx
+frontend/src/compact/personal-overview.tsx
+frontend/src/compact/requests.tsx
+frontend/src/compact/room-allocation.tsx
+frontend/src/compact/rooms.tsx
+frontend/src/compact/stock.tsx
+frontend/src/compact/ui.tsx
+frontend/src/compact/workday.tsx
+frontend/tests/compact-assets-registration.test.mjs
+frontend/tests/compact-post-integration.test.mjs
+frontend/tests/compact-v3-bulk.test.mjs
+frontend/tests/compact-v3-round02-materials.test.mjs
+frontend/tests/compact-v3-round02-room.test.mjs
+src/HotelOps.Api/Compact/Contracts/AssetRegistrationPlan.cs
+src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs
+src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs
+src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs
+src/HotelOps.Api/Compact/Services/AssetIdentity.cs
+src/HotelOps.Api/Compact/Services/AssetService.AutomaticRegistration.cs
+src/HotelOps.Api/Compact/Services/AssetService.cs
+src/HotelOps.Api/Compact/Services/CatalogService.AssetTypes.cs
+src/HotelOps.Api/Compact/Services/CatalogService.cs
+src/HotelOps.Api/Compact/Services/DocumentService.MaterialHistory.cs
+src/HotelOps.Api/Compact/Services/DocumentService.RoomAllocation.cs
+src/HotelOps.Api/Compact/Services/DocumentService.RoomSupplyAccess.cs
+src/HotelOps.Api/Compact/Services/DocumentService.cs
+src/HotelOps.Api/Compact/Services/InsightService.Inventory.cs
+src/HotelOps.Api/Compact/Services/InsightService.Owner.cs
+src/HotelOps.Api/Compact/Services/NotificationService.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.InitialKit.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.MaterialCoordination.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.cs
+tests/HotelOps.Compact.Tests/PersonalKitPolicyTests.cs
+tests/HotelOps.Compact.Tests/V3AssetRegistrationTests.cs
+tests/HotelOps.Compact.Tests/V3PersonalMaterialTests.cs
+tests/HotelOps.Compact.Tests/V3RoomSupplyAuthorizationTests.cs
+```
+
+</details>
+
+52incoming files chỉ sửa whitespace để diff-check pass:
+
+<details><summary>Exact whitespace normalization paths</summary>
+
+```text
+docs/reconciled-output/Report-3_Software Requirement Specification.docx.md
+docs/reconciled-output/Report-4_Software Design Specification.docx.md
+docs/reconciled-output/Report-5.0_Test_Documentation_Completed.docx.md
+docs/sds/api.md
+docs/sds/architecture.md
+docs/sds/lifecycles.md
+docs/sds/operations.md
+docs/sds/risks.md
+docs/sds/security.md
+docs/sds/sequences.md
+docs/sds/testing.md
+docs/srs/endpoints.md
+docs/srs/screen-inventory.md
+docs/srs/traceability.md
+output/audit/intermediate/Report-3_Software Requirement Specification.docx.md
+output/audit/intermediate/Report-4_Software Design Specification.docx.md
+output/audit/intermediate/Report-5.0_Test_Documentation_Completed.docx.md
+output/audit/source-audit/frontend-traceability.csv
+output/audit/source-audit/input-Report-3_Software Requirement Specification.docx.md
+output/audit/source-audit/input-Report-4_Software Design Specification.docx.md
+output/audit/source-audit/input-Report-5.0_Test_Documentation_Completed.docx.md
+output/audit/source-audit/test-document-findings.csv
+plans/261127-1049-srs-revision/extract-docx.py
+plans/261127-1049-srs-revision/extract-images.py
+plans/261127-1049-srs-revision/paragraphs.txt
+plans/261127-1049-srs-revision/review-maps.py
+plans/261127-1049-srs-revision/revised-paragraphs.txt
+plans/261127-1049-srs-revision/update-diagrams.py
+plans/261127-2210-source-output-audit/api-inventory.py
+plans/261127-2210-source-output-audit/compile-findings.py
+plans/261127-2210-source-output-audit/extract-binary-docs.py
+plans/261127-2210-source-output-audit/frontend-traceability.csv
+plans/261127-2210-source-output-audit/input-Report-3_Software Requirement Specification.docx.md
+plans/261127-2210-source-output-audit/input-Report-4_Software Design Specification.docx.md
+plans/261127-2210-source-output-audit/input-Report-5.0_Test_Documentation_Completed.docx.md
+plans/261127-2210-source-output-audit/test-document-findings.csv
+plans/261127-2210-source-output-audit/trace-tests.py
+plans/261127-2210-source-output-audit/write-test-review.py
+plans/261128-0007-output-reconciliation/reconcile-srs.cjs
+plans/261129-2311-ready-rooms-no-log/original-readiness-view.sql
+plans/261130-project-audit/plan.md
+plans/261201-room-material-request/plan.md
+plans/261208-1327-booking-aws-configuration/plan.md
+plans/reports/backend-261127-0218-automatic-materials.md
+plans/reports/backend-261127-1257-handover.md
+plans/reports/database-261129-2302-reset-development-history.md
+plans/reports/frontend-261127-0211-remove-material-verification.md
+plans/reports/implementation-261201-room-material-request.md
+plans/reports/review-261127-1459-stock-requests.md
+plans/reports/source-261127-1043-linked-srs.txt
+plans/reports/test-261130-1440-structure-back.md
+plans/reports/test-261130-project-audit.md
+```
+
+</details>
+
+Merge index chứa incoming changes, conflict resolutions,3additional source/test fixes và report; giữ toàn bộ legitimate automatically staged incoming. Không unstage incoming docs/scripts chỉ vì không thuộc50local files. Không stage173ownerfiles; owner dispatch patch vẫn unstaged. No accidental file deletions; local-only files còn đủ. Scan signature GitHub/AWS/OpenAI/private-key trên staged text không tìm thấy credential signature; không phải bảo đảm tuyệt đối mọi binary/historical document không chứa dữ liệu nhạy cảm. Owner vẫn cần review nội dung incoming khi commit.
+
+<details><summary>Exact final staged merge inventory, status và path</summary>
+
+```text
+A	docs/_analysis-notes.md
+A	docs/analysis-notes/code-index.json
+A	docs/analysis-notes/document-index.csv
+A	docs/analysis-notes/endpoint-inventory.csv
+A	docs/analysis-notes/endpoints.md
+A	docs/analysis-notes/entity-inventory.csv
+A	docs/analysis-notes/frontend-inventory.json
+A	docs/analysis-notes/schema-evidence.json
+A	docs/analysis-notes/source-inventory.csv
+A	docs/analysis-notes/survey-summary.json
+A	docs/analysis-notes/test-inventory.json
+A	docs/analysis-notes/validation.json
+A	docs/coordination/hotelops-subagents.md
+M	docs/database/README.md
+M	docs/deployment/local-development-production.md
+M	docs/HotelOps_V3_Post_Integration_Summary.md
+A	docs/reconciled-output/README.md
+A	docs/reconciled-output/Report-3_Software Requirement Specification.docx.md
+A	docs/reconciled-output/Report-4_Software Design Specification.docx.md
+A	docs/reconciled-output/Report-5.0_Test_Documentation_Completed.docx.md
+A	docs/reconciled-output/Report-5.1_Unit_Test_Completed.xlsx
+A	docs/reconciled-output/Report-5.2_Integration_Test_Completed.xlsx
+A	docs/reconciled-output/Report-5.3_System_Test_FRs_Completed.xlsx
+A	docs/reconciled-output/Report-5.4_System_Test_NFRs_Completed.xlsx
+A	docs/reconciled-output/sds-diagrams/sds-image2.png
+A	docs/reconciled-output/sds-diagrams/sds-image2.svg
+A	docs/reconciled-output/sds-diagrams/sds-image3.png
+A	docs/reconciled-output/sds-diagrams/sds-image3.svg
+A	docs/reconciled-output/sds-diagrams/sds-image42.png
+A	docs/reconciled-output/sds-diagrams/sds-image42.svg
+A	docs/reconciled-output/sds-diagrams/sds-image44.png
+A	docs/reconciled-output/sds-diagrams/sds-image44.svg
+A	docs/reconciled-output/sds-diagrams/sds-image46.png
+A	docs/reconciled-output/sds-diagrams/sds-image46.svg
+A	docs/reconciled-output/sds-diagrams/sds-image50.png
+A	docs/reconciled-output/sds-diagrams/sds-image50.svg
+A	docs/reconciled-output/sds-diagrams/sds-image51.png
+A	docs/reconciled-output/sds-diagrams/sds-image51.svg
+A	docs/reconciled-output/sds-diagrams/sds-image55.png
+A	docs/reconciled-output/sds-diagrams/sds-image55.svg
+A	docs/reconciled-output/sds-diagrams/sds-image65.png
+A	docs/reconciled-output/sds-diagrams/sds-image65.svg
+A	docs/reconciled-output/sds-diagrams/sds-image67.png
+A	docs/reconciled-output/sds-diagrams/sds-image67.svg
+A	docs/reconciled-output/sds-diagrams/sds-image68.png
+A	docs/reconciled-output/sds-diagrams/sds-image68.svg
+A	docs/reconciled-output/sds-diagrams/sds-image69.png
+A	docs/reconciled-output/sds-diagrams/sds-image69.svg
+A	docs/reconciled-output/srs-diagrams/bf02-maintenance-resolution.png
+A	docs/reconciled-output/srs-diagrams/bf02-maintenance-resolution.svg
+A	docs/reconciled-output/srs-diagrams/bf03-supply-lifecycle.png
+A	docs/reconciled-output/srs-diagrams/bf03-supply-lifecycle.svg
+A	docs/reconciled-output/srs-diagrams/srs-image14.png
+A	docs/reconciled-output/srs-diagrams/srs-image14.svg
+A	docs/reconciled-output/srs-diagrams/srs-image22.png
+A	docs/reconciled-output/srs-diagrams/srs-image22.svg
+A	docs/reconciled-output/srs-diagrams/srs-image23.png
+A	docs/reconciled-output/srs-diagrams/srs-image23.svg
+A	docs/reconciled-output/srs-diagrams/srs-image3.png
+A	docs/reconciled-output/srs-diagrams/srs-image3.svg
+A	docs/SDS_HotelOps.md
+A	docs/sds/api-accounts.md
+A	docs/sds/api-contracts-1.md
+A	docs/sds/api-contracts-2.md
+A	docs/sds/api-contracts-3.md
+A	docs/sds/api-errors.md
+A	docs/sds/api-insights-workday.md
+A	docs/sds/api-inventory.md
+A	docs/sds/api-legacy-1.md
+A	docs/sds/api-legacy-2.md
+A	docs/sds/api-legacy-3.md
+A	docs/sds/api-work.md
+A	docs/sds/api.md
+A	docs/sds/appendices.md
+A	docs/sds/architecture.md
+A	docs/sds/backend.md
+A	docs/sds/database-access.md
+A	docs/sds/database-core.md
+A	docs/sds/database-index.md
+A	docs/sds/database-legacy-created.md
+A	docs/sds/database-legacy-referenced-1.md
+A	docs/sds/database-legacy-referenced-2.md
+A	docs/sds/database-legacy-referenced-3.md
+A	docs/sds/database-lifecycle.md
+A	docs/sds/database-objects.md
+A	docs/sds/database-stock.md
+A	docs/sds/database-supplies.md
+A	docs/sds/database-templates-assets.md
+A	docs/sds/database-work.md
+A	docs/sds/database-workday-requests.md
+A	docs/sds/database.md
+A	docs/sds/diagram-validation.json
+A	docs/sds/diagrams/architecture-1.png
+A	docs/sds/diagrams/architecture-2.png
+A	docs/sds/diagrams/database-1.png
+A	docs/sds/diagrams/database-2.png
+A	docs/sds/diagrams/lifecycles-1.png
+A	docs/sds/diagrams/lifecycles-2.png
+A	docs/sds/diagrams/lifecycles-3.png
+A	docs/sds/diagrams/lifecycles-4.png
+A	docs/sds/diagrams/modules-1.png
+A	docs/sds/diagrams/sequences-1.png
+A	docs/sds/diagrams/sequences-2.png
+A	docs/sds/diagrams/sequences-3.png
+A	docs/sds/diagrams/sequences-4.png
+A	docs/sds/diagrams/sequences-5.png
+A	docs/sds/frontend.md
+A	docs/sds/lifecycles.md
+A	docs/sds/modules.md
+A	docs/sds/operations.md
+A	docs/sds/quality-review.md
+A	docs/sds/risks.md
+A	docs/sds/security.md
+A	docs/sds/sequences.md
+A	docs/sds/source-catalog.json
+A	docs/sds/testing.md
+A	docs/sds/traceability.json
+A	docs/sds/traceability.md
+A	docs/sds/validation.json
+A	docs/SRS_HotelOps.md
+A	docs/srs-revised/HotelOps-SRS-Revised-2026-11-27.docx
+A	docs/srs-revised/HotelOps-SRS-Revised-2026-11-27.pdf
+A	docs/srs/accounts-and-catalog.md
+A	docs/srs/appendices.md
+A	docs/srs/diagram-validation.json
+A	docs/srs/diagrams/access-erd.png
+A	docs/srs/diagrams/context.png
+A	docs/srs/diagrams/inventory-erd.png
+A	docs/srs/diagrams/use-cases.png
+A	docs/srs/diagrams/work-erd.png
+A	docs/srs/endpoints.md
+A	docs/srs/interfaces.md
+A	docs/srs/inventory-and-requests.md
+A	docs/srs/logical-data.md
+A	docs/srs/maintenance-and-assets.md
+A	docs/srs/permissions.md
+A	docs/srs/rooms-and-housekeeping.md
+A	docs/srs/screen-inventory.md
+A	docs/srs/traceability.json
+A	docs/srs/traceability.md
+A	docs/srs/validation.json
+A	docs/srs/workday-and-insights.md
+A	docs/testing/implementation-gaps.md
+M	docs/ui/compact-ux.md
+M	docs/user-guide/6-workflows-data-preparation.md
+M	docs/user-guide/6-workflows-test-data.md
+M	docs/user-guide/6-workflows.md
+A	docs/user-guide/compact-current.md
+M	docs/user-guide/demo-su-co-bao-tri-va-vat-tu.md
+M	docs/user-guide/Huong-dan-demo-HotelOps.docx
+M	docs/user-guide/Kich-ban-6-luong-don-khach-buoi-chieu.docx
+M	docs/user-guide/kich-ban-6-luong-don-khach-buoi-chieu.md
+M	docs/user-guide/Test-6-luong-tung-buoc.docx
+M	docs/user-guide/test-6-luong-tung-buoc.md
+M	frontend/src/compact/account-management.tsx
+M	frontend/src/compact/api.ts
+M	frontend/src/compact/app.tsx
+M	frontend/src/compact/assets.tsx
+M	frontend/src/compact/auth.tsx
+M	frontend/src/compact/cleaning-completion-report.tsx
+M	frontend/src/compact/cleaning-dispatch-board.tsx
+M	frontend/src/compact/cleaning-dispatch-fields.tsx
+M	frontend/src/compact/cleaning-dispatch.ts
+M	frontend/src/compact/cleaning-incidents.tsx
+M	frontend/src/compact/cleaning-supply-reconciliation.tsx
+M	frontend/src/compact/documents.tsx
+M	frontend/src/compact/form-validation.ts
+M	frontend/src/compact/internal-settings.tsx
+M	frontend/src/compact/inventory-document-form.tsx
+M	frontend/src/compact/personal-material-request.tsx
+M	frontend/src/compact/requests.tsx
+M	frontend/src/compact/reset-password-form.tsx
+M	frontend/src/compact/room-issues.tsx
+M	frontend/src/compact/rooms.tsx
+M	frontend/src/compact/transfers.tsx
+M	frontend/src/compact/work.tsx
+M	frontend/src/compact/workday-assignment.tsx
+M	frontend/src/compact/workday-floor-pairs.ts
+M	frontend/src/compact/workday-scheduling.ts
+M	frontend/src/compact/workday-settings.tsx
+M	frontend/src/compact/workday.tsx
+M	frontend/tests/compact-housekeeping-dispatch.test.mjs
+M	frontend/tests/compact-post-integration.test.mjs
+A	frontend/tests/compact-text-validation.mjs
+M	frontend/tests/compact-workday-cycle.test.mjs
+M	frontend/tests/compact-workday-floor-pairs.test.mjs
+A	frontend/tests/compact-workday-manager-target.test.mjs
+A	frontend/tests/fixtures/compact-validation.html
+A	frontend/tests/fixtures/compact-validation.tsx
+A	output/audit/07_CHANGE_LOG.md
+A	output/audit/08_FINAL_VERIFICATION.md
+A	output/audit/Document_Update_Summary.docx
+A	output/audit/docx-change-ledger.json
+A	output/audit/docx-excluded-process-notes.json
+A	output/audit/docx-package-verification.json
+A	output/audit/docx-unresolved-mapping.json
+A	output/audit/final-delivery-manifest.json
+A	output/audit/final-package-checks.json
+A	output/audit/intermediate-read-manifest.json
+A	output/audit/intermediate/README.md
+A	output/audit/intermediate/Report-3_Software Requirement Specification.docx.md
+A	output/audit/intermediate/Report-4_Software Design Specification.docx.md
+A	output/audit/intermediate/Report-5.0_Test_Documentation_Completed.docx.md
+A	output/audit/master-image-map.json
+A	output/audit/master-summary.json
+A	output/audit/office-verification.json
+A	output/audit/reconciliation/07_CHANGE_LOG.md
+A	output/audit/reconciliation/07-test-changes-01.md
+A	output/audit/reconciliation/07-test-changes-02.md
+A	output/audit/reconciliation/07-test-changes-03.md
+A	output/audit/reconciliation/07-test-changes-04.md
+A	output/audit/reconciliation/07-test-changes-05.md
+A	output/audit/reconciliation/07-test-changes-06.md
+A	output/audit/reconciliation/07-test-changes-07.md
+A	output/audit/reconciliation/08_FINAL_VERIFICATION.md
+A	output/audit/reconciliation/artifact-checks.json
+A	output/audit/reconciliation/delivery-acceptance.md
+A	output/audit/reconciliation/delivery-manifest.json
+A	output/audit/reconciliation/final-artifact-checks.json
+A	output/audit/reconciliation/final-artifact-links.json
+A	output/audit/reconciliation/final-diagram-followup.json
+A	output/audit/reconciliation/final-diagram-followup.md
+A	output/audit/reconciliation/final-diagram-verification.json
+A	output/audit/reconciliation/final-diagram-verification.md
+A	output/audit/reconciliation/final-independent-corrections-review.json
+A	output/audit/reconciliation/final-independent-corrections-review.md
+A	output/audit/reconciliation/final-independent-tests-review.json
+A	output/audit/reconciliation/final-independent-tests-review.md
+A	output/audit/reconciliation/final-reference-verification.json
+A	output/audit/reconciliation/final-reference-verification.md
+A	output/audit/reconciliation/final-test-reference-corrections.json
+A	output/audit/reconciliation/finding-disposition.json
+A	output/audit/reconciliation/guide-changes.json
+A	output/audit/reconciliation/guide-changes.md
+A	output/audit/reconciliation/guide-routing-corrections.json
+A	output/audit/reconciliation/independent-remaining-diagrams.json
+A	output/audit/reconciliation/independent-remaining-diagrams.md
+A	output/audit/reconciliation/independent-srs-sds-review.json
+A	output/audit/reconciliation/independent-srs-sds-review.md
+A	output/audit/reconciliation/independent-tests-repository-review.json
+A	output/audit/reconciliation/independent-tests-repository-review.md
+A	output/audit/reconciliation/manifest-corrections.json
+A	output/audit/reconciliation/plan.md
+A	output/audit/reconciliation/reaudit-corrections.json
+A	output/audit/reconciliation/reaudit-corrections.md
+A	output/audit/reconciliation/reconciliation-validation.json
+A	output/audit/reconciliation/remaining-diagram-corrections.json
+A	output/audit/reconciliation/repository-changes.json
+A	output/audit/reconciliation/sds-changes.json
+A	output/audit/reconciliation/sds-changes.md
+A	output/audit/reconciliation/srs-changes.json
+A	output/audit/reconciliation/srs-changes.md
+A	output/audit/reconciliation/test-changes.json
+A	output/audit/reconciliation/test-changes.md
+A	output/audit/Report-3_Software Requirement Specification (1)-master-inventory.json
+A	output/audit/Report-3_Software Requirement Specification-content-map.json
+A	output/audit/Report-3_Software Requirement Specification-master-inventory.json
+A	output/audit/Report-4_Software Design Specification-content-map.json
+A	output/audit/Report-4_Software Design Specification-master-inventory.json
+A	output/audit/Report-5.0_Test_Documentation_Completed-content-map.json
+A	output/audit/Report-5.0_Test_Documentation_Completed-master-inventory.json
+A	output/audit/source-audit/01_SOURCE_CODE_AUDIT.md
+A	output/audit/source-audit/02_OUTPUT_GAP_ANALYSIS.md
+A	output/audit/source-audit/03_TRACEABILITY_MATRIX.md
+A	output/audit/source-audit/04_SOURCE_CODE_ISSUES.md
+A	output/audit/source-audit/05_UPDATE_PLAN.md
+A	output/audit/source-audit/06_AUDIT_SUMMARY.md
+A	output/audit/source-audit/api-inventory.csv
+A	output/audit/source-audit/audit-findings.csv
+A	output/audit/source-audit/audit-findings.json
+A	output/audit/source-audit/audit-validation.json
+A	output/audit/source-audit/backend-final-coverage.csv
+A	output/audit/source-audit/backend-final-review.md
+A	output/audit/source-audit/binary-extraction.json
+A	output/audit/source-audit/binary-output-list.json
+A	output/audit/source-audit/business-coverage.csv
+A	output/audit/source-audit/business-review.md
+A	output/audit/source-audit/business-traceability.csv
+A	output/audit/source-audit/consolidated-coverage.csv
+A	output/audit/source-audit/contracts-final-coverage.csv
+A	output/audit/source-audit/contracts-final-review.md
+A	output/audit/source-audit/data-coverage.csv
+A	output/audit/source-audit/data-review.md
+A	output/audit/source-audit/data-traceability.csv
+A	output/audit/source-audit/docs-final-coverage.csv
+A	output/audit/source-audit/docs-final-review.md
+A	output/audit/source-audit/embedded-images.json
+A	output/audit/source-audit/excluded-private.csv
+A	output/audit/source-audit/external-inputs.json
+A	output/audit/source-audit/file-inventory.csv
+A	output/audit/source-audit/finding-counts.json
+A	output/audit/source-audit/frontend-coverage.csv
+A	output/audit/source-audit/frontend-review.md
+A	output/audit/source-audit/frontend-traceability.csv
+A	output/audit/source-audit/historical-result-counts.json
+A	output/audit/source-audit/input-Report-3_Software Requirement Specification.docx.md
+A	output/audit/source-audit/input-Report-4_Software Design Specification.docx.md
+A	output/audit/source-audit/input-Report-5.0_Test_Documentation_Completed.docx.md
+A	output/audit/source-audit/inventory-summary.json
+A	output/audit/source-audit/inventory-ui-coverage.csv
+A	output/audit/source-audit/inventory-ui-review.md
+A	output/audit/source-audit/output-inventory.csv
+A	output/audit/source-audit/output-review-status.csv
+A	output/audit/source-audit/output-review-summary.json
+A	output/audit/source-audit/parent-followup-coverage.csv
+A	output/audit/source-audit/parent-followup-review.md
+A	output/audit/source-audit/plan.md
+A	output/audit/source-audit/platform-coverage.csv
+A	output/audit/source-audit/platform-review.md
+A	output/audit/source-audit/platform-traceability.csv
+A	output/audit/source-audit/source-inventory.csv
+A	output/audit/source-audit/test-case-traceability.csv
+A	output/audit/source-audit/test-cases.json
+A	output/audit/source-audit/test-document-findings.csv
+A	output/audit/source-audit/test-document-findings.json
+A	output/audit/source-audit/test-document-review.md
+A	output/audit/source-audit/test-workbook-metadata.json
+A	output/audit/source-audit/ui-completion-coverage.csv
+A	output/audit/source-audit/ui-completion-review.md
+A	output/audit/source-audit/ui-final-coverage.csv
+A	output/audit/source-audit/ui-final-review.md
+A	output/audit/source-audit/work-ui-coverage.csv
+A	output/audit/source-audit/work-ui-review.md
+A	output/audit/source-audit/workbook-summary.json
+A	output/audit/source-audit/workflow-completion-coverage.csv
+A	output/audit/source-audit/workflow-completion-review.md
+A	output/audit/word-open-verification.json
+A	output/diagram_sources/bf02-maintenance-resolution.png
+A	output/diagram_sources/bf02-maintenance-resolution.svg
+A	output/diagram_sources/bf03-supply-lifecycle.png
+A	output/diagram_sources/bf03-supply-lifecycle.svg
+A	output/diagram_sources/sds-image2.png
+A	output/diagram_sources/sds-image2.svg
+A	output/diagram_sources/sds-image3.png
+A	output/diagram_sources/sds-image3.svg
+A	output/diagram_sources/sds-image42.png
+A	output/diagram_sources/sds-image42.svg
+A	output/diagram_sources/sds-image44.png
+A	output/diagram_sources/sds-image44.svg
+A	output/diagram_sources/sds-image46.png
+A	output/diagram_sources/sds-image46.svg
+A	output/diagram_sources/sds-image50.png
+A	output/diagram_sources/sds-image50.svg
+A	output/diagram_sources/sds-image51.png
+A	output/diagram_sources/sds-image51.svg
+A	output/diagram_sources/sds-image55.png
+A	output/diagram_sources/sds-image55.svg
+A	output/diagram_sources/sds-image65.png
+A	output/diagram_sources/sds-image65.svg
+A	output/diagram_sources/sds-image67.png
+A	output/diagram_sources/sds-image67.svg
+A	output/diagram_sources/sds-image68.png
+A	output/diagram_sources/sds-image68.svg
+A	output/diagram_sources/sds-image69.png
+A	output/diagram_sources/sds-image69.svg
+A	output/diagram_sources/srs-image14.png
+A	output/diagram_sources/srs-image14.svg
+A	output/diagram_sources/srs-image22.png
+A	output/diagram_sources/srs-image22.svg
+A	output/diagram_sources/srs-image23.png
+A	output/diagram_sources/srs-image23.svg
+A	output/diagram_sources/srs-image3.png
+A	output/diagram_sources/srs-image3.svg
+A	output/final/Report-3_Software Requirement Specification.docx
+A	output/final/Report-4_Software Design Specification.docx
+A	output/final/Report-5.0_Test_Documentation_Completed.docx
+A	output/final/Report-5.1_Unit_Test_Completed.xlsx
+A	output/final/Report-5.2_Integration_Test_Completed.xlsx
+A	output/final/Report-5.3_System_Test_FRs_Completed.xlsx
+A	output/final/Report-5.4_System_Test_NFRs_Completed.xlsx
+A	output/scripts/correct-remaining-diagrams.py
+A	output/scripts/finalize-document-delivery.py
+A	output/scripts/finalize-srs.cjs
+A	output/scripts/inspect-content-differences.py
+A	output/scripts/inspect-master-documents.py
+A	output/scripts/inspect-office-windows.ps1
+A	output/scripts/map-document-content.py
+A	output/scripts/map-master-images.py
+A	output/scripts/render-srs-diagrams.py
+A	output/scripts/render-word-documents.ps1
+A	output/scripts/sds-diagrams.py
+A	output/scripts/update-master-documents.py
+A	output/scripts/validate-docx-packages.py
+A	output/scripts/verify-excel.ps1
+A	output/scripts/verify-final-delivery.py
+A	output/scripts/verify-summary-open.ps1
+A	output/scripts/verify-word-open.ps1
+A	plans/261126-2329-auto-shifts/plan.md
+A	plans/261126-2358-cleaning-start/plan.md
+A	plans/261127-0025-cleaning-bf03/plan.md
+A	plans/261127-0218-remove-manual-materials/plan.md
+A	plans/261127-0244-simplified-materials/plan.md
+A	plans/261127-0907-norm-material-lifecycle/plan.md
+A	plans/261127-1049-srs-revision/all-replacements.json
+A	plans/261127-1049-srs-revision/build-revised-docx.py
+A	plans/261127-1049-srs-revision/build-rules-replacements.cjs
+A	plans/261127-1049-srs-revision/build-uc-map.cjs
+A	plans/261127-1049-srs-revision/diagram-replacements.json
+A	plans/261127-1049-srs-revision/diagrams/bf01-revised.png
+A	plans/261127-1049-srs-revision/diagrams/bf03-revised.png
+A	plans/261127-1049-srs-revision/diagrams/bf05-revised.png
+A	plans/261127-1049-srs-revision/diagrams/contact.png
+A	plans/261127-1049-srs-revision/diagrams/image11-revised.png
+A	plans/261127-1049-srs-revision/diagrams/image11.png
+A	plans/261127-1049-srs-revision/diagrams/image19.png
+A	plans/261127-1049-srs-revision/diagrams/image44.png
+A	plans/261127-1049-srs-revision/diagrams/image48-revised.png
+A	plans/261127-1049-srs-revision/diagrams/image48.png
+A	plans/261127-1049-srs-revision/diagrams/image49.png
+A	plans/261127-1049-srs-revision/diagrams/image50-revised.png
+A	plans/261127-1049-srs-revision/diagrams/image50.png
+A	plans/261127-1049-srs-revision/diagrams/image51.png
+A	plans/261127-1049-srs-revision/diagrams/image52-revised.png
+A	plans/261127-1049-srs-revision/diagrams/image52.png
+A	plans/261127-1049-srs-revision/diagrams/image57.png
+A	plans/261127-1049-srs-revision/diagrams/image6-revised.png
+A	plans/261127-1049-srs-revision/diagrams/image6.png
+A	plans/261127-1049-srs-revision/diagrams/image7-revised.png
+A	plans/261127-1049-srs-revision/diagrams/image7.png
+A	plans/261127-1049-srs-revision/diagrams/image8-revised.png
+A	plans/261127-1049-srs-revision/diagrams/image8.png
+A	plans/261127-1049-srs-revision/diagrams/image9-revised.png
+A	plans/261127-1049-srs-revision/diagrams/image9.png
+A	plans/261127-1049-srs-revision/diagrams/rId11.png
+A	plans/261127-1049-srs-revision/diagrams/rId13.png
+A	plans/261127-1049-srs-revision/diagrams/rId15.png
+A	plans/261127-1049-srs-revision/extract-docx.py
+A	plans/261127-1049-srs-revision/extract-images.py
+A	plans/261127-1049-srs-revision/finalize-word.ps1
+A	plans/261127-1049-srs-revision/inspect-artifact.py
+A	plans/261127-1049-srs-revision/inspect-pdf.py
+A	plans/261127-1049-srs-revision/merge-revisions.py
+A	plans/261127-1049-srs-revision/paragraphs.json
+A	plans/261127-1049-srs-revision/paragraphs.txt
+A	plans/261127-1049-srs-revision/pdf-validation.json
+A	plans/261127-1049-srs-revision/render-word.ps1
+A	plans/261127-1049-srs-revision/review-maps.py
+A	plans/261127-1049-srs-revision/revised-paragraphs.txt
+A	plans/261127-1049-srs-revision/rules-replacements.json
+A	plans/261127-1049-srs-revision/uc-replacements.json
+A	plans/261127-1049-srs-revision/update-diagrams.py
+A	plans/261127-1049-srs-revision/validate-final.py
+A	plans/261127-1049-srs-revision/validation.json
+A	plans/261127-1152-housekeeping-materials/integration-notes.md
+A	plans/261127-1152-housekeeping-materials/plan.md
+A	plans/261127-1152-housekeeping-materials/reusable-incident-contract.md
+A	plans/261127-1222-cleaning-photos/plan.md
+A	plans/261127-1257-operations-ux/plan.md
+A	plans/261127-1326-request-and-missing-items/plan.md
+A	plans/261127-1416-maintenance-and-supply/plan.md
+A	plans/261127-1446-simple-maintenance-report/plan.md
+A	plans/261127-1459-stock-documents-requests/plan.md
+A	plans/261127-1614-maintenance-replacement/plan.md
+A	plans/261127-1651-cross-branch-stock/plan.md
+A	plans/261127-2210-source-output-audit/01_SOURCE_CODE_AUDIT.md
+A	plans/261127-2210-source-output-audit/02_OUTPUT_GAP_ANALYSIS.md
+A	plans/261127-2210-source-output-audit/03_TRACEABILITY_MATRIX.md
+A	plans/261127-2210-source-output-audit/04_SOURCE_CODE_ISSUES.md
+A	plans/261127-2210-source-output-audit/05_UPDATE_PLAN.md
+A	plans/261127-2210-source-output-audit/06_AUDIT_SUMMARY.md
+A	plans/261127-2210-source-output-audit/analyze-test-cases.py
+A	plans/261127-2210-source-output-audit/api-inventory.csv
+A	plans/261127-2210-source-output-audit/api-inventory.py
+A	plans/261127-2210-source-output-audit/audit-findings.csv
+A	plans/261127-2210-source-output-audit/audit-findings.json
+A	plans/261127-2210-source-output-audit/audit-validation.json
+A	plans/261127-2210-source-output-audit/backend-final-coverage.csv
+A	plans/261127-2210-source-output-audit/backend-final-review.md
+A	plans/261127-2210-source-output-audit/binary-extraction.json
+A	plans/261127-2210-source-output-audit/binary-output-list.json
+A	plans/261127-2210-source-output-audit/business-coverage.csv
+A	plans/261127-2210-source-output-audit/business-review.md
+A	plans/261127-2210-source-output-audit/business-traceability.csv
+A	plans/261127-2210-source-output-audit/check-inventory.py
+A	plans/261127-2210-source-output-audit/compare-routes.py
+A	plans/261127-2210-source-output-audit/compile-findings.py
+A	plans/261127-2210-source-output-audit/consolidate-audit.py
+A	plans/261127-2210-source-output-audit/consolidated-coverage.csv
+A	plans/261127-2210-source-output-audit/contracts-final-coverage.csv
+A	plans/261127-2210-source-output-audit/contracts-final-review.md
+A	plans/261127-2210-source-output-audit/data-coverage.csv
+A	plans/261127-2210-source-output-audit/data-review.md
+A	plans/261127-2210-source-output-audit/data-traceability.csv
+A	plans/261127-2210-source-output-audit/diagrams/sds-contact-0.jpg
+A	plans/261127-2210-source-output-audit/diagrams/sds-contact-1.jpg
+A	plans/261127-2210-source-output-audit/diagrams/sds-contact-2.jpg
+A	plans/261127-2210-source-output-audit/diagrams/sds-contact-3.jpg
+A	plans/261127-2210-source-output-audit/diagrams/sds-contact-4.jpg
+A	plans/261127-2210-source-output-audit/diagrams/sds-contact-5.jpg
+A	plans/261127-2210-source-output-audit/diagrams/sds-image1.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image10.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image11.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image12.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image13.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image14.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image15.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image16.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image17.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image18.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image19.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image2.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image20.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image21.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image22.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image23.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image24.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image25.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image26.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image27.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image28.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image29.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image3.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image30.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image31.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image32.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image33.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image34.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image35.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image36.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image37.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image38.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image39.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image4.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image40.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image41.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image42.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image43.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image44.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image45.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image46.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image47.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image48.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image49.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image5.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image50.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image51.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image52.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image53.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image54.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image55.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image56.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image57.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image58.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image59.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image6.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image60.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image61.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image62.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image63.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image64.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image65.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image66.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image67.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image68.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image69.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image7.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image70.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image71.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image8.png
+A	plans/261127-2210-source-output-audit/diagrams/sds-image9.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-contact-0.jpg
+A	plans/261127-2210-source-output-audit/diagrams/srs-contact-1.jpg
+A	plans/261127-2210-source-output-audit/diagrams/srs-contact-2.jpg
+A	plans/261127-2210-source-output-audit/diagrams/srs-contact-3.jpg
+A	plans/261127-2210-source-output-audit/diagrams/srs-contact-4.jpg
+A	plans/261127-2210-source-output-audit/diagrams/srs-image1.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image10.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image11.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image12.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image13.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image14.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image15.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image16.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image17.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image18.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image19.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image2.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image20.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image21.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image22.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image23.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image24.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image25.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image26.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image27.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image28.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image29.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image3.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image30.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image31.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image32.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image33.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image34.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image35.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image36.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image37.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image38.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image39.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image4.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image40.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image41.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image42.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image43.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image44.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image45.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image46.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image47.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image48.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image49.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image5.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image50.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image51.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image52.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image53.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image54.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image55.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image56.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image57.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image58.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image6.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image7.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image8.png
+A	plans/261127-2210-source-output-audit/diagrams/srs-image9.png
+A	plans/261127-2210-source-output-audit/docs-final-coverage.csv
+A	plans/261127-2210-source-output-audit/docs-final-review.md
+A	plans/261127-2210-source-output-audit/embedded-images.json
+A	plans/261127-2210-source-output-audit/excluded-private.csv
+A	plans/261127-2210-source-output-audit/external-inputs.json
+A	plans/261127-2210-source-output-audit/extract-binary-docs.py
+A	plans/261127-2210-source-output-audit/extract-images.py
+A	plans/261127-2210-source-output-audit/file-inventory.csv
+A	plans/261127-2210-source-output-audit/finding-counts.json
+A	plans/261127-2210-source-output-audit/frontend-coverage.csv
+A	plans/261127-2210-source-output-audit/frontend-review.md
+A	plans/261127-2210-source-output-audit/frontend-traceability.csv
+A	plans/261127-2210-source-output-audit/git-changes.txt
+A	plans/261127-2210-source-output-audit/historical-result-counts.json
+A	plans/261127-2210-source-output-audit/input-Report-3_Software Requirement Specification.docx.md
+A	plans/261127-2210-source-output-audit/input-Report-4_Software Design Specification.docx.md
+A	plans/261127-2210-source-output-audit/input-Report-5.0_Test_Documentation_Completed.docx.md
+A	plans/261127-2210-source-output-audit/inspect-trace.py
+A	plans/261127-2210-source-output-audit/inventory-summary.json
+A	plans/261127-2210-source-output-audit/inventory-ui-coverage.csv
+A	plans/261127-2210-source-output-audit/inventory-ui-review.md
+A	plans/261127-2210-source-output-audit/inventory.py
+A	plans/261127-2210-source-output-audit/output-inventory.csv
+A	plans/261127-2210-source-output-audit/output-review-status.csv
+A	plans/261127-2210-source-output-audit/output-review-summary.json
+A	plans/261127-2210-source-output-audit/parent-followup-coverage.csv
+A	plans/261127-2210-source-output-audit/parent-followup-review.md
+A	plans/261127-2210-source-output-audit/plan.md
+A	plans/261127-2210-source-output-audit/platform-coverage.csv
+A	plans/261127-2210-source-output-audit/platform-review.md
+A	plans/261127-2210-source-output-audit/platform-traceability.csv
+A	plans/261127-2210-source-output-audit/read-workbooks.py
+A	plans/261127-2210-source-output-audit/reconcile-workbooks.py
+A	plans/261127-2210-source-output-audit/sample-tests.py
+A	plans/261127-2210-source-output-audit/source-inventory.csv
+A	plans/261127-2210-source-output-audit/test-case-candidates.txt
+A	plans/261127-2210-source-output-audit/test-case-traceability.csv
+A	plans/261127-2210-source-output-audit/test-cases.json
+A	plans/261127-2210-source-output-audit/test-document-findings.csv
+A	plans/261127-2210-source-output-audit/test-document-findings.json
+A	plans/261127-2210-source-output-audit/test-document-review.md
+A	plans/261127-2210-source-output-audit/test-workbook-metadata.json
+A	plans/261127-2210-source-output-audit/trace-tests.py
+A	plans/261127-2210-source-output-audit/ui-completion-coverage.csv
+A	plans/261127-2210-source-output-audit/ui-completion-review.md
+A	plans/261127-2210-source-output-audit/ui-final-coverage.csv
+A	plans/261127-2210-source-output-audit/ui-final-review.md
+A	plans/261127-2210-source-output-audit/validate-audit.py
+A	plans/261127-2210-source-output-audit/work-ui-coverage.csv
+A	plans/261127-2210-source-output-audit/work-ui-review.md
+A	plans/261127-2210-source-output-audit/workbook-preview.py
+A	plans/261127-2210-source-output-audit/workbook-summary.json
+A	plans/261127-2210-source-output-audit/workflow-completion-coverage.csv
+A	plans/261127-2210-source-output-audit/workflow-completion-review.md
+A	plans/261127-2210-source-output-audit/write-test-review.py
+A	plans/261128-0007-output-reconciliation/07_CHANGE_LOG.md
+A	plans/261128-0007-output-reconciliation/07-test-changes-01.md
+A	plans/261128-0007-output-reconciliation/07-test-changes-02.md
+A	plans/261128-0007-output-reconciliation/07-test-changes-03.md
+A	plans/261128-0007-output-reconciliation/07-test-changes-04.md
+A	plans/261128-0007-output-reconciliation/07-test-changes-05.md
+A	plans/261128-0007-output-reconciliation/07-test-changes-06.md
+A	plans/261128-0007-output-reconciliation/07-test-changes-07.md
+A	plans/261128-0007-output-reconciliation/08_FINAL_VERIFICATION.md
+A	plans/261128-0007-output-reconciliation/artifact-checks.json
+A	plans/261128-0007-output-reconciliation/check-final-links.py
+A	plans/261128-0007-output-reconciliation/correct-guide-routing.py
+A	plans/261128-0007-output-reconciliation/correct-remaining-diagrams.py
+A	plans/261128-0007-output-reconciliation/delivery-acceptance.md
+A	plans/261128-0007-output-reconciliation/delivery-manifest.json
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image42-zoom.png
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image42.png
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image44-zoom.png
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image44.png
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image46-zoom.png
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image46.png
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image50.png
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image51-zoom.png
+A	plans/261128-0007-output-reconciliation/diagram-review/sds-image51.png
+A	plans/261128-0007-output-reconciliation/diagram-review/srs-image22.png
+A	plans/261128-0007-output-reconciliation/diagram-review/srs-image23.png
+A	plans/261128-0007-output-reconciliation/diagram-review/srs-image25.png
+A	plans/261128-0007-output-reconciliation/diagram-review/srs-image3.png
+A	plans/261128-0007-output-reconciliation/final-artifact-checks.json
+A	plans/261128-0007-output-reconciliation/final-artifact-links.json
+A	plans/261128-0007-output-reconciliation/final-diagram-followup.json
+A	plans/261128-0007-output-reconciliation/final-diagram-followup.md
+A	plans/261128-0007-output-reconciliation/final-diagram-verification.json
+A	plans/261128-0007-output-reconciliation/final-diagram-verification.md
+A	plans/261128-0007-output-reconciliation/final-independent-corrections-review.json
+A	plans/261128-0007-output-reconciliation/final-independent-corrections-review.md
+A	plans/261128-0007-output-reconciliation/final-independent-tests-review.json
+A	plans/261128-0007-output-reconciliation/final-independent-tests-review.md
+A	plans/261128-0007-output-reconciliation/final-reference-verification.json
+A	plans/261128-0007-output-reconciliation/final-reference-verification.md
+A	plans/261128-0007-output-reconciliation/final-test-reference-corrections.json
+A	plans/261128-0007-output-reconciliation/finalize-manifests.py
+A	plans/261128-0007-output-reconciliation/finalize-srs.cjs
+A	plans/261128-0007-output-reconciliation/finding-disposition.json
+A	plans/261128-0007-output-reconciliation/fix-final-test-references.py
+A	plans/261128-0007-output-reconciliation/fix-reaudit.py
+A	plans/261128-0007-output-reconciliation/guide-changes.json
+A	plans/261128-0007-output-reconciliation/guide-changes.md
+A	plans/261128-0007-output-reconciliation/guide-routing-corrections.json
+A	plans/261128-0007-output-reconciliation/independent-remaining-diagrams.json
+A	plans/261128-0007-output-reconciliation/independent-remaining-diagrams.md
+A	plans/261128-0007-output-reconciliation/independent-srs-sds-review.json
+A	plans/261128-0007-output-reconciliation/independent-srs-sds-review.md
+A	plans/261128-0007-output-reconciliation/independent-tests-repository-review.json
+A	plans/261128-0007-output-reconciliation/independent-tests-repository-review.md
+A	plans/261128-0007-output-reconciliation/manifest-corrections.json
+A	plans/261128-0007-output-reconciliation/normalize-change-ledgers.py
+A	plans/261128-0007-output-reconciliation/original-image14.png
+A	plans/261128-0007-output-reconciliation/original-image68.png
+A	plans/261128-0007-output-reconciliation/plan.md
+A	plans/261128-0007-output-reconciliation/reaudit-corrections.json
+A	plans/261128-0007-output-reconciliation/reaudit-corrections.md
+A	plans/261128-0007-output-reconciliation/reconcile-guides.py
+A	plans/261128-0007-output-reconciliation/reconcile-sds.py
+A	plans/261128-0007-output-reconciliation/reconcile-srs.cjs
+A	plans/261128-0007-output-reconciliation/reconciliation-validation.json
+A	plans/261128-0007-output-reconciliation/remaining-diagram-corrections.json
+A	plans/261128-0007-output-reconciliation/render-srs-diagrams.py
+A	plans/261128-0007-output-reconciliation/repository-changes.json
+A	plans/261128-0007-output-reconciliation/sds-changes.json
+A	plans/261128-0007-output-reconciliation/sds-changes.md
+A	plans/261128-0007-output-reconciliation/sds-diagrams.py
+A	plans/261128-0007-output-reconciliation/srs-changes.json
+A	plans/261128-0007-output-reconciliation/srs-changes.md
+A	plans/261128-0007-output-reconciliation/test-changes.json
+A	plans/261128-0007-output-reconciliation/test-changes.md
+A	plans/261128-0007-output-reconciliation/test-edit.py
+A	plans/261128-0007-output-reconciliation/test-formula-validate.py
+A	plans/261128-0007-output-reconciliation/test-reconcile.py
+A	plans/261128-0007-output-reconciliation/test-report-edit.py
+A	plans/261128-0007-output-reconciliation/test-specifications.py
+A	plans/261128-0007-output-reconciliation/test-validate.mjs
+A	plans/261128-0007-output-reconciliation/update-repository-docs.py
+A	plans/261128-0007-output-reconciliation/validate-guides.cjs
+A	plans/261128-0007-output-reconciliation/validate-reaudit.cjs
+A	plans/261128-0007-output-reconciliation/validate-sds.cjs
+A	plans/261128-0007-output-reconciliation/verify-reconciliation.py
+A	plans/261128-0007-output-reconciliation/write-delivery-reports.py
+A	plans/261128-0007-output-reconciliation/write-final-verification.py
+A	plans/261128-0142-original-docx-update/plan.md
+A	plans/261129-2302-reset-development-history/applied.json
+A	plans/261129-2302-reset-development-history/invoke-reset.ps1
+A	plans/261129-2302-reset-development-history/plan.md
+A	plans/261129-2302-reset-development-history/reset-history.sql
+A	plans/261129-2302-reset-development-history/rollback-trial.json
+A	plans/261129-2302-reset-development-history/verification.json
+A	plans/261129-2311-ready-rooms-no-log/applied.json
+A	plans/261129-2311-ready-rooms-no-log/backup.json
+A	plans/261129-2311-ready-rooms-no-log/invoke-ready.ps1
+A	plans/261129-2311-ready-rooms-no-log/original-readiness-view.sql
+A	plans/261129-2311-ready-rooms-no-log/ready-rooms.sql
+A	plans/261129-2311-ready-rooms-no-log/rollback-trial.json
+A	plans/261130-1020-audit-fixes/plan.md
+A	plans/261130-project-audit/commands.md
+A	plans/261130-project-audit/plan.md
+A	plans/261201-room-material-request/plan.md
+A	plans/261208-1327-booking-aws-configuration/plan.md
+A	plans/261208-1416-housekeeping-hours-reset/plan.md
+A	plans/261210-1707-exclude-manager-shifts/plan.md
+A	plans/261210-1720-vietnamese-text-validation/plan.md
+A	plans/261210-1737-housekeeping-support/plan.md
+A	plans/journals/2026-11-27-cleaning-bf03-implementation-and-verification.md
+A	plans/journals/2026-11-27-cleaning-photo-screen.md
+A	plans/journals/2026-11-27-housekeeping-overtime-materials.md
+A	plans/journals/2026-11-27-maintenance-and-staff-supplies.md
+A	plans/journals/2026-11-27-request-and-missing-items.md
+A	plans/journals/2026-11-27-simple-maintenance-report.md
+A	plans/journals/2026-11-27-stock-requests.md
+A	plans/journals/2026-11-30-audit-fixes-verified-and-pushed-to-main.md
+A	plans/journals/2026-11-30-fix-personal-overview-card-layout.md
+A	plans/journals/2026-11-30-room-supply-requests-and-warehouse-confirmation.md
+A	plans/journals/2026-11-30-simplify-admin-email-reset-form.md
+A	plans/journals/2026-12-08-booking-aws-integration-configuration.md
+A	plans/journals/2026-12-08-housekeeping-daily-hours-policy-and-test-schedule-cleanup.md
+A	plans/journals/2026-12-10-exclude-operation-manager-shift-targets.md
+A	plans/journals/2026-12-10-housekeeping-support-dispatch.md
+A	plans/journals/2026-12-10-vietnamese-text-validation-and-short-reasons.md
+A	plans/reports/261127-housekeeping-materials-integration.md
+A	plans/reports/audit-261127-0211-legacy-materials.md
+A	plans/reports/backend-261127-0218-automatic-materials.md
+A	plans/reports/backend-261127-0226-simplified-materials.md
+A	plans/reports/backend-261127-0907-norm-completion.md
+A	plans/reports/backend-261127-0907-shift-return-refill.md
+A	plans/reports/backend-261127-0923-physical-return.md
+A	plans/reports/backend-261127-0935-automatic-return.md
+A	plans/reports/backend-261127-0935-overtime-access.md
+A	plans/reports/backend-261127-1257-handover.md
+A	plans/reports/backend-261127-1332-contract.md
+A	plans/reports/backend-261127-1332-missing-items.md
+A	plans/reports/backend-261127-1332-review-fix-contract.md
+A	plans/reports/backend-261127-1416-maintenance-contract.md
+A	plans/reports/backend-261127-1416-maintenance.md
+A	plans/reports/backend-261127-1446-simple-report.md
+A	plans/reports/backend-261210-1720-vietnamese-text-validation.md
+A	plans/reports/backend-261210-1737-housekeeping-support.md
+A	plans/reports/browser-261127-0244-simplified-materials.md
+A	plans/reports/browser-261127-0255-material-final.md
+A	plans/reports/browser-261127-0935-overtime.md
+A	plans/reports/comparison-261127-1043-srs-material-logic.md
+A	plans/reports/config-261208-1327-booking-aws.md
+A	plans/reports/context-261127-0907-integration.md
+A	plans/reports/context-261127-0907-live-materials.md
+A	plans/reports/context-261127-0935-accept-and-return.md
+A	plans/reports/database-261129-2302-reset-development-history.md
+A	plans/reports/database-261129-2311-ready-rooms-no-log.md
+A	plans/reports/database-261130-2135-delete-employee-427.md
+A	plans/reports/database-261201-0151-production-catalog-rehearsal.md
+A	plans/reports/database-261201-inventory-catalog-cleanup.md
+A	plans/reports/default-261127-0028-cleaning-photos-frontend.md
+A	plans/reports/default-261127-0036-bf03-materials.md
+A	plans/reports/default-261127-0106-bf03-browser-integration.md
+A	plans/reports/default-261127-1153-shift-closure-backend.md
+A	plans/reports/default-261127-1153-supply-lifecycle.md
+A	plans/reports/default-261127-1157-frontend-material-delivery.md
+A	plans/reports/default-261127-1206-reusable-incidents-ui.md
+A	plans/reports/default-261201-0323-room-supply-backend.md
+A	plans/reports/default-261201-0331-room-supply-sql-tests.md
+A	plans/reports/delete-empty-demo-locations-result.json
+A	plans/reports/delete-empty-demo-locations.ps1
+A	plans/reports/delete-ninth-floors-result.json
+A	plans/reports/delete-ninth-floors.ps1
+A	plans/reports/delete-test-basement-locations-result.json
+A	plans/reports/delete-test-basement-locations.ps1
+A	plans/reports/deployment-261130-0916-local-production-restore.md
+A	plans/reports/deployment-261201-0103-aws-main.md
+A	plans/reports/dispatch-sql-progress.md
+A	plans/reports/document-261127-1049-revised-srs.md
+A	plans/reports/documents-261127-1459-staff-issues.md
+A	plans/reports/final-cleaning-integration.md
+A	plans/reports/final-cleaning-review.md
+A	plans/reports/final-material-review.md
+A	plans/reports/finish-asset-closure.md
+A	plans/reports/fix-261127-0923-historical-norm.md
+A	plans/reports/fix-261127-0935-reusable-return.md
+A	plans/reports/fix-261127-1332-missing-items-review.md
+A	plans/reports/fix-261130-0000-maintenance-room-issue-status.md
+A	plans/reports/fix-261130-0901-sandbox-recovery.md
+A	plans/reports/fix-261130-1020-audit-fixes.md
+A	plans/reports/fix-261201-0054-personal-overview-layout.md
+A	plans/reports/fix-261208-1416-housekeeping-hours-reset.md
+A	plans/reports/frontend-261127-0211-remove-material-verification.md
+A	plans/reports/frontend-261127-0226-simplified-materials.md
+A	plans/reports/frontend-261127-0907-norm-materials.md
+A	plans/reports/frontend-261127-0923-physical-return.md
+A	plans/reports/frontend-261127-0935-acceptance.md
+A	plans/reports/frontend-261127-1222-cleaning-photos.md
+A	plans/reports/frontend-261127-1257-requests.md
+A	plans/reports/frontend-261127-1326-requests.md
+A	plans/reports/frontend-261127-1416-maintenance.md
+A	plans/reports/frontend-261130-0030-batch-status-order.md
+A	plans/reports/frontend-261130-0039-structure-button-spacing.md
+A	plans/reports/frontend-261130-0052-location-create-form.md
+A	plans/reports/frontend-261130-0101-floor-sequence.md
+A	plans/reports/frontend-261130-0108-floor-areas.md
+A	plans/reports/frontend-261130-2157-admin-email-reset-ui.md
+A	plans/reports/frontend-261130-inventory-button-colors.md
+A	plans/reports/frontend-261130-stock-verification-popup.md
+A	plans/reports/frontend-261130-update-toast-empty-areas.md
+A	plans/reports/frontend-261210-1653-shift-assignment.md
+A	plans/reports/frontend-261210-1707-exclude-manager-shifts.md
+A	plans/reports/frontend-261210-1720-vietnamese-text-validation.md
+A	plans/reports/frontend-261210-1737-housekeeping-support.md
+A	plans/reports/git-261130-1440-audit-fixes-main.md
+A	plans/reports/git-261130-push-main.md
+A	plans/reports/git-261206-2102-housekeeping-main.md
+A	plans/reports/implementation-261126-2329-auto-shifts.md
+A	plans/reports/implementation-261127-0955-material-lifecycle.md
+A	plans/reports/implementation-261127-1222-cleaning-photos.md
+A	plans/reports/implementation-261127-1332-request-and-missing-items.md
+A	plans/reports/implementation-261127-1416-maintenance-and-supply.md
+A	plans/reports/implementation-261127-1446-simple-maintenance-report.md
+A	plans/reports/implementation-261127-1506-stock-requests.md
+A	plans/reports/implementation-261127-1520-maintenance-detail.md
+A	plans/reports/implementation-261127-1535-room-report-types.md
+A	plans/reports/implementation-261127-1614-maintenance-replacement.md
+A	plans/reports/implementation-261127-1651-stock-and-replacement.md
+A	plans/reports/implementation-261127-1709-asset-floors.md
+A	plans/reports/implementation-261127-cleaning-bf03.md
+A	plans/reports/implementation-261127-simplified-materials.md
+A	plans/reports/implementation-261130-0129-remove-test-basements.md
+A	plans/reports/implementation-261130-remove-demo-back-buttons.md
+A	plans/reports/implementation-261201-room-material-request.md
+A	plans/reports/incident-261127-0218-material-compat.md
+A	plans/reports/incident-261127-0244-simplified-materials.md
+A	plans/reports/integration-261210-1707-exclude-manager-shifts.md
+A	plans/reports/integration-261210-1720-vietnamese-text-validation.md
+A	plans/reports/integration-261210-1737-housekeeping-support.md
+A	plans/reports/inventory-261127-1416-supply-list.md
+A	plans/reports/inventory-catalog-cleanup-development.txt
+A	plans/reports/inventory-catalog-cleanup-rehearsal.txt
+A	plans/reports/inventory-catalog-cleanup.sql
+A	plans/reports/inventory-catalog-clone-apply.sql
+A	plans/reports/inventory-catalog-production-rehearsal.sql
+A	plans/reports/kit-preflight-fix.md
+A	plans/reports/legacy-shift-fix.md
+A	plans/reports/maintenance-current-review.md
+A	plans/reports/norm-source-after.csv
+A	plans/reports/norm-source-before.csv
+A	plans/reports/operations-ux-current.md
+A	plans/reports/regression-policy-fixtures.md
+A	plans/reports/requests-261127-1459-config.md
+A	plans/reports/return-verification.md
+A	plans/reports/review-261127-0244-simplified-materials.md
+A	plans/reports/review-261127-0259-material-final.md
+A	plans/reports/review-261127-0907-norm-return.md
+A	plans/reports/review-261127-0923-norm-completion.md
+A	plans/reports/review-261127-0935-acceptance.md
+A	plans/reports/review-261127-1031-material-logic.md
+A	plans/reports/review-261127-1332-missing-items.md
+A	plans/reports/review-261127-1332-requests-ui.md
+A	plans/reports/review-261127-1416-maintenance.md
+A	plans/reports/review-261127-1446-simple-report.md
+A	plans/reports/review-261127-1459-stock-requests.md
+A	plans/reports/review-261130-1221-audit-fixes.md
+A	plans/reports/reviewer-261126-2259-hotelops-subagents.md
+A	plans/reports/rework-verification.md
+A	plans/reports/room-supply-backend-contract.md
+A	plans/reports/room-supply-frontend-contract.md
+A	plans/reports/scheduling-progress.md
+A	plans/reports/scout-261126-2259-hotelops-subagents.md
+A	plans/reports/scout-261127-0923-physical-return.md
+A	plans/reports/scout-261127-1326-missing-materials.md
+A	plans/reports/source-261127-1043-linked-srs.txt
+A	plans/reports/stock-261127-1459-availability.md
+A	plans/reports/test-261127-0218-automatic-materials.md
+A	plans/reports/test-261127-0226-simplified-materials.md
+A	plans/reports/test-261127-0244-simplified-materials.md
+A	plans/reports/test-261127-0907-norm-executed.md
+A	plans/reports/test-261127-0907-norm-lifecycle.md
+A	plans/reports/test-261127-1332-missing-items.md
+A	plans/reports/test-261127-1416-maintenance.md
+A	plans/reports/test-261130-1221-internal-requests.md
+A	plans/reports/test-261130-1221-shared-host.md
+A	plans/reports/test-261130-1221-shift-plan.md
+A	plans/reports/test-261130-1440-structure-back.md
+A	plans/reports/test-261130-project-audit.md
+A	plans/reports/tests-261127-0935-acceptance.md
+A	plans/reports/tests-261127-0935-recovery-return.md
+A	scripts/database/allow-short-request-reasons.sql
+M	src/HotelOps.Api/Compact/Contracts/AccountManagement.cs
+M	src/HotelOps.Api/Compact/Contracts/AccountRequests.cs
+M	src/HotelOps.Api/Compact/Contracts/Common.cs
+M	src/HotelOps.Api/Compact/Contracts/InternalRequestTypeRequest.cs
+M	src/HotelOps.Api/Compact/Contracts/RoomIssueRequests.cs
+M	src/HotelOps.Api/Compact/Infrastructure/ApiSupport.cs
+M	src/HotelOps.Api/Compact/Services/HousekeepingDispatchEvaluator.cs
+M	src/HotelOps.Api/Compact/Services/WorkdayService.cs
+M	src/HotelOps.Api/Compact/Services/WorkdayService.Scheduling.cs
+M	src/HotelOps.Api/Compact/Services/WorkService.Dispatch.cs
+M	tests/HotelOps.Compact.Tests/HousekeepingDispatchConcurrencyTests.cs
+M	tests/HotelOps.Compact.Tests/HousekeepingDispatchDatabaseTests.cs
+M	tests/HotelOps.Compact.Tests/HousekeepingDispatchEvaluatorTests.cs
+M	tests/HotelOps.Compact.Tests/HousekeepingDispatchReviewTests.cs
+A	tests/HotelOps.Compact.Tests/HousekeepingDispatchSupportTests.cs
+A	tests/HotelOps.Compact.Tests/TextValidationTests.cs
+A	tests/HotelOps.Compact.Tests/WorkdayTargetRoleTests.cs
+```
+
+</details>
+
+### X15. Remaining blockers
+
+1. **Database contract**: owner chưa áp dụng reason>=1; không runtime-pass short review reason ở bảng event. SchemaGate counts không phát hiện mismatch; fresh installs cần manual step X9.
+2. **Current isolated fixture**: không có admitted V3+Dispatch+Cycle target truy cập được; HK assigned-room/support positive, LINEN intent/no-stock, mixed rollback/replay và full receipt/use/return/end chưa chạy mới. Không tự restore/seed/grant/DDL.
+3. **Concurrency/HTTP/E2E**: race tests có COMMIT hoặc fixture riêng; không chạy lên database đọc-only. Asset generation/target concurrent, pooled-return provenance và end-to-end dynamic type→repair còn thiếu. Không external PMS/Booking Simulator/Docker smoke mới.
+4. **Historical SQL intermittent**: SELECT pass, lỗi ')' chưa tái hiện và root cause chưa xác định.
+5. **Documentation/runtime**: incoming source-derived docs còn các flow legacy; X10 ghi precedence để không dùng chúng triển khai ngược owner decisions. Không coi20partialBF/90ACpass(method-limited) là full acceptance.
+
+Exact BLOCKED29: **AC02, AC04, AC05, AC06, AC15, AC16, AC27, AC29, AC30, AC32, AC43, AC44, AC59, AC65, AC67, AC68, AC69, AC73, AC78, AC79, AC80, AC82, AC83, AC84, AC87, AC88, AC92, AC115, AC119**. NOT_RUN: **AC18**. Không thêm blockers này vào tổngAC thành tiêu chí mới.
+
+### X16. Final owner handoff
+
+Owner review staged merge trong GitHub Desktop/CLI, không tick toàn bộ Changes. X14 là manifest merge hiện tại;173files ngoài index giữ nguyên. main/HEAD phải còn aeca5314, MERGE_HEAD2239f8a6, recovery reference tồn tại, index không conflict. Không `git add -A`, không stash/reset/clean để “dọn”.
+
+Manual completion sau review:
+
+```powershell
+git status --short
+git diff --name-only --diff-filter=U
+git diff --cached --check
+git diff --cached --stat
+git rev-parse HEAD MERGE_HEAD
+git commit -m "merge: integrate housekeeping dispatch with V3 materials and assets"
+# Owner quyết định push sau review và kiểm tra remote chưa có thay đổi mới:
+git push origin main
+```
+
+Nếu remote đã tiến sau2239f8a6, owner xử lý lịch sử mới bằng quy trình merge phù hợp; không force push. Sau push, kiểm CI đúng merge commit, không dùng kết quả X thay GitHub Actions. Trước deploy owner thực hiện SQL handoff X9 trên đúng target và fixture current, chạy affected short review actions và các AC còn BLOCKED. Deploy UI/API cùng phiên bản (KitVersion/groups/nullable documentId/room context); không tự áp legacy scripts. Code merge có thể review/commit trong trạng thái database action pending, nhưng không gọi release READY trước khi contract/runtime được kiểm.
+
+```text
+PROJECT = HotelOps
+CURRENT_BRANCH = main
+LOCAL_HEAD = aeca531476f06557cfdb9bcdfbd8e7f77dd5db96
+REMOTE_HEAD = 2239f8a641f3ed31fb2853ea7954287144fc9364
+MERGE_BASE = 2134595ddd1c716252eca390cbc9c8f8d3feab4c
+RECOVERY_BRANCH = recovery/main-before-integration-aeca5314
+MERGE_EXECUTED = YES_NO_FF_NO_COMMIT
+MERGE_HEAD = 2239f8a641f3ed31fb2853ea7954287144fc9364
+ACTUAL_CONFLICT_COUNT = 1
+ACTUAL_CONFLICT_FILES = frontend/src/compact/requests.tsx
+CONFLICTS_RESOLVED = YES
+UNRESOLVED_CONFLICTS = 0
+SEMANTIC_CONFLICTS_FOUND = 2
+SEMANTIC_CONFLICTS_FIXED = 2
+LOCAL_IMPLEMENTATION_PRESERVED = YES_50_FILES_AND_CURRENT_BUSINESS_RULES
+REMOTE_IMPLEMENTATION_PRESERVED = YES_980_PATHS_WITH_RECONCILED_OVERLAPS
+LOCAL_PRODUCT_STATUS_VIETNAMESE_PRESERVED = YES
+REMOTE_VIETNAMESE_VALIDATION_PRESERVED = YES
+PERSISTED_STATUS_CODES_CHANGED = NO
+FIXED_INITIAL_KIT_REGRESSION = UNIT_UI_PASS_CURRENT_FULL_SQL_BLOCKED
+MID_SHIFT_REQUEST_REGRESSION = UNIT_UI_PASS_SHORT_REASON_INTEGRATION_FIXED
+DIRECT_STOREKEEPER_REGRESSION = SOURCE_UI_PASS_HISTORICAL_MANAGER_SQL_CURRENT_E2E_BLOCKED
+ROOM_SUPPLY_AUTHORIZATION_REGRESSION = SOURCE_UI_PASS_CURRENT_HK_SQL_BLOCKED
+LINEN_COORDINATION_REGRESSION = SOURCE_UI_PASS_POSITIVE_SQL_BLOCKED
+MIXED_REQUEST_REGRESSION = UNIT_UI_PASS_CURRENT_SQL_ROLLBACK_RACE_BLOCKED
+WAREHOUSE_V3_REGRESSION = SOURCE_UNIT_UI_PASS_FULL_CURRENT_SQL_BLOCKED
+HK_FLOOR_OWNERSHIP_REGRESSION = UNIT_UI_PASS_SQL_SKIPPED
+HK_CROSS_FLOOR_SUPPORT_REGRESSION = UNIT_UI_PASS_SQL_SKIPPED
+HK_ASSIGNED_ROOM_REQUEST_COMPATIBILITY = SOURCE_PREDICATE_AND_TRIGGER_REVIEW_POSITIVE_SUPPORT_SQL_BLOCKED
+WORKDAY_FLOOR_SELECTION_REGRESSION = UNIT_UI_PASS
+WORKDAY_MANAGER_TARGET_REGRESSION = UNIT_UI_PASS_SQL_SKIPPED
+OVERNIGHT_CYCLE_REGRESSION = PATCH_EQUIVALENT_UNIT_UI_PASS
+ASSET_TYPE_AUTHORIZATION_REGRESSION = U_V_EVIDENCE_APPLICABLE_CURRENT_UI_PASS
+SINGLE_ASSET_REGISTRATION_REGRESSION = CURRENT_UI_PASS_HISTORICAL_SQL_APPLICABLE
+BULK_ASSET_REGISTRATION_REGRESSION = CURRENT_UI_PASS_HISTORICAL_SQL_APPLICABLE_RACE_BLOCKED
+ASSET_HISTORY_REGRESSION = CURRENT_UI_PASS_HISTORICAL_SQL_APPLICABLE
+INSPECTION_REWORK_REGRESSION = UNIT_UI_PASS_E2E_BLOCKED
+MAINTENANCE_REGRESSION = UNIT_UI_PASS_E2E_BLOCKED
+PMS_REGRESSION = UNIT_UI_PASS_EXTERNAL_E2E_NOT_RUN
+CURRENT_REASON_CONSTRAINT = TRIMMED_MIN_10_ENABLED_TRUSTED
+INCOMING_SHORT_REASON_POLICY = OWNER_APPROVED_TRIMMED_NONBLANK_1_TO_2000
+SRS_REASON_LENGTH_REQUIREMENT = GBR_012_SUPERSEDED_BY_EXPLICIT_OWNER_REPLY_FOR_COMPACT_SCOPE
+FRONTEND_BACKEND_VALIDATION_CONSISTENCY = PASS_CURRENT_UNIT_UI
+DATABASE_UPDATE_REQUIRED = YES_MANUAL_CONSTRAINT_BY_OWNER
+DATABASE_UPDATE_OWNER_INSTRUCTIONS = X9_PREFLIGHT_BACKUP_MANUAL_SQL_POSTCHECK_ROLLBACK
+DATABASE_CONTRACT_VERIFIED = METADATA_PASS_SHORT_REVIEW_REASONS_INCOMPATIBLE
+SCHEMA_GATE_COMPATIBILITY = METADATA_SELECT_PASS_DOES_NOT_CHECK_REASON_DEFINITION
+DOCUMENTATION_CONFLICTS = RECONCILED_X10_LEGACY_AUTOMATION_NOT_REINTRODUCED
+BACKEND_BUILD = PASS_0_WARNINGS_0_ERRORS
+BACKEND_TESTS = 467_PASS_168_SKIP_0_FAIL
+BACKEND_FOCUSED_TESTS = 96_PASS_36_SKIP_0_FAIL
+SQL_TESTS = NO_NEW_MUTATION_TESTS_READ_ONLY_SELECT_PASS
+FRONTEND_BUILD = PASS_2_EXISTING_SIGNALR_WARNINGS
+FRONTEND_FULL_TESTS = 3887_PASS_1_SKIP_0_FAIL
+FRONTEND_FOCUSED_TESTS = 52_PASS_0_FAIL_PLUS_VALIDATION_SCRIPT_PASS
+COMPACT_CI = 86_PASS_0_FAIL_FINAL_RETRY_EARLIER_TIMEOUT_RETAINED
+BUSINESS_FLOW_TOTAL = 20
+BUSINESS_FLOWS_SOURCE_REVIEWED = 20
+BUSINESS_FLOWS_FULL_E2E_VERIFIED = 0
+BUSINESS_FLOWS_PARTIALLY_VERIFIED = 20
+BUSINESS_FLOWS_BLOCKED = 20_FULL_E2E_OVERLAPS_PARTIAL_COUNT
+ACCEPTANCE_TOTAL = 120
+ACCEPTANCE_PASS = 90
+ACCEPTANCE_FAIL = 0
+ACCEPTANCE_BLOCKED = 29
+ACCEPTANCE_NOT_RUN = 1
+EXACT_REMAINING_BLOCKED_AC = AC02,AC04,AC05,AC06,AC15,AC16,AC27,AC29,AC30,AC32,AC43,AC44,AC59,AC65,AC67,AC68,AC69,AC73,AC78,AC79,AC80,AC82,AC83,AC84,AC87,AC88,AC92,AC115,AC119
+P0_FINDINGS = 0
+P1_FINDINGS = 1_OPEN_DATABASE_REASON_CONTRACT_MISMATCH
+VERIFIED_INTEGRATION_DEFECTS_FIXED = 2
+UNRELATED_FILES_INCLUDED_IN_MERGE = NO
+DATABASE_CHANGED = NO_BY_CODEX
+DATABASE_SCHEMA_CHANGED = NO
+DATABASE_PATCH_FILES_CHANGED_BY_CODEX = NO
+DATABASE_PERMISSION_CHANGED = NO
+FIXTURE_GUARDS_PRESERVED = YES
+SHORT_REASON_SQL_EXECUTED = NO
+GIT_COMMIT_CREATED = NO
+GIT_PUSH_PERFORMED = NO
+SUMMARY_UPDATED = YES_A_W_BYTE_PRESERVED_X1_X16_APPENDED
+FINAL_MERGE_STAGED_FILE_COUNT = 984
+UNRELATED_UNSTAGED_FILES_PRESERVED = YES_173_FILES_HASH_IDENTICAL
+MERGE_READY_FOR_OWNER_COMMIT = YES_CONDITIONAL_CODE_REVIEW_DATABASE_ACTION_PENDING
+INTEGRATION_READINESS = NOT_READY_FULL_CURRENT_RUNTIME_BLOCKED
+RELEASE_READINESS = NOT_READY
+OWNER_NEXT_ACTION = REVIEW_COMMIT_MERGE_MANUAL_DB_X9_PROVISION_FIXTURE_RETEST_PUSH_CI_DEPLOY_WHEN_ACCEPTED
+```

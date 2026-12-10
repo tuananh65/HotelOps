@@ -1,0 +1,9 @@
+{
+  "word_open": "all three final reports opened read-only after final SRS appendix changes; no repair mode requested",
+  "pdf_export": "STALLED; no PDF certified",
+  "field_update": "attempted successfully but Word-normalised saves rejected because original bookmarks were removed",
+  "excel_open": "Report 5.1 opened read-only; activation modal then blocked remaining workbooks",
+  "excel_error": "0x800AC472",
+  "visual_all_pages": "UNVERIFIED",
+  "recalculation": "UNVERIFIED"
+}

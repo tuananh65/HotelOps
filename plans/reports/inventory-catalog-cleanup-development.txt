@@ -1,0 +1,37 @@
+﻿Processed 5368 pages for database 'HotelOpsCompactWorkdayTestLocalDev_20261126', file 'HotelOpsCompactDB' on file 1.
+Processed 1 pages for database 'HotelOpsCompactWorkdayTestLocalDev_20261126', file 'HotelOpsCompactDB_log' on file 1.
+BACKUP DATABASE successfully processed 5369 pages in 0.094 seconds (446.159 MB/sec).
+The backup set on file 1 is valid.
+verified_backup
+---------------
+C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Backup\HotelOpsCompactWorkdayTestLocalDev_20261126_before_inventory_cleanup_4C0101BA04EA432EADA54AD3D783E2F8.bak
+action affected
+------ --------
+deleted_policies 3
+action affected
+------ --------
+deleted_lifecycle_profiles 6
+action affected
+------ --------
+deleted_items 3
+action affected
+------ --------
+updated_items 3
+action affected
+------ --------
+updated_document_lines 14
+action affected
+------ --------
+updated_supply_configurations 7
+action affected
+------ --------
+updated_staff_balances 6
+action affected
+------ --------
+updated_request_lines 0
+code name unit
+---- ---- ----
+DEMO-ITEM-2 Dầu gội Chai
+DEMO-ITEM-3 Khăn tắm Cái
+DEMO-ITEM-4 Nước uống Chai
+COMMITTED

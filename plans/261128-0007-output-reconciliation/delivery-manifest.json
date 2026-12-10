@@ -1,0 +1,347 @@
+[
+  {
+    "path": "docs/reconciled-output/README.md",
+    "sha256": "e0be565ea6fd34a9c10d5142f156a644ea788daf3707d61dbd7b23b32c09594a",
+    "bytes": 1705
+  },
+  {
+    "path": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+    "sha256": "a4b22fde810965275c96982e687f6e816d6e30f91d452ed4a8691175a72df5e4",
+    "bytes": 4228636
+  },
+  {
+    "path": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+    "sha256": "32ed4061a74ece472e7b00e8fe3dcf09157d36f1993c79bd3b168492a347125a",
+    "bytes": 3020448
+  },
+  {
+    "path": "docs/reconciled-output/Report-5.0_Test_Documentation_Completed.docx.md",
+    "sha256": "762a8e14287b4de632e4fcc8d2cbb0dbcbf5543fe389564505997f11e51967ad",
+    "bytes": 55496
+  },
+  {
+    "path": "docs/reconciled-output/Report-5.1_Unit_Test_Completed.xlsx",
+    "sha256": "002effc2eae21ba8dace5ae1e3136c3b376da4088db90dd7166dde5390ef4f01",
+    "bytes": 284635
+  },
+  {
+    "path": "docs/reconciled-output/Report-5.2_Integration_Test_Completed.xlsx",
+    "sha256": "ee57c9960aa4ce3eb21f8224853ba8082329707fbfb146b74e880feec395d5d6",
+    "bytes": 1155576
+  },
+  {
+    "path": "docs/reconciled-output/Report-5.3_System_Test_FRs_Completed.xlsx",
+    "sha256": "ab16a1441859151d3772958f8034fd8d5355f0c5b1e2b108e3768ef846d038fe",
+    "bytes": 988120
+  },
+  {
+    "path": "docs/reconciled-output/Report-5.4_System_Test_NFRs_Completed.xlsx",
+    "sha256": "6bd96cb6fb81862491701f230729024bde98fe288b8ca9d55cb191607cc54f0f",
+    "bytes": 15791
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image2.png",
+    "sha256": "1d280ff1b26f3bc7f8bffabf3d3e21dd92482dcc4ee3a39a92f00fe81c35ae4c",
+    "bytes": 79171
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image2.svg",
+    "sha256": "ecf9359adcc4e86d129d68ce6729824a287d08a9ccc681fde4935c4eaef63c88",
+    "bytes": 5685
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image3.png",
+    "sha256": "c850a5d3f0a2ad7fe87eb1a3060be022c3dd38d8ebeded9ee41862e953ca0e4f",
+    "bytes": 61706
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image3.svg",
+    "sha256": "f5cede572e8c372e226cbcf939b042b5bafbd0ca64a003dace21f0005dba6d84",
+    "bytes": 4412
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image42.png",
+    "sha256": "1b52439cb1fd8cc57597cb3e13595d1d5c33b866fae4f57e4e04f15e74be66a5",
+    "bytes": 67805
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image42.svg",
+    "sha256": "fc08f8057989b0f17597d89d4e69ba42e66a6adda79f3a893f8c6ba8db37555c",
+    "bytes": 18691
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image44.png",
+    "sha256": "ecd6d81ea0f393c3d7f259652bc9b37a358373871f1f5b5d5e39f730760ff50e",
+    "bytes": 82334
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image44.svg",
+    "sha256": "a68b3aa0ff35cba3e835639e9de05576ecce7c74277afd464843026f07479a3e",
+    "bytes": 23450
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image46.png",
+    "sha256": "dddd4127ab137ce8badc155a7586db7f9d67899534e160fe70b7b13af6751503",
+    "bytes": 74557
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image46.svg",
+    "sha256": "a06dc9d554de9112e1c5164788939089a3667d99b8402661265193c0833e0002",
+    "bytes": 23414
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image50.png",
+    "sha256": "d2edc77f990a6ba030275f92ae3b0cafcc7dcd5586fa787c98c78757c8c70140",
+    "bytes": 75853
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image50.svg",
+    "sha256": "7bc0c0e8ffddbb2f3614a604311e533481cdc8a0cd2fb43934017c22703102a0",
+    "bytes": 21144
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image51.png",
+    "sha256": "b8ad31754bb772c33416d73897b0c87bf1de5405527df5c2c9e686dc79cd1127",
+    "bytes": 72556
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image51.svg",
+    "sha256": "b10d6a0aeee2fd20bf2f25dd8e893bcbe7bd8ea88f9e7ad0b7c46ec7ae964607",
+    "bytes": 21236
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image55.png",
+    "sha256": "7c579a577bc4e0490c9eee135977ef51088ae12542bc08587ba8fd10d8a2368b",
+    "bytes": 91864
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image55.svg",
+    "sha256": "df86da9ab5abfeaefd368fb64b3e6eec8f37971d47f218499a2be019eb747f68",
+    "bytes": 23709
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image65.png",
+    "sha256": "07891f4ba464b2e431e512b67b0026924ce1da20aed07f12e9252b405a03abb1",
+    "bytes": 62513
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image65.svg",
+    "sha256": "b963370a40a4447fe2a4f61f0b4ccdd50c64777c11564ea7dadee8bd92713538",
+    "bytes": 3493
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image67.png",
+    "sha256": "a4479403076ff311d0fb66ab663a28e35c9cd7ed56bdfa538152244643fc3489",
+    "bytes": 74927
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image67.svg",
+    "sha256": "a9ac70742367e7d20e3defb842035f615e6c9be0d4a6eafacf9c4b7dd0dd046f",
+    "bytes": 18920
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image68.png",
+    "sha256": "ca0b7c40fea1cb096203175eb86ca7f8a4ab006b1ce5f4743c3d278aad7e6cf3",
+    "bytes": 106486
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image68.svg",
+    "sha256": "cc70c78afbcbdad41fc1a34d31f3650b34e537cff635fe60a736343aca0ed28a",
+    "bytes": 26937
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image69.png",
+    "sha256": "f90996d4f7fd6c3ec0591e7d9a3fc8cb5060b63cd344dd393eac7212fe769a13",
+    "bytes": 66737
+  },
+  {
+    "path": "docs/reconciled-output/sds-diagrams/sds-image69.svg",
+    "sha256": "2a16b33fe003935b2be5ea6dba3caff8f906912894b0e27492685c5e41d27713",
+    "bytes": 12948
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/bf02-maintenance-resolution.png",
+    "sha256": "c8ba5ae3b6f304b3a7740f9d709c15e33b4f681fd57e11a0a70d1095ef9e705d",
+    "bytes": 152405
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/bf02-maintenance-resolution.svg",
+    "sha256": "c47d7d8becaf471a1aad05edc7b3c6e829026bdf9126224d930a5ea08aae72a6",
+    "bytes": 6405
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/bf03-supply-lifecycle.png",
+    "sha256": "f0ef7bd6815a452509e3b34f579b406a2fe7eecd644a089a754f3f0c8265e776",
+    "bytes": 132613
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/bf03-supply-lifecycle.svg",
+    "sha256": "68ba009fa26867719399b845c7bf8596d93bc01dd3c94ba576153550875ec0af",
+    "bytes": 5574
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/srs-image14.png",
+    "sha256": "abc4482ec28a57ece73a3f13639d81980029220ec760dbc1ad41c7a866ce25a7",
+    "bytes": 92502
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/srs-image14.svg",
+    "sha256": "0d7f58bbed886c8a1ac87aa0652fefad3d124150326541ae3691ae901836a73d",
+    "bytes": 4936
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/srs-image22.png",
+    "sha256": "33b1f50be0f286d0a455cc9c4b290addb327124d7ae16789b8a204163f7d96af",
+    "bytes": 52082
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/srs-image22.svg",
+    "sha256": "c14104b8304efe556bce9c22d708ca6fd0f2b7d5d3a74468a95f0ad57df427c5",
+    "bytes": 8186
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/srs-image23.png",
+    "sha256": "947edf84f8e154a41d569fa71a0ff30ff4410de56dc636bc4ef3f403bb866e30",
+    "bytes": 55608
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/srs-image23.svg",
+    "sha256": "76fe984beb992754570da507d90c716f7fc39a48c60e1a9415ab50b809b25720",
+    "bytes": 8235
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/srs-image3.png",
+    "sha256": "7ca5116d469ecfe1e0deb5d9dc3af1fe52177b470e2444e207fb90e17344d737",
+    "bytes": 102755
+  },
+  {
+    "path": "docs/reconciled-output/srs-diagrams/srs-image3.svg",
+    "sha256": "f94ae76eec619009e19612395d21321fe30764601a530c5ddf4261912fe569b5",
+    "bytes": 5133
+  },
+  {
+    "path": "docs/sds/database-access.md",
+    "sha256": "acbcca29b085d74c955a4f7215a3a8007931ec6f35d032548a2f89d95fb055bd",
+    "bytes": 17096
+  },
+  {
+    "path": "docs/sds/database-core.md",
+    "sha256": "15aee81a43b23f469f3cd5ab4bd985d9198932dfef137949318a0ca4c765bd8d",
+    "bytes": 17178
+  },
+  {
+    "path": "docs/sds/database-legacy-created.md",
+    "sha256": "88e7a32678a0b52f3e8487a843216fd5a2d1957b3f4005778e93acbd201204c7",
+    "bytes": 21736
+  },
+  {
+    "path": "docs/sds/database-lifecycle.md",
+    "sha256": "a6f0018a6c498b9ba3c82c6bfc7455bf5a6357793fe6d88791dafa34896c3c94",
+    "bytes": 18151
+  },
+  {
+    "path": "docs/sds/database-stock.md",
+    "sha256": "38aaf01ca92192bdc7716c495079c267a1e48effacac43a64f2e6b3b91730b0e",
+    "bytes": 28922
+  },
+  {
+    "path": "docs/sds/database-supplies.md",
+    "sha256": "dbf6962e8d00b148dd6953a32e033f98121f1a7fb2ae5737c13a7ec8bfb27852",
+    "bytes": 20979
+  },
+  {
+    "path": "docs/sds/database-templates-assets.md",
+    "sha256": "cf44790919b58c91a245cb356883b1616ebd2708d76805a86c071139136a1e4a",
+    "bytes": 20333
+  },
+  {
+    "path": "docs/sds/database-work.md",
+    "sha256": "e3b517e54bf4dba3fdaa592d63a279106e05628b5eb6216c8a8338ef7adcdc80",
+    "bytes": 32446
+  },
+  {
+    "path": "docs/sds/database-workday-requests.md",
+    "sha256": "79ad70de38bfca1f0189986cd4a255421db0c3acaf2385de9e61191c1dfec248",
+    "bytes": 27807
+  },
+  {
+    "path": "docs/sds/database.md",
+    "sha256": "753c8070f43e163869f669ae89cdf17cbca95a87d5b76a431a644e923e1ddd88",
+    "bytes": 9964
+  },
+  {
+    "path": "docs/srs/interfaces.md",
+    "sha256": "f0b04d2628e5db01e5750d3e8f833847f25c7f358412fd208f906572b3d56cec",
+    "bytes": 15893
+  },
+  {
+    "path": "docs/ui/compact-ux.md",
+    "sha256": "2835e6220be033e5857e5bdb01b70225b67d5a904ffa1dcd3c5d3b2b783935b5",
+    "bytes": 71862
+  },
+  {
+    "path": "docs/testing/implementation-gaps.md",
+    "sha256": "d85e43151f89606d5f75ae5a31bb0d8de368e7623ac84c791d023a24d481d854",
+    "bytes": 9841
+  },
+  {
+    "path": "docs/SRS_HotelOps.md",
+    "sha256": "b7e1247b442210cc63d418132fee3226d335e3c7d69c3c9e6e722bb61a4b356b",
+    "bytes": 24652
+  },
+  {
+    "path": "docs/SDS_HotelOps.md",
+    "sha256": "ba25658a36b7559e77e8b3392bc5cf1ed392a99eba2ec0c25dd7ded5cfa2e600",
+    "bytes": 6723
+  },
+  {
+    "path": "docs/user-guide/6-workflows-data-preparation.md",
+    "sha256": "a3306ea2dfc2f8a4bb31b2c473e6f8596b1e49bf66c5d6ab91983b6c2ba039ec",
+    "bytes": 10527
+  },
+  {
+    "path": "docs/user-guide/6-workflows-test-data.md",
+    "sha256": "95f9691dc92ddca30a03bce7fe49fc342681dd3b5d2180ac027999ec01ecda11",
+    "bytes": 9371
+  },
+  {
+    "path": "docs/user-guide/6-workflows.md",
+    "sha256": "541beda4bfc22edbd9e5307cfa2815122b23834d68f9113ed288b1e13d4517e2",
+    "bytes": 28069
+  },
+  {
+    "path": "docs/user-guide/compact-current.md",
+    "sha256": "77fa5ef37f8f301d6233560d87762e31d712563691bd853f8f8789a0d81ca577",
+    "bytes": 11401
+  },
+  {
+    "path": "docs/user-guide/demo-su-co-bao-tri-va-vat-tu.md",
+    "sha256": "cbfd2add7625a0bb8b588c2f748d99e9925a0b4482982c841974c8a3c5b28166",
+    "bytes": 37981
+  },
+  {
+    "path": "docs/user-guide/Huong-dan-demo-HotelOps.docx",
+    "sha256": "d9d45c1e7d643fa4643f4002a66ef139ae58ec9ad77fce3ba6d92569ec3cec0c",
+    "bytes": 24616
+  },
+  {
+    "path": "docs/user-guide/Kich-ban-6-luong-don-khach-buoi-chieu.docx",
+    "sha256": "03d46d4cf416b96387a7ba6b5cb24495784807dc69575a40999397901621d2f0",
+    "bytes": 27117
+  },
+  {
+    "path": "docs/user-guide/kich-ban-6-luong-don-khach-buoi-chieu.md",
+    "sha256": "ebeec09f0aca42c9efe7b25cd7e2cc381cefcd0ff44f3bec44cc19c88c610ef4",
+    "bytes": 27198
+  },
+  {
+    "path": "docs/user-guide/Test-6-luong-tung-buoc.docx",
+    "sha256": "ad751bbf764dfb4e98130053f00e24272ca4857d5c79a2cf35001a81f201d0e6",
+    "bytes": 9132
+  },
+  {
+    "path": "docs/user-guide/test-6-luong-tung-buoc.md",
+    "sha256": "082d5b17a0ddbf540dd6a9b58c4099e33654442535f5d2893b022750a069b586",
+    "bytes": 14815
+  }
+]

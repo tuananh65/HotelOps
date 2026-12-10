@@ -8,13 +8,11 @@ import { shiftTime, workdayMessage } from "./workday-scheduling";
 import "./workday.css";
 import ShiftTimePicker from "./shift-time-picker";
 import { successorStart } from "./workday-floor-pairs";
-import WorkdayHousekeepingCycle from "./workday-housekeeping-cycle";
 
 export default function WorkdaySettings({ close }: { close?: () => void }) {
   const { branch, can } = useAuth();
   const [revision, refresh] = useState(0);
   const [editor, setEditor] = useState<Row | null>(null);
-  const [cycle, setCycle] = useState(false);
   const [removing, setRemoving] = useState<Row | null>(null);
   const [showInactive, setShowInactive] = useState(false);
   const [pending, setPending] = useState(false);
@@ -26,7 +24,6 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
   );
   useEffect(() => {
     setEditor(null);
-    setCycle(false);
     setRemoving(null);
     setShowInactive(false);
     setError("");
@@ -34,6 +31,7 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
   }, [branch]);
   const roleOptions = (query.data?.roles ?? []).filter(
     (r: Row) =>
+      r.roleCode !== "OPERATION_MANAGER" &&
       editor?.departmentId &&
       query.data?.departmentRoles?.some(
         (link: Row) =>
@@ -89,12 +87,6 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
         >
           Tạo ca
         </button>
-        <button
-          disabled={!query.data || query.loading}
-          onClick={() => setCycle(true)}
-        >
-          Thiết lập 3 ca buồng phòng
-        </button>
       </div>
       <label className="workday-check">
         <input
@@ -134,6 +126,9 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                     <td data-label="Ca">{s.name}</td>
                     <td data-label="Bộ phận / đối tượng">
                       {s.department} · {s.role}
+                      {s.roleCode === "OPERATION_MANAGER" && (
+                        <small>Chỉ xem lịch sử hoặc ngừng sử dụng</small>
+                      )}
                     </td>
                     <td data-label="Giờ">
                       {shiftTime(s.startMinute)}–{shiftTime(s.endMinute)}
@@ -143,14 +138,16 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                       {s.isActive ? "Đang dùng" : "Đã ngừng"}
                     </td>
                     <td data-label="Thao tác">
-                      <button
-                        onClick={() => {
-                          setError("");
-                          setEditor(s);
-                        }}
-                      >
-                        Sửa {s.name}
-                      </button>
+                      {s.roleCode !== "OPERATION_MANAGER" && (
+                        <button
+                          onClick={() => {
+                            setError("");
+                            setEditor(s);
+                          }}
+                        >
+                          Sửa {s.name}
+                        </button>
+                      )}
                       {s.isActive && (
                         <button
                           className="shift-delete"
@@ -172,20 +169,6 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
           </div>
         )}
       </State>
-      {cycle && query.data && (
-        <WorkdayHousekeepingCycle
-          key={branch}
-          configuration={query.data}
-          close={() => setCycle(false)}
-          saved={() => {
-            setCycle(false);
-            setNotice(
-              "Đã lưu bộ 3 ca buồng phòng. Hãy phân nhân viên cho các ngày cần làm việc.",
-            );
-            refresh((x) => x + 1);
-          }}
-        />
-      )}
       {removing && (
         <Dialog
           className="confirmation-popup"

@@ -67,9 +67,13 @@ public sealed partial class WorkService
             where ids.Contains(a.AssigneeUserId) && a.AssignmentStatus == "ACTIVE" && w.WorkId != exceptWorkId
                 && (w.Kind == "CLEANING" || w.Kind == "REWORK") && w.CompletedAt == null
                 && (w.Status == "ASSIGNED" || w.Status == "PENDING_ACCEPTANCE" || w.Status == "ACCEPTED" || w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD")
-            select new { a.AssigneeUserId, w.WorkId, w.PlannedStartAt, w.DueAt,
+            select new { a.AssigneeUserId, a.WorkdayAssignmentId, a.IsCrossFloorSupport,
+                AssignmentBranchId = a.BranchId, w.BranchId, w.WorkId, w.Status, w.PlannedStartAt, w.DueAt,
+                RoomLocationId = db.Rooms.Where(r => r.RoomId == w.RoomId && r.BranchId == w.BranchId)
+                    .Select(r => r.LocationId).FirstOrDefault(),
                 Started = w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD"
                     || db.WorkIntervals.Any(i => i.AssignmentId == a.AssignmentId) }).ToArrayAsync(ct);
+        var locations = await db.Locations.AsNoTracking().Where(l => l.BranchId == branchId).ToArrayAsync(ct);
         var staff = new List<DispatchStaff>();
         foreach (var s in live)
         {
@@ -80,7 +84,11 @@ public sealed partial class WorkService
                 s.Row.Name, s.Start, s.End, pair, loads.Where(w => w.AssigneeUserId == s.Row.UserId)
                     .Select(w => new HousekeepingDispatchEvaluator.Job(w.WorkId, w.Started,
                         w.PlannedStartAt is DateTime start ? DateTime.SpecifyKind(start, DateTimeKind.Utc) : null,
-                        w.DueAt is DateTime due ? DateTime.SpecifyKind(due, DateTimeKind.Utc) : null)).ToArray()));
+                        w.DueAt is DateTime due ? DateTime.SpecifyKind(due, DateTimeKind.Utc) : null,
+                        w.IsCrossFloorSupport == true,
+                        w.IsCrossFloorSupport == false && w.WorkdayAssignmentId == s.Row.AssignmentId
+                            && w.AssignmentBranchId == branchId && w.BranchId == branchId && w.Status == "IN_PROGRESS"
+                            && pair.Floors.Any(f => f.LocationId == HousekeepingFloorPairs.ResolveFloor(locations, w.RoomLocationId)))).ToArray()));
         }
         // Overlap follows actual configured HK shifts, including a shift without eligible staff.
         var definitions = await (from a in db.WorkdayAssignments.AsNoTracking()
@@ -200,8 +208,8 @@ public sealed partial class WorkService
                 rooms.Select(r => new HousekeepingDispatchEvaluator.QueueJob(r.Room.RoomId, r.Room.DurationMinutes))).ToDictionary(f => f.Key);
             var waiting = rooms.Select(r => {
                 var f = forecast[r.Room.RoomId]; var over = f.UserId == null;
-                return r.Room with { OverCapacity = over, CanRequestAssistance = personalUserId == null && over && !snapshot.Overlap,
-                    Reason = over ? snapshot.Overlap ? "CLEANING_OVERLAP_WAIT" : "CLEANING_PAIR_OVER_CAPACITY" : null,
+                return r.Room with { OverCapacity = over, CanRequestAssistance = personalUserId == null,
+                    Reason = over ? "CLEANING_PAIR_OVER_CAPACITY" : null,
                     ExpectedStartAt = f.StartAt, ExpectedEndAt = f.EndAt };
             }).ToArray();
             groups.Add(new(pair.Key, pair.Label, pair.FirstFloorLocationId, pair.SecondFloorLocationId,
@@ -263,25 +271,22 @@ public sealed partial class WorkService
     }
 
     private async Task<CleaningDispatchDto> EvaluateDispatch(long branchId, long roomId, int durationMinutes,
-        long? workId, bool support, CancellationToken ct)
+        long? workId, bool support, CancellationToken ct, long? selectedUserId = null)
     {
         var snapshot = await DispatchState(branchId, workId, ct);
         var floorId = await HousekeepingFloorPairs.ResolveRoomFloor(db, branchId, roomId, ct);
         var pair = snapshot.Pairs.SingleOrDefault(p => p.Floors.Any(f => f.LocationId == floorId));
-        var queue = await DispatchQueue(branchId, ct, workId);
-        queue = queue.Select(q => q.Room.RoomId == roomId ? q with { Room = q.Room with { DurationMinutes = durationMinutes, EstimatedDuration = false } } : q).ToArray();
-        var board = BuildDispatchBoard(snapshot, queue, null);
-        var room = board.Groups.SelectMany(g => g.WaitingRooms).SingleOrDefault(r => r.RoomId == roomId);
-        var canSupport = !snapshot.Overlap && room?.OverCapacity == true;
+        var canSupport = pair != null;
         var reasons = new Dictionary<string, int>();
         void Reject(string code) => reasons[code] = reasons.GetValueOrDefault(code) + 1;
         var candidates = new List<CleaningDispatchCandidateDto>();
         if (pair == null) Reject("CLEANING_ROOM_FLOOR_UNKNOWN");
-        else if (support && !canSupport) Reject(snapshot.Overlap ? "CLEANING_OVERLAP_WAIT" : "CLEANING_SUPPORT_NOT_REQUIRED");
         else foreach (var staff in snapshot.Staff)
         {
+            if (selectedUserId != null && staff.UserId != selectedUserId) continue;
             if (support ? staff.Pair.Key == pair.Key : staff.Pair.Key != pair.Key) continue;
-            var load = HousekeepingDispatchEvaluator.EvaluateLoad(snapshot.Now, staff.Jobs);
+            var load = support ? HousekeepingDispatchEvaluator.EvaluateSupportLoad(snapshot.Now, staff.Jobs)
+                : HousekeepingDispatchEvaluator.EvaluateLoad(snapshot.Now, staff.Jobs);
             if (load.Blocker != null) { Reject(load.Blocker); continue; }
             var projection = HousekeepingDispatchEvaluator.Project(snapshot.Now, staff.Start, staff.End, load.AvailableAt!.Value, durationMinutes);
             if (projection == null) { Reject("CLEANING_SHIFT_TIME_INSUFFICIENT"); continue; }
@@ -301,7 +306,7 @@ public sealed partial class WorkService
         await RequireDispatchAuthority(branchId, ct);
         Output.Require(roomId != null, "CLEANING_ROOM_REQUIRED", 400);
         Output.Require(durationMinutes is 20 or 25 or 30, "CLEANING_DURATION_REQUIRED", 400);
-        var result = await EvaluateDispatch(branchId, roomId!.Value, durationMinutes!.Value, workId, support, ct);
+        var result = await EvaluateDispatch(branchId, roomId!.Value, durationMinutes!.Value, workId, support, ct, userId);
         return result.Candidates.SingleOrDefault(c => c.UserId == userId)
             ?? throw new ApiException(409, result.RejectionReasons.FirstOrDefault()?.Code ?? "CLEANING_ASSIGNEE_UNAVAILABLE");
     }
@@ -314,8 +319,7 @@ public sealed partial class WorkService
         "CLEANING_NEXT_SLOT_FULL" => "Nhân viên đã có một công việc tiếp theo, kể cả việc đã nhận.",
         "CLEANING_SHIFT_TIME_INSUFFICIENT" => "Không đủ thời gian hoàn thành trước 10 phút bàn giao cuối ca.",
         "CLEANING_ROOM_FLOOR_UNKNOWN" => "Phòng chưa thuộc cặp tầng hợp lệ trong cấu trúc khách sạn.",
-        "CLEANING_OVERLAP_WAIT" => "Đang trong 60 phút giao ca; chỉ điều phối trong cặp tầng.",
-        "CLEANING_SUPPORT_NOT_REQUIRED" => "Phòng không thuộc phần hàng chờ vượt khả năng của cặp tầng.",
+        "CLEANING_SUPPORT_ALREADY_ASSIGNED" => "Nhân viên đang có một công việc hỗ trợ chưa hoàn thành.",
         _ => "Chưa có nhân viên buồng phòng đủ quyền, đang trong ca và được phân cặp tầng phù hợp."
     };
 }

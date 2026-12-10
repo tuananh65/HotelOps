@@ -1,0 +1,102 @@
+{
+  "status": "DONE",
+  "finding": "FTR-01",
+  "verdict": "VERIFIED",
+  "references": [
+    {
+      "cell": "P35",
+      "case_id": "UTC483",
+      "destination": "Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009",
+      "workbook_matches_correction": true,
+      "case_scan_replacement_matches": true,
+      "chronological_ledger_chain_valid": true,
+      "original_note_prefix_preserved": true
+    },
+    {
+      "cell": "P38",
+      "case_id": "UTC486",
+      "destination": "Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009",
+      "workbook_matches_correction": true,
+      "case_scan_replacement_matches": true,
+      "chronological_ledger_chain_valid": true,
+      "original_note_prefix_preserved": true
+    },
+    {
+      "cell": "P49",
+      "case_id": "UTC495",
+      "destination": "Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009",
+      "workbook_matches_correction": true,
+      "case_scan_replacement_matches": true,
+      "chronological_ledger_chain_valid": true,
+      "original_note_prefix_preserved": true
+    },
+    {
+      "cell": "P51",
+      "case_id": "UTC497",
+      "destination": "Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009",
+      "workbook_matches_correction": true,
+      "case_scan_replacement_matches": true,
+      "chronological_ledger_chain_valid": true,
+      "original_note_prefix_preserved": true
+    },
+    {
+      "cell": "P55",
+      "case_id": "UTC500",
+      "destination": "Report-5.2_Integration_Test_Completed.xlsx, Reconciliation!A10:P10, IT-REV-009",
+      "workbook_matches_correction": true,
+      "case_scan_replacement_matches": true,
+      "chronological_ledger_chain_valid": true,
+      "original_note_prefix_preserved": true
+    }
+  ],
+  "target": {
+    "file": "Report-5.2_Integration_Test_Completed.xlsx",
+    "range": "Reconciliation!A10:P10",
+    "A10": "IT-REV-009",
+    "B10": "Maintenance Staff result/photos and independent HK inspection",
+    "L10": "Pending",
+    "M10": "",
+    "N10": "",
+    "P10_prefix": "NOT RUN; specification only 28/11/2026",
+    "finding": "FE-D03",
+    "execution": "NOT RUN"
+  },
+  "preservation": {
+    "original_cells_compared": 490430,
+    "historical_ids_and_F_to_O_columns_preserved": 1108,
+    "unit_cases": 500,
+    "integration_cases": 608,
+    "formulas_and_cache_pairs_preserved": 721,
+    "unit_formula_cache_pairs": 457,
+    "integration_formula_cache_pairs": 264,
+    "styles_xml_byte_equal": true,
+    "all_original_cell_style_ids_equal": true,
+    "all_original_merges_equal": true,
+    "all_xml_parse": true,
+    "original_cell_value_changes_explained_by_latest_ledger": 178,
+    "unexplained_changes": 0,
+    "hashes_match_ledger": true,
+    "unit_sha256": "002effc2eae21ba8dace5ae1e3136c3b376da4088db90dd7166dde5390ef4f01",
+    "integration_sha256": "ee57c9960aa4ce3eb21f8224853ba8082329707fbfb146b74e880feec395d5d6"
+  },
+  "ledger_note": "Earlier STAFF placeholders remain in chronological change history, followed by FTR-01 records. Each latter before matches prior after; latest after matches current workbook. Current case_scan replacements are precise.",
+  "issues": [],
+  "validation": {
+    "static_document_checks": "PASSED",
+    "node_check": "PASSED through stdin for target declaration only",
+    "application_build": "NOT RUN",
+    "application_tests": "NOT RUN",
+    "api": "NOT RUN",
+    "database": "NOT RUN",
+    "recalculation": "NOT RUN",
+    "rendering": "NOT RUN"
+  },
+  "limitations": [
+    "Original execution provenance remains unverified; old Passed/Failed are preserved, not re-certified.",
+    "No pre-FTR workbook snapshot supplied; preservation comparison uses originals plus chronological ledger.",
+    "Stored formula cache preservation verified; evaluated formula correctness not asserted.",
+    "No source, database, workbook or ledger mutation; no Git actions.",
+    "Sandbox startup failed; approved escalated local read/report-write commands used.",
+    "Initial invalid node --check/--eval invocation and Python newline escape syntax errors corrected; subsequent checks passed."
+  ]
+}

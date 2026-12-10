@@ -744,7 +744,6 @@ export default function Rooms({
                     Ghi chú / lý do
                     <textarea
                       name="reason"
-                      minLength={10}
                       maxLength={2000}
                       required={["move", "block", "unblock"].includes(command)}
                     />

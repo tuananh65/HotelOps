@@ -1,0 +1,235 @@
+{
+  "changes": [
+    {
+      "id": "DIAG-R01",
+      "file": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+      "before": {
+        "image": 3,
+        "sha256": "501dfd7d0ead9c9c99bfe84479e2e378f15f2e5fd9d7e22c8f98dac8c801901d",
+        "meaning": "See independent-remaining-diagrams.json contradiction"
+      },
+      "after": {
+        "image": 3,
+        "asset": "docs/reconciled-output/srs-diagrams/srs-image3.png",
+        "sha256": "7ca5116d469ecfe1e0deb5d9dc3af1fe52177b470e2444e207fb90e17344d737",
+        "meaning": "Move consumption from completion to acceptance"
+      },
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-R02",
+      "file": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+      "before": {
+        "image": 22,
+        "sha256": "9eaa204b5e09f93cdac6cea2daf6ed9f0ad302d0712c4ab377cef73d1096b957",
+        "meaning": "See independent-remaining-diagrams.json contradiction"
+      },
+      "after": {
+        "image": 22,
+        "asset": "docs/reconciled-output/srs-diagrams/srs-image22.png",
+        "sha256": "33b1f50be0f286d0a455cc9c4b290addb327124d7ae16789b8a204163f7d96af",
+        "meaning": "Remove manual shift start"
+      },
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-R02/DIAG-R03",
+      "file": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+      "before": {
+        "image": 23,
+        "sha256": "1f8e1b82cc038ecd58d5589a20770bd9ecd1db3a02e7c36b69b2bcfa17bf8ee4",
+        "meaning": "See independent-remaining-diagrams.json contradiction"
+      },
+      "after": {
+        "image": 23,
+        "asset": "docs/reconciled-output/srs-diagrams/srs-image23.png",
+        "sha256": "947edf84f8e154a41d569fa71a0ff30ff4410de56dc636bc4ef3f403bb866e30",
+        "meaning": "Separate supervisor review from staff execution; automatic shifts"
+      },
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-R04",
+      "file": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "before": {
+        "image": 42,
+        "sha256": "c9116053e075c813bd6b60d7207e1e4fa8eddc30b36b71b6163936f16abaae86",
+        "meaning": "See independent-remaining-diagrams.json contradiction"
+      },
+      "after": {
+        "image": 42,
+        "asset": "docs/reconciled-output/sds-diagrams/sds-image42.png",
+        "sha256": "1b52439cb1fd8cc57597cb3e13595d1d5c33b866fae4f57e4e04f15e74be66a5",
+        "meaning": "Direct PENDING_STOREKEEPER refill"
+      },
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-R06",
+      "file": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "before": {
+        "image": 44,
+        "sha256": "f9a29e911ac4af6390523668e862af4a4eab1d50d99eff195d8afa7a4df970f1",
+        "meaning": "See independent-remaining-diagrams.json contradiction"
+      },
+      "after": {
+        "image": 44,
+        "asset": "docs/reconciled-output/sds-diagrams/sds-image44.png",
+        "sha256": "ecd6d81ea0f393c3d7f259652bc9b37a358373871f1f5b5d5e39f730760ff50e",
+        "meaning": "Scope refill approval to compatibility branch"
+      },
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-R05",
+      "file": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "before": {
+        "image": 46,
+        "sha256": "7f4f0a32a707aad22c616090ba9bc47e97e11118a525386ffae5fbdccb60e023",
+        "meaning": "See independent-remaining-diagrams.json contradiction"
+      },
+      "after": {
+        "image": 46,
+        "asset": "docs/reconciled-output/sds-diagrams/sds-image46.png",
+        "sha256": "dddd4127ab137ce8badc155a7586db7f9d67899534e160fe70b7b13af6751503",
+        "meaning": "Exact requested lines and atomic full issue"
+      },
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-R01",
+      "file": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "before": {
+        "image": 50,
+        "sha256": "c77559fb9edb08d0b4761c62bd3c7939c23e2a511218a12d2c9c2ff26462e78e",
+        "meaning": "See independent-remaining-diagrams.json contradiction"
+      },
+      "after": {
+        "image": 50,
+        "asset": "docs/reconciled-output/sds-diagrams/sds-image50.png",
+        "sha256": "d2edc77f990a6ba030275f92ae3b0cafcc7dcd5586fa787c98c78757c8c70140",
+        "meaning": "Consumption at CLEANING acceptance/start"
+      },
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-R01",
+      "file": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "before": {
+        "image": 51,
+        "sha256": "8e5277f6a96a941ceeb6d89bcef464d4356419843d36981ace9c75dd0b40fe44",
+        "meaning": "See independent-remaining-diagrams.json contradiction"
+      },
+      "after": {
+        "image": 51,
+        "asset": "docs/reconciled-output/sds-diagrams/sds-image51.png",
+        "sha256": "b8ad31754bb772c33416d73897b0c87bf1de5405527df5c2c9e686dc79cd1127",
+        "meaning": "Completion validates prior consumption only"
+      },
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-ROC",
+      "file": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+      "before": "Existing Record of Changes retained",
+      "after": "| 28/11/2026 | M | Re-audit correction | DIAG-R01–06: corrected affected figures for consumption timing, automatic shifts, actor duties and refill routing. Original figure IDs retained; see reconciliation change log. |",
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-ROC",
+      "file": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "before": "Existing Record of Changes retained",
+      "after": "| 28/11/2026 | M | Re-audit correction | DIAG-R01–06: corrected affected figures for consumption timing, automatic shifts, actor duties and refill routing. Original figure IDs retained; see reconciliation change log. |",
+      "evidence": [
+        "src/HotelOps.Api/Compact/Services/WorkService.cs",
+        "src/HotelOps.Api/Compact/Services/StaffSupplyService.Completion.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs",
+        "src/HotelOps.Api/Compact/Services/ShiftExpiryService.cs",
+        "src/HotelOps.Api/Compact/Controllers/WorkdayController.cs",
+        "src/HotelOps.Api/Compact/Services/WorkService.MaintenanceReports.cs"
+      ]
+    },
+    {
+      "id": "DIAG-ROC-FINAL",
+      "file": "docs/reconciled-output/Report-3_Software Requirement Specification.docx.md",
+      "before": "| 28/11/2026 | Re-audit correction | DIAG-R01–06: corrected consumption timing, automatic shifts, actor duties and refill routing; see reconciliation change log. |  |",
+      "after": "Removed duplicate orphan row; valid four-column Record of Changes entry retained.",
+      "evidence": [
+        "plans/261128-0007-output-reconciliation/final-diagram-verification.json"
+      ]
+    },
+    {
+      "id": "DIAG-R04-FINAL",
+      "file": "docs/reconciled-output/Report-4_Software Design Specification.docx.md",
+      "before": "Figure42 incorrectly described warehouse as request input.",
+      "after": "AllocationId, Items, Reason, OperationKey; active own allocation, snapshot/lifecycle and whole quantities. No warehouse input assertion.",
+      "evidence": [
+        "src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs",
+        "src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs"
+      ]
+    }
+  ]
+}

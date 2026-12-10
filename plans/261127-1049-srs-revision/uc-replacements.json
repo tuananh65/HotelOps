@@ -1,0 +1,1022 @@
+[
+  {
+    "id": 3877,
+    "old": "PRE-02: User has started the current Reception shift (GBR-166).",
+    "new": "PRE-02: User is eligible and within the scheduled Reception shift; activation is automatic (GBR-166).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 3923,
+    "old": "PRE-02: User has started the current Reception shift (GBR-166).",
+    "new": "PRE-02: User is eligible and within the scheduled Reception shift; activation is automatic (GBR-166).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 3970,
+    "old": "PRE-02: User has started the current Reception shift (GBR-166).",
+    "new": "PRE-02: User is eligible and within the scheduled Reception shift; activation is automatic (GBR-166).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4053,
+    "old": "PRE-02: Housekeeping Supervisor has started the current shift (GBR-186).",
+    "new": "PRE-02: Housekeeping Supervisor is eligible and within the automatically active current shift (GBR-186).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4055,
+    "old": "POST-01: The room has one open cleaning task, assigned to a housekeeper whose supplies are reserved for the room.",
+    "new": "POST-01: The room has one open cleaning task assigned to a housekeeper; assignment reserves and consumes no supplies.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4063,
+    "old": "6.System reserves the amenities for the room from the housekeeper's shift supplies (GBR-172).",
+    "new": "6.System records the room supply requirement; no supplies are reserved or deducted until acceptance (GBR-172).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4064,
+    "old": "7.System saves the cleaning task, assignment and supply reservation and records the audit log in the same transaction (GBR-007, GBR-008).",
+    "new": "7.System saves the cleaning task and assignment and records the audit log in the same transaction (GBR-007, GBR-008).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4078,
+    "old": "Step 6.1_Supplies Insufficient",
+    "new": "Step 6.1_Supplies Insufficient at Acceptance",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4079,
+    "old": "The housekeeper's available supplies do not cover the room capacity.",
+    "new": "The assigned housekeeper may lack an item required for full room capacity.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4080,
+    "old": "System rejects the creation (MSG38, GBR-172).",
+    "new": "System keeps the assignment; acceptance later fails atomically until sufficient staff supplies exist (MSG38, GBR-172).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4081,
+    "old": "Return to step 3 of the normal flow.",
+    "new": "Continue to step 7 of the normal flow.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4111,
+    "old": "5.System sets the assignee, the due time and reserves the supplies (GBR-172); the task changes from Pending Assignment to Assigned.",
+    "new": "5.System sets the assignee and due time without reserving or deducting supplies (GBR-172); the task changes from Pending Assignment to Assigned.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4122,
+    "old": "Step 5.1_Supplies Insufficient",
+    "new": "Step 5.1_Supplies Insufficient at Acceptance",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4123,
+    "old": "The housekeeper's available supplies do not cover the room capacity.",
+    "new": "The assigned housekeeper may lack supplies required for full room capacity.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4124,
+    "old": "System displays MSG38 (GBR-172).",
+    "new": "System allows assignment; acceptance later checks and deducts the full kit atomically (GBR-172).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4125,
+    "old": "Return to step 3 of the normal flow.",
+    "new": "Continue to step 6 of the normal flow.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4156,
+    "old": "6.System releases the previous supply reservation and reserves the supplies of the new assignee in the same transaction (GBR-172).",
+    "new": "6.System preserves existing USE for this cleaning job and releases only any legacy reservation; reassignment creates no new consumption (GBR-172).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4168,
+    "old": "Step 6.1_Supplies Insufficient",
+    "new": "Step 6.1_Existing Supply Usage",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4169,
+    "old": "The new assignee's available supplies do not cover the room.",
+    "new": "The same cleaning job already has a recorded USE under its previous assignee.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4170,
+    "old": "System keeps the previous assignment and reservation and displays MSG38 (GBR-172).",
+    "new": "System preserves that USE and does not charge the new assignee again (GBR-172).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4171,
+    "old": "Return to step 3 of the normal flow.",
+    "new": "Continue to step 7 of the normal flow.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4189,
+    "old": "Allows the assigned housekeeper to start (or resume) cleaning a room; the system starts recording working time.",
+    "new": "Allows the assignee to accept and start cleaning, or resume authorized started work; acceptance consumes the room kit once and work intervals record task time.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4192,
+    "old": "PRE-02: The cleaning task is Assigned or On Hold and assigned to User.",
+    "new": "PRE-02: The task is assigned to User. New acceptance/start requires scheduled shift hours; only previously started authorized work may resume overtime.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4198,
+    "old": "2.System displays the room, instructions, reserved supplies and due time.",
+    "new": "2.System displays the room, instructions, required supplies, staff balances and due time.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4199,
+    "old": "3.Housekeeping Staff selects Start.",
+    "new": "3.Housekeeping Staff selects Accept or Start; Start also accepts an unaccepted task.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4200,
+    "old": "4.System validates the input and business conditions (GBR-049, GBR-136, GBR-137, GBR-005).",
+    "new": "4.System checks eligibility, hours and every required item: maximum room capacity multiplied by per-guest quantity. Any shortage blocks acceptance with no changes or warehouse top-up (GBR-172).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4201,
+    "old": "5.System records the acceptance when the task has not been accepted yet, changes the task to In Progress, sets the actual start time (first start only) and opens a work interval (GBR-138).",
+    "new": "5.System atomically records acceptance and deducts the full kit once from staff supplies as USE; Start also sets In Progress, first start time and a work interval. Existing same-job USE is preserved.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4203,
+    "old": "7.System saves the task and work interval and records the audit log in the same transaction (GBR-007, GBR-008).",
+    "new": "7.System saves acceptance, USE, task and work interval atomically with the audit log; retries create no duplicate deduction (GBR-006, GBR-007, GBR-008).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4208,
+    "old": "System changes the task to In Progress and opens a new work interval (GBR-138).",
+    "new": "System permits the authorized assignee to resume previously started work, including overtime, and opens a new interval without another USE (GBR-138).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4211,
+    "old": "Step 4.1_Shift Not Started",
+    "new": "Step 4.1_Outside Scheduled Hours",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4212,
+    "old": "User is not working on a Housekeeping Staff shift that covers the assignment.",
+    "new": "User attempts new acceptance or first start outside an eligible scheduled shift; authorized overtime resume is exempt.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4283,
+    "old": "POST-01: The task is On Hold with an open blocker; the housekeeper can start another room; the supervisor is informed.",
+    "new": "POST-01: The task is On Hold and its work interval closes; the supervisor is informed. Starting another room requires active scheduled hours.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4302,
+    "old": "Housekeeping Staff continues with Request Supply Refill (UC-153).",
+    "new": "Housekeeping Staff requests supplies directly from Storekeeper (UC-153), only during the scheduled shift.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4326,
+    "old": "Allows the housekeeper to confirm that cleaning is finished so the room goes to inspection; the reserved amenities are recorded as placed in the room.",
+    "new": "Allows the authorized assignee to submit finished cleaning for inspection, including overtime for work already started; completion never consumes supplies again.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4329,
+    "old": "PRE-02: The cleaning task is In Progress and assigned to User.",
+    "new": "PRE-02: The task is In Progress and assigned to User; authorized work already started may be completed after scheduled shift end.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4331,
+    "old": "POST-01: The room waits for inspection; the housekeeper's time on the task is closed and the reserved supplies are consumed exactly once.",
+    "new": "POST-01: The room waits for inspection, task time closes and completion evidence is saved; no new supply deduction occurs.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4335,
+    "old": "2.System displays the room, the supplies to be placed and a completion note (optional).",
+    "new": "2.System displays the room, recorded supply use, completion photos and an optional note.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4336,
+    "old": "3.Housekeeping Staff confirms.",
+    "new": "3.Housekeeping Staff supplies at least one PNG/JPEG photo, each at most 10 MB, optionally adds a note and confirms.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4337,
+    "old": "4.System validates the input and business conditions (GBR-052, GBR-173, GBR-006, GBR-005).",
+    "new": "4.System validates assignment, room state, required photos and existing USE or the bounded legacy exception (UC-171); completion is idempotent (GBR-052, GBR-173, GBR-006).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4339,
+    "old": "6.System converts the supply reservation into used supplies (GBR-173).",
+    "new": "6.System preserves the existing USE or audited legacy exception without deducting supplies or charging a later shift (GBR-173).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4341,
+    "old": "8.System saves the task, interval and supply usage and records the audit log in the same transaction (GBR-007, GBR-008).",
+    "new": "8.System saves task, interval, evidence and any legacy exception audit atomically (GBR-007, GBR-008).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4350,
+    "old": "Step 4.1_No Supply Reservation",
+    "new": "Step 4.1_Missing Supply Usage",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4351,
+    "old": "The task has no reserved supplies.",
+    "new": "The task has no recorded USE.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4352,
+    "old": "System displays MSG03; Housekeeping Supervisor may reconcile the task (UC-171).",
+    "new": "System evaluates the bounded automatic legacy exception (UC-171); eligible tasks continue, otherwise completion is blocked (MSG03).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4353,
+    "old": "The flow ends.",
+    "new": "Continue to step 5 only if eligible; otherwise the flow ends.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4378,
+    "old": "PRE-02: A rework task assigned to User exists in Pending Acceptance or Accepted.",
+    "new": "PRE-02: Rework is assigned to User in Pending Acceptance or Accepted; new acceptance/start is within scheduled hours.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4387,
+    "old": "5.System records the acceptance, changes the rework task to In Progress and opens a work interval (GBR-138).",
+    "new": "5.System records acceptance and starts rework with a work interval; no second room-kit USE is created (GBR-138, GBR-173).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4388,
+    "old": "6.System saves the rework task and interval and records the audit log in the same transaction (GBR-007, GBR-008).",
+    "new": "6.System saves acceptance, rework and interval atomically with the audit log; retries return the existing result (GBR-006, GBR-007, GBR-008).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4391,
+    "old": "N/A",
+    "new": "When receiving a REWORK handover, System sets AcceptedAt and ACCEPTED atomically. A retry preserves this acceptance and creates no duplicate transaction; User may then start during scheduled hours.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4393,
+    "old": "Step 4.1_Shift Not Started or Busy",
+    "new": "Step 4.1_Outside Scheduled Hours or Busy",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4394,
+    "old": "User has no working shift or another open work interval.",
+    "new": "User attempts new acceptance/start outside an eligible scheduled shift, or has another open work interval.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4417,
+    "old": "PRE-02: The rework task is In Progress and assigned to User.",
+    "new": "PRE-02: Rework is In Progress and assigned to User; authorized started rework may complete overtime.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4423,
+    "old": "2.System displays the defects and a remediation note.",
+    "new": "2.System displays the defects, completion photos and an optional remediation note.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4424,
+    "old": "3.Housekeeping Staff enters the remediation note and confirms.",
+    "new": "3.Housekeeping Staff provides at least one PNG/JPEG photo of at most 10 MB each, optionally adds a note and confirms.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4473,
+    "old": "System changes the task to Cancelled, releases the reserved supplies and recalculates the room readiness (GBR-044, GBR-172).",
+    "new": "System cancels the task, releases only legacy reservations and recalculates readiness; existing USE is preserved, with no automatic stock reversal or cancelled-work return (GBR-044, GBR-172).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4533,
+    "old": "Housekeeping Supervisor",
+    "new": "System",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4535,
+    "old": "N/A",
+    "new": "Housekeeping Staff",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4537,
+    "old": "A started cleaning task has no reserved supplies and cannot be completed.",
+    "new": "Completion of a previously started legacy cleaning task encounters missing USE.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4539,
+    "old": "Allows the Housekeeping Supervisor on shift to reserve the assignee's real available supplies for a cleaning task that was started without a reservation.",
+    "new": "Retains UC-171 for automatic bounded legacy handling: eligible historical tasks may complete with an audited exception, without manual reconciliation, fabricated USE or later-shift charges.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4541,
+    "old": "PRE-01: User has logged in and has permission for this function (GBR-001, GBR-002).",
+    "new": "PRE-01: The completing assignee retains the required authorization and normal room/evidence checks (GBR-001, GBR-002).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4542,
+    "old": "PRE-02: The cleaning task has been started, is not finished and has no reserved or used supplies.",
+    "new": "PRE-02: The started task lacks USE and belongs to the explicitly bounded migration cohort; new tasks are excluded.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4544,
+    "old": "POST-01: The task has a supply reservation and can be completed (UC-034).",
+    "new": "POST-01: Eligible completion has a traceable exception; the missing ledger history remains visible and no supplies are fabricated.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4547,
+    "old": "1.Housekeeping Supervisor opens the task and selects Reconcile Supplies.",
+    "new": "1.System detects missing USE during Complete Cleaning Task (UC-034).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4548,
+    "old": "2.System displays the assignee's available supplies and the required quantities.",
+    "new": "2.System checks the established migration cohort and whether authentic usage evidence can be recovered.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4549,
+    "old": "3.Housekeeping Supervisor enters the reason and confirms.",
+    "new": "3.System verifies authorization, assignee, room state and completion photos; no manual reconciliation is requested.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4550,
+    "old": "4.System validates the input and business conditions (GBR-172, GBR-012, GBR-005, GBR-006).",
+    "new": "4.System validates the bounded legacy eligibility and retry conditions (GBR-005, GBR-006).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4551,
+    "old": "5.System reserves the supplies and records the reconciliation; no stock is fabricated.",
+    "new": "5.System permits eligible completion with an explicit exception when authentic USE cannot be recovered; no stock or USE is fabricated.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4552,
+    "old": "6.System saves the reservation and event and records the audit log in the same transaction (GBR-007, GBR-008).",
+    "new": "6.System saves the completion and exception audit atomically, preserving missing-history visibility and never charging a later shift (GBR-007, GBR-008).",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4553,
+    "old": "7.System displays a success message (MSG08).",
+    "new": "7.System returns the completion result and its recorded legacy exception.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4555,
+    "old": "N/A",
+    "new": "If authentic existing USE is found, System follows normal completion without any new deduction.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4557,
+    "old": "Step 4.1_Supplies Insufficient",
+    "new": "Step 4.1_Outside Legacy Cohort",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4558,
+    "old": "The assignee's supplies do not cover the room.",
+    "new": "The task is new or falls outside the established migration boundary.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4559,
+    "old": "System displays MSG38.",
+    "new": "System blocks the exception and completion; no substitute USE or stock movement is created.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4562,
+    "old": "The task is not in a reconcilable status or already has supplies.",
+    "new": "Authorization, assignee, room state or completion evidence fails validation.",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 4570,
+    "old": "GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-012, GBR-172",
+    "new": "GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-172, GBR-173",
+    "reason": "Align acceptance-time consumption, preserved USE, completion evidence and bounded legacy handling with approved decisions."
+  },
+  {
+    "id": 7033,
+    "old": "Housekeeping Staff",
+    "new": "System",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7035,
+    "old": "System",
+    "new": "Housekeeping Staff",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7037,
+    "old": "Housekeeping Staff ends the working shift with unused supplies.",
+    "new": "The scheduled shift expires, or an eligible employee optionally ends it early.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7041,
+    "old": "PRE-01: User has logged in and has permission for this function (GBR-001, GBR-002).",
+    "new": "PRE-01: A valid shift allocation exists; automatic scheduled settlement does not require an employee login.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7042,
+    "old": "PRE-02: User has an open supply allocation and the shift can be ended (GBR-174).",
+    "new": "PRE-02: The allocation remains unsettled; scheduled expiry is not blocked by ongoing work or pending refill (GBR-174).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7047,
+    "old": "1.Housekeeping Staff selects End Shift (UC-139).",
+    "new": "1.System detects scheduled expiry, or validates an optional early End Shift (UC-139).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7048,
+    "old": "2.System calculates the remaining quantity of every item of the allocation.",
+    "new": "2.System calculates canonical remaining balances, preserving exact legacy fractions without rounding.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7049,
+    "old": "3.System posts a supply return for the remaining quantities and closes the allocation (GBR-174).",
+    "new": "3.System returns the remaining balances exactly once, cancels pending refill and closes the allocation (GBR-174).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7054,
+    "old": "N/A",
+    "new": "A repeated settlement returns its recorded result without another stock credit; started authorized work may continue overtime.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7056,
+    "old": "Step 1.1_Shift Cannot Be Ended",
+    "new": "Step 1.1_Early End Not Allowed",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7057,
+    "old": "Open work, reserved supplies or an open refill request exists.",
+    "new": "User requests an optional early end while open work remains; this restriction never blocks scheduled expiry.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7058,
+    "old": "System displays the reason (MSG34, GBR-174).",
+    "new": "System rejects only the early end (MSG34, GBR-174); scheduled settlement remains automatic.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7082,
+    "old": "POST-01: A new configuration revision is current; open shifts keep their own snapshot.",
+    "new": "POST-01: A new revision is current; existing snapshots stay unchanged except an empty snapshot with no movements may be restored under UC-152.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7088,
+    "old": "4.System validates the input and business conditions (GBR-170, GBR-095, GBR-005).",
+    "new": "4.System validates configuration; new counted group A shift and per-guest quantities must be positive integers (GBR-170, GBR-095, GBR-005).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7096,
+    "old": "Group A has no shift quantity or consumption, groups B/C have one, or the subject/unit is invalid.",
+    "new": "Group A lacks positive integer shift/per-guest quantities, groups B/C have those quantities, or the subject/unit is invalid.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7162,
+    "old": "2.System displays the allocations with employee, status (Open, Short, Closed) and, per item, issued, reserved, used, returned and available quantity (GBR-015).",
+    "new": "2.System displays allocations (Open, Short, Closed) and issued, used, returned and canonical remaining quantities; any legacy reservations remain identifiable (GBR-015).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7164,
+    "old": "4.System displays its ledger (initial, additional, reserve, release, use, return) (GBR-171).",
+    "new": "4.System displays actual issue, USE and return history, legacy entries and any completion exception; new assignments create no reservations (GBR-171).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7183,
+    "old": "Housekeeping Staff",
+    "new": "System",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7185,
+    "old": "System",
+    "new": "Housekeeping Staff",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7187,
+    "old": "Housekeeping Staff starts a shift (UC-139).",
+    "new": "The scheduled Housekeeping Staff shift becomes active automatically for an eligible assignee (UC-139).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7191,
+    "old": "PRE-01: User has logged in and has permission for this function (GBR-001, GBR-002).",
+    "new": "PRE-01: The scheduled assignee satisfies the existing eligibility and permission rules (GBR-001, GBR-002).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7192,
+    "old": "PRE-02: The shift has just been started.",
+    "new": "PRE-02: The shift is within scheduled hours; no duplicate open allocation is created.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7194,
+    "old": "POST-01: The allocation is Open with all items issued, or Short with the reason when stock is insufficient.",
+    "new": "POST-01: The complete initial kit is issued atomically, or allocation is Short and nothing is issued.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7199,
+    "old": "3.System posts a supply issue and increases the housekeeper's balances.",
+    "new": "3.System issues the entire configured kit atomically, using positive integer quantities for counted supplies, and credits staff balances once.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7201,
+    "old": "5.System saves the allocation, issue and ledger and records the audit log in the same transaction as the shift start (GBR-007, GBR-008).",
+    "new": "5.System saves the allocation and any issue/ledger atomically with audit; retry reuses the allocation and never duplicates supply issue (GBR-006, GBR-007, GBR-008).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7206,
+    "old": "System issues nothing, sets the allocation to Short with the reason and notifies the housekeeper, the Storekeeper and the Housekeeping Supervisor; the shift is still started (GBR-171).",
+    "new": "System issues nothing and sets Short with its reason; the scheduled shift remains active and relevant users are notified (GBR-171).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7209,
+    "old": "N/A",
+    "new": "An empty snapshot may be restored after configuration is fixed only if no movements exist. Restoration issues nothing; actual supplies require Storekeeper-confirmed refill (UC-153). Existing movement snapshots remain unchanged.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7221,
+    "old": "Housekeeping Staff, Housekeeping Supervisor, Storekeeper",
+    "new": "Housekeeping Staff, Storekeeper",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7227,
+    "old": "Allows Housekeeping Staff to request a refill of their shift supplies; the Housekeeping Supervisor approves (possibly reduced quantities) and the Storekeeper issues the approved quantities.",
+    "new": "Housekeeping Staff requests refill directly from Storekeeper, who confirms actual quantities. No Housekeeping Supervisor or Operations Manager approval and no automatic issue apply.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7230,
+    "old": "PRE-02: The housekeeper has an open allocation of the current shift and no open refill request.",
+    "new": "PRE-02: The housekeeper is within eligible scheduled hours with one current open allocation (including Short) and at most one open refill request per allocation.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7232,
+    "old": "POST-01: The approved quantities leave the warehouse and increase the housekeeper's supplies, or the request is rejected/cancelled.",
+    "new": "POST-01: Actual confirmed quantities are issued once; partial fulfillment closes the request with the unissued remainder visible, or the request is rejected/cancelled.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7237,
+    "old": "3.Housekeeping Staff enters quantities and the reason and selects Submit.",
+    "new": "3.Housekeeping Staff enters positive integer requested quantities and the reason and selects Submit.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7239,
+    "old": "5.System creates the request in the Housekeeping Supervisor's queue (GBR-176).",
+    "new": "5.System routes the request directly to the Storekeeper queue (GBR-176).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7240,
+    "old": "6.Housekeeping Supervisor opens the request, adjusts the quantities and selects Approve (GBR-175).",
+    "new": "6.Storekeeper opens the request and reviews requested quantities, stock and any legacy approved limits.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7241,
+    "old": "7.System moves the request to the Storekeeper's queue.",
+    "new": "7.System displays the actual-issue fields; no supervisor or Operations Manager approval is required.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7242,
+    "old": "8.Storekeeper opens the request and selects Issue.",
+    "new": "8.Storekeeper confirms actual positive integer quantities and selects Issue; zero lines are omitted and at least one positive line is required.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7243,
+    "old": "9.System validates the input and business conditions (GBR-097, GBR-175, GBR-006).",
+    "new": "9.System checks current shift hours, stock and that each actual quantity does not exceed requested or legacy approved limits (GBR-097, GBR-175, GBR-006).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7244,
+    "old": "10.System posts the supply issue, increases the balances and sets the request Fulfilled.",
+    "new": "10.System issues only confirmed quantities once and closes the request, including partial issues; the remainder stays visible and a later request may reference this request.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7245,
+    "old": "11.System saves every step and records the audit log in the same transaction (GBR-007, GBR-008).",
+    "new": "11.System saves actual issue, balances and request closure atomically with audit; retries return the same result (GBR-006, GBR-007, GBR-008).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7246,
+    "old": "12.System sends an in-app notification to the next handlers and the requester (GBR-010).",
+    "new": "12.System notifies the Storekeeper on submission and the requester of the recorded result (GBR-010).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7249,
+    "old": "Housekeeping Supervisor or Storekeeper selects Reject and enters the reason (GBR-012).",
+    "new": "Storekeeper selects Reject and enters the reason (GBR-012).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7260,
+    "old": "The warehouse stock does not cover the approved quantities.",
+    "new": "Warehouse stock does not cover the actual positive quantities confirmed by Storekeeper.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7261,
+    "old": "System displays MSG16; nothing is issued.",
+    "new": "System displays MSG16 and issues nothing; Storekeeper may reduce actual quantities and reconfirm.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7264,
+    "old": "The housekeeper's shift or allocation has ended.",
+    "new": "Scheduled hours have expired or the allocation is closed, even if task work continues overtime.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7265,
+    "old": "System displays MSG24.",
+    "new": "System rejects issue (MSG24); scheduled settlement cancels the pending refill without stock movement.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7278,
+    "old": "Housekeeping Staff",
+    "new": "System",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7280,
+    "old": "System",
+    "new": "Housekeeping Staff",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7282,
+    "old": "Housekeeping Staff ends the shift (UC-139).",
+    "new": "The scheduled shift expires, or an eligible optional early end is requested (UC-139).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7284,
+    "old": "Checks that the housekeeper's work is settled, returns all remaining supplies to the warehouse and closes the allocation in the same operation as the shift end.",
+    "new": "At scheduled expiry, closes the shift regardless of ongoing work, returns canonical remaining supplies once and cancels pending refill atomically.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7286,
+    "old": "PRE-01: User has logged in and has permission for this function (GBR-001, GBR-002).",
+    "new": "PRE-01: The shift is eligible for settlement; automatic expiry does not require login or manual confirmation.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7287,
+    "old": "PRE-02: User has a Working Housekeeping Staff shift.",
+    "new": "PRE-02: A Housekeeping Staff shift reaches scheduled expiry, or an optional early end passes its no-open-work check.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7292,
+    "old": "1.Housekeeping Staff selects End Shift.",
+    "new": "1.System detects the scheduled end time or receives an optional early End Shift request.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7293,
+    "old": "2.System checks for open work, reserved supplies and open refill requests (GBR-174).",
+    "new": "2.System checks settlement idempotency; ongoing work never blocks scheduled expiry, while optional early end requires no open work (GBR-174).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7294,
+    "old": "3.System posts a supply return for the remaining quantities.",
+    "new": "3.System returns canonical remaining quantities exactly once, including exact legacy fractions without rounding.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7295,
+    "old": "4.System closes the allocation and ends the shift.",
+    "new": "4.System cancels pending refill, closes the allocation and ends the shift; previously started authorized work may continue overtime.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7300,
+    "old": "N/A",
+    "new": "Retries reuse the recorded settlement. Overtime completion/photos/pause/resume remain allowed for authorized started work, but no new acceptance/start/refill is allowed.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7302,
+    "old": "Step 2.1_Shift Cannot Be Ended",
+    "new": "Step 2.1_Early End Cannot Be Applied",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7303,
+    "old": "A blocking condition exists.",
+    "new": "An optional early end is requested while open work remains.",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7304,
+    "old": "System displays the reason and keeps the shift Working (MSG34, GBR-174).",
+    "new": "System rejects early end (MSG34); scheduled expiry still settles the shift unconditionally (GBR-174).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 7755,
+    "old": "PRE-02: Storekeeper has started the current shift (GBR-176).",
+    "new": "PRE-02: Storekeeper is eligible and within the automatically active current shift (GBR-176).",
+    "reason": "Align initial kit, confirmed partial refill and exact once-only shift settlement with approved decisions."
+  },
+  {
+    "id": 8355,
+    "old": "POST-01: Time records come from system events; corrections are traceable.",
+    "new": "POST-01: Work intervals and corrections remain traceable; scheduled shift closure does not truncate authorized overtime work intervals.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8359,
+    "old": "2.System displays the user's work intervals for the selected day (task, cleaning, rework, incident, maintenance occurrence; start, end, duration) and the workday total (GBR-138, GBR-140).",
+    "new": "2.System displays task intervals, including authorized overtime, separately from scheduled workday totals (GBR-138, GBR-140).",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8402,
+    "old": "POST-01: Employees can start their workday for assigned shifts (UC-139). Data is not used for payroll (GBR-017).",
+    "new": "POST-01: Eligible assigned shifts activate automatically within scheduled hours (UC-139); the data is not used for payroll (GBR-017).",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8439,
+    "old": "N/A",
+    "new": "System",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8441,
+    "old": "An employee starts or ends the workday.",
+    "new": "An eligible scheduled shift begins or reaches its scheduled end; an employee may optionally request early end.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8443,
+    "old": "Allows an employee to record the start and end of the workday/shift; workday time is kept separate from task time recorded in UC-111.",
+    "new": "Automatically records eligible shifts by schedule without manual Start; scheduled end applies to every role. Workday time remains separate from task time (UC-111).",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8445,
+    "old": "PRE-01: User has logged in and has permission for this function (GBR-001, GBR-002).",
+    "new": "PRE-01: A valid scheduled assignment satisfies eligibility; automatic activation/expiry requires no employee login or manual confirmation.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8450,
+    "old": "1.User opens Work Schedule and selects Start on today's planned shift.",
+    "new": "1.System evaluates scheduled assignments using current server time and eligibility; no Start action is required.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8451,
+    "old": "2.System shows the shift time and the supplies to be allocated for Housekeeping Staff.",
+    "new": "2.System identifies the applicable shift and Housekeeping Staff supply configuration.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8452,
+    "old": "3.User confirms.",
+    "new": "3.System reuses any existing activation result to prevent duplicate shifts or allocations.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8453,
+    "old": "4.System validates the input and business conditions (GBR-142).",
+    "new": "4.System validates schedule boundaries and eligibility (GBR-142).",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8454,
+    "old": "5.System changes the assignment to Working with start time = server time (GBR-014); for Housekeeping Staff it allocates the shift supplies (UC-152).",
+    "new": "5.System activates the eligible shift using scheduled timing; Housekeeping Staff initial allocation follows UC-152.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8456,
+    "old": "7.System displays a success message (MSG08).",
+    "new": "7.System shows the current shift state and allocation outcome when User opens the schedule.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8457,
+    "old": "8.At the end of the shift User selects End Shift.",
+    "new": "8.At scheduled end, System triggers settlement for every role, including Housekeeping Staff.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8458,
+    "old": "9.System validates the input and business conditions (GBR-143, GBR-174).",
+    "new": "9.System settles regardless of ongoing work and cancels pending refill; only optional early end requires no open work (GBR-143, GBR-174).",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8459,
+    "old": "10.System returns the remaining supplies (Housekeeping Staff, UC-090), sets the end time and changes the assignment to Ended.",
+    "new": "10.System returns canonical remaining Housekeeping Staff supplies once (UC-090), sets scheduled end time and marks the assignment Ended.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8461,
+    "old": "12.System displays a success message (MSG08).",
+    "new": "12.System shows the settled shift; authorized started work may continue overtime without new acceptance/start/refill.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8463,
+    "old": "Step 8.1_Shift Ends Automatically",
+    "new": "Step 8.1_Optional Early End",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8464,
+    "old": "User is not Housekeeping Staff and the scheduled end time has passed.",
+    "new": "User requests early End Shift before scheduled expiry and has no open work.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8465,
+    "old": "System ends the shift at the scheduled time (UC-164).",
+    "new": "System validates early-end eligibility and settles remaining supplies and pending refill once; scheduled expiry never waits for this action (UC-164).",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8472,
+    "old": "Step 4.2_Already Working",
+    "new": "Step 4.2_Already Activated",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8473,
+    "old": "User already has a Working shift.",
+    "new": "The scheduled shift already has an activation result.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8474,
+    "old": "System displays MSG03.",
+    "new": "System reuses that result without duplicate shift activation or supply issue.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8477,
+    "old": "Housekeeping Staff still has open work, reserved supplies or an open refill request.",
+    "new": "User requests optional early end while open work remains; scheduled expiry is not blocked.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8478,
+    "old": "System displays the reason (MSG34, GBR-174).",
+    "new": "System rejects the optional early end (MSG34, GBR-174); scheduled settlement remains automatic.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8483,
+    "old": "Twice per employee per workday (start and end).",
+    "new": "Automatically at scheduled start and end; optional early end when eligible.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8588,
+    "old": "Ends the shift of employees other than Housekeeping Staff at the scheduled end time; Housekeeping Staff end their shift explicitly (UC-154).",
+    "new": "Ends every role at scheduled expiry, including Housekeeping Staff regardless of ongoing work; settles remaining supplies and pending refill exactly once.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8590,
+    "old": "PRE-01: The shift is Working and its role is not Housekeeping Staff.",
+    "new": "PRE-01: The shift has reached scheduled expiry and is not yet settled; no employee action is required.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8592,
+    "old": "POST-01: The shift is Ended at the scheduled time and the automatic end is recorded.",
+    "new": "POST-01: The shift is Ended at scheduled time, Housekeeping supplies are settled and pending refill cancelled; authorized started work may continue overtime.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8595,
+    "old": "1.System checks Working shifts periodically and whenever the schedule is opened (GBR-189).",
+    "new": "1.System evaluates actual schedule boundaries periodically and before shift-dependent actions (GBR-189).",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8596,
+    "old": "2.System sets the end time to the scheduled end and changes the assignment to Ended.",
+    "new": "2.System atomically returns canonical remaining supplies once, cancels pending refill, closes allocations and ends the shift at scheduled time.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8597,
+    "old": "3.System records the automatic end in the audit log (GBR-008).",
+    "new": "3.System audits settlement; retries do not duplicate returns and failure in one shift does not prevent independent shifts from settling (GBR-007, GBR-008).",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 8599,
+    "old": "N/A",
+    "new": "Previously started authorized work may complete, add required photos, pause or resume overtime; no new acceptance, first start or refill is permitted outside scheduled hours.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 9115,
+    "old": "Allows users to see all requests they created or that wait for their role in one workspace (refill, replenishment, room issues, internal requests), to claim or release a request and to open the permitted action.",
+    "new": "Allows users to view and process their permitted requests; refill routes directly to Storekeeper without Housekeeping Supervisor or Operations Manager approval. Other request routes are unchanged.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  },
+  {
+    "id": 9126,
+    "old": "4.System displays its items, timeline and the actions permitted for the user.",
+    "new": "4.System displays items, timeline and permitted actions; refill shows actual issued quantities, remainder and any later request referencing the original.",
+    "reason": "Align automatic shift activation/expiry, overtime and direct refill routing with approved decisions."
+  }
+]

@@ -70,6 +70,7 @@ public sealed class HousekeepingDispatchEvaluatorTests
 
     [Theory]
     [InlineData("CLEANING", "ASSIGNED", true)]
+    [InlineData("REWORK", "PENDING_ACCEPTANCE", true)]
     [InlineData("REWORK", "ACCEPTED", true)]
     [InlineData("CLEANING", "ON_HOLD", true)]
     [InlineData("CLEANING", "PENDING_INSPECTION", false)]
@@ -123,7 +124,7 @@ public sealed class HousekeepingDispatchEvaluatorTests
     }
 
     [Fact]
-    public void AssistanceBlockedOnlyInsideTrueSixtyMinuteOverlap()
+    public void OverlapMetadataTracksOnlyTrueSixtyMinuteOverlap()
     {
         var shifts = new[] { (At(1), At(5)), (At(4), At(9)) };
         Assert.False(Rules.Overlaps(At(3, 59), shifts));
@@ -132,5 +133,59 @@ public sealed class HousekeepingDispatchEvaluatorTests
         Assert.False(Rules.Overlaps(At(5), shifts));
         Assert.False(Rules.Overlaps(At(4), [(At(1), At(5)), (At(3), At(9))]));
         Assert.False(Rules.Overlaps(At(4), [(At(1), At(5)), (At(1), At(5))]));
+    }
+
+    [Fact]
+    public void SupportAllowsIdleOrExactlyOneRunningLocalJobAndUsesItsRemainingTime()
+    {
+        var idle = Rules.EvaluateSupportLoad(At(4, 20), []);
+        Assert.Null(idle.Blocker);
+        Assert.Equal(At(4, 20), idle.AvailableAt);
+        var busy = Rules.EvaluateSupportLoad(At(4, 20), [new(1, true, At(4), At(4, 30), IsCurrentLocalWork: true)]);
+        Assert.Null(busy.Blocker);
+        Assert.Equal(1, busy.CurrentWorkId);
+        Assert.Null(busy.NextWorkId);
+        Assert.Equal(At(4, 30), busy.AvailableAt);
+        Assert.Equal(At(4, 50), Rules.Project(At(4, 20), At(1), At(5), busy.AvailableAt!.Value, 20)!.EndAt);
+        Assert.Null(Rules.Project(At(4, 20), At(1), At(5), busy.AvailableAt.Value, 25));
+        Assert.Null(Rules.Project(At(4, 20), At(1), At(5), busy.AvailableAt.Value, 30));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public void SupportRejectsUnstartedOrUnresolvedNonlocalJob(bool started, bool currentLocal)
+    {
+        var load = Rules.EvaluateSupportLoad(At(4, 20), [new(1, started, At(4), At(4, 30), IsCurrentLocalWork: currentLocal)]);
+        Assert.Equal("CLEANING_NEXT_SLOT_FULL", load.Blocker);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExistingSupportBlocksAnotherRegardlessOfStartedStateOrCurrentDuty(bool started)
+    {
+        var load = Rules.EvaluateSupportLoad(At(4, 20), [new(1, started, At(4), At(4, 30), IsCrossFloorSupport: true)]);
+        Assert.Equal("CLEANING_SUPPORT_ALREADY_ASSIGNED", load.Blocker);
+        Assert.Null(load.AvailableAt);
+    }
+
+    [Fact]
+    public void SupportRejectsTwoLocalJobsEvenWhenOneIsRunning()
+    {
+        var current = new Rules.Job(1, true, At(4), At(4, 30), IsCurrentLocalWork: true);
+        var next = new Rules.Job(2, false, At(4, 30), At(5), IsCurrentLocalWork: true);
+        Assert.Equal("CLEANING_NEXT_SLOT_FULL", Rules.EvaluateSupportLoad(At(4, 20), [current, next]).Blocker);
+        Assert.Equal("CLEANING_NEXT_SLOT_FULL", Rules.EvaluateSupportLoad(At(4, 20), [current, current with { WorkId = 2 }]).Blocker);
+    }
+
+    [Fact]
+    public void SupportRetainsOverdueAndUnknownEstimateGuardsForRunningLocalWork()
+    {
+        Assert.Equal("CLEANING_UNFINISHED_OVERDUE", Rules.EvaluateSupportLoad(At(4, 20),
+            [new(1, true, At(3, 50), At(4, 20), IsCurrentLocalWork: true)]).Blocker);
+        Assert.Equal("CLEANING_ESTIMATE_UNKNOWN", Rules.EvaluateSupportLoad(At(4, 20),
+            [new(1, true, null, At(4, 30), IsCurrentLocalWork: true)]).Blocker);
     }
 }

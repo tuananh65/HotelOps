@@ -1,0 +1,15 @@
+{
+  "files": 35,
+  "local_links_checked": 1297,
+  "missing_links": [
+    {
+      "file": "docs/user-guide/demo-su-co-bao-tri-va-vat-tu.md",
+      "target": "../../artifacts/db-import-20261118-6flow/RESULT.md",
+      "line": 24,
+      "preexisting": true
+    }
+  ],
+  "new_missing_links": [],
+  "manifest_hash_errors": [],
+  "scope": "Local Markdown inline links and byte hashes; fragment anchors and historical external web links not validated."
+}

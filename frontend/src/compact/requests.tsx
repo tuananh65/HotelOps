@@ -877,7 +877,6 @@ export default function Requests() {
                 <textarea
                   name="reason"
                   required={command === "reject"}
-                  minLength={command === "reject" ? 10 : undefined}
                   maxLength={2000}
                 />
               </label>
@@ -1011,7 +1010,7 @@ function CreateRequest({
           </p>
           <p>
             <strong>Cần nhập:</strong>{" "}
-            {"Kho nhận, vật tư, số lượng dương, lý do ít nhất 10 ký tự."}
+            {"Kho nhận, vật tư, số lượng dương và lý do yêu cầu."}
           </p>
         </section>
         <State {...source} retry={() => refresh(n => n + 1)}>
@@ -1096,7 +1095,6 @@ function CreateRequest({
               disabled={pending}
               name="reason"
               required
-              minLength={10}
               maxLength={2000}
             />
           </label>

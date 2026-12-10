@@ -1,0 +1,266 @@
+[
+  {
+    "id": 9204,
+    "old": "1.System creates an in-app notification for each recipient when one of these events is committed: material request submitted, approved, rejected, returned for information or closed (UC-091, UC-094, UC-095), request workflow approved, issued, received or rejected (UC-101, UC-153, UC-155), transfer request decided (UC-160), task verified or reopened (UC-105, UC-106), internal request completed (UC-120) (GBR-010).",
+    "new": "1.System creates an in-app notification for each recipient when one of these events is committed: material request submitted, approved, rejected, returned for information or closed (UC-091, UC-094, UC-095), replenishment approved, issued, received or rejected (UC-101, UC-155), supply refill submitted directly to the Storekeeper, issued with actual quantities, rejected or cancelled at shift end (UC-153), transfer request decided (UC-160), task verified or reopened (UC-105, UC-106), internal request completed (UC-120) (GBR-010).",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10089,
+    "old": "Mapped Use Cases: UC-028 Create Cleaning Task; UC-029 Assign Cleaning Task; UC-030 Reassign Cleaning Task; UC-037 Monitor Cleaning Tasks; UC-171 Reconcile Cleaning Supplies",
+    "new": "Mapped Use Cases: UC-028 Create Cleaning Task; UC-029 Assign Cleaning Task; UC-030 Reassign Cleaning Task; UC-037 Monitor Cleaning Tasks; UC-171 Handle Legacy Cleaning Supply Exception",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10118,
+    "old": "Action. Eligible assignees are Housekeeping Staff working on the current shift, without unaccepted cleaning work and with enough supplies. Reassignment is allowed only in valid task states.",
+    "new": "Action. Eligible assignees are Housekeeping Staff working on the current shift without unaccepted cleaning work. Assignment creates no supply reservation or USE; sufficient supplies are checked atomically at acceptance or implicit acceptance on Start. Reassignment is allowed only in valid task states and preserves any existing USE for the same work.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10127,
+    "old": "Display the cleaning task, room, reserved supplies, assignee and due time.",
+    "new": "Display the cleaning task, room, required and recorded used supplies, assignee and due time.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10128,
+    "old": "Allow the assigned Housekeeping Staff to start, hold and resume the work.",
+    "new": "Allow the assigned Housekeeping Staff to accept, start, hold and resume the work under the current-shift and eligible overtime rules.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10133,
+    "old": "Prevent completion when no supplies are reserved for the task.",
+    "new": "Block acceptance if any required supply is insufficient; allow completion only with the recorded USE or the bounded, audited legacy exception in UC-171.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10152,
+    "old": "Reserved Supplies",
+    "new": "Cleaning Supplies",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10153,
+    "old": "Read-only list: item and quantity = room capacity × consumption per guest, reserved from the assignee's shift supplies.",
+    "new": "Read-only list: required item quantity = full room capacity multiplied by consumption per guest, and recorded USE. Acceptance or implicit acceptance on Start consumes the full set once from shift custody; assignment reserves nothing.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10163,
+    "old": "Data type: file upload. Optional. Allowed formats: JPG, PNG, PDF. Maximum 10 MB per file and 5 files per upload. File upload must complete before saving.",
+    "new": "Data type: file upload. Completion requires at least one successfully uploaded PNG or JPEG image, maximum 10 MB per file and 5 files per upload. Uploading photos never creates USE.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10166,
+    "old": "Start / Resume",
+    "new": "Accept / Start / Resume",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10167,
+    "old": "Action available only to the current assignee from Assigned or On Hold. The user must have a Working shift and no other open work interval. Starting records the acceptance.",
+    "new": "Actions are restricted to the current assignee and valid workflow states, with no other open work interval when starting or resuming. Accept and first Start require a currently eligible Working shift. Acceptance records the full USE atomically once; shortage blocks the whole action without issuing warehouse stock. Eligible work started before scheduled shift end may resume afterward under GBR-189.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 10169,
+    "old": "Action available only from In Progress with reserved supplies. Completion consumes the supplies once and changes the task to Pending Inspection; it does not directly make the room Ready.",
+    "new": "Action available only from In Progress to the assignee with recorded USE or the audited UC-171 legacy exception and required completion photos. Changes the task to Pending Inspection without additional USE or stock issue; it does not directly make the room Ready. Eligible started work may complete after scheduled shift end.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11043,
+    "old": "Start and end the user's own shift and view the personal attendance summary.",
+    "new": "View the automatically activated and ended shift and the personal attendance summary; optionally end a shift early when its blockers are cleared.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11087,
+    "old": "Start / End Shift",
+    "new": "Shift Status / End Shift Early",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11088,
+    "old": "Employee actions on their own shift. Housekeeping Staff receive supplies at start and return the remainder at end.",
+    "new": "Shifts become Working automatically within assigned hours when the employee is eligible; there is no Start Shift button. Scheduled end applies to every role, including Housekeeping Staff: return remaining supplies once, cancel pending refill and close the allocation. Optional manual early end remains subject to blockers (GBR-143, GBR-174).",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11152,
+    "old": "View requests the user sent, received or that wait for the user's role.",
+    "new": "View requests the user sent, received or that wait for the authorized role. Supply refill routes directly from Housekeeping Staff to the Storekeeper; neither Housekeeping Supervisor nor Operations Manager approves it.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11184,
+    "old": "Read-only table. Recommended columns: Request No., Title/Type, Requester, Receiving Department, Handler, Priority, Deadline, Status, Overdue Flag. Default sorting is by Deadline for history/list monitoring.",
+    "new": "Read-only table. Recommended columns: Request No., Title/Type, Requester, Receiving Department, Handler, Priority, Deadline, Status, Overdue Flag. Supply refill additionally shows requested, actual issued and remaining quantities; partial issue closes the request and permits a new request, with at most one open request per allocation. Default sorting is by Deadline for history/list monitoring.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11192,
+    "old": "Row action. Opens routing, decisions, handlers, handovers, progress, linked work, escalations and result.",
+    "new": "Row action. Opens routing, decisions, handlers, handovers, progress, linked work, escalations and result. For supply refill, the on-shift Storekeeper confirms non-negative integer actual quantities not exceeding requested quantities or an existing legacy approval cap; zero lines are not posted and at least one line must be positive. The issue closes the request and displays the unissued remainder.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11943,
+    "old": "Only the current assignee can start or resume a cleaning task, and only from Assigned or On Hold.",
+    "new": "Only the current assignee can start or resume a cleaning task in an eligible workflow state. First Start requires a currently eligible Working shift and records implicit acceptance if needed; Resume after scheduled end is limited to work validly started before that end (GBR-189).",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11958,
+    "old": "A cleaning task can be completed only from In Progress by its assignee with a supply reservation; it then becomes Pending Inspection. Open room issues do not prevent the completion but must be reviewed before the inspection is concluded (GBR-187).",
+    "new": "A cleaning task can be completed only from In Progress by its assignee with recorded USE or the bounded, auditable legacy exception in UC-171, and at least one PNG/JPEG completion image of at most 10 MB each. It becomes Pending Inspection without additional USE, including eligible overtime completion (GBR-189). Open room issues must be reviewed before inspection is concluded (GBR-187).",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11963,
+    "old": "Only the assigned Housekeeping Staff can start a rework task; starting it records the acceptance.",
+    "new": "Only the assigned Housekeeping Staff can accept or start a rework task. Acceptance records AcceptedAt and Accepted status atomically; Start records acceptance if needed. Repeated actions and rework never create a second amenities USE. First acceptance or Start requires a currently eligible Working shift.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 11968,
+    "old": "A rework task can be submitted only from In Progress by its assignee; it then becomes Pending Reinspection. Rework never consumes another set of amenities.",
+    "new": "A rework task can be submitted only from In Progress by its assignee with at least one PNG/JPEG completion image of at most 10 MB each; it then becomes Pending Reinspection. Eligible started rework may complete after scheduled shift end (GBR-189). Rework and its photos never consume another set of amenities.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12378,
+    "old": "A user must have a Working workday before starting or resuming any work item (cleaning, rework, maintenance, occurrence, task).",
+    "new": "A user must have a currently eligible Working shift to accept or first start any work item (cleaning, rework, maintenance, occurrence, task). Work validly started before scheduled end may continue, pause, resume, upload completion photos and complete afterward under GBR-189; this exception grants no new acceptance, first Start or refill.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12380,
+    "old": "Task time always inside a working day",
+    "new": "Scheduled eligibility with bounded continuation of started work",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12408,
+    "old": "A user can start only a shift planned for them today, within its scheduled time. A user cannot have two Working shifts.",
+    "new": "A planned shift becomes Working automatically during its assigned time interval when the employee remains eligible for its branch, department and role. No Start action or confirmation is required. A user cannot have two Working shifts; server time and current eligibility govern access, not a stale shift status.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12413,
+    "old": "A shift can be ended only by its owner while Working. For Housekeeping Staff the conditions of GBR-174 apply.",
+    "new": "Every Working shift ends automatically at its scheduled end under GBR-189. Optional manual early end is available only to the owner of a Working shift and remains subject to applicable open-work blockers; for Housekeeping Staff, GBR-174 applies. Manual blockers do not defer scheduled end.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12548,
+    "old": "Each item or room asset has one current supply configuration per branch: group A (amenities; needs a shift quantity and a consumption per guest greater than 0), group B (durable items) or group C (equipment repaired externally; assets are never stocked). Changes create a new revision. The branch must have exactly one active warehouse.",
+    "new": "Each item or room asset has one current supply configuration per branch: group A (amenities; shift quantity and consumption per guest are positive integers for counted items), group B (durable items) or group C (equipment repaired externally; assets are never stocked). Changes create a revision. New counted-amenity configuration, custody, USE and refill quantities must be integers; historical fractional balances remain unchanged and must be returned exactly. The branch must have exactly one active warehouse.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12553,
+    "old": "At shift start the whole group A set is issued or nothing is issued; in the latter case the allocation is Short with its reason and the shift still starts. The allocation keeps the configuration snapshot of the shift.",
+    "new": "At automatic shift activation, issue the complete group A initial kit atomically or issue nothing and record SHORT with its reason; the shift still becomes Working. Preserve the allocation configuration snapshot. An empty snapshot may be initialized after configuration becomes valid only if the allocation has no transactions; any subsequent actual issue requires Storekeeper-confirmed refill, never silent reallocation. Existing transactional snapshots remain unchanged.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12558,
+    "old": "Assigning a cleaning task reserves, per item, room capacity × consumption per guest from the housekeeper's available supplies; the assignment is rejected when any item is insufficient. Reassignment or cancellation releases the reservation.",
+    "new": "Assignment creates no supply reservation. At ACCEPT, or implicit acceptance on first START, atomically validate and consume the full room capacity multiplied by snapshot consumption per guest for every item from the assignee's shift custody, recording USE once for the work. Any shortage blocks the entire acceptance without partial USE or automatic warehouse issue. Reassignment of the same work preserves recorded USE; cancellation never refunds it automatically. Release only historical reservations when applicable; no cancelled-job return workflow is introduced.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12559,
+    "old": "UC-028 to UC-030, UC-037, UC-171",
+    "new": "UC-028 to UC-031, UC-035, UC-037, UC-171",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12563,
+    "old": "Completing a cleaning task converts its reservation into used supplies exactly once; it does not issue stock again.",
+    "new": "Completion, photo upload and rework never create additional USE or warehouse issue. Completion requires recorded USE, except for UC-171 legacy work already started within an explicitly bounded migration cohort or cutoff and recorded in an auditable exception. The exception retains assignee, permission, state, room and photo checks, cannot cover new work, creates no fabricated USE, charges no later shift and requires no manual reconciliation.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12564,
+    "old": "UC-034, UC-036",
+    "new": "UC-031, UC-034 to UC-036, UC-171",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12568,
+    "old": "A Housekeeping Staff shift can be ended only when no assigned work is open (work already submitted for inspection or verification is allowed), no supply is reserved and no refill request is open. Ending returns all remaining supplies to the warehouse and closes the allocation.",
+    "new": "At scheduled end, return all remaining shift custody exactly once, including historical fractional quantities, cancel pending refill and close the allocation atomically; open work does not defer closure. Already recorded USE is not returned. Eligible work started before end may continue under GBR-189 without consuming the next shift's supplies. Optional manual early end remains blocked by open assigned work (submitted work is allowed), historical reservations or pending refill; those blockers do not apply to scheduled end.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12569,
+    "old": "UC-090, UC-139, UC-154",
+    "new": "UC-090, UC-139, UC-154, UC-164",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12573,
+    "old": "A refill request covers only items of the housekeeper's current allocation; one open refill per allocation. The Housekeeping Supervisor may reduce but not remove quantities; the Storekeeper issues all approved quantities or none.",
+    "new": "A refill covers items of the current open allocation during an eligible Working shift, with at most one open request per allocation. Housekeeping Staff submits directly to the Storekeeper, without Housekeeping Supervisor or Operations Manager approval. The Storekeeper confirms integer actual quantities from zero up to requested quantities, bounded also by an existing legacy approval cap; zero lines are not posted and at least one line must be positive. Post actual issue atomically within available stock and custody; partial issue closes the request, shows the unissued remainder and permits a new request. No issue is permitted after scheduled shift end.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12578,
+    "old": "A request waits in one role queue and has at most one handler. Only a user of the queue role who is on shift may claim and process it; a claim by a handler who is no longer valid can be taken over. Request status changes only through the actions of its workflow.",
+    "new": "A request waits in one role queue and has at most one handler. Only an eligible on-shift user of that role may claim and process it; an invalid handler may be replaced. Supply refill routes directly to the Storekeeper queue with no Housekeeping Supervisor or Operations Manager approval step. Request status changes only through its workflow; refill quantities and closure follow GBR-175.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12643,
+    "old": "A Working shift of a role other than Housekeeping Staff is ended automatically at its scheduled end time.",
+    "new": "Every Working shift, including Housekeeping Staff, ends at its scheduled end. For each assignment, supply return, pending-refill cancellation and allocation closure are atomic and idempotent (GBR-174). A failure is isolated to that assignment and retried without duplicating committed returns or blocking other assignments; failure never grants write permission. Recheck server time, role and scope on every write: after end, no new acceptance, first Start or refill. Only validly started work may continue, upload required photos, complete, pause or resume as overtime, with normal assignee, workflow and single-open-interval checks. Overtime does not reopen the allocation or charge a later shift.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12793,
+    "old": "Invalid file. Only JPG, PNG or PDF files up to 10 MB each and 5 files per upload are accepted.",
+    "new": "Invalid file. Use the allowed formats and limits: cleaning or rework completion requires at least one PNG/JPEG image; other attachments allow JPG, PNG or PDF. Maximum 10 MB per file and 5 files per upload.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12827,
+    "old": "User starts work without a working shift",
+    "new": "User accepts or first starts work without a currently eligible Working shift",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12828,
+    "old": "Please start your shift before starting work.",
+    "new": "No eligible shift is currently active. Shifts activate automatically within assigned hours; only eligible work already started may continue after shift end.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12867,
+    "old": "Housekeeper's supplies do not cover the room",
+    "new": "Required supplies are insufficient at acceptance or implicit acceptance on Start",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12868,
+    "old": "{Employee} does not have enough supplies for this room.",
+    "new": "{Employee} does not have enough supplies for this room. No acceptance or supply use was recorded. Request refill from the Storekeeper.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12877,
+    "old": "Shift cannot be started",
+    "new": "No currently eligible scheduled shift",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  },
+  {
+    "id": 12878,
+    "old": "You have no planned shift that can be started now.",
+    "new": "No eligible shift is active now. Check your assigned hours and eligibility; shifts activate automatically.",
+    "reason": "Align UI, business rules and messages with approved automatic-shift, acceptance-time USE, direct actual-refill and bounded legacy/overtime policies."
+  }
+]

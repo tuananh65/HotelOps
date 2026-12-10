@@ -99,6 +99,7 @@ export async function downloadEvidence(id: number, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 const errors: Record<string, string> = {
+  REASON_REQUIRES_10_TO_2000_CHARACTERS: "Vui lòng nhập lý do không rỗng, tối đa 2.000 ký tự.",
   INVALID_ASSET_TYPE: "Tên hoặc mã loại tài sản không hợp lệ.",
   DUPLICATE_ASSET_TYPE_CODE: "Mã loại tài sản đã tồn tại.",
   DUPLICATE_ASSET_TYPE_NAME: "Tên loại tài sản đã tồn tại.",
