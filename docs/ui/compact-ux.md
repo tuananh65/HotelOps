@@ -1,5 +1,15 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định 14/12/2026 — xuất kho và vật tư cá nhân theo ca
+
+Sau khi duyệt yêu cầu vật tư cá nhân đầu ca/bổ sung, thủ kho bấm **Xác nhận xuất kho**. Hệ thống xuất toàn bộ lượng đã duyệt còn lại, trừ kho và cộng ngay vào vật tư nhân viên trong cùng giao dịch. Thiếu tồn khả dụng/lô hợp lệ thì không xuất một phần, thông báo lỗi; thành công có thông báo và liên kết về yêu cầu vật tư. Nhân viên không cần xác nhận nhận lần nữa cho luồng này. Yêu cầu cấp cho phòng và bảo trì giữ luồng hiện có.
+
+Nhân viên buồng phòng có mục **Vật tư của tôi** (`#my-materials`), chỉ hiện số đang giữ của ca buồng phòng WORKING hiện tại. Yêu cầu đầu ca/bổ sung tiếp tục mở được từ Yêu cầu nội bộ và lời nhắc đầu ca. Vật tư tiêu hao có **Ghi nhận sử dụng**: nhân viên nhập số thực dùng, không vượt lượng khả dụng; không gắn bắt buộc với phòng và không ảnh hưởng điều kiện hoàn thành dọn phòng bằng ảnh. Đồ tái sử dụng giữ theo tình trạng, không ghi như tiêu hao.
+
+Trước ca chưa nhận vật tư thì danh sách trống. Khi HK kết ca bằng tay, hoàn phần còn lại về đúng kho/lô, giữ số đã dùng và lịch sử; đóng lượt cấp và ca trong cùng giao dịch. Ca kết thúc thành công thì danh sách hiện tại trống. Công việc chưa xong, vật tư thiếu chưa xác minh hoặc báo trả không tốt chưa được đối soát vẫn chặn kết ca để không tạo tồn kho sai. Không chuyển vật tư bẩn/hỏng thành hàng sẵn dùng. Bấm lại cùng thao tác không xuất, tiêu hao hay hoàn lần hai.
+
+Backend này cần bản vá [ràng buộc vòng đời vật tư](../../database/patches/20261214_shift_material_lifecycle.sql), phải được duyệt, backup và kiểm chứng trước khi áp dụng. Không thay cột/bảng hay generated EF entities.
+
 ## Quyết định 14/12/2026 — nhắc vật tư đầu ca và kết ca buồng phòng
 
 Các ca đã bắt đầu của vai trò khác tự kết thúc theo giờ kết ca tại múi giờ chi nhánh. Nhân viên buồng phòng (`HK_STAFF`) phải kết ca bằng tay; hết giờ không tự đóng ca. Phân loại theo vai trò của ca thực tế, kể cả tài khoản có nhiều vai trò. Tác vụ đồng bộ chạy mỗi 30 giây, ghi thời điểm kết thúc theo lịch; không tự hoàn tất công việc đang dở.
@@ -8,7 +18,7 @@ Từ 15 phút cuối ca buồng phòng, hiện popup đỏ **Chuẩn bị kết 
 
 Mỗi ca buồng phòng mới có popup nhắc **Yêu cầu vật tư đầu ca**. Popup không tự hết hạn và không có nút đóng tùy ý; mở form yêu cầu vật tư bằng popup hoặc nút yêu cầu vật tư sẽ ẩn lời nhắc của ca đó. Ghi nhận đã mở theo tài khoản, chi nhánh và lượt phân ca trên trình duyệt; tải lại trang giữ ghi nhận, ca mới nhắc lại. Chỉ mở form không tạo yêu cầu hoặc ghi nhận cấp/nhận vật tư.
 
-Yêu cầu đầu ca mở form **Yêu cầu vật tư đầu ca** trong **Yêu cầu nội bộ → Yêu cầu vật tư → Vật tư của tôi**, được tích hợp từ main cùng luồng vật tư cá nhân. Backend lập chứng từ `MATERIAL_REQUEST` theo quyền và định mức đầu ca hiện có; thủ kho duyệt/cấp phát, nhân viên xác nhận thực nhận riêng. Không tự cấp vật tư khi ca bắt đầu hoặc khi chỉ mở form. Các ghi chú cấp tự động/hoàn tự động trong lịch sử bên dưới không áp dụng cho luồng chứng từ thủ công hiện hành.
+Yêu cầu đầu ca mở form **Yêu cầu vật tư đầu ca** trong **Yêu cầu nội bộ → Yêu cầu vật tư → Vật tư của tôi**, được tích hợp từ main cùng luồng vật tư cá nhân. Backend lập chứng từ `MATERIAL_REQUEST` theo quyền và định mức đầu ca hiện có; thủ kho duyệt rồi xác nhận xuất theo quyết định xuất kho ở trên. Không tự cấp vật tư khi ca bắt đầu hoặc khi chỉ mở form. Các ghi chú giữ vật tư qua ca/cấp tự động trong lịch sử bên dưới được thay bằng quyết định hiện tại.
 
 ## Quyết định 14/12/2026 — hoàn thành dọn phòng bằng ảnh
 
