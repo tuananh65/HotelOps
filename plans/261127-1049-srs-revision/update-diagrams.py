@@ -77,4 +77,3 @@ with zipfile.ZipFile('docs/srs-revised/hotelops-srs-original.docx') as z:
     for name in ['image52.png','image7.png','image44.png','image57.png']:
         (B/name).write_bytes(z.read('word/media/'+name))
 print('Updated',len(mapping),'diagrams; original image dimensions retained.')
-

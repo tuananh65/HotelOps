@@ -11,4 +11,3 @@ Phạm vi: một lượt build/backend/frontend/API/UI responsive/vai trò/luồ
 Bằng chứng: artifacts/audit-261130/. Báo cáo: plans/reports/test-261130-project-audit.md.
 
 Hoàn tất: báo cáo đã ghi các lỗi, giới hạn và đề xuất; các ca chưa bao phủ được công khai, không tính là pass. API audit đã dừng, Dev/Prod vẫn hoạt động.
-

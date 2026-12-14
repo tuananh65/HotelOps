@@ -84,4 +84,3 @@ Không coi DataAnnotations là toàn bộ validation: ownership, trạng thái, 
 | Static SPA fallback | Khi có index, chỉ GET/HEAD non-api path; không biến /api không tồn tại thành HTML thành công |
 
 [src: CompactHost](../../src/HotelOps.Api/Compact/CompactHost.cs), [NotificationHub](../../src/HotelOps.Api/Compact/Realtime/NotificationHub.cs).
-

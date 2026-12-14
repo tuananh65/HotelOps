@@ -3,7 +3,7 @@ import { api, fields, message, type Row } from "./api";
 import { useAuth } from "./auth";
 import { AlertPopup } from "./alert-popup";
 import { Dialog, State, useQuery, label } from "./ui";
-import { useCatalogRows } from "./use-catalog-rows";
+
 
 export default function RoomAllocation({
   branch,
@@ -13,14 +13,11 @@ export default function RoomAllocation({
   close: () => void;
 }) {
   const { profile } = useAuth();
-  const options = useQuery(`workspace/options?branchId=${branch}`);
+  const options = useQuery(`documents/room-allocation/options?branchId=${branch}`);
   const [filterOpen, setFilterOpen] = useState(false);
-  const roomCatalog = useCatalogRows(filterOpen ? "rooms" : null, branch);
-  const locations = useCatalogRows(filterOpen ? "locations" : null, branch);
-  const roomTypes = useCatalogRows(filterOpen ? "room-types" : null, branch);
   const [floor, setFloor] = useState("");
   const [roomType, setRoomType] = useState("");
-  const visibleRooms: Row[] = (filterOpen ? roomCatalog.data || [] : options.data?.rooms || [])
+  const visibleRooms: Row[] = (options.data?.rooms || [])
     .filter((r: Row) => r.isActive !== false && (!floor || String(r.locationId) === floor) && (!roomType || String(r.roomTypeId) === roomType));
   const [rooms, setRooms] = useState<number[]>([]);
   const [pending, setPending] = useState(false);
@@ -59,7 +56,7 @@ export default function RoomAllocation({
   }
   return (
     <Dialog
-      title="Yêu cầu vật tư cho nhiều phòng"
+      title="Yêu cầu cấp đồ dùng cho nhiều phòng"
       close={() => {
         if (!pending) close();
       }}
@@ -158,18 +155,18 @@ export default function RoomAllocation({
                 vật tư/phòng cần xử lý trước khi gửi mục tiêu mới.
               </p>
               <button type="button" onClick={() => setFilterOpen(true)}>Lọc phòng theo tầng/loại</button>
-              {filterOpen && <State {...roomCatalog}><State {...locations}><State {...roomTypes}>
+              {filterOpen && <>
                 <label>Tầng<select aria-label="Tầng" value={floor} onChange={(e) => setFloor(e.target.value)}>
                   <option value="">Tất cả tầng</option>
-                  {locations.data?.filter((l: Row) => l.isActive && l.kind === "FLOOR").map((l: Row) =>
+                  {options.data?.locations?.filter((l: Row) => l.isActive && l.kind === "FLOOR").map((l: Row) =>
                     <option key={l.locationId} value={l.locationId}>{l.name}</option>)}
                 </select></label>
                 <label>Loại phòng<select aria-label="Loại phòng" value={roomType} onChange={(e) => setRoomType(e.target.value)}>
                   <option value="">Tất cả loại phòng</option>
-                  {roomTypes.data?.filter((r: Row) => r.isActive).map((r: Row) =>
+                  {options.data?.roomTypes?.filter((r: Row) => r.isActive).map((r: Row) =>
                     <option key={r.roomTypeId} value={r.roomTypeId}>{r.name}</option>)}
                 </select></label>
-              </State></State></State>}
+              </>}
               <button type="button" onClick={() => setRooms((old) => [...new Set([...old, ...visibleRooms.map((r) => r.roomId)])])}>
                 Chọn các phòng đang hiển thị
               </button>

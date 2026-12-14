@@ -89,6 +89,17 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
             return await checks.Allows(WorkRules.Permission(w.Kind,"read"),n.BranchId,owns,ct:ct);}
         if(n.DocumentId!=null){var d=await checks.Document(n.DocumentId.Value,ct)??throw new InvalidOperationException("Notification document does not exist.");
             if(d.Kind is "TRANSFER_REQUEST" or "TRANSFER" or "TRANSFER_RECEIPT")return await DocumentService.CanReadTransfer(db,access,d,ct,(code,branch,token)=>checks.Allows(code,branch,ct:token),checks.HasRole,checks.Document);
+            if(d.Kind=="MATERIAL_REQUEST"&&await checks.HasRole("HOUSEKEEPING_SUPERVISOR",d.BranchId,ct)
+                &&!await checks.HasRole("OPERATION_MANAGER",d.BranchId,ct)){
+                if(!await checks.Allows("CLEANING_ASSIGN",d.BranchId,ct:ct))return false;
+                var now=clock.GetUtcNow().UtcDateTime;
+                return await (from m in db.Memberships.AsNoTracking() join department in db.Departments on m.DepartmentId equals department.DepartmentId
+                    where m.UserId==actor.Id&&m.BranchId==d.BranchId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=now&&(m.ValidTo==null||m.ValidTo>now)
+                        &&department.BranchId==d.BranchId&&department.IsActive
+                        &&(d.ReceivingRoomId==null?department.DepartmentId==d.DepartmentId:
+                            db.Rooms.Any(r=>r.RoomId==d.ReceivingRoomId&&r.BranchId==d.BranchId&&r.DepartmentId==department.DepartmentId))
+                    select m.MembershipId).AnyAsync(ct);
+            }
             return await checks.Allows(d.Kind=="MATERIAL_REQUEST"?"MR_VIEW":"INVENTORY_VIEW",n.BranchId,d.CreatedBy==actor.Id,ct:ct);}
         return await checks.Allows(n.NotificationType=="LOW_STOCK"?"INVENTORY_VIEW":"ROOM_VIEW",n.BranchId,ct:ct);
     }

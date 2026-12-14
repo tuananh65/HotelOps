@@ -27,4 +27,3 @@ summary={}
 for book in sorted(set(r['file'] for r in results)):
  summary[book]=dict(collections.Counter(r['historical_result'] for r in results if r['file']==book))
 (out/'historical-result-counts.json').write_text(json.dumps(summary,indent=2),encoding='utf-8');print(summary)
-

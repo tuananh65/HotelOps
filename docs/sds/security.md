@@ -39,4 +39,3 @@ Browser giữ token theo tab sessionStorage, logout/session-expired xóa token. 
 CORS lấy Compact:CorsOrigins, chỉ WithOrigins khi có danh sách; không tự dùng AllowAnyOrigin. Login 15/phút/IP, account-reset 5/phút/IP, advisory 10/phút/IP là fixed window, QueueLimit 0, rejection 429. Chỉ endpoint có policy tương ứng chịu giới hạn đó; không gọi đây là rate-limit toàn hệ thống. ForwardedHeaders đứng trước limiter nên trusted proxy có ý nghĩa với IP partition.
 
 Nginx TLS1.2/1.3, API HTTPS redirect ngoài Development, OpenAPI chỉ Development. Không suy HSTS/WAF/antivirus/centralized SIEM nếu không có cấu hình. Hub LongPolling gửi auth header theo client và không dùng withCredentials. [src: CompactHost](../../src/HotelOps.Api/Compact/CompactHost.cs), [nginx](../../deployment/nginx.conf), [notification hook](../../frontend/src/compact/notification-realtime.tsx).
-

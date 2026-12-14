@@ -8,7 +8,7 @@ Từ 15 phút cuối ca buồng phòng, hiện popup đỏ **Chuẩn bị kết 
 
 Mỗi ca buồng phòng mới có popup nhắc **Yêu cầu vật tư đầu ca**. Popup không tự hết hạn và không có nút đóng tùy ý; mở form yêu cầu vật tư bằng popup hoặc nút yêu cầu vật tư sẽ ẩn lời nhắc của ca đó. Ghi nhận đã mở theo tài khoản, chi nhánh và lượt phân ca trên trình duyệt; tải lại trang giữ ghi nhận, ca mới nhắc lại. Chỉ mở form không tạo yêu cầu hoặc ghi nhận cấp/nhận vật tư.
 
-Yêu cầu đầu ca dùng form chứng từ `MATERIAL_REQUEST` trong **Yêu cầu nội bộ → Yêu cầu vật tư**, theo quyền hiện có và luồng thủ kho duyệt/cấp phát. Không dùng luồng refill tự cấp cũ hoặc tự cấp vật tư khi ca bắt đầu. Các ghi chú cấp tự động/hoàn tự động trong lịch sử bên dưới không áp dụng cho luồng chứng từ thủ công hiện hành.
+Yêu cầu đầu ca mở form **Yêu cầu vật tư đầu ca** trong **Yêu cầu nội bộ → Yêu cầu vật tư → Vật tư của tôi**, được tích hợp từ main cùng luồng vật tư cá nhân. Backend lập chứng từ `MATERIAL_REQUEST` theo quyền và định mức đầu ca hiện có; thủ kho duyệt/cấp phát, nhân viên xác nhận thực nhận riêng. Không tự cấp vật tư khi ca bắt đầu hoặc khi chỉ mở form. Các ghi chú cấp tự động/hoàn tự động trong lịch sử bên dưới không áp dụng cho luồng chứng từ thủ công hiện hành.
 
 ## Quyết định 14/12/2026 — hoàn thành dọn phòng bằng ảnh
 

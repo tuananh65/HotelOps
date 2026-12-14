@@ -46,4 +46,3 @@ Các tiến trình Node kiểm chứng đều kết thúc. Browser/page tạo b�
 Lần thử ghi log riêng bằng Tee-Object vào artifacts bị hệ điều hành từ chối quyền ghi; không nâng quyền hay đổi ACL. Bằng chứng trước sửa nằm ở log suite gốc được dẫn phía trên; kết quả kiểm chứng mới được ghi nguyên summary trong báo cáo này và output tool của phiên.
 
 Câu hỏi chưa giải quyết: không có.
-

@@ -285,7 +285,7 @@ export default function Workday() {
                 </p>
               </section>
             ))}
-            {(can("STAFF_SUPPLY_VIEW", true) ||
+            {profile.roles.some(r => r.branchId === branch && ["HK_STAFF", "MAINTENANCE_STAFF"].includes(r.code)) && (can("STAFF_SUPPLY_VIEW", true) ||
               can("MAINTENANCE_EXECUTE", true)) && (
               <ShiftSupplyBalances
                 branch={branch}

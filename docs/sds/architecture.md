@@ -91,4 +91,3 @@ Sơ đồ phản ánh Compose mẫu, không xác nhận container đang chạy. 
 | Controller cũ không được đăng ký | CompactControllersOnly | Chống nhầm surface hiện tại với lịch sử; chưa xóa legacy source |
 | Database First và startup gate | DbContext + SchemaGate + renderer | Không có EF migrations tự chạy lúc startup |
 | Browser token và API cùng version path | api.ts + host | Opaque session, không phải JWT; không suy thiết kế SSO |
-

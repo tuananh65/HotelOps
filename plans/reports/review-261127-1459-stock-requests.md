@@ -23,4 +23,3 @@ Không xác nhận được lỗi bảo mật hoặc mất dòng dữ liệu tro
 - Chưa xác minh backup hoặc trạng thái DB của item 211/215/216; phần đó thuộc controller chính. Request agent đang làm việc, nên cần kiểm tra lại revision cuối.
 
 Câu hỏi còn lại: Có yêu cầu gộp consumable và reusable của cùng OperationKey thành một hàng dù chỉ phần consumable có chứng từ kho không?
-

@@ -27,4 +27,3 @@ Người dùng xác nhận vận hành SSM, đường /opt/hotelops; chưa có p
 Tích hợp đã thành công sau khi người dùng đồng bộ đúng khóa qua SSM và tạo lại container API. Kiểm tra độc lập bằng khóa Booking: PMS branches HTTP 200; không khóa HTTP 401. Backend Booking chạy tạm trên cổng 5220: GET /api/rooms HTTP 200, 96 phòng. Tiến trình kiểm thử đã dừng. Không thực hiện thao tác ghi dữ liệu nghiệp vụ.
 
 Build Booking Passed, 0 warning; 14 gateway tests Passed từ bước trước. Không sửa C# trong bước xác minh cuối. Chưa kiểm thử đặt/hủy phòng hoặc check-in/check-out. Thay đổi Compose và tài liệu trong repository chưa commit/push. Cần đưa mapping khóa vào bản phát hành tiếp theo để duy trì cấu hình. Bằng chứng: artifacts/local-runtime/booking-aws-final-result.json. Các trạng thái 401/502 và pending trước đó là lịch sử trước khi đồng bộ khóa.
-

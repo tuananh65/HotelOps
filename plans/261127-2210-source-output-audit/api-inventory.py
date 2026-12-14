@@ -17,5 +17,3 @@ print('attribute routes',len(routes),'controllers',len(set(r['class'] for r in r
 print('\n'.join(str(r) for r in routes if any(t in r['route'] for t in ['reconcile','start','staff-issues','report','replacement'])))
 for name in ['source-inventory.csv','output-inventory.csv']:
  rows=list(csv.DictReader((out/name).open(encoding='utf-8-sig')));print(name,'count',len(rows));print('largest',[(r['path'],r['size']) for r in sorted(rows,key=lambda r:int(r['size']),reverse=True)[:8]])
-
-

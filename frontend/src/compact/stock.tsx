@@ -3,7 +3,7 @@ import InventoryLifecycle from "./inventory-lifecycle";
 import ReusableInventory from "./reusable-inventory";
 import CrossBranchStock from "./cross-branch-stock";
 import PageToolbar from "./page-toolbar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "./auth";
 import { Dialog, Empty, Pager, State, useQuery } from "./ui";
 import { SlidersHorizontal } from "lucide-react";
@@ -14,6 +14,7 @@ import { AlertPopup } from "./alert-popup";
 import { supplyMessage } from "./supply-api";
 import "./stock.css";
 import "./inventory-button-colors.css";
+import { categoryLabels } from "./inventory-categories";
 export default function Stock({ readScope }: { readScope?: number }) {
   const { branch, profile, can } = useAuth();
   const [switching, setSwitching] = useState(false);
@@ -47,6 +48,8 @@ export default function Stock({ readScope }: { readScope?: number }) {
     .filter((r) => r.branchId == null || r.branchId === branch)
     .every((r) => r.code === "STOREKEEPER");
   const [page, setPage] = useState(1);
+  const [category, setCategory] = useState("");
+  useEffect(() => { setCategory(""); setPage(1); setSelected(null); }, [branch, readScope]);
   const [batchView, setBatchView] = useState(false);
   const [reusableView, setReusableView] = useState(false);
   const [revision, bump] = useState(0),
@@ -77,6 +80,9 @@ export default function Stock({ readScope }: { readScope?: number }) {
       Number(r.availableQty ?? r.baseQty) < Number(r.minimumQty) &&
       Number(r.baseQty) > 0,
   );
+  const categories = [...new Map((query.data || []).filter(r => r.categoryId != null)
+    .map(r => [String(r.categoryId), { id: String(r.categoryId), code: r.categoryCode, name: r.categoryName }])).values()]
+    .sort((a, b) => Object.keys(categoryLabels).indexOf(a.code) - Object.keys(categoryLabels).indexOf(b.code));
   const unverifiedBatches = useQuery<Row[]>(
     readScope === undefined && storekeeper && lowConsumables.length
       ? `inventory-lifecycle/batches?branchId=${branch}`
@@ -95,6 +101,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
   );
   const rows =
     query.data
+      ?.filter(r => !category || String(r.categoryId) === category)
       ?.filter((r) =>
         `${r.item} ${r.code} ${r.warehouse}`
           .toLocaleLowerCase()
@@ -235,6 +242,12 @@ export default function Stock({ readScope }: { readScope?: number }) {
         )}
       </div>
       {!!warehouses.error && <State {...warehouses}>{null}</State>}
+      <nav className="toolbar" aria-label="Nhóm vật tư trong kho">
+        <button aria-pressed={!category} onClick={() => { setCategory(""); setPage(1); }}>Tất cả</button>
+        {categories.map(c => <button key={c.id} aria-pressed={category === c.id} onClick={() => { setCategory(c.id); setPage(1); }}>
+          {categoryLabels[c.code] || c.name} ({new Set((query.data || []).filter(r => String(r.categoryId) === c.id).map(r => r.itemId)).size})
+        </button>)}
+      </nav>
       <PageToolbar>
         <label className="search">
           Tìm vật tư

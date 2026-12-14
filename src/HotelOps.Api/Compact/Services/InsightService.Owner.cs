@@ -115,7 +115,7 @@ public sealed partial class InsightService
     public async Task<object> OwnerStock(long? branchId,CancellationToken ct)
     {
         var ids=await ReadBranches("INVENTORY_VIEW",branchId,ct);var rows=new List<object>();
-        foreach(var id in ids)foreach(var s in await StockRows(id,ct))rows.Add(new{id,branchId=id,s.WarehouseId,s.Warehouse,s.ItemId,s.Item,s.Code,s.Unit,s.BaseQty,s.AvailableQty,s.MinimumQty,s.TargetQty,s.LastMovement,s.IsActive});
+        foreach(var id in ids)foreach(var s in await StockRows(id,ct))rows.Add(new{id,branchId=id,s.WarehouseId,s.Warehouse,s.ItemId,s.Item,s.Code,s.Unit,s.BaseQty,s.AvailableQty,s.MinimumQty,s.TargetQty,s.LastMovement,s.IsActive,s.CategoryId,s.CategoryCode,s.CategoryName});
         return rows;
     }
     public async Task<object> OwnerRoomLinks(long id,CancellationToken ct)

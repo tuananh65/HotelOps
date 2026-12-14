@@ -1,5 +1,13 @@
 namespace HotelOps.Api.Compact.Contracts;
 
+public sealed record PersonalMaterialRequest(long BranchId,long WarehouseId,IReadOnlyList<SupplyIssueQuantity> Items,string Reason,Guid OperationKey,bool Initial=true,string? KitVersion=null,long? RoomWorkId=null,long? LinenRecipientId=null);
+public sealed record PersonalMaterialOption(long ItemId,string Name,long UnitId,string Unit,long WarehouseId,string Warehouse,string Classification,
+    string Code,string UnitCode,long CategoryId,string CategoryCode,string CategoryName);
+public sealed record PersonalKitLine(long ItemId,string Name,string Unit,string Section,decimal Target,decimal Held,decimal Outstanding,decimal Quantity);
+public sealed record PersonalKitPreview(IReadOnlyList<PersonalKitLine> Lines,string Version,IReadOnlyList<string> Warnings,long? PendingDocumentId,string? PendingStatus);
+
+public sealed record MaterialRequestGroup(string Purpose,long Id,string Resource);
+
 public sealed record CreateRefillWorkflowRequest(long AllocationId,IReadOnlyList<SupplyIssueQuantity> Items,string Reason,Guid OperationKey);
 public sealed record CreateReplenishmentWorkflowRequest(long BranchId,long WarehouseId,IReadOnlyList<SupplyIssueQuantity> Items,string Reason,Guid OperationKey,long? PriorityId=null);
 public sealed record RequestWorkflowAction(string RowVersion,Guid OperationKey,string? Reason=null,IReadOnlyList<SupplyIssueQuantity>? ApprovedItems=null);

@@ -27,7 +27,7 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
         await access.Require("IR_VIEW",branch,true,ct);
         var types=new List<object>();
         if(!await access.HasRole("OPERATION_MANAGER",branch,ct)&&await access.HasRole("HK_STAFF",branch,ct)&&await access.Allows("IR_CREATE",branch,true,ct:ct))
-            types.Add(new{code=RefillType,name="Yêu cầu bổ sung tiêu hao",route="refills"});
+            types.Add(new{code=RefillType,name="Bổ sung vật tư giữa ca",route="materials"});
         if(await access.HasRole("STOREKEEPER",branch,ct)&&await access.Allows("REPLENISHMENT_CREATE",branch,ct:ct))
             types.Add(new{code=ReplenishmentType,name="Yêu cầu bổ sung hàng cho kho",route="replenishments"});
         // Existing generic/room request catalogs retain their own type-specific forms and validators.

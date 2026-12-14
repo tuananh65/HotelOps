@@ -170,4 +170,3 @@
 | E162 | POST | `/api/v2/workday/assignments/{id:long}/cancel` | WorkdayController.Cancel | S | FR-WD-003 | [src](../../src/HotelOps.Api/Compact/Controllers/WorkdayController.cs) |
 | E163 | GET | `/api/v2/workday/assignments/{id:long}/history` | WorkdayController.History | S | FR-WD-003 | [src](../../src/HotelOps.Api/Compact/Controllers/WorkdayController.cs) |
 | E164 | GET | `/api/v2/workspace/options` | WorkspaceController.Options | S | FR-CAT-003 | [src](../../src/HotelOps.Api/Compact/Controllers/WorkspaceController.cs) |
-

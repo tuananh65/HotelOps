@@ -42,4 +42,3 @@ Chưa chạy HTTP API end-to-end hoặc kiểm tra trình duyệt trực tiếp 
 - Build Passed: 0 warnings/errors; backend tests 325 passed, 31 skipped; frontend reusable incidents 5 passed.
 - Đã publish lại backend local và khởi động Development bằng launcher hiện có; health API OK, frontend HTTP 200; form không còn supplyItems, DLL publish khớp Release.
 - Giữ nguyên thay đổi ngoài phạm vi; không commit/push/deploy hoặc thực hiện script sửa dữ liệu DB.
-

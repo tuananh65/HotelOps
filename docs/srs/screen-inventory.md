@@ -365,4 +365,3 @@ Danh sách 359 file TSX từ inventory source, gồm page/workspace/dialog/compo
 | [frontend/src/workday/WorkdayReadPanel.tsx](../../frontend/src/workday/WorkdayReadPanel.tsx) | Không | WorkdayReadPanel |
 | [frontend/src/workday/WorkdayRoute.tsx](../../frontend/src/workday/WorkdayRoute.tsx) | Không | WorkdayRoute |
 | [frontend/src/workday/shiftPlanningData.tsx](../../frontend/src/workday/shiftPlanningData.tsx) | Không | ShiftPlanningContext,localDate,planningDateTime,usePlanningBusy,usePlanningChoices,validPlanningBranches |
-

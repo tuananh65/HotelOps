@@ -60,7 +60,6 @@ export function isShiftClosingSoon(snapshot?: WorkdaySnapshot) {
 }
 
 const acknowledged = new Set<string>();
-const pendingOpenings = new Set<string>();
 const scopeKey = (userId: number, branchId: number) => `${userId}:${branchId}`;
 export const materialReminderKey = (
   userId: number,
@@ -92,19 +91,13 @@ export function openMaterialRequest() {
   window.dispatchEvent(new Event(openMaterialRequestEvent));
 }
 
-export function materialRequestFormOpened(userId: number, branchId: number) {
-  pendingOpenings.add(scopeKey(userId, branchId));
-  window.dispatchEvent(new Event(materialRequestOpenedEvent));
-}
-
-// Consume only after a workday snapshot arrives. Opening a form while the
-// global shift read is pending must acknowledge that shift too.
-export function consumeMaterialRequestOpening(
+// Use the form response, not a potentially stale workday polling snapshot.
+export function materialRequestFormOpened(
   userId: number,
   branchId: number,
+  assignmentId: number,
 ) {
-  const key = scopeKey(userId, branchId);
-  const opened = pendingOpenings.has(key);
-  pendingOpenings.delete(key);
-  return opened;
+  if (!Number.isSafeInteger(assignmentId) || assignmentId <= 0) return;
+  acknowledgeMaterialReminder(materialReminderKey(userId, branchId, assignmentId));
+  window.dispatchEvent(new Event(materialRequestOpenedEvent));
 }

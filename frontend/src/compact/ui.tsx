@@ -1,4 +1,5 @@
 import { AlertPopup } from "./alert-popup";
+import { assetConditions } from "./asset-presentation";
 import "./shift-status.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, message, type Row, timestamp } from "./api";
@@ -102,6 +103,19 @@ export function Empty({
   return <div className="empty">{children}</div>;
 }
 const labels: Record<string, string> = {
+  ...assetConditions,
+  DAMAGED: "Hỏng",
+  EXPIRED: "Hết hạn",
+  QUARANTINED: "Cách ly",
+  LEGACY_REVIEW: "Chờ đối soát",
+  STAFF_HOLDING: "Nhân viên đang giữ",
+  IN_USE: "Đang sử dụng",
+  LAUNDRY: "Đang giặt",
+  WRITTEN_OFF: "Đã ghi giảm",
+  CONSUMABLE: "Vật tư tiêu hao",
+  REUSABLE: "Vật tư tái sử dụng",
+  UNCLASSIFIED: "Chưa phân loại",
+  UNKNOWN: "Chưa xác định",
   RESERVED: "Đã đặt",
   RESERVE: "Đặt phòng",
   "CANCEL-RESERVATION": "Hủy đặt phòng",

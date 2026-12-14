@@ -326,64 +326,64 @@ M, D
 	Add Screen List
 	25/11/2026
 	M
-	
+
 
 	Update actors, permission matrix, use cases, business rules, statuses and screens to the eight-role model and the current implementation (P0 decisions of 24/11/2026).
 	25/11/2026
 	A
-	
+
 
 	Add UC-145 to UC-172, GBR-166 to GBR-194, MSG36 to MSG41, SYS-PAR-22 to SYS-PAR-26, screens 81 to 93 and V.3.7 Implementation Status.
 	25/11/2026
 	D
-	
+
 
 	Retire the Department Head, Maintenance Lead and Maintenance Staff actors; remove the sample External API entries of the template.
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
 
-	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 	*A - Added M - Modified D - Deleted
 ________________
 
 
-Definition and Acronyms 
+Definition and Acronyms
 
 
 Acronym
@@ -416,32 +416,32 @@ Acronym
 	Property Management System
 	I. Overall Requirements
 1. Context Diagram
-  
+
 
 2. Main Business Flow
 2.1 Room Cleaning, Inspection and Readiness (BF-01)
 Trigger: A room is checked out or is otherwise identified as needing cleaning in its current turnover.
 End condition: The room has passed the paper inspection, has no open room issue or effective block, and is automatically evaluated as Ready.
-  
+
 
 2.2 Incident, Maintenance and Asset Resolution (BF-02)
 Trigger: A broken device or a missing durable item of a room is reported by Housekeeping Staff, the Housekeeping Supervisor or Reception.
 End condition: The remedy has passed reinspection by the Housekeeping Supervisor, the issue is closed, its block is released and the room readiness is evaluated.
-  
+
 
 
 
 2.3 Material Request, Stock Issue and Return (BF-03)
 Trigger: Housekeeping Staff creates a request for materials required for operational work, or requests a refill of the amenities issued at shift start.
 End condition: The requested materials have been fully or partially issued, any remaining quantity is tracked, and unused amenities have been returned to the warehouse at the end of the shift.
-  
+
 
 
 
 2.4 Replenishment and Supplier Delivery (BF-04)
 Trigger: Available stock falls below the required level or is insufficient to fulfill approved material demand.
 End condition: The replenishment approved by the Operations Manager has been received and recorded into inventory, and any remaining quantity continues to be tracked until the request is fulfilled.
-  
+
 
 
 
@@ -449,16 +449,16 @@ ________________
 2.5 Operational Task, Recurring Work and Work-Time (BF-05)
 Trigger: The Operations Manager creates an ad-hoc operational task or a scheduled occurrence is generated from a recurring schedule.
 End condition: The assigned work has been completed and verified, actual work-time has been recorded, and any required handover or rework has been completed.
-  
+
 
 2.6 Cross-Department Internal Request (BF-06)
 Trigger: An employee submits an internal request for operational support from another department or user.
 End condition: The requested work has been processed and the requester has confirmed the result or reopened the request.
-  
+
 
 3. Conceptual Data Model
 3.1 Entity Relationship Diagram
-  
+
 
 
 
@@ -672,7 +672,7 @@ Field
 	Request number uniquely identifies an Internal Request.
 	Status / lifecycle
 	Draft -> Submitted -> Pending Acceptance -> Accepted -> In Progress -> Completed -> Closed; Rejected / Cancelled; may be reopened
-	
+
 
 Entity: Notification
 Field
@@ -751,7 +751,7 @@ Field
 	Request number uniquely identifies a Transfer Request.
 	Status / lifecycle
 	Draft -> Pending Approval -> Approved / Rejected / Cancelled
-	
+
 
 3.3 Data Business Rules
 
@@ -826,7 +826,7 @@ Rule
 	Chủ sở hữu/Ban giám đốc. Theo dõi dashboard và báo cáo của tất cả chi nhánh, chỉ xem, không ghi nghiệp vụ.
 	9
 	Maintainance Staff
-	Nhân viên dọn phòng. Bắt đầu/kết thúc ca, nhận yêu cầu bảo trì, thực hiện việc được giao. 
+	Nhân viên dọn phòng. Bắt đầu/kết thúc ca, nhận yêu cầu bảo trì, thực hiện việc được giao.
 	4.2 Use Cases (UC)
 
 
@@ -1397,11 +1397,11 @@ ID
 	UC-141
 	View User List
 	FE-01
-	Search, view, and filter the list of user accounts by status, department, or role. 
+	Search, view, and filter the list of user accounts by status, department, or role.
 	UC-142
 	View Room Types List
 	FE-02
-	Search, look up, and filter the list of room types by code, name, or status. 
+	Search, look up, and filter the list of room types by code, name, or status.
 	UC-143
 	View Incidents List
 	FE-06
@@ -1522,46 +1522,46 @@ ID
 	Record Overdue Cleaning
 	FE-04
 	Records once that a cleaning assignment exceeded its time limit.
-	
+
 
 4.3 Use Case Diagrams
 4.3.1 UCs for Administrator
-  
+
 
 4.3.2 UCs for Operations Manager
-  
+
 
 
 
 4.3.3 UCs for Housekeeping Supervisor
-  
+
 
 
 
 4.3.4 UCs for Housekeeping Staff
-          
+
 4.3.5 UCs for Maintenance Supervisor
-  
+
 
 4.3.6 UCs for Reception
-  
+
 
 
 
 4.3.7 UCs for Storekeeper
-  
+
 
 
 
 4.3.8 UCs for Owner
-  
-
-4.3.9 UCs for Maintenance Staff 
 
 
+4.3.9 UCs for Maintenance Staff
 
 
-  
+
+
+
 
 4.4 Permission Matrix
 Full = unrestricted  ·  R=Restricted = conditions apply (see footnotes)  ·  No = denied
@@ -2157,7 +2157,7 @@ Entity
 	No
 	No
 	No
-	 
+
 R¹: Only within the branch assigned to the user.
 R²: Only the user's own records or records assigned to the user.
 R³: Within the assigned branch and while working on the current shift; the workflow rules of the function apply.
@@ -2179,37 +2179,37 @@ REC: Reception.
 5.1 Screen Inventory
 a. Screen Flow
 a.1. Screen Flow Administrator
- srs_18_sf_administrator.png 
+ srs_18_sf_administrator.png
 
 Figure 5.1.1 Administrator Screen Flow Diagram
-a.2. Screen Flow Operations Manager 
- srs_19_sf_operations_manager.png 
+a.2. Screen Flow Operations Manager
+ srs_19_sf_operations_manager.png
 
 Figure 5.1.2 Operations Manager Screen Flow Diagram
 
 
-a.3. Screen Flow Housekeeping Supervisor 
- srs_20_sf_housekeeping_supervisor.png 
+a.3. Screen Flow Housekeeping Supervisor
+ srs_20_sf_housekeeping_supervisor.png
 
 Figure 5.1.3 Housekeeping Supervisor Screen Flow Diagram
 a.4. Screen Flow Housekeeping Staff
- srs_21_sf_housekeeping_staff.png 
+ srs_21_sf_housekeeping_staff.png
 
 Figure 5.1.4 Housekeeping Staff Screen Flow Diagram
 a.5. Screen Flow Maintenance Supervisor
- srs_22_sf_maintenance_supervisor.png 
+ srs_22_sf_maintenance_supervisor.png
 
 Figure 5.1.5 Maintenance Supervisor Screen Flow Diagram
 a.6. Screen Flow Reception
- srs_23_sf_reception.png 
+ srs_23_sf_reception.png
 
 Figure 5.1.6 Reception Screen Flow Diagram
-a.7. Screen Flow Storekeeper 
- srs_24_sf_storekeeper.png 
+a.7. Screen Flow Storekeeper
+ srs_24_sf_storekeeper.png
 
 Figure 5.1.7 Storekeeper Screen Flow Diagram
 a.8. Screen Flow Owner
- srs_25_sf_owner.png 
+ srs_25_sf_owner.png
 
 Figure 5.1.8 Owner Screen Flow Diagram
 
@@ -2591,7 +2591,7 @@ b. Screen List
 	Owner Overview
 	Dashboard (FE-14)
 	Compares all branches and opens rooms, assets, stock and reports.
-	
+
 
 5.2 External API Inventory
 #
@@ -2602,7 +2602,7 @@ b. Screen List
 	Email (Gmail SMTP)
 	HotelOps  -> smtp.gmail.com:587 (STARTTLS)
 	Sends a temporary password to the email stored in an account (UC-167). No external system calls HotelOps.
-	
+
 
 5.3 Background Job Inventory
 #
@@ -2641,7 +2641,7 @@ b. Screen List
 	Record overdue cleaning
 	Scheduled / on task action
 	Every 30 seconds
-	
+
 
 II. Use Case Specifications
 1. Authentication & Role Management (FE-01)
@@ -2710,7 +2710,7 @@ The temporary password is older than SYS-PAR-05 hours.
 	Once or twice per user per shift.
 	Business Rules
 	GBR-002, GBR-003, GBR-008, GBR-019, GBR-020, GBR-021, GBR-023, GBR-024
-	
+
 
 1.2 UC-002 Logout
 UC ID and Name
@@ -2746,7 +2746,7 @@ The session is already expired or revoked.
 	Once or twice per user per shift.
 	Business Rules
 	GBR-001, GBR-002, GBR-008, GBR-021
-	
+
 
 1.3 UC-003 Change Password
 UC ID and Name
@@ -2791,7 +2791,7 @@ The new password does not match the confirmation, violates the policy, or equals
 	Rarely; at the first login and when a user changes the password.
 	Business Rules
 	GBR-001, GBR-002, GBR-008, GBR-019, GBR-021, GBR-022, GBR-023
-	
+
 
 1.4 UC-004 Create User Account
 UC ID and Name
@@ -2839,7 +2839,7 @@ Another field is invalid (e.g. the department does not belong to the branch).
 	Occasionally; when staff join, leave or change duties (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-022, GBR-023, GBR-025, GBR-031
-	
+
 
 1.5 UC-005 Update User Account
 UC ID and Name
@@ -2898,7 +2898,7 @@ Administrator tries to change roles or Active status here.
 	Occasionally; when staff join, leave or change duties (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-023, GBR-024, GBR-025, GBR-192
-	
+
 
 1.6 UC-006 Activate/Deactivate User Account
 UC ID and Name
@@ -2946,7 +2946,7 @@ The account is the last Administrator or the Administrator's own account.
 	Occasionally; when staff join, leave or change duties (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-021, GBR-026, GBR-027, GBR-028
-	
+
 
 1.7 UC-007 Assign User to Branch/Department
 UC ID and Name
@@ -2990,7 +2990,7 @@ The department does not belong to the branch or is inactive.
 	Occasionally; when staff join, leave or change duties (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-028, GBR-031
-	
+
 
 1.8 UC-008 Create/Update User Role
 UC ID and Name
@@ -3033,7 +3033,7 @@ The role code already exists.
 	Occasionally; when staff join, leave or change duties (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-009, GBR-026, GBR-029
-	
+
 
 1.9 UC-009 Configure Role Permissions
 UC ID and Name
@@ -3077,7 +3077,7 @@ A user of the role has active assigned work or a planned/working shift.
 	Occasionally; when staff join, leave or change duties (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-026, GBR-030
-	
+
 
 1.10 UC-010 Assign/Revoke User Roles
 UC ID and Name
@@ -3121,7 +3121,7 @@ A removed role is needed for open work assigned to the account (e.g. Housekeepin
 	Occasionally; when staff join, leave or change duties (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-018, GBR-026, GBR-027, GBR-028
-	
+
 
 1.11 UC-011 Review User Access Permissions
 UC ID and Name
@@ -3157,7 +3157,7 @@ No record matches the filters.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002
-	
+
 
 1.12 UC-141 View User List
 UC ID and Name
@@ -3195,7 +3195,7 @@ No record matches the filters.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-015
-	
+
 
 1.13 UC-167 Reset Password by Email
 UC ID and Name
@@ -3244,7 +3244,7 @@ The sender is not configured or the email server rejects the message.
 	Occasionally.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-012, GBR-023, GBR-024, GBR-192
-	
+
 
 1.14 UC-168 View/Update Personal Profile
 UC ID and Name
@@ -3282,7 +3282,7 @@ The email is used by another account.
 	Rarely.
 	Business Rules
 	GBR-001, GBR-003, GBR-005, GBR-007, GBR-008, GBR-025
-	
+
 
 2. Hotel Structure Management (FE-02)
 2.1 UC-012 Update Branch Information
@@ -3331,7 +3331,7 @@ The branch code already exists.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-032, GBR-033
-	
+
 
 2.2 UC-013 View Branch Structure
 UC ID and Name
@@ -3367,7 +3367,7 @@ No record matches the filters.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-015
-	
+
 
 2.3 UC-014 Create Floor/Area
 UC ID and Name
@@ -3409,7 +3409,7 @@ The parent is inactive, belongs to another branch, or creates a cycle.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-034
-	
+
 
 2.4 UC-015 Update Floor/Area
 UC ID and Name
@@ -3448,7 +3448,7 @@ The code is duplicated or the new parent is in another branch or creates a cycle
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-034
-	
+
 
 2.5 UC-016 Deactivate Floor/Area
 UC ID and Name
@@ -3489,7 +3489,7 @@ Active rooms, child areas, assets or open work exist.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-035
-	
+
 
 2.6 UC-017 Create Room Type
 UC ID and Name
@@ -3527,7 +3527,7 @@ The code exists in the branch.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-036
-	
+
 
 2.7 UC-018 Update Room Type
 UC ID and Name
@@ -3565,7 +3565,7 @@ PRE-02: The room type exists and is Active.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-036
-	
+
 
 2.8 UC-019 Deactivate Room Type
 UC ID and Name
@@ -3606,7 +3606,7 @@ Active rooms use the room type.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-037
-	
+
 
 2.9 UC-020 Create Room
 UC ID and Name
@@ -3649,7 +3649,7 @@ The floor or room type is inactive or belongs to another branch.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-038, GBR-039, GBR-043
-	
+
 
 2.10 UC-021 Update Room Information
 UC ID and Name
@@ -3688,7 +3688,7 @@ The room number is duplicated or the floor/type is invalid.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-005, GBR-007, GBR-008, GBR-038
-	
+
 
 2.11 UC-022 Deactivate Room
 UC ID and Name
@@ -3733,7 +3733,7 @@ Dependencies exist.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-039, GBR-040, GBR-043, GBR-044
-	
+
 
 2.12 UC-023 View Room Directory
 UC ID and Name
@@ -3771,7 +3771,7 @@ No record matches the filters.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-015
-	
+
 
 2.13 UC-024 Create Department
 UC ID and Name
@@ -3812,7 +3812,7 @@ System highlights the invalid fields and shows the reason (MSG03).
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-041
-	
+
 
 2.14 UC-025 Update Department
 UC ID and Name
@@ -3850,7 +3850,7 @@ PRE-02: The department is Active.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-041
-	
+
 
 2.15 UC-026 Deactivate Department
 UC ID and Name
@@ -3891,7 +3891,7 @@ Active users, warehouses, open work or assets exist.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-042
-	
+
 
 2.16 UC-142 View Room Types List
 UC ID and Name
@@ -3929,7 +3929,7 @@ No record matches the filters.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-015
-	
+
 
 3. Room Operations (FE-03)
 3.1 UC-027 Manage Operational Room Status
@@ -3973,7 +3973,7 @@ No record matches the filters.
 	Continuously during each shift (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-043, GBR-044
-	
+
 
 3.2 UC-145 Reserve/Cancel Room Reservation
 UC ID and Name
@@ -4020,7 +4020,7 @@ User has no working Reception shift.
 	Many times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-017, GBR-166
-	
+
 
 3.3 UC-146 Check In/Check Out Room
 UC ID and Name
@@ -4068,7 +4068,7 @@ The room has open cleaning, inspection or rework.
 	Many times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-166, GBR-167
-	
+
 
 3.4 UC-147 Move Room Occupancy
 UC ID and Name
@@ -4109,7 +4109,7 @@ The target room is not Ready, is the same room or has been changed by another us
 	Occasionally.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-012, GBR-167, GBR-168
-	
+
 
 3.5 UC-148 Block/Unblock Room Manually
 UC ID and Name
@@ -4152,7 +4152,7 @@ A room issue of the room is open.
 	Occasionally.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-012, GBR-075, GBR-169, GBR-183
-	
+
 
 4. Housekeeping Management (FE-04)
 4.1 UC-028 Create Cleaning Task
@@ -4203,7 +4203,7 @@ The housekeeper's available supplies do not cover the room capacity.
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-010, GBR-045, GBR-172, GBR-185, GBR-186
-	
+
 
 4.2 UC-029 Assign Cleaning Task
 UC ID and Name
@@ -4248,7 +4248,7 @@ The housekeeper's available supplies do not cover the room capacity.
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-046, GBR-172, GBR-185, GBR-186
-	
+
 
 4.3 UC-030 Reassign Cleaning Task
 UC ID and Name
@@ -4295,7 +4295,7 @@ The new assignee's available supplies do not cover the room.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-046, GBR-047, GBR-138, GBR-172, GBR-185, GBR-186
-	
+
 
 4.4 UC-031 Start Cleaning Task
 UC ID and Name
@@ -4343,7 +4343,7 @@ User has another open work interval.
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-043, GBR-044, GBR-049, GBR-136, GBR-137, GBR-138
-	
+
 
 4.5 UC-032 Update Cleaning Progress
 UC ID and Name
@@ -4386,7 +4386,7 @@ Progress is outside 0–100.
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-016, GBR-050
-	
+
 
 4.6 UC-033 Report Cleaning Blocker
 UC ID and Name
@@ -4435,7 +4435,7 @@ The reason has fewer than 10 characters.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-007, GBR-008, GBR-010, GBR-012, GBR-043, GBR-051, GBR-138
-	
+
 
 4.7 UC-034 Complete Cleaning Task
 UC ID and Name
@@ -4485,7 +4485,7 @@ The same completion was already processed.
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-043, GBR-044, GBR-052, GBR-138, GBR-173
-	
+
 
 4.8 UC-035 Receive Rework Task
 UC ID and Name
@@ -4525,7 +4525,7 @@ User has no working shift or another open work interval.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-053, GBR-136, GBR-137, GBR-138
-	
+
 
 4.9 UC-036 Complete Cleaning Rework
 UC ID and Name
@@ -4567,7 +4567,7 @@ The rework task is not In Progress or is not assigned to User.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-044, GBR-054, GBR-138, GBR-173
-	
+
 
 4.10 UC-037 Monitor Cleaning Tasks
 UC ID and Name
@@ -4616,7 +4616,7 @@ The task has already started.
 	Continuously during each shift (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-015, GBR-044, GBR-048, GBR-055
-	
+
 
 4.11 UC-038 View Room Turnover History
 UC ID and Name
@@ -4653,7 +4653,7 @@ No record matches the filters.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-016
-	
+
 
 4.12 UC-171 Reconcile Cleaning Supplies
 UC ID and Name
@@ -4697,7 +4697,7 @@ The task is not in a reconcilable status or already has supplies.
 	Rarely.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-012, GBR-172
-	
+
 
 4.13 UC-172 Record Overdue Cleaning
 UC ID and Name
@@ -4729,7 +4729,7 @@ UC ID and Name
 	Automatic.
 	Business Rules
 	GBR-008, GBR-055, GBR-185
-	
+
 
 5. Room Quality Inspection (FE-05)
 5.1 UC-039 Create Room Inspection Checklist
@@ -4770,7 +4770,7 @@ The checklist has no criterion or a criterion has no text.
 	Rarely; when inspection standards change.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-007, GBR-008, GBR-056
-	
+
 
 5.2 UC-040 Update Room Inspection Checklist
 UC ID and Name
@@ -4813,7 +4813,7 @@ Housekeeping Supervisor selects Retire.
 	Rarely; when inspection standards change.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-056, GBR-057
-	
+
 
 5.3 UC-041 Assign Room Inspection
 UC ID and Name
@@ -4851,7 +4851,7 @@ User cleaned or reworked the room in this cycle.
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-058, GBR-059
-	
+
 
 5.4 UC-042 Perform Room Inspection
 UC ID and Name
@@ -4899,7 +4899,7 @@ The room has started another cycle or is inactive.
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-059, GBR-187
-	
+
 
 5.5 UC-043 Record Inspection Defects
 UC ID and Name
@@ -4941,7 +4941,7 @@ A photo violates the attachment policy.
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-007, GBR-008, GBR-016, GBR-061, GBR-187
-	
+
 
 5.6 UC-044 Approve Room Inspection
 UC ID and Name
@@ -4984,7 +4984,7 @@ The cleaning task is Rework Required and no rework has been submitted after the 
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-059, GBR-062, GBR-065, GBR-183, GBR-187
-	
+
 
 5.7 UC-045 Reject Room Inspection
 UC ID and Name
@@ -5020,7 +5020,7 @@ PRE-02: The result selected in UC-042 is Fail and the defect note is recorded (U
 	Many times per day (about once per room that needs cleaning or inspection).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-044, GBR-063, GBR-187
-	
+
 
 5.8 UC-046 Request Cleaning Rework
 UC ID and Name
@@ -5061,7 +5061,7 @@ The inspection already has an open rework task.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-046, GBR-064, GBR-185, GBR-186
-	
+
 
 5.9 UC-047 Reinspect Room
 UC ID and Name
@@ -5110,7 +5110,7 @@ The result is Fail and the note is empty.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-059, GBR-065, GBR-183, GBR-187
-	
+
 
 5.10 UC-048 View Room Inspection History
 UC ID and Name
@@ -5148,7 +5148,7 @@ No record matches the filters.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-016
-	
+
 
 6. Incident & Maintenance Management (FE-06)
 6.1 UC-049 Report Incident
@@ -5197,7 +5197,7 @@ No area or asset is selected, or the asset is in another branch.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-010, GBR-014, GBR-066, GBR-067
-	
+
 
 6.2 UC-050 Classify Incident
 UC ID and Name
@@ -5240,7 +5240,7 @@ The flag is set and the incident has a room.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-068, GBR-159
-	
+
 
 6.3 UC-051 Attach Incident Evidence
 UC ID and Name
@@ -5284,7 +5284,7 @@ A file violates the attachment policy.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-007, GBR-008, GBR-016
-	
+
 
 6.4 UC-052 Triage Incident
 UC ID and Name
@@ -5335,7 +5335,7 @@ Category or severity is missing.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-014, GBR-043, GBR-069, GBR-070, GBR-075
-	
+
 
 6.5 UC-053 Assign Maintenance Work
 UC ID and Name
@@ -5376,7 +5376,7 @@ The selected user is inactive or not Maintenance Supervisor of the branch.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-014, GBR-071
-	
+
 
 6.6 UC-054 Accept and Start Maintenance
 UC ID and Name
@@ -5423,7 +5423,7 @@ User has no working shift in the branch.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-138, GBR-176, GBR-180
-	
+
 
 6.7 UC-055 Update Maintenance Progress
 UC ID and Name
@@ -5462,7 +5462,7 @@ The repair belongs to a room issue and must follow the room issue workflow, or i
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-016, GBR-073
-	
+
 
 6.8 UC-056 Block Room Due to Incident
 UC ID and Name
@@ -5502,7 +5502,7 @@ The room is inactive.
 	Occasionally; a few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-044, GBR-075, GBR-169, GBR-183
-	
+
 
 6.9 UC-057 Escalate Critical Incident
 UC ID and Name
@@ -5543,7 +5543,7 @@ The incident is not critical/at-risk/overdue, or an Open escalation exists.
 	Occasionally; a few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-076
-	
+
 
 6.10 UC-058 Resolve Maintenance Incident
 UC ID and Name
@@ -5584,7 +5584,7 @@ The repair is not In Progress or is handled by another user.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-077, GBR-138, GBR-180
-	
+
 
 6.11 UC-059 Verify and Close Incident
 UC ID and Name
@@ -5631,7 +5631,7 @@ User performed the repair.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-013, GBR-075, GBR-078, GBR-182, GBR-183
-	
+
 
 6.12 UC-060 Reopen Incident
 UC ID and Name
@@ -5672,7 +5672,7 @@ The incident was closed more than SYS-PAR-19 days ago.
 	Rarely; only when a closed problem occurs again.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-016, GBR-079
-	
+
 
 6.13 UC-061 Create Preventive Maintenance Schedule
 UC ID and Name
@@ -5721,7 +5721,7 @@ The target already has an Active schedule with the same title.
 	Occasionally; when maintenance plans change (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-014, GBR-081, GBR-082, GBR-083
-	
+
 
 6.14 UC-062 Execute Scheduled Maintenance
 UC ID and Name
@@ -5772,7 +5772,7 @@ User has no Working workday or another open interval.
 	Several times per week, as preventive maintenance occurrences fall due.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-012, GBR-016, GBR-083, GBR-084, GBR-136, GBR-137, GBR-138
-	
+
 
 6.15 UC-063 Manage Work Categories
 UC ID and Name
@@ -5814,7 +5814,7 @@ The code exists.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-009, GBR-085
-	
+
 
 6.16 UC-064 Manage Operational Reference Data
 UC ID and Name
@@ -5856,7 +5856,7 @@ Administrator tries to add or change a priority or severity level.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-085, GBR-194
-	
+
 
 6.17 UC-143 View Incidents List
 UC ID and Name
@@ -5894,7 +5894,7 @@ No record matches the filters.
 	Continuously during each shift (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-080, GBR-165
-	
+
 
 6.18 UC-144 View Maintenance List
 UC ID and Name
@@ -5932,7 +5932,7 @@ No record matches the filters.
 	Continuously during each shift (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-165
-	
+
 
 6.19 UC-156 Report Room Issue
 UC ID and Name
@@ -5978,7 +5978,7 @@ Reception selects a missing item.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-044, GBR-075, GBR-178
-	
+
 
 6.20 UC-157 Verify Room Issue
 UC ID and Name
@@ -6026,7 +6026,7 @@ User performed the cleaning of this cycle.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-176, GBR-179, GBR-183
-	
+
 
 6.21 UC-158 Supply Material for Room Issue
 UC ID and Name
@@ -6072,7 +6072,7 @@ The item differs from the reported object.
 	Daily.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-095, GBR-101, GBR-176, GBR-181
-	
+
 
 6.22 UC-159 Reinspect Room Issue
 UC ID and Name
@@ -6119,7 +6119,7 @@ User performed the repair.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-013, GBR-181, GBR-182, GBR-183, GBR-187
-	
+
 
 6.23 UC-162 Configure Room Issue Types
 UC ID and Name
@@ -6156,7 +6156,7 @@ System highlights the invalid fields and shows the reason (MSG03).
 	Rarely.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-178
-	
+
 
 7. Asset & Equipment Management (FE-07)
 7.1 UC-065 Register Asset/Equipment
@@ -6195,7 +6195,7 @@ The asset code exists.
 	Occasionally (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-016, GBR-086
-	
+
 
 7.2 UC-066 Update Asset Information
 UC ID and Name
@@ -6233,7 +6233,7 @@ PRE-02: The asset is Active.
 	Occasionally (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-086, GBR-087
-	
+
 
 7.3 UC-067 Assign Asset to Location
 UC ID and Name
@@ -6273,7 +6273,7 @@ The location is inactive or in another branch.
 	Occasionally (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-086, GBR-087
-	
+
 
 7.4 UC-068 Transfer Asset Location
 UC ID and Name
@@ -6313,7 +6313,7 @@ The target equals the current location.
 	Occasionally (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-087
-	
+
 
 7.5 UC-069 Record Asset Handover
 UC ID and Name
@@ -6359,7 +6359,7 @@ The receiver disagrees.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-088
-	
+
 
 7.6 UC-070 Update Asset Condition
 UC ID and Name
@@ -6398,7 +6398,7 @@ The asset is Faulty or Under Repair and no verified repair exists.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-012, GBR-089
-	
+
 
 7.7 UC-071 View Asset Profile
 UC ID and Name
@@ -6436,7 +6436,7 @@ No record matches the filters.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-016
-	
+
 
 7.8 UC-072 Review Asset Maintenance History
 UC ID and Name
@@ -6472,7 +6472,7 @@ No record matches the filters.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-161
-	
+
 
 7.9 UC-073 Review Assets by Location
 UC ID and Name
@@ -6508,7 +6508,7 @@ No record matches the filters.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-090, GBR-161
-	
+
 
 7.10 UC-074 Retire/Deactivate Asset
 UC ID and Name
@@ -6549,7 +6549,7 @@ Open work or a pending handover exists.
 	Occasionally (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-090
-	
+
 
 8. Inventory Management (FE-08)
 8.1 UC-075 Manage Warehouses
@@ -6596,7 +6596,7 @@ The branch already has an active warehouse.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-005, GBR-007, GBR-008, GBR-091
-	
+
 
 8.2 UC-076 Manage Inventory Items
 UC ID and Name
@@ -6642,7 +6642,7 @@ The item code exists.
 	Occasionally (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-009, GBR-092
-	
+
 
 8.3 UC-077 Manage Units of Measurement
 UC ID and Name
@@ -6683,7 +6683,7 @@ The factor is ≤ 0 or the unit has already been used in documents.
 	Rarely; mainly at initial setup and when the hotel structure changes.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-085, GBR-093
-	
+
 
 8.4 UC-078 Configure Minimum Stock Levels
 UC ID and Name
@@ -6722,7 +6722,7 @@ A minimum level is negative.
 	Occasionally (a few times per month).
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-094, GBR-095
-	
+
 
 8.5 UC-079 Create Stock Receipt
 UC ID and Name
@@ -6768,7 +6768,7 @@ A quantity is not greater than 0 or the unit does not match the item.
 	Several times per week, once per supplier or replenishment delivery.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-007, GBR-008, GBR-012, GBR-093, GBR-095, GBR-096, GBR-099, GBR-100, GBR-121
-	
+
 
 8.6 UC-080 Verify and Post Stock Receipt
 UC ID and Name
@@ -6814,7 +6814,7 @@ The receipt was already posted (double submission).
 	Several times per week, once per supplier or replenishment delivery.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-093, GBR-095, GBR-096, GBR-098, GBR-099, GBR-121
-	
+
 
 8.7 UC-081 Issue Stock
 UC ID and Name
@@ -6859,7 +6859,7 @@ A quantity exceeds the remaining approved quantity.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-093, GBR-095, GBR-096, GBR-097, GBR-101, GBR-116
-	
+
 
 8.8 UC-082 Return Materials to Stock
 UC ID and Name
@@ -6905,7 +6905,7 @@ The return has not been approved by another Storekeeper, or the approver tries t
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-013, GBR-095, GBR-102
-	
+
 
 8.9 UC-083 Create Stock Transfer
 UC ID and Name
@@ -6955,7 +6955,7 @@ A line exceeds available stock or the remaining approved quantity.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-093, GBR-095, GBR-097, GBR-103, GBR-184
-	
+
 
 8.10 UC-084 Confirm Stock Transfer Receipt
 UC ID and Name
@@ -6997,7 +6997,7 @@ Confirmed quantities exceed what is still in transit.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-095, GBR-104
-	
+
 
 8.11 UC-085 Conduct Stocktake
 UC ID and Name
@@ -7045,7 +7045,7 @@ Some items have no counted quantity.
 	About once per month per warehouse, plus ad-hoc counts.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-095, GBR-105
-	
+
 
 8.12 UC-086 Reconcile Stocktake Discrepancies
 UC ID and Name
@@ -7089,7 +7089,7 @@ A discrepancy has no cause.
 	About once per month per warehouse, plus ad-hoc counts.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-105, GBR-106
-	
+
 
 8.13 UC-087 Adjust Stock Balance
 UC ID and Name
@@ -7135,7 +7135,7 @@ The adjustment would make stock negative.
 	About once per month per warehouse, plus ad-hoc counts.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-013, GBR-097, GBR-107
-	
+
 
 8.14 UC-088 Reverse Stock Transaction
 UC ID and Name
@@ -7177,7 +7177,7 @@ The document was already reversed, has dependent documents or would cause negati
 	Rarely; only to correct posted errors.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-012, GBR-013, GBR-097, GBR-108
-	
+
 
 8.15 UC-089 View Stock Balance and Movement Ledger
 UC ID and Name
@@ -7213,7 +7213,7 @@ No record matches the filters.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-109
-	
+
 
 8.16 UC-090 Return Unused Materials
 UC ID and Name
@@ -7252,7 +7252,7 @@ Open work, reserved supplies or an open refill request exists.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-010, GBR-174
-	
+
 
 8.17 UC-149 Configure Room Supplies
 UC ID and Name
@@ -7292,7 +7292,7 @@ Group A has no shift quantity or consumption, groups B/C have one, or the subjec
 	Rarely.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-095, GBR-158, GBR-170
-	
+
 
 8.18 UC-150 Set Branch Minimum Stock
 UC ID and Name
@@ -7331,7 +7331,7 @@ The level is negative or has more than four decimals.
 	Rarely.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-094, GBR-095, GBR-158
-	
+
 
 8.19 UC-151 View Staff Supplies
 UC ID and Name
@@ -7367,7 +7367,7 @@ No allocation exists.
 	Several times per shift.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-171
-	
+
 
 8.20 UC-152 Allocate Supplies at Shift Start
 UC ID and Name
@@ -7406,7 +7406,7 @@ At least one item is missing, or no configuration exists.
 	Once per housekeeper per shift.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-170, GBR-171
-	
+
 
 8.21 UC-153 Request and Process Supply Refill
 UC ID and Name
@@ -7464,7 +7464,7 @@ The housekeeper's shift or allocation has ended.
 	Several times per shift.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-097, GBR-175, GBR-176
-	
+
 
 8.22 UC-154 Return Supplies at Shift End
 UC ID and Name
@@ -7504,7 +7504,7 @@ A blocking condition exists.
 	Once per housekeeper per shift.
 	Business Rules
 	GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-010, GBR-174
-	
+
 
 8.23 UC-160 Request and Approve Inter-Branch Transfer
 UC ID and Name
@@ -7555,7 +7555,7 @@ User created the request.
 	Weekly.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-013, GBR-093, GBR-095, GBR-097, GBR-184
-	
+
 
 9. Material Request Management (FE-09)
 9.1 UC-091 Create Material Request
@@ -7602,7 +7602,7 @@ User selects the work record the materials are for.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-007, GBR-008, GBR-010, GBR-014, GBR-093, GBR-095, GBR-110, GBR-111
-	
+
 
 9.2 UC-092 Link Material Request to Work
 UC ID and Name
@@ -7642,7 +7642,7 @@ The work record is closed, cancelled or in another branch.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-118
-	
+
 
 9.3 UC-093 Update/Cancel Material Request
 UC ID and Name
@@ -7691,7 +7691,7 @@ The request is Partially Issued, Fully Issued, Rejected, Cancelled or Remainder 
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-095, GBR-110, GBR-112, GBR-113
-	
+
 
 9.4 UC-094 Review Material Request
 UC ID and Name
@@ -7730,7 +7730,7 @@ The request lacks justification.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-111, GBR-114
-	
+
 
 9.5 UC-095 Approve/Reject Material Request
 UC ID and Name
@@ -7788,7 +7788,7 @@ The approver created the request.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-013, GBR-111, GBR-115, GBR-117
-	
+
 
 9.6 UC-096 Check Material Availability
 UC ID and Name
@@ -7822,7 +7822,7 @@ PRE-02: The request is Approved or Partially Issued, or is being reviewed by its
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-114, GBR-116
-	
+
 
 9.7 UC-097 Issue Approved Materials
 UC ID and Name
@@ -7863,7 +7863,7 @@ Some remaining quantity is not available.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-097, GBR-101, GBR-116
-	
+
 
 9.8 UC-098 Manage Partial Material Fulfillment
 UC ID and Name
@@ -7904,7 +7904,7 @@ Stock will not cover the remainder.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-101, GBR-116
-	
+
 
 9.9 UC-099 Track Material Request History
 UC ID and Name
@@ -7942,7 +7942,7 @@ No record matches the filters.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-008, GBR-015, GBR-119
-	
+
 
 10. Material Replenishment Management (FE-10)
 10.1 UC-100 Create Replenishment Request
@@ -7992,7 +7992,7 @@ An open replenishment already covers the same item and shortage.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-095, GBR-120, GBR-176, GBR-177
-	
+
 
 10.2 UC-101 Track Material Replenishment
 UC ID and Name
@@ -8042,7 +8042,7 @@ The cumulative received quantity would exceed the approved quantity.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-015, GBR-095, GBR-121, GBR-122, GBR-177
-	
+
 
 10.3 UC-155 Approve Replenishment Request
 UC ID and Name
@@ -8089,7 +8089,7 @@ An approved quantity is not greater than 0 or exceeds the requested quantity.
 	Daily.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-013, GBR-176, GBR-177
-	
+
 
 11. Task Assignment Management (FE-11)
 11.1 UC-102 Create Operational Task
@@ -8138,7 +8138,7 @@ The need is cleaning, an incident or materials.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-014, GBR-123, GBR-124, GBR-125, GBR-126
-	
+
 
 11.2 UC-103 Set Task Priority and Deadline
 UC ID and Name
@@ -8190,7 +8190,7 @@ The deadline of an assigned task changes without reason.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-014, GBR-124, GBR-125, GBR-128
-	
+
 
 11.3 UC-104 Assign/Reassign Task
 UC ID and Name
@@ -8231,7 +8231,7 @@ The executor is inactive, lacks an executor role or is outside the department/br
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-126, GBR-127, GBR-138
-	
+
 
 11.4 UC-105 Review and Verify Task Completion
 UC ID and Name
@@ -8274,7 +8274,7 @@ The result is not acceptable.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-133, GBR-193
-	
+
 
 11.5 UC-106 Reopen Assigned Task
 UC ID and Name
@@ -8314,7 +8314,7 @@ PRE-02: The task is Closed.
 	Rarely; only when a closed problem occurs again.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-126, GBR-134
-	
+
 
 11.6 UC-107 Accept Assigned Task
 UC ID and Name
@@ -8357,7 +8357,7 @@ Executor cannot do the task.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-129
-	
+
 
 11.7 UC-108 Start Assigned Task
 UC ID and Name
@@ -8395,7 +8395,7 @@ User has no Working workday or another open work interval.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-130, GBR-136, GBR-137, GBR-138
-	
+
 
 11.8 UC-109 Update Task Progress
 UC ID and Name
@@ -8434,7 +8434,7 @@ A file violates the policy.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-016, GBR-050
-	
+
 
 11.9 UC-110 Pause/Resume Task
 UC ID and Name
@@ -8476,7 +8476,7 @@ The task is Paused and Executor selects Resume.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-130, GBR-131, GBR-136, GBR-137, GBR-138, GBR-140
-	
+
 
 11.10 UC-112 Complete Assigned Task
 UC ID and Name
@@ -8517,7 +8517,7 @@ A mandatory criterion has no result.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-016, GBR-132, GBR-138
-	
+
 
 11.11 UC-113 Review Task Workload and Time Logs
 UC ID and Name
@@ -8555,7 +8555,7 @@ No record matches the filters.
 	A few times per week.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-135, GBR-140
-	
+
 
 12. Work-Time & Workday Tracking (FE-12)
 12.1 UC-111 Record Actual Working Time
@@ -8604,7 +8604,7 @@ The proposed interval overlaps another or ends before it starts.
 	Daily; working time is recorded automatically and reviewed or corrected when needed.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-013, GBR-014, GBR-138, GBR-139, GBR-140
-	
+
 
 12.2 UC-138 Manage Operational Workday and Shift Records
 UC ID and Name
@@ -8650,7 +8650,7 @@ The shift already has assignments and its department, role or time is changed.
 	Weekly, when shifts are planned.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-017, GBR-141, GBR-188
-	
+
 
 12.3 UC-139 Record Workday Start and End
 UC ID and Name
@@ -8705,7 +8705,7 @@ Housekeeping Staff still has open work, reserved supplies or an open refill requ
 	Twice per employee per workday (start and end).
 	Business Rules
 	GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-014, GBR-142, GBR-143, GBR-174, GBR-189
-	
+
 
 12.4 UC-140 Manage Operational Shift Handover
 UC ID and Name
@@ -8755,7 +8755,7 @@ A lead wants an item to be done by the receiver.
 	Once per shift change.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-007, GBR-008, GBR-010, GBR-012, GBR-144
-	
+
 
 12.5 UC-163 Assign Shifts in Batch
 UC ID and Name
@@ -8798,7 +8798,7 @@ Hour warnings or holidays are not confirmed.
 	Weekly.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-141, GBR-188
-	
+
 
 12.6 UC-164 End Shift Automatically
 UC ID and Name
@@ -8830,7 +8830,7 @@ UC ID and Name
 	Automatic.
 	Business Rules
 	GBR-007, GBR-008, GBR-014, GBR-189
-	
+
 
 12.7 UC-165 View Personal Attendance Summary
 UC ID and Name
@@ -8863,7 +8863,7 @@ UC ID and Name
 	Daily.
 	Business Rules
 	GBR-001, GBR-002, GBR-014, GBR-017, GBR-140
-	
+
 
 13. Internal Request Management (FE-13)
 13.1 UC-114 Create Internal Request
@@ -8907,7 +8907,7 @@ System highlights the invalid fields and shows the reason (MSG03).
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-010, GBR-014, GBR-145, GBR-190
-	
+
 
 13.2 UC-115 Route and Assign Internal Request
 UC ID and Name
@@ -8950,7 +8950,7 @@ The request belongs to another department.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-147, GBR-148
-	
+
 
 13.3 UC-116 Accept/Reject Internal Request
 UC ID and Name
@@ -8994,7 +8994,7 @@ The request cannot be served.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-014, GBR-146
-	
+
 
 13.4 UC-117 Update Internal Request Progress
 UC ID and Name
@@ -9037,7 +9037,7 @@ A handler who is not the Operations Manager changes the deadline.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-016, GBR-050, GBR-149
-	
+
 
 13.5 UC-118 Create Linked Operational Work
 UC ID and Name
@@ -9080,7 +9080,7 @@ User lacks the permission of the target use case (e.g. an Operations Manager cre
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-150
-	
+
 
 13.6 UC-119 Record Request Handover
 UC ID and Name
@@ -9124,7 +9124,7 @@ The new handler cannot take it.
 	A few times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-004, GBR-007, GBR-008, GBR-010, GBR-151
-	
+
 
 13.7 UC-120 Complete Internal Request
 UC ID and Name
@@ -9170,7 +9170,7 @@ Linked mandatory work is not closed or a handover is pending.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-010, GBR-152
-	
+
 
 13.8 UC-121 Reopen Internal Request
 UC ID and Name
@@ -9211,7 +9211,7 @@ The request was closed more than SYS-PAR-18 days ago.
 	Rarely; only when a closed problem occurs again.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-153
-	
+
 
 13.9 UC-122 Escalate Overdue Internal Request
 UC ID and Name
@@ -9252,7 +9252,7 @@ The request is not overdue/at risk or already has an Open escalation.
 	Occasionally; when a request becomes overdue.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-155, GBR-156
-	
+
 
 13.10 UC-123 View Internal Request History
 UC ID and Name
@@ -9296,7 +9296,7 @@ No record matches the filters.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-015, GBR-154, GBR-156
-	
+
 
 13.11 UC-161 Configure Internal Request Types
 UC ID and Name
@@ -9338,7 +9338,7 @@ A role may not create requests, or a recipient is not eligible.
 	Rarely.
 	Business Rules
 	GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-190
-	
+
 
 13.12 UC-166 Process Request Queue
 UC ID and Name
@@ -9382,7 +9382,7 @@ Another valid handler has claimed the request.
 	Many times per shift.
 	Business Rules
 	GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-015, GBR-176, GBR-191
-	
+
 
 14. Notification & Operational Dashboard (FE-14)
 14.1 UC-124 Receive Assignment Notifications
@@ -9421,7 +9421,7 @@ User's permission or scope on the source record has changed.
 	Automatically, every time the triggering event occurs (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-010, GBR-011, GBR-157, GBR-159
-	
+
 
 14.2 UC-125 Receive Approval Notifications
 UC ID and Name
@@ -9459,7 +9459,7 @@ User's permission or scope on the source record has changed.
 	Automatically, every time the triggering event occurs (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-010, GBR-011, GBR-157, GBR-159
-	
+
 
 14.3 UC-126 Receive Inspection and Incident Alerts
 UC ID and Name
@@ -9500,7 +9500,7 @@ User's permission or scope on the source record has changed.
 	Automatically, every time the triggering event occurs (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-010, GBR-011, GBR-157, GBR-159
-	
+
 
 14.4 UC-127 Receive Overdue Work Alerts
 UC ID and Name
@@ -9538,7 +9538,7 @@ User's permission or scope on the source record has changed.
 	Automatically, at each scheduled check (every 5 minutes) when the condition is met.
 	Business Rules
 	GBR-001, GBR-002, GBR-010, GBR-011, GBR-055, GBR-080, GBR-135, GBR-156, GBR-157, GBR-158, GBR-159
-	
+
 
 14.5 UC-128 Receive Low Stock Alerts
 UC ID and Name
@@ -9578,7 +9578,7 @@ User's permission or scope on the source record has changed.
 	Automatically, at each scheduled check (every 5 minutes) when the condition is met.
 	Business Rules
 	GBR-001, GBR-002, GBR-010, GBR-011, GBR-094, GBR-157, GBR-158, GBR-159
-	
+
 
 14.6 UC-129 View Notification Center
 UC ID and Name
@@ -9615,7 +9615,7 @@ No record matches the filters.
 	Continuously during each shift (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-157, GBR-160
-	
+
 
 14.7 UC-130 Acknowledge Notifications
 UC ID and Name
@@ -9653,7 +9653,7 @@ User selects Mark All as Read.
 	Continuously during each shift (many times per day).
 	Business Rules
 	GBR-001, GBR-002, GBR-008, GBR-011, GBR-157, GBR-159
-	
+
 
 14.8 UC-131 View Room Readiness Dashboard
 UC ID and Name
@@ -9694,7 +9694,7 @@ Part of the data cannot be read.
 	Daily; several times per day for the Operations Manager.
 	Business Rules
 	GBR-001, GBR-002, GBR-161, GBR-162
-	
+
 
 14.9 UC-132 View Task Workload Dashboard
 UC ID and Name
@@ -9735,7 +9735,7 @@ Part of the data cannot be read.
 	Daily; several times per day for the Operations Manager.
 	Business Rules
 	GBR-001, GBR-002, GBR-161, GBR-162
-	
+
 
 14.10 UC-133 View Incident and Maintenance Dashboard
 UC ID and Name
@@ -9776,7 +9776,7 @@ Part of the data cannot be read.
 	Daily; several times per day for the Operations Manager.
 	Business Rules
 	GBR-001, GBR-002, GBR-161, GBR-162
-	
+
 
 14.11 UC-134 View Inventory and Material Dashboard
 UC ID and Name
@@ -9817,7 +9817,7 @@ Part of the data cannot be read.
 	Daily; several times per day for the Operations Manager.
 	Business Rules
 	GBR-001, GBR-002, GBR-161, GBR-162
-	
+
 
 14.12 UC-169 View Operations Action Center
 UC ID and Name
@@ -9853,7 +9853,7 @@ A group has no record.
 	Several times per day.
 	Business Rules
 	GBR-001, GBR-002, GBR-161, GBR-191
-	
+
 
 14.13 UC-170 Monitor All Branches
 UC ID and Name
@@ -9890,7 +9890,7 @@ The end date precedes the start date.
 	Daily.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-161, GBR-162, GBR-191
-	
+
 
 15. Operational Reports & Audit History (FE-15)
 15.1 UC-135 Generate and Export Operational Reports
@@ -9940,7 +9940,7 @@ The file cannot be created.
 	Weekly and at the end of each month.
 	Business Rules
 	GBR-001, GBR-002, GBR-008, GBR-015, GBR-161, GBR-162, GBR-163
-	
+
 
 15.2 UC-136 View Audit Logs
 UC ID and Name
@@ -9977,7 +9977,7 @@ No record matches the filters.
 	Occasionally; when investigating an issue.
 	Business Rules
 	GBR-001, GBR-002, GBR-015, GBR-164
-	
+
 
 15.3 UC-137 Inspect Record Change History
 UC ID and Name
@@ -10013,14 +10013,14 @@ The record has no change after creation.
 	Occasionally; when investigating an issue.
 	Business Rules
 	GBR-001, GBR-002, GBR-008, GBR-164
-	
+
 
 III. Functional Requirements
 [Provide descriptions about the system’s functions/screens. The screens are grouped by the system features, and even sub-features if needed, and you need to provide the screen layouts (mock-up screens) and relevant specifications if needed. Other functions (background jobs, external APIs) are provided in the last two sections (Background Job Inventory, External API Inventory)]
-1. Authentication & Role Management (FE-01) 
-1.1 Authentication 
-1.1.1 Sign In 
- 1.1.1.png 
+1. Authentication & Role Management (FE-01)
+1.1 Authentication
+1.1.1 Sign In
+ 1.1.1.png
 
 Screen / Function Description
 This screen allows All provisioned internal users to:
@@ -10031,25 +10031,25 @@ This screen allows All provisioned internal users to:
 On this screen, the user can also:
 * Open the Forgot Password instruction without exposing account existence.
 * Display generic credential errors and temporary-lock information when authentication fails.
-Mapped Use Cases: UC-001 Login 
+Mapped Use Cases: UC-001 Login
 Field Name
 	Description
-	Username / Email 
-	Data type: string/text input. Required. Initial value: blank. Accepts either the provisioned username or email address. Leading/trailing spaces should be trimmed before validation. The field must not be blank. Unknown account, inactive account and wrong password must return the same generic authentication error so account existence is not disclosed. Maximum length: not specified in the SRS. 
-	Password 
-	Data type: password/string input. Required. Initial value: blank. Characters are masked in the UI. The value is verified against the stored credential and must never be written to the audit log. Maximum length: not specified in the SRS. 
-	Actions and Validation Messages 
-	Login 
+	Username / Email
+	Data type: string/text input. Required. Initial value: blank. Accepts either the provisioned username or email address. Leading/trailing spaces should be trimmed before validation. The field must not be blank. Unknown account, inactive account and wrong password must return the same generic authentication error so account existence is not disclosed. Maximum length: not specified in the SRS.
+	Password
+	Data type: password/string input. Required. Initial value: blank. Characters are masked in the UI. The value is verified against the stored credential and must never be written to the audit log. Maximum length: not specified in the SRS.
+	Actions and Validation Messages
+	Login
 	Primary action button. Submits the credentials. The system checks required fields, credential validity, Active status and temporary lock state. After 5 consecutive failed attempts, the account is locked for 30 minutes. A successful login resets the failed-attempt counter and creates a session.
-	Forgot Password 
-	Link/action. Displays the same instruction for every input: the user must contact the Administrator for a password reset. The function must not reveal whether the username/email exists. 
-	Authentication Message 
-	Read-only inline message. Invalid username/email, wrong password and Inactive account use the same generic error. A temporarily locked account displays the unlock time. An expired temporary password instructs the user to contact the Administrator. 
-	
+	Forgot Password
+	Link/action. Displays the same instruction for every input: the user must contact the Administrator for a password reset. The function must not reveal whether the username/email exists.
+	Authentication Message
+	Read-only inline message. Invalid username/email, wrong password and Inactive account use the same generic error. A temporarily locked account displays the unlock time. An expired temporary password instructs the user to contact the Administrator.
+
 
 1.2 User Management
-1.2.1 User List 
- 1.2.1.png 
+1.2.1 User List
+ 1.2.1.png
 
 UI LayoutScreen / Function Description
 This screen allows Administrator to:
@@ -10099,11 +10099,11 @@ Field Name
 	Row action. Opens the selected User Detail.
 	Activate / Deactivate
 	Row or detail action. Deactivation is blocked when the target is the current Administrator account, the last active Administrator, or still has open assigned work. Deactivation requires confirmation and a reason of at least 10 characters.
-	
+
 
 1.2.2 User Detail (Screen 9)
 UI Layout
- 1.2.2.png 
+ 1.2.2.png
 
 Screen / Function Description
 This screen allows Administrator to:
@@ -10153,16 +10153,16 @@ Field Name
 	Action. Deactivation requires confirmation and a reason of at least 10 characters. It is rejected for the current Administrator, the last active Administrator, or an account with unresolved assigned work.
 	Save
 	Primary action. Validates required fields, username/email uniqueness, Branch-Department consistency, active master data and concurrent changes before saving.
-	
+
 
 ________________
 
 
 2. Hotel Structure (FE-02)
 2.1 Room Management
-2.1.1 Room List 
+2.1.1 Room List
 UI Layout
- 2.1.1.png 
+ 2.1.1.png
 
 Screen / Function Description
 This screen allows Administrator (room master data) and authorized operational users to:
@@ -10208,11 +10208,11 @@ Field Name
 	Action. Opens Room Detail in create mode.
 	View Detail
 	Row action. Opens the room profile, current status reason and history.
-	
 
-2.1.2 Room Detail 
+
+2.1.2 Room Detail
 UI Layout
- 2.1.2.png 
+ 2.1.2.png
 
 Screen / Function Description
 This screen allows Administrator for master data; authorized operational users for viewing to:
@@ -10260,7 +10260,7 @@ Field Name
 	Data type: multiline string. Required for deactivation/manual override actions. Minimum length: 10 characters.
 	Save
 	Primary action. Validates required fields, uniqueness of Room Number within Branch, active location/room-type data and concurrent changes.
-	
+
 
 ________________
 
@@ -10268,7 +10268,7 @@ ________________
 2.2 Room Type Management
 2.2.1 Room Type List
 UI Layout
- 2.2.1.png 
+ 2.2.1.png
 
 Screen / Function Description
 This screen allows Administrator to:
@@ -10308,13 +10308,13 @@ Field Name
 	Row action. Opens the selected Room Type Detail.
 	Deactivate
 	Row or detail action. Allowed only when no active room uses the room type. Requires confirmation and a reason of at least 10 characters.
-	
+
 
 3. Room Operations (FE-03)
 3.1 Room Readiness
-3.1.1 Room Readiness Board 
+3.1.1 Room Readiness Board
 UI Layout
- 3.1.1.png 
+ 3.1.1.png
 
 Screen / Function Description
 This screen allows Reception; Operations Manager; Owner (read-only) to:
@@ -10362,16 +10362,16 @@ Field Name
 	Data type: multiline string. Required for Move, Block and Unblock. Minimum length: 10 characters.
 	Target Room
 	Data type: room reference. Required for Move. Must be another Ready room of the same branch.
-	
+
 
 ________________
 
 
 4. Housekeeping Management (FE-04)
 4.1 Cleaning Task Management
-4.1.1 Cleaning Task List 
+4.1.1 Cleaning Task List
 UI Layout
- 4.1.1.png 
+ 4.1.1.png
 
 Screen / Function Description
 This screen allows Housekeeping Supervisor; Housekeeping Staff (own tasks) to:
@@ -10417,11 +10417,11 @@ Field Name
 	Action. Eligible assignees are Housekeeping Staff working on the current shift, without unaccepted cleaning work and with enough supplies. Reassignment is allowed only in valid task states.
 	Cancel
 	Supervisor-only action. Allowed only before work starts (Pending Assignment or Assigned). Requires confirmation and a reason of at least 10 characters.
-	
 
-4.1.2 Cleaning Task Detail 
+
+4.1.2 Cleaning Task Detail
 UI Layout
- 4.1.2.png 
+ 4.1.2.png
 
 Screen / Function Description
 This screen allows Housekeeping Supervisor; assigned Housekeeping Staff to:
@@ -10473,7 +10473,7 @@ Field Name
 	Action available only from In Progress with reserved supplies. Completion consumes the supplies once and changes the task to Pending Inspection; it does not directly make the room Ready.
 	Report Room Issue
 	Action. Opens the room issue form for the room of this task (Broken or Missing).
-	
+
 
 ________________
 
@@ -10482,7 +10482,7 @@ ________________
 5.1 Inspection Management
 5.1.1 Inspection Queue
 UI Layout
- 5.1.1.png 
+ 5.1.1.png
 
 Screen / Function Description
 This screen allows Housekeeping Supervisor to:
@@ -10520,11 +10520,11 @@ Field Name
 
 	Open Inspection
 	Row action. Opens the Paper Inspection form; rejected when the user performed the cleaning or rework of this cycle.
-	
+
 
 5.1.2 Room Inspection
 UI Layout
- 5.1.2.png 
+ 5.1.2.png
 
 Screen / Function Description
 This screen allows Housekeeping Supervisor to:
@@ -10570,16 +10570,16 @@ Field Name
 	Records Pass. Completes the cleaning cycle and evaluates the room readiness; not allowed while a room issue of the cycle is open.
 	Reject
 	Records Fail with the note as a finding and moves the cleaning cycle to Rework Required.
-	
+
 
 ________________
 
 
 6. Incident & Maintenance (FE-06)
 6.1 Incident Management
-6.1.1 Incident List 
+6.1.1 Incident List
 UI Layout
- 6.1.1.png 
+ 6.1.1.png
 
 Screen / Function Description
 This screen allows Housekeeping Supervisor; Maintenance Supervisor; Operations Manager and Owner (read-only) to:
@@ -10619,11 +10619,11 @@ Field Name
 	Action. Opens Report Room Issue or general incident creation according to the user's role.
 	View Detail
 	Row action. Opens Incident Detail.
-	
 
-6.1.2 Incident Detail 
+
+6.1.2 Incident Detail
 UI Layout
- 6.1.2.png 
+ 6.1.2.png
 
 Screen / Function Description
 This screen allows Housekeeping Supervisor; Maintenance Supervisor; Storekeeper (missing items); Operations Manager, Owner and reporter as viewers to:
@@ -10690,12 +10690,12 @@ Field Name
 	Data type: multiline string. Required when escalation/manual override needs explanation. Minimum 10 characters for applicable manual override/reopening-type actions.
 	Reopen Reason
 	Data type: multiline string. Required. Minimum 10 characters. Reopening is allowed only within 30 days after closure; the previous processing cycles remain in history.
-	
+
 
 6.2 Maintenance Execution
-6.2.1 Maintenance Task Detail 
+6.2.1 Maintenance Task Detail
 UI Layout
- 6.2.1.png 
+ 6.2.1.png
 
 Screen / Function Description
 This screen allows Maintenance Supervisor to:
@@ -10747,11 +10747,11 @@ Field Name
 	Action available to a Maintenance Supervisor on shift when the issue waits for repair. Creates, assigns and starts the repair.
 	Submit Result
 	Action available from In Progress to the responsible Maintenance Supervisor. Changes the repair to Completed and the issue to Resolved, and closes the work interval.
-	
 
-6.2.2 Maintenance Task List 
+
+6.2.2 Maintenance Task List
 UI Layout
- 6.2.2.png 
+ 6.2.2.png
 
 Screen / Function Description
 This screen allows Maintenance Supervisor; Operations Manager and Owner (read-only) to:
@@ -10791,16 +10791,16 @@ Field Name
 
 	View Detail
 	Row action. Opens Maintenance Task Detail for the selected work.
-	
+
 
 ________________
 
 
 7. Asset & Equipment Management (FE-07)
 7.1 Asset Management
-7.1.1 Asset List 
+7.1.1 Asset List
 UI Layout
- 7.1.1.png 
+ 7.1.1.png
 
 Screen / Function Description
 This screen allows Operations Manager; Maintenance Supervisor and Owner (read-only) to:
@@ -10846,11 +10846,11 @@ Field Name
 	Action. Opens Asset Detail in create mode.
 	View Detail
 	Row action. Opens the selected asset profile and management actions.
-	
 
-7.1.2 Asset Detail 
+
+7.1.2 Asset Detail
 UI Layout
- 7.1.2.png 
+ 7.1.2.png
 
 Screen / Function Description
 This screen allows Operations Manager; Maintenance Supervisor (view and accept custody) to:
@@ -10912,7 +10912,7 @@ Field Name
 	Creates a Pending Acknowledgment custody handover. Rejection requires a reason.
 	Retire Asset
 	Controlled action. Allowed only when no open incident, open maintenance occurrence, active preventive schedule or pending handover exists. Requires confirmation/reason under the common exception rule.
-	
+
 
 ________________
 
@@ -10921,7 +10921,7 @@ ________________
 8.1 Inventory Monitoring
 8.1.1 Inventory Dashboard
 UI Layout
- 8.1.1.png 
+ 8.1.1.png
 
 Screen / Function Description
 This screen allows Storekeeper; Operations Manager; Owner (read-only) to:
@@ -10965,12 +10965,12 @@ Field Name
 
 	Open Ledger
 	Drill-down action that opens Stock Balance & Movement details for the selected warehouse/item and period.
-	
+
 
 8.2 Stock Transactions
 8.2.1 Stock Transaction List
 UI Layout
- 8.2.1.png 
+ 8.2.1.png
 
 Screen / Function Description
 This screen allows Storekeeper; Operations Manager for transfer requests to:
@@ -11016,11 +11016,11 @@ Field Name
 	Action. Opens Stock Transaction Detail in an appropriate create mode.
 	View Detail
 	Row action. Opens the selected transaction.
-	
 
-8.2.2 Stock Transaction Detail 
+
+8.2.2 Stock Transaction Detail
 UI Layout
- 8.2.2.png 
+ 8.2.2.png
 
 Screen / Function Description
 This screen allows Storekeeper; Operations Manager for transfer requests to:
@@ -11084,16 +11084,16 @@ Field Name
 	Records destination received/damaged/missing quantities without exceeding the dispatched quantity not yet confirmed.
 	Reverse
 	Storekeeper action. A Posted document is never edited/deleted; reversal creates an offsetting document that another Storekeeper approves. Reversal is rejected if it would create negative stock or dependent documents prevent correction.
-	
+
 
 ________________
 
 
 9. Material Request Management (FE-09)
 9.1 Material Requests
-9.1.1 Material Request List 
+9.1.1 Material Request List
 UI Layout
- 9.1.1.png 
+ 9.1.1.png
 
 Screen / Function Description
 This screen allows Housekeeping Staff; Storekeeper; Operations Manager and Owner (read-only) to:
@@ -11141,11 +11141,11 @@ Field Name
 	Action. Opens Material Request Detail in create mode.
 	View Detail
 	Row action. Opens lifecycle, approval and fulfillment information.
-	
 
-9.1.2 Material Request Detail 
+
+9.1.2 Material Request Detail
 UI Layout
- 9.1.2.png 
+ 9.1.2.png
 
 Screen / Function Description
 This screen allows Requester (Housekeeping Staff); Storekeeper; Operations Manager and Owner as viewers to:
@@ -11216,16 +11216,16 @@ Field Name
 	Storekeeper action. Approval validates approved quantities and segregation of duties; rejection requires reason.
 	Issue Full / Partial
 	Storekeeper action. Uses available stock and remaining approved quantities; partial issue leaves a remainder open.
-	
+
 
 ________________
 
 
 10. Replenishment Management (FE-10)
 10.1 Replenishment Tracking
-10.1.1 Replenishment Detail 
+10.1.1 Replenishment Detail
 UI Layout
- 10.1.1.png 
+ 10.1.1.png
 
 Screen / Function Description
 This screen allows Storekeeper; Operations Manager to:
@@ -11286,16 +11286,16 @@ Field Name
 	Storekeeper action on an approved request; posts a receipt for the entered quantities.
 	Open Receipt
 	Navigation action to related posted receipt details.
-	
+
 
 ________________
 
 
 11. Task Assignment Management (FE-11)
 11.1 Operational Tasks
-11.1.1 Task List 
+11.1.1 Task List
 UI Layout
- 11.1.1.png 
+ 11.1.1.png
 
 Screen / Function Description
 This screen allows Operations Manager; assigned Housekeeping Staff; Owner (read-only) to:
@@ -11343,11 +11343,11 @@ Field Name
 	Operations Manager action. Opens Task Detail in create mode.
 	View Detail
 	Row action. Opens the selected task.
-	
 
-11.1.2 Task Detail 
+
+11.1.2 Task Detail
 UI Layout
- 11.1.2.png 
+ 11.1.2.png
 
 Screen / Function Description
 This screen allows Operations Manager; assigned Housekeeping Staff / Operations Manager to:
@@ -11430,16 +11430,16 @@ Field Name
 	Assignee action from In Progress after mandatory criteria have results; changes task to Pending Verification.
 	Verify / Return / Reopen
 	Operations Manager actions subject to current status and reason requirements. Verifying an own task is recorded as a self-review.
-	
+
 
 ________________
 
 
 12. Work-Time Management (FE-12)
 12.1 Shift Management
-12.1.1 Shift Management 
+12.1.1 Shift Management
 UI Layout
- 12.1.1.png 
+ 12.1.1.png
 
 Screen / Function Description
 This screen allows Operations Manager (manage); all employees with shifts (own schedule) to:
@@ -11496,12 +11496,12 @@ Field Name
 	Cancels a Planned assignment with a reason of at least 10 characters. Historical operational records remain traceable.
 	Start / End Shift
 	Employee actions on their own shift. Housekeeping Staff receive supplies at start and return the remainder at end.
-	
+
 
 12.2 Shift Handover
-12.2.1 Shift Handover Detail 
+12.2.1 Shift Handover Detail
 UI Layout
-  
+
 
 Screen / Function Description
 This screen allows Housekeeping Supervisor; Housekeeping Staff; Maintenance Supervisor; Storekeeper; Operations Manager; receiving employee to:
@@ -11555,16 +11555,16 @@ Field Name
 	Receiver action. Records acknowledgment time once and confirms awareness; it does not automatically reassign each source work item.
 	Reject Reason
 	Data type: multiline string. Required when rejecting. Minimum 10 characters under the common rejection rule.
-	
+
 
 ________________
 
 
 13. Internal Request Management (FE-13)
 13.1 Internal Requests
-13.1.1 Internal Request List 
+13.1.1 Internal Request List
 UI Layout
- 13.1.1.png 
+ 13.1.1.png
 
 Screen / Function Description
 This screen allows Housekeeping Supervisor; Housekeeping Staff; Maintenance Supervisor; Reception; Storekeeper; Operations Manager and Owner (read-only) to:
@@ -11614,11 +11614,11 @@ Field Name
 	Row action. Opens routing, decisions, handlers, handovers, progress, linked work, escalations and result.
 	Withdraw
 	Requester action available only while the request is Pending Acceptance. Requires a reason and changes the request to Cancelled.
-	
 
-13.1.2 Internal Request Detail 
+
+13.1.2 Internal Request Detail
 UI Layout
- 13.1.2.png 
+ 13.1.2.png
 
 Screen / Function Description
 This screen allows Requester; receiving handler; department authority; Operations Manager and Owner as viewers to:
@@ -11702,16 +11702,16 @@ Field Name
 	Handler action. Allowed only when all mandatory linked work is closed and no handover is pending; the requester confirms the result.
 	Reopen / Escalate
 	Controlled actions subject to reopen window or overdue/at-risk eligibility.
-	
+
 
 ________________
 
 
 14. Notification & Operational Dashboard (FE-14)
 14.1 Operational Dashboard
-14.1.1 Dashboard 
+14.1.1 Dashboard
 UI Layout
- 14.1.1.png 
+ 14.1.1.png
 
 Screen / Function Description
 This screen allows Operations Manager; Owner; Housekeeping Supervisor; Maintenance Supervisor; Storekeeper (own area) to:
@@ -11774,16 +11774,16 @@ Field Name
 
 	Drill Down
 	Selecting a card/chart opens the relevant operational List/Board with corresponding filters applied.
-	
+
 
 ________________
 
 
 15. Operational Reports & Audit History (FE-15)
 15.1 Reporting
-15.1.1 Operational Reports 
+15.1.1 Operational Reports
 UI Layout
- 15.1.1.png 
+ 15.1.1.png
 
 Screen / Function Description
 This screen allows Operations Manager; Owner to:
@@ -11830,12 +11830,12 @@ Field Name
 	Validation. Maximum 50,000 data rows per export file. Larger result sets must be refused and the user must narrow the filters.
 	No Data / Missing Data Message
 	Read-only informational message shown when no records match or source data is incomplete.
-	
+
 
 15.2 Audit History
-15.2.1 Audit Log 
+15.2.1 Audit Log
 UI Layout
- 15.2.1.png 
+ 15.2.1.png
 
 Screen / Function Description
 This screen allows Administrator; Operations Manager (assigned branch) to:
@@ -11891,7 +11891,7 @@ Field Name
 	Row action. Opens actor, time, action, entity and before/after change information.
 	Edit / Delete
 	Not available. Audit records are append-only, read-only for all users and retained for 365 days according to the SRS retention parameter.
-	
+
 
 
 
@@ -13118,7 +13118,7 @@ GBR-ID
 	UC-063, UC-064
 	Approved operation decisions (11/2026)
 	Server validation
-	
+
 
 2. System Messages
 #
@@ -13331,14 +13331,14 @@ GBR-ID
 	Dialog
 	Hour warning or public holiday needs confirmation
 	The selected assignments exceed the working-hour limit or include public holidays. Please confirm to continue.
-	
+
 
 3. Other Requirements
 
 
 Report 3 (SRS Document)
 	Page /
-	
+
 
 
 

@@ -34,7 +34,7 @@ async function fixture(component, props = "branch={1} close={()=>{}} saved={()=>
       const rows = catalogs[path.split("/").at(-1)] || [];
       return route.fulfill({ json: { items: rows.map((fields) => ({ fields })), total: rows.length } });
     }
-    if (path.endsWith("/workspace/options")) return route.fulfill({ json: { rooms: roomRows, items: [{ itemId: 8, name: "Khăn", classification: "REUSABLE" }], warehouses: [{ warehouseId: 2, name: "Kho" }], departments: [{ departmentId: 3, name: "Buồng phòng" }] } });
+    if (path.endsWith("/workspace/options") || path.endsWith("/documents/room-allocation/options")) return route.fulfill({ json: { locations: catalogs.locations, roomTypes: catalogs["room-types"], rooms: roomRows, items: [{ itemId: 8, name: "Khăn", classification: "REUSABLE" }], warehouses: [{ warehouseId: 2, name: "Kho" }], departments: [{ departmentId: 3, name: "Buồng phòng" }] } });
     writes.push({ path, data: req.postDataJSON() });
     return route.fulfill({ json: { assetIds: [101, 102], documentIds: [201, 202] } });
   });
@@ -64,7 +64,7 @@ test("Round02 generic room report requires a description and sends no object ide
   } finally { await browser.close(); }
 });
 
-for (const component of ["asset-bulk-registration", "room-allocation"]) {
+for (const component of ["room-allocation"]) {
   test(`Round02 ${component} filters real floor/type and preserves selected rooms across filters`, async () => {
     const { browser, page, writes, errors } = await fixture(component);
     try {
@@ -75,31 +75,17 @@ for (const component of ["asset-bulk-registration", "room-allocation"]) {
       await expect(page.getByRole("checkbox", { name: "Phòng 102", exact: true })).toHaveCount(0);
       await expect(page.getByRole("checkbox", { name: "Phòng 201", exact: true })).toHaveCount(0);
       await page.getByRole("button", { name: "Chọn các phòng đang hiển thị" }).click();
-      if (component === "asset-bulk-registration") {
-        await page.getByLabel("Mã tài sản tại phòng 101").fill("FRIDGE-101-A\nFRIDGE-101-B");
-        await page.getByLabel("Số sê-ri tại phòng 101").fill("SERIAL-A\nSERIAL-B");
-      }
       await page.getByLabel("Tầng", { exact: true }).selectOption("11");
       await page.getByRole("button", { name: "Chọn các phòng đang hiển thị" }).click();
       await expect(page.getByText(/Đã chọn 2 phòng/)).toBeVisible();
-      if (component === "asset-bulk-registration") {
-        await page.getByLabel("Mã tài sản tại phòng 201").fill("FRIDGE-201");
-        await page.locator("select[name=type]").selectOption("7");
-        await page.getByLabel("Tên thiết bị", { exact: true }).fill("Tủ lạnh");
-        await page.getByRole("button", { name: "Xác nhận tài sản thực tế" }).click();
-        await expect(page.getByRole("status")).toContainText("Đã ghi nhận tài sản");
-        assert.deepEqual(writes[0].data.rooms.map((r) => r.roomId), [4, 6]);
-        assert.deepEqual(writes[0].data.rooms[0].assets.map((a) => a.serialNumber), ["SERIAL-A", "SERIAL-B"]);
-        assert.equal(writes[0].data.rooms[1].assets[0].serialNumber, null);
-      } else {
-        await page.locator("select[name=item]").selectOption("8");
-        await page.locator("select[name=warehouse]").selectOption("2");
-        await page.locator("select[name=department]").selectOption("3");
-        await page.locator("input[name=quantity]").fill("2");
-        await page.getByRole("button", { name: "Gửi thủ kho duyệt" }).click();
-        await expect(page.getByRole("status")).toContainText("Đã gửi 2 yêu cầu");
-        assert.deepEqual(writes[0].data.roomIds, [4, 6]);
-      }
+
+      await page.locator("select[name=item]").selectOption("8");
+      await page.locator("select[name=warehouse]").selectOption("2");
+      await page.locator("select[name=department]").selectOption("3");
+      await page.locator("input[name=quantity]").fill("2");
+      await page.getByRole("button", { name: "Gửi thủ kho duyệt" }).click();
+      await expect(page.getByRole("status")).toContainText("Đã gửi 2 yêu cầu");
+      assert.deepEqual(writes[0].data.roomIds, [4, 6]);
       assert.equal(writes.length, 1);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }

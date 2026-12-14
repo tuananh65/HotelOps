@@ -23,6 +23,12 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
     public async Task<InventoryDocument> Load(long id,string action,CancellationToken ct){
         var d=await db.InventoryDocuments.SingleOrDefaultAsync(x=>x.DocumentId==id,ct)??throw new ApiException(404,"DOCUMENT_NOT_FOUND");
         if(action!="read")await GuardWorkflowDocumentMutation(d,ct);
+        if(d.Kind=="MATERIAL_REQUEST"&&action=="read"){
+            Output.Require(await (await MaterialHistoryScope(d.BranchId,ct)).AnyAsync(x=>x.DocumentId==d.DocumentId,ct),"PERMISSION_DENIED",403);return d;
+        }
+        if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null&&action is "create" or "submit" or "cancel"){
+            Output.Require(d.CreatedBy==actor.Id,"DOCUMENT_OWNER_REQUIRED",403);await RequireRoomSupplyMutation(d,ct);return d;
+        }
         if(TransferKind(d.Kind)){await TransferAuthority(d,action,ct);return d;}
         if(action is "approve" or "reject"&&await ConsumableReduction(d,ct)){
             await access.RequireRolePermission("OPERATION_MANAGER","ROOM_SUPPLY_CONFIG",d.BranchId,ct);return d;
@@ -44,9 +50,11 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             &&(read||!WorkRules.Terminal.Contains(w.Status))&&db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&(read||a.AssignmentStatus=="ACTIVE")),ct),"SOURCE_WORK_UNAVAILABLE",403);
     }
     public async Task<object> List(long? branchId,string kind,int page,int pageSize,CancellationToken ct,string? status=null,string? search=null,string sort="latest",DateTime? from=null,DateTime? to=null){
-        var permission=Permission(kind,"read");var all=await access.Allows(permission,branchId,ct:ct);if(!all)await access.Require(permission,branchId,true,ct);
+        var scoped=kind=="MATERIAL_REQUEST"&&branchId!=null?await MaterialHistoryScope(branchId.Value,ct):null;
+        var permission=Permission(kind,"read");var all=scoped!=null||await access.Allows(permission,branchId,ct:ct);if(!all)await access.Require(permission,branchId,true,ct);
+        if(kind=="MATERIAL_REQUEST"&&branchId==null)Output.Require(await access.Allows(permission,null,ct:ct),"PERMISSION_DENIED",403);
         if(TransferKind(kind))Output.Require(branchId!=null&&all&&(await access.HasRole("OPERATION_MANAGER",branchId.Value,ct)||await access.HasRole("STOREKEEPER",branchId.Value,ct)),"PERMISSION_DENIED",403);
-        var query=db.InventoryDocuments.AsNoTracking().Where(d=>d.Kind==kind&&(all||d.CreatedBy==actor.Id));
+        var query=scoped??db.InventoryDocuments.AsNoTracking().Where(d=>d.Kind==kind&&(all||d.CreatedBy==actor.Id));
         query=TransferKind(kind)?query.Where(d=>d.BranchId==branchId||d.DestinationBranchId==branchId
             ||d.Kind=="TRANSFER_RECEIPT"&&db.InventoryDocuments.Any(s=>s.DocumentId==d.SourceDocumentId&&s.Kind=="TRANSFER"&&s.BranchId==branchId))
             :query.Where(d=>branchId==null?db.Branches.Any(b=>b.BranchId==d.BranchId&&b.IsActive):d.BranchId==branchId);
@@ -72,14 +80,22 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             try{await ApprovalAuthority(d,ct);canApprove=true;}
             catch(ApiException e) when(e.Status is 403 || e.Code=="REQUESTER_DEPARTMENT_REQUIRED"){ }
         }
-        return new{document=TransferStatusProjection.Record(d,id,statuses),canApprove,transfer=TransferKind(d.Kind)?await TransferContext(d,ct):null,inventory=await InventoryContext(d,ct),
+        return new{history=d.Kind=="MATERIAL_REQUEST"?await MaterialHistoryRecord(d,ct):null,document=TransferStatusProjection.Record(d,id,statuses),canApprove,transfer=TransferKind(d.Kind)?await TransferContext(d,ct):null,inventory=await InventoryContext(d,ct),
         lines=(await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct)).Select(Output.Record),
         fulfillment=(await db.VMaterialFulfillments.AsNoTracking().Where(f=>f.DocumentId==id).ToArrayAsync(ct)).Select(Output.Record),
         events=(await db.DocumentEvents.AsNoTracking().Where(e=>e.DocumentId==id).OrderByDescending(e=>e.DocumentEventId).Take(200).ToArrayAsync(ct)).Select(Output.Record)};}
-    public Task<object> Create(CreateDocumentRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+    public Task<object> Create(CreateDocumentRequest r,CancellationToken ct)=>CreateCore(r,ct);
+    private Task<object> CreateCore(CreateDocumentRequest r,CancellationToken ct,bool assignedRoom=false)=>atomic.Run(async()=>{
         Output.Require(r.Kind!="REPLENISHMENT","USE_REQUEST_WORKFLOW",403);
         if(r.SourceDocumentId is long workflowSource)await GuardWorkflowDocumentMutation(await db.InventoryDocuments.SingleOrDefaultAsync(d=>d.DocumentId==workflowSource,ct)??throw new ApiException(404,"DOCUMENT_NOT_FOUND"),ct);
+        var destination=r.ReceivingRoomId;
+        if(r.Kind=="MATERIAL_REQUEST"&&r.SourceDocumentId!=null)destination=await db.InventoryDocuments.Where(d=>d.DocumentId==r.SourceDocumentId&&d.BranchId==r.BranchId).Select(d=>d.ReceivingRoomId).SingleOrDefaultAsync(ct);
+        if(r.Kind=="MATERIAL_REQUEST"&&destination!=null){
+            if(assignedRoom)Output.Require((await AssignedSupplyRooms(r.BranchId,ct)).Any(x=>x.WorkId==r.SourceWorkId&&x.RoomId==destination&&x.DepartmentId==r.DepartmentId),"ROOM_REPORT_REQUIRES_ASSIGNED_WORK",403);
+            else await RequireManagedSupplyRoom(r.BranchId,destination.Value,ct);
+        }
         if(TransferKind(r.Kind))await ValidateTransferCreate(r,ct);
+        else if(r.Kind=="MATERIAL_REQUEST"&&destination!=null){Output.Require(r.DestinationBranchId==null||r.DestinationBranchId==r.BranchId,"SOURCE_BRANCH_MISMATCH");}
         else {if(r.Kind=="MATERIAL_REQUEST"&&!await access.Allows("MR_CREATE",r.BranchId,true,ct:ct)){
                 Output.Require(r.SourceDocumentId==null&&r.ReceivingRoomId==null,"PERSONAL_MAINTENANCE_REQUEST_REQUIRED",403);
                 await MaintenanceRequestAccess(r.BranchId,r.SourceWorkId,false,ct);
@@ -92,11 +108,11 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         long? receivingRoomId=null;
         if(r.ReceivingRoomId is long roomId){
             Output.Require(r.Kind=="MATERIAL_REQUEST"&&r.SourceDocumentId==null,"ROOM_DESTINATION_REQUIRES_MATERIAL_REQUEST",400);
-            await access.Require("ROOM_VIEW",r.BranchId,ct:ct);
             Output.Require(await db.Rooms.AnyAsync(room=>room.RoomId==roomId&&room.BranchId==r.BranchId&&room.IsActive,ct),"ROOM_UNAVAILABLE");
             receivingRoomId=roomId;
         }
         if(r.SourceDocumentId!=null){var source=await Load(r.SourceDocumentId.Value,"read",ct);Output.Require(source.BranchId==r.BranchId||r.Kind=="TRANSFER_RECEIPT"&&source.Kind=="TRANSFER"&&source.DestinationBranchId==r.BranchId,"SOURCE_BRANCH_MISMATCH");receivingRoomId=source.BranchId==r.BranchId?source.ReceivingRoomId:null;}
+        if(r.Kind=="MATERIAL_REQUEST"&&receivingRoomId!=null&&!assignedRoom)await RequireManagedSupplyRoom(r.BranchId,receivingRoomId.Value,ct);
         if(r.SourceWarehouseId!=null)Output.Require(await db.Warehouses.AnyAsync(w=>w.WarehouseId==r.SourceWarehouseId&&w.BranchId==r.BranchId&&w.IsActive,ct),"WAREHOUSE_UNAVAILABLE");
         if(r.DestinationWarehouseId!=null)Output.Require(await db.Warehouses.AnyAsync(w=>w.WarehouseId==r.DestinationWarehouseId&&w.BranchId==(r.DestinationBranchId??r.BranchId)&&w.IsActive,ct),"WAREHOUSE_UNAVAILABLE");
         if(r.SourceWorkId!=null){
@@ -107,20 +123,40 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         var d=new InventoryDocument{DocumentNo=Guid.NewGuid().ToString("N"),BranchId=r.BranchId,Kind=r.Kind,Status=r.Kind=="REPLENISHMENT"?"REQUESTED":r.Kind=="STOCKTAKE"?"IN_PROGRESS":"DRAFT",
             DepartmentId=r.DepartmentId,SourceWarehouseId=r.SourceWarehouseId,DestinationWarehouseId=r.DestinationWarehouseId,DestinationBranchId=r.DestinationWarehouseId==null?null:r.DestinationBranchId??r.BranchId,
             SourceDocumentId=r.SourceDocumentId,SourceWorkId=r.SourceWorkId,ReceivingRoomId=receivingRoomId,SupplierName=r.SupplierName,Reason=r.Reason,ExpectedOn=r.ExpectedOn,CreatedBy=actor.Id};
-        db.InventoryDocuments.Add(d);await db.SaveChangesAsync(ct);await Event(d,"CREATED",r.OperationKey??Guid.NewGuid(),r.Reason,ct);return (object)Output.Record(d);
+        db.InventoryDocuments.Add(d);await db.SaveChangesAsync(ct);await Event(d,"CREATED",r.OperationKey??Guid.NewGuid(),r.Reason,ct);
+        if(assignedRoom){audit.Add("AssignedRoomSupply",d.DocumentId,"REQUESTED",d.BranchId,after:new{d.SourceWorkId,d.ReceivingRoomId,d.DepartmentId});await db.SaveChangesAsync(ct);}
+        return (object)Output.Record(d);
     },ct);
+    private async Task RequireHousekeepingPersonalLine(InventoryDocument document,long itemId,CancellationToken ct)
+    {
+        if(document.Kind!="MATERIAL_REQUEST")return;
+        if(document.ReceivingRoomId!=null){await RequireRoomSupplyItem(document,itemId,ct);return;}
+        if(!await access.HasRole("HK_STAFF",document.BranchId,ct))return;
+        // A dual-role technician retains the existing own assigned maintenance request path.
+        if(document.SourceWorkId!=null&&await access.HasRole("MAINTENANCE_STAFF",document.BranchId,ct)
+            &&await db.WorkItems.AnyAsync(w=>w.WorkId==document.SourceWorkId&&w.BranchId==document.BranchId&&w.Kind=="MAINTENANCE"
+                &&!WorkRules.Terminal.Contains(w.Status)&&db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE"),ct)){
+            await MaintenanceRequestAccess(document.BranchId,document.SourceWorkId,false,ct);return;
+        }
+        var item=await (from i in db.InventoryItems.AsNoTracking() join c in db.ReferenceValues on i.CategoryId equals c.ReferenceId
+            join p in db.ItemLifecycleProfiles on i.ItemId equals p.ItemId
+            where i.ItemId==itemId&&p.BranchId==document.BranchId select new{i.Code,Category=c.Code,p.Classification}).SingleOrDefaultAsync(ct);
+        Output.Require(item!=null&&RequestWorkflowService.PersonalStockRequestEligible(item.Code,item.Category,item.Classification),"MATERIAL_ITEM_NOT_ELIGIBLE",400);
+    }
     public Task<object> Line(long id,long? lineId,DocumentLineRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         var d=await Load(id,"create",ct);Output.Version(d.RowVersion,r.RowVersion);
         Output.Require(d.Status is "DRAFT" or "NEEDS_INFORMATION" or "REQUESTED" or "IN_PROGRESS","DOCUMENT_NOT_EDITABLE");
         Output.Require(d.ApprovedBy==null,"DOCUMENT_APPROVED_IMMUTABLE");
         Output.Require(r.Quantity>0&&r.UnitCost is null or >=0&&r.CountedQty is null or >=0,"INVALID_QUANTITY",400);
         var item=await db.InventoryItems.SingleOrDefaultAsync(x=>x.ItemId==r.ItemId&&x.IsActive,ct)??throw new ApiException(409,"ITEM_UNAVAILABLE");
+        await RequireHousekeepingPersonalLine(d,item.ItemId,ct);
         var unit=await db.ReferenceValues.SingleOrDefaultAsync(x=>x.ReferenceId==r.UnitId&&x.Kind=="UOM"&&x.IsActive,ct)??throw new ApiException(409,"UNIT_UNAVAILABLE");
         Output.Require(unit.ReferenceId==item.BaseUnitId||unit.BaseUnitId==item.BaseUnitId,"UNIT_MISMATCH",400);
         var factor=unit.ReferenceId==item.BaseUnitId?1:unit.ConversionFactor??0;
         var line=lineId==null?new InventoryDocumentLine{BranchId=d.BranchId,DocumentId=id,LineNo=(await db.InventoryDocumentLines.Where(l=>l.DocumentId==id).MaxAsync(l=>(int?)l.LineNo,ct)??0)+1}
             :await db.InventoryDocumentLines.SingleOrDefaultAsync(l=>l.DocumentId==id&&l.LineId==lineId,ct)??throw new ApiException(404,"LINE_NOT_FOUND");
         Output.Require(factor>0,"UNIT_MISMATCH",400);
+        if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null)Output.Require(SupplyMath.ValidQuantity(r.Quantity)&&decimal.Truncate(r.Quantity*factor)==r.Quantity*factor,"SUPPLY_WHOLE_QUANTITY_REQUIRED",400);
         line.ItemId=r.ItemId;line.UnitId=r.UnitId;line.ConversionFactor=factor;line.ActualQty=r.Quantity;line.RequestedQty=d.Kind is "MATERIAL_REQUEST" or "REPLENISHMENT" or "TRANSFER_REQUEST"?r.Quantity:null;
         line.UnitCost=r.UnitCost;line.SourceLineId=r.SourceLineId;line.CountedQty=r.CountedQty;
         if(d.Kind=="STOCKTAKE"){
@@ -146,8 +182,15 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         switch(action){
             case "submit":
                 Output.Require(d.Kind is "MATERIAL_REQUEST" or "TRANSFER_REQUEST"&&d.Status is "DRAFT" or "NEEDS_INFORMATION","INVALID_DOCUMENT_TRANSITION");
+                if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null)await RequireMaterialStorekeeperQueue(d.BranchId,ct);
+                foreach(var line in lines){await RequireHousekeepingPersonalLine(d,line.ItemId,ct);if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null)Output.Require(SupplyMath.ValidQuantity(line.ActualQty)&&decimal.Truncate(line.ActualQty*line.ConversionFactor)==line.ActualQty*line.ConversionFactor,"SUPPLY_WHOLE_QUANTITY_REQUIRED",400); }
                 if(d.Kind=="TRANSFER_REQUEST")await ValidateTransferLines(d,lines,ct);
-                d.Status="PENDING_APPROVAL";if(d.Kind!="TRANSFER_REQUEST")await notifications.ForPermission(d.BranchId,"MR_APPROVE_L1","PENDING_APPROVAL",d.DocumentNo,null,id,r.OperationKey,ct);break;
+                d.Status="PENDING_APPROVAL";
+                if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null){
+                    foreach(var recipient in await RequireMaterialStorekeeperQueue(d.BranchId,ct))
+                        notifications.Add(d.BranchId,recipient,"PENDING_APPROVAL",d.DocumentNo,null,id,r.OperationKey);
+                }else if(d.Kind!="TRANSFER_REQUEST")await notifications.ForPermission(d.BranchId,"MR_APPROVE_L1","PENDING_APPROVAL",d.DocumentNo,null,id,r.OperationKey,ct);
+                break;
             case "approve":
                 Output.Require(d.Kind is "MATERIAL_REQUEST" or "TRANSFER_REQUEST" or "ADJUSTMENT" or "RETURN" or "REVERSAL"&&d.Status is "PENDING_APPROVAL" or "DRAFT","INVALID_DOCUMENT_TRANSITION");
                 Output.Require(d.CreatedBy!=actor.Id,"INDEPENDENT_APPROVER_REQUIRED",403);

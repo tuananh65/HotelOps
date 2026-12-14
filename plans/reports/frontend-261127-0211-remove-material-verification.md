@@ -39,4 +39,3 @@ Không có DTO/API client riêng trong api.ts cho endpoint này; chưa sửa api
 - Các CSS .supply-assessment-group còn trong compact.css; ngoài quyền sở hữu source được giao. Có thể xóa sau khi owner xác nhận.
 - Browser scenario không liên quan trong note-25-11 vẫn giữ, chưa chạy browser suite vì cần server/fixture.
 - Không commit/push/deploy; bảo toàn các thay đổi có sẵn trong workspace.
-

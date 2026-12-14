@@ -32,4 +32,3 @@ CREATE   VIEW dbo.v_room_readiness AS
  OUTER APPLY(SELECT TOP(1) i.status,i.verified_by FROM dbo.work_items i
    WHERE i.parent_work_id=cleaning.work_id AND i.kind='INSPECTION' AND i.status<>'CANCELLED'
    ORDER BY i.created_at DESC,i.work_id DESC) inspection;
-

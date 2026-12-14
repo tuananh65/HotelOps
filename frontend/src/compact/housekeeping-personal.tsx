@@ -1,4 +1,6 @@
 import { useState } from "react";
+import PersonalMaterials from "./personal-materials";
+import { shiftTime as time } from "./workday-scheduling";
 import AttendanceSummary from "./attendance-summary";
 import { metricClass } from "./metric-tone";
 import {
@@ -18,8 +20,6 @@ import { useAuth } from "./auth";
 import { timestamp, type Row } from "./api";
 import { Badge, Empty, State, useQuery } from "./ui";
 
-const time = (value: number) =>
-  `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
 export default function HousekeepingPersonal() {
   const { branch, can } = useAuth();
   const [revision, bump] = useState(0);
@@ -79,6 +79,7 @@ export default function HousekeepingPersonal() {
         )}
       </State>
       <AttendanceSummary />
+      <PersonalMaterials key={branch} />
       {data && !query.error && (
         <State {...query}>
           <>

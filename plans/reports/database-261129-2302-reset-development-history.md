@@ -40,4 +40,3 @@ Script backup hiện có cập nhật `artifacts/workday/backup-HotelOpsCompactW
 Backup áp dụng: `C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Backup\HotelOpsCompactWorkdayTestLocalDev_20261126_before_workday_20261129_230720662.bak`.
 
 Bản backup giữ toàn bộ dữ liệu trước reset. Chỉ phục hồi khi được yêu cầu rõ vì restore sẽ ghi đè dữ liệu phát sinh sau đó. Không tự khôi phục hoặc xóa backup.
-

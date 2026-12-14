@@ -38,4 +38,3 @@ Khuyến nghị kiểm theo rủi ro: auth/scope âm; duplicate/concurrent posti
 ## 10.5 Kết quả của tác vụ này
 
 Build ứng dụng **Not Run**; test ứng dụng **Not Run**; API/SQL/application browser **Not Run**. Có test sẵn nên không báo “không có test”. Chỉ chạy kiểm tra tài liệu và parse/render Mermaid như [Bước 4](quality-review.md). CI failing trong ảnh người dùng là tình trạng riêng cần điều tra log; không bị kết quả kiểm tra docs ghi đè.
-

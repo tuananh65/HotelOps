@@ -17,4 +17,3 @@
 | D-11 | SMTP/AI có source và fallback nhưng chưa test live; Data Protection key path tùy cấu hình. [InvitationEmail](../../src/HotelOps.Api/Compact/Services/InvitationEmail.cs), [AdvisoryProvider](../../src/HotelOps.Api/Compact/Services/AdvisoryProvider.cs) | Nghiệm thu token/delivery/key continuity và dữ liệu được gửi provider trước bật thật. |
 | D-12 | CI của commit trong ảnh đang failing; deployment gate không áp dụng mọi main push. [CI](../../.github/workflows/ci.yml) | Lấy log job chính xác, sửa trong một tác vụ code được giao; không coi remote đồng bộ là build/deploy thành công. |
 | D-13 | README/requirement/design/report cũ có thể lệch UX/role, nhiều bằng chứng local untracked. [Change Notes](../requirements/SRS_CHANGE_NOTES.md), [Compact UX](../ui/compact-ux.md) | Dùng source snapshot + quyết định được phê duyệt, giữ Open Issues và đóng bằng evidence target thay vì thời gian file mới hơn. |
-

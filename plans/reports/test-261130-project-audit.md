@@ -169,4 +169,3 @@ Không có bản sửa sản phẩm nào được áp dụng trong báo cáo nà
 - API audit PID 2504 đã dừng, cổng 5082 trống. Các browser/probe đã thoát; cây test legacy bị timeout đã được dừng đúng PID. Development và Production vẫn health OK, schema 3.0.0, 57 bảng nghiệp vụ. [cleanup.json](../../artifacts/audit-261130/cleanup.json).
 - Giữ lại hai database `HotelOpsCompactWorkdayTestAudit20261130` và `HotelOpsCompactWorkdayTestAccount20261130` để đối chiếu; chúng chứa thay đổi thử nghiệm và không được cấu hình làm DB của Dev/Prod. Chưa xóa các backup dùng để tạo clone.
 - Tệp bàn giao mới: báo cáo này, [kế hoạch audit](../261130-project-audit/plan.md), [lệnh tái hiện](../261130-project-audit/commands.md). Script/log/ảnh kiểm chứng chỉ ở `artifacts/audit-261130/`. Không sửa mã nguồn sản phẩm hay test có sẵn, không commit/push/deploy.
-

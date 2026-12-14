@@ -12,7 +12,7 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
         await access.Require("ASSET_VIEW",branchId,ct:ct);
         var assets = await db.Assets.AsNoTracking().Where(a=>a.BranchId==branchId)
             .OrderBy(a=>a.RoomId).ThenBy(a=>a.Name).ThenBy(a=>a.AssetId)
-            .Select(a=>new {a.AssetId,a.BranchId,a.AssetCode,a.Name,a.SerialNumber,a.ConditionCode,a.IsActive,a.RoomId,a.LocationId,
+            .Select(a=>new {a.AssetId,a.BranchId,a.AssetCode,a.Name,a.AssetTypeId,a.SerialNumber,a.ConditionCode,a.IsActive,a.RoomId,a.LocationId,
                 roomCode=db.Rooms.Where(r=>r.RoomId==a.RoomId&&r.BranchId==branchId).Select(r=>r.Code).FirstOrDefault(),
                 roomLocationId=db.Rooms.Where(r=>r.RoomId==a.RoomId&&r.BranchId==branchId).Select(r=>(long?)r.LocationId).FirstOrDefault(),
                 locationName=db.Locations.Where(l=>l.LocationId==a.LocationId&&l.BranchId==branchId).Select(l=>l.Name).FirstOrDefault()})
@@ -31,7 +31,7 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
         }
         return assets.Select(a => {
             var floorId = Floor(a.roomLocationId ?? a.LocationId);
-            return new { a.AssetId, a.BranchId, a.AssetCode, a.Name, a.SerialNumber, a.ConditionCode, a.IsActive,
+            return new { a.AssetId, a.BranchId, a.AssetCode, a.Name, a.AssetTypeId, a.SerialNumber, a.ConditionCode, a.IsActive,
                 a.RoomId, a.LocationId, a.roomCode, a.locationName, floorId,
                 floorName = floorId is long id ? locations[id].Name : null };
         }).ToArray();

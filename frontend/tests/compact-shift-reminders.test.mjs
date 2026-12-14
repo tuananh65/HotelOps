@@ -10,7 +10,7 @@ import { chromium, expect } from "@playwright/test";
 const origin = "https://shift-reminders.test";
 const initialTime = new Date("2026-12-14T07:44:00Z");
 const rowVersion = "AAAAAAAAAAE=";
-const permissions = ["ATTENDANCE_RECORD", "MR_VIEW", "MR_CREATE"];
+const permissions = ["ATTENDANCE_RECORD", "MR_VIEW", "MR_CREATE", "IR_CREATE"];
 const workingShift = (overrides = {}) => ({
   assignmentId: 501,
   shiftId: 41,
@@ -81,6 +81,7 @@ test(
       });
       const page = await context.newPage();
       const calls = [],
+        completed = [],
         errors = [],
         unexpected = [];
       const state = {
@@ -200,11 +201,24 @@ test(
           };
         } else if (path === "documents")
           json = { items: [], total: 0, page: 1, pageSize: 100 };
-        else if (path === "workspace/options") {
+        else if (path === "requests/refill-options") {
+          if (state.optionsFailure)
+            return route.fulfill({ status: 403, json: { title: "ACTIVE_SHIFT_REQUIRED" } });
           if (state.holdOptions)
             await new Promise((resolve) => {
               state.releaseOptions = resolve;
             });
+          json = {
+            branchId: Number(url.searchParams.get("branchId")), warehouseId: 1,
+            assignmentId: state.materialAssignmentId ?? state.active?.assignmentId, shiftName: "Ca housekeeping chiều",
+            workDate: state.today, categories: [], items: [],
+            kit: { version: "test-preview", warnings: [], lines: [
+              { itemId: 1, name: "Khăn lau", quantity: 3, unit: "Cái", section: "TOOLS" },
+            ] },
+          };
+        } else if (["supplies/allocations", "supplies/handovers", "supplies/returns"].includes(path)) json = [];
+        else if (path === "requests/materials") json = { items: [], total: 0 };
+        else if (path === "workspace/options") {
           json = {
             warehouses: [],
             users: [],
@@ -221,6 +235,7 @@ test(
           });
         }
         await route.fulfill({ json }).catch(() => {});
+        completed.push({ path, active: json?.active?.assignmentId ?? null });
       });
       await page.goto(
         `${origin}/#requests?tab=materials&kind=MATERIAL_REQUEST`,
@@ -228,14 +243,14 @@ test(
       await expect(
         page.getByRole("button", { name: "Switch branch", exact: true }),
       ).toBeVisible();
-      return { page, state, calls, errors, unexpected, context };
+      return { page, state, calls, completed, errors, unexpected, context };
     }
     const materialReminder = (page) =>
       page.getByRole("button", { name: "Vật tư đầu ca", exact: true });
     const closingReminder = (page) =>
       page.getByRole("button", { name: "Nhắc kết thúc ca", exact: true });
     const materialForm = (page) =>
-      page.getByRole("dialog", { name: "Tạo chứng từ", exact: true });
+      page.getByRole("dialog", { name: "Yêu cầu vật tư đầu ca", exact: true });
     const closeForm = (page) =>
       page.getByRole("dialog", { name: "Kết thúc ca", exact: true });
     const confirmForm = (page) =>
@@ -381,7 +396,7 @@ test(
             await materialReminder(page).click();
             await expect(
               materialForm(page).getByRole("button", {
-                name: "Tạo bản nháp",
+                name: "Gửi yêu cầu",
                 exact: true,
               }),
             ).toBeVisible();
@@ -419,11 +434,11 @@ test(
           try {
             await expect(materialReminder(page)).toBeVisible();
             await page
-              .getByRole("button", { name: "+ Tạo chứng từ", exact: true })
+              .getByRole("button", { name: "Yêu cầu vật tư đầu ca", exact: true })
               .click();
             await expect(
               materialForm(page).getByRole("button", {
-                name: "Tạo bản nháp",
+                name: "Gửi yêu cầu",
                 exact: true,
               }),
             ).toBeVisible();
@@ -462,11 +477,11 @@ test(
               .poll(() => typeof state.releaseWorkday)
               .toBe("function");
             await page
-              .getByRole("button", { name: "+ Tạo chứng từ", exact: true })
+              .getByRole("button", { name: "Yêu cầu vật tư đầu ca", exact: true })
               .click();
             await expect(
               materialForm(page).getByRole("button", {
-                name: "Tạo bản nháp",
+                name: "Gửi yêu cầu",
                 exact: true,
               }),
             ).toBeVisible();
@@ -485,7 +500,7 @@ test(
             await expect(materialReminder(page)).toHaveCount(0);
             await page.reload();
             await expect(
-              page.getByRole("button", { name: "+ Tạo chứng từ", exact: true }),
+              page.getByRole("button", { name: "Yêu cầu vật tư đầu ca", exact: true }),
             ).toBeVisible();
             await expect(materialReminder(page)).toHaveCount(0);
             noMutations(calls);
@@ -498,6 +513,36 @@ test(
         },
       );
 
+      for (const previous of [null, workingShift()]) {
+        await t.test(
+          `initial form acknowledges its server assignment when workday is ${previous ? "stale" : "empty"}`,
+          async () => {
+            const fixture = await open({ active: previous, materialAssignmentId: 502 });
+            const { page, state, calls } = fixture;
+            try {
+              await expect.poll(() => fixture.completed.some(call => call.path === "workday")).toBe(true);
+              if (previous) await materialReminder(page).click();
+              else await page.getByRole("button", { name: "Y\u00eau c\u1ea7u v\u1eadt t\u01b0 \u0111\u1ea7u ca", exact: true }).click();
+              await expect(materialForm(page).getByRole("button", { name: "G\u1eedi y\u00eau c\u1ea7u", exact: true })).toBeVisible();
+              await expect.poll(() => page.evaluate(() => localStorage.getItem("compact:initial-materials:11:1:502"))).toBe("opened");
+              assert.equal(await page.evaluate(() => localStorage.getItem("compact:initial-materials:11:1:501")), null);
+              await materialForm(page).getByRole("button", { name: "\u0110\u00f3ng", exact: true }).click();
+              state.active = workingShift({ assignmentId: 502 });
+              await page.clock.runFor(16000);
+              await expect.poll(() => fixture.completed.some(call => call.path === "workday" && call.active === 502)).toBe(true);
+              await expect(materialReminder(page)).toHaveCount(0);
+              state.active = workingShift({ assignmentId: 503 });
+              await page.clock.runFor(16000);
+              await expect(materialReminder(page)).toBeVisible();
+              noMutations(calls);
+              clean(fixture);
+            } finally {
+              await fixture.context.close();
+            }
+          },
+        );
+      }
+
       await t.test(
         "navigation and a loading dialog do not acknowledge; reopening the same route opens the real form",
         async () => {
@@ -509,7 +554,7 @@ test(
             await expect(materialForm(page)).toBeVisible();
             await expect(
               materialForm(page).getByRole("button", {
-                name: "Tạo bản nháp",
+                name: "Gửi yêu cầu",
                 exact: true,
               }),
             ).toHaveCount(0);
@@ -526,7 +571,7 @@ test(
             await materialReminder(page).click();
             await expect(
               materialForm(page).getByRole("button", {
-                name: "Tạo bản nháp",
+                name: "Gửi yêu cầu",
                 exact: true,
               }),
             ).toBeVisible();
@@ -542,10 +587,40 @@ test(
       );
 
       await t.test(
-        "a missing material-create permission never acknowledges the reminder",
+        "additional materials leave the initial reminder intact and failed initial options require successful retry",
+        async () => {
+          const fixture = await open();
+          const { page, state, calls } = fixture;
+          try {
+            await expect(materialReminder(page)).toBeVisible();
+            await page.getByRole("button", { name: "Bổ sung vật tư giữa ca", exact: true }).click();
+            const additional = page.getByRole("dialog", { name: "Bổ sung vật tư giữa ca", exact: true });
+            await expect(additional.getByRole("button", { name: "Gửi yêu cầu", exact: true })).toBeVisible();
+            await additional.getByRole("button", { name: "Đóng", exact: true }).click();
+            await expect(materialReminder(page)).toBeVisible();
+            assert.ok(calls.some(call => call.path === "requests/refill-options" && call.query.initial === "false"));
+            state.optionsFailure = true;
+            await materialReminder(page).click();
+            await expect(materialForm(page).getByRole("button", { name: "Thử lại", exact: true })).toBeVisible();
+            assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
+            state.optionsFailure = false;
+            await materialForm(page).getByRole("button", { name: "Thử lại", exact: true }).click();
+            await expect(materialForm(page).getByRole("button", { name: "Gửi yêu cầu", exact: true })).toBeVisible();
+            await expect(materialReminder(page)).toHaveCount(0);
+            assert.ok(calls.some(call => call.path === "requests/refill-options" && call.query.initial === "true"));
+            noMutations(calls);
+            clean(fixture);
+          } finally {
+            await fixture.context.close();
+          }
+        },
+      );
+
+      for (const missing of ["MR_CREATE", "IR_CREATE"]) await t.test(
+        `missing ${missing} never opens or acknowledges the initial form`,
         async () => {
           const fixture = await open({
-            permissions: ["ATTENDANCE_RECORD", "MR_VIEW"],
+            permissions: permissions.filter(permission => permission !== missing),
             currentMinute: 885,
           });
           const { page, state, calls } = fixture;

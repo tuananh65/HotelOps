@@ -16,4 +16,3 @@ with zipfile.ZipFile(p) as z:
  print('Paragraphs',len(pars),'tables',len(list(root.iter(w+'tbl'))),'images',sum(bool(x['images']) for x in pars))
  print('Other parts',len(z.namelist()))
  print('\n'.join(f"{x['id']}: {x['text']}" for x in pars if 'BF-03' in x['text'] or 'UC-152 Allocate' in x['text']))
-

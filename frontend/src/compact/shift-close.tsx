@@ -4,9 +4,7 @@ import { action, api, ApiError, dateKey, message, timestamp } from "./api";
 import { AlertPopup } from "./alert-popup";
 import { ConfirmPopup, Dialog, State, useQuery } from "./ui";
 import {
-  acknowledgeMaterialReminder,
   activeHousekeepingShift,
-  consumeMaterialRequestOpening,
   isShiftClosingSoon,
   materialReminderAcknowledged,
   materialReminderKey,
@@ -21,7 +19,8 @@ export default function ShiftClose() {
   const userId = profile.user.fields.userId;
   const canRead =
     !!branch && (can("ATTENDANCE_RECORD") || can("SHIFT_MANAGE", false));
-  const canRequestMaterials = can("MR_VIEW") && can("MR_CREATE");
+  const canRequestMaterials = can("MR_VIEW") && can("MR_CREATE", true) && can("IR_CREATE", true) &&
+    !profile.roles.some(role => role.code === "OPERATION_MANAGER" && (role.branchId === branch || role.branchId === null));
   const branchRoles = profile.roles.filter(
     (role) => role.branchId === null || role.branchId === branch,
   );
@@ -33,7 +32,7 @@ export default function ShiftClose() {
   const [revision, refresh] = useState(0),
     [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [materialRevision, refreshMaterials] = useState(0);
+  const [, refreshMaterials] = useState(0);
   // The endpoint always returns the actor's active shift and server clock,
   // independently of the selected calendar week. Keep the path stable overnight.
   const [calendarDate] = useState(dateKey);
@@ -82,20 +81,6 @@ export default function ShiftClose() {
       window.removeEventListener("storage", changed);
     };
   }, []);
-  useEffect(() => {
-    if (!query.data || !consumeMaterialRequestOpening(userId, branch)) return;
-    if (materialKey && canRequestMaterials) {
-      acknowledgeMaterialReminder(materialKey);
-      refreshMaterials((n) => n + 1);
-    }
-  }, [
-    query.data,
-    materialRevision,
-    materialKey,
-    userId,
-    branch,
-    canRequestMaterials,
-  ]);
   const showClose = () => {
     setOpen(true);
     refresh((n) => n + 1);

@@ -65,4 +65,3 @@ Development dùng API5081 + Vite5173 trong launcher; Production local HTTPS5080.
 ILogger/error traceId, worker log và audit/event là các nguồn khác nhau. Dùng traceId của response để đối chiếu log vận hành, dùng entity/operation key để điều tra workflow. SchemaGate fail cần đối chiếu đúng DB/chain/marker, không chỉnh hằng count để bỏ gate. 409 deadlock cần kiểm retry semantics của command; stale version phải tải dữ liệu mới và kiểm lại ý định thao tác.
 
 Chưa có bằng chứng dashboard giám sát tập trung, alert SLA, log retention hay HA/failover. /health trả giá trị hằng sau startup gate, không định kỳ chứng thực mọi constraint/triggers còn enabled. [src: ErrorMiddleware](../../src/HotelOps.Api/Compact/Infrastructure/ApiSupport.cs), [SchemaGate](../../src/HotelOps.Api/Compact/Infrastructure/SchemaGate.cs), [workers](backend.md#36-workers).
-

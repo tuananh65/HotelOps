@@ -1,14 +1,11 @@
 import Transfers from "./transfers";
+import MaterialRequestHistory from "./material-request-history";
 import RoomAllocation from "./room-allocation";
 import { MaterialReturns } from "./material-handovers";
 import { AlertPopup } from "./alert-popup";
 import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
-import { useEffect, useState } from "react";
-import {
-  materialRequestFormOpened,
-  openMaterialRequestEvent,
-} from "./shift-reminders";
+import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import {
   api,
@@ -82,8 +79,9 @@ function DocumentList({
 }) {
   const [roomAllocation, setRoomAllocation] = useState(false);
   const { branch, can, profile } = useAuth(),
+    roomCreator = profile.roles.some(r => r.branchId === branch && (r.code === "OPERATION_MANAGER" && can("MR_VIEW") || r.code === "HOUSEKEEPING_SUPERVISOR" && can("CLEANING_ASSIGN"))),
     visible = types.filter(
-      (t) => can(t[2]) && (!materialOnly || t[0] === "MATERIAL_REQUEST"),
+      (t) => (can(t[2]) || t[0] === "MATERIAL_REQUEST" && roomCreator) && (!materialOnly || t[0] === "MATERIAL_REQUEST"),
     );
   const [kind, setKind] = useState(
       visible.find(
@@ -120,30 +118,11 @@ function DocumentList({
     options = useQuery(`workspace/options?branchId=${branch}`),
     detail = useQuery(id ? `documents/${id}` : null, revision);
   const doc = detail.data?.document.fields,
-    write = can(visible.find((t) => t[0] === kind)?.[3] || "");
-  const materialFormOpen =
-    creating &&
-    write &&
-    kind === "MATERIAL_REQUEST" &&
-    readScope === undefined &&
-    !options.loading &&
-    !options.error &&
-    !!options.data;
-  useEffect(() => {
-    if (materialFormOpen)
-      materialRequestFormOpened(profile.user.fields.userId, branch);
-  }, [materialFormOpen, profile.user.fields.userId, branch]);
-  useEffect(() => {
-    if (kind !== "MATERIAL_REQUEST" || !write || readScope !== undefined)
-      return;
-    const open = () => {
-      setCreating(true);
-      setCreateKey(crypto.randomUUID());
-      setError("");
-    };
-    window.addEventListener(openMaterialRequestEvent, open);
-    return () => window.removeEventListener(openMaterialRequestEvent, open);
-  }, [kind, write, readScope]);
+    genericWrite = can(visible.find((t) => t[0] === kind)?.[3] || ""),
+    write = genericWrite || kind === "MATERIAL_REQUEST" && roomCreator && !!doc?.receivingRoomId;
+  const roomOptions = useQuery(kind === "MATERIAL_REQUEST" && roomCreator && doc?.receivingRoomId
+    ? `documents/room-allocation/options?branchId=${branch}` : null);
+  const lineItems = roomOptions.data?.items ?? options.data?.items ?? [];
   const maintenanceSources = useQuery<Page>(
     creating && kind === "MATERIAL_REQUEST" && can("MAINTENANCE_VIEW")
       ? `work?branchId=${branch}&kind=MAINTENANCE&assignedToMe=true&pageSize=100`
@@ -250,12 +229,12 @@ function DocumentList({
         />
       )}
       {readScope === undefined &&
-        can("MR_CREATE", true) &&
-        can("ROOM_VIEW") && (
+        roomCreator && (
           <button onClick={() => setRoomAllocation(true)}>
-            Yêu cầu vật tư cho nhiều phòng
+            Yêu cầu cấp đồ dùng cho nhiều phòng
           </button>
         )}
+      {kind === "MATERIAL_REQUEST" && readScope === undefined && <MaterialRequestHistory key={branch} branch={branch} revision={revision}/>}
       <div className="page-heading">
         <PageTitle>
           <h1>
@@ -294,7 +273,7 @@ function DocumentList({
         )}
       <PageToolbar
         actions={
-          write && (
+          genericWrite && (
             <button
               className="primary"
               onClick={() => {
@@ -459,7 +438,7 @@ function DocumentList({
         {!query.data?.total && <Empty />}
         <Pager page={page} total={query.data?.total || 0} onPage={setPage} />
       </State>
-      {creating && write && (
+      {creating && genericWrite && (
         <Dialog
           title="Tạo chứng từ"
           close={() => {
@@ -645,7 +624,7 @@ function DocumentList({
                       {fields(detail.data?.lines).map((l) => (
                         <tr key={l.lineId}>
                           <td>
-                            {options.data?.items.find(
+                            {lineItems.find(
                               (i: Row) => i.itemId === l.itemId,
                             )?.name || `Vật tư #${l.itemId}`}
                           </td>
@@ -699,7 +678,7 @@ function DocumentList({
                       onSubmit={(e) => {
                         e.preventDefault();
                         const f = new FormData(e.currentTarget);
-                        const item = options.data?.items.find(
+                        const item = lineItems.find(
                           (i: Row) => i.itemId === Number(f.get("itemId")),
                         );
                         mutate(`documents/${id}/lines`, {
@@ -723,7 +702,7 @@ function DocumentList({
                         Vật tư
                         <select name="itemId" defaultValue="" required>
                           <option value="">Chọn vật tư (đơn vị cơ sở)</option>
-                          {options.data?.items.map((i: Row) => (
+                          {lineItems.map((i: Row) => (
                             <option key={i.itemId} value={i.itemId}>
                               {i.name} · {i.code}
                             </option>

@@ -1,0 +1,36 @@
+import { useState } from "react";
+import { timestamp, type Row } from "./api";
+import { Badge, Empty, Pager, State, useQuery } from "./ui";
+
+const eventLabels: Record<string,string> = { CREATED:"Tạo yêu cầu", LINE_SAVED:"Cập nhật vật tư", SUBMIT:"Gửi thủ kho duyệt", APPROVE:"Thủ kho duyệt", REJECT:"Từ chối", "REQUEST-INFORMATION":"Yêu cầu bổ sung thông tin", CANCEL:"Hủy yêu cầu", CLOSE:"Đóng phần còn lại", POST:"Ghi sổ kho", DERIVED:"Tạo phiếu liên quan", ROOM_ALLOCATION_TARGET:"Ghi mục tiêu cấp phòng" };
+
+export function MaterialHistoryEntry({ request: d }: { request: Row }) {
+  return <article className="panel">
+    <h3>{d.documentNo} · <Badge value={d.status}/></h3>
+    <p>{d.room ? `Cấp đồ dùng phòng ${d.room}` : "Vật tư cá nhân"} · {d.requester} · {d.department} · {d.warehouse}</p>
+    <p>{d.reason} · {timestamp(d.createdAt)}</p>
+    {d.approvedAt && <p>Người duyệt: {d.approver} · {timestamp(d.approvedAt)}</p>}
+    {(d.lines || []).map((i: Row) => <div key={i.lineId || i.itemId}>
+      <p>{i.code} · {i.name} ({i.unit}): Yêu cầu {i.requested ?? 0} · Được duyệt {i.approved ?? "Chờ duyệt"} · Đã xuất {i.issued ?? 0} · Còn được cấp {i.outstanding ?? 0}
+        {i.received != null && <> · Thực nhận {i.received} · Chờ nhận {i.awaitingReceipt}</>}</p>
+      {[...(i.receipts || []), ...(i.reusableReceipts || [])].map((r: Row, index) => <small key={index}>Nhận {r.quantity} đơn vị cơ sở · {timestamp(r.occurredAt)} · người nhận #{r.actorUserId} </small>)}
+      {!!(i.balanceReturns?.length || i.custodyReturns?.length) && <details><summary>Hoàn trả từ số dư chung, có thể gồm nhiều yêu cầu</summary>
+        {[...(i.balanceReturns || []), ...(i.custodyReturns || [])].map((r: Row, index) => <p key={index}>Đã xác nhận trả {r.quantity} đơn vị cơ sở · {r.actor} · {timestamp(r.occurredAt)} {r.reason}</p>)}
+      </details>}
+    </div>)}
+    {(d.issues || []).map((i: Row) => <p key={i.documentId}>Phiếu xuất {i.documentNo} · {i.issuer} · {timestamp(i.postedAt)}</p>)}
+    {!!d.events?.length && <details><summary>Lịch sử xử lý</summary>{d.events.map((e: Row) => <p key={e.documentEventId}>{eventLabels[e.eventType?.toUpperCase()] || "Cập nhật chứng từ"} · {e.actor} · {timestamp(e.occurredAt)} {e.reason && `· ${e.reason}`}</p>)}</details>}
+  </article>;
+}
+
+export default function MaterialRequestHistory({ branch, revision }: { branch: number; revision: number }) {
+  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [retry, refresh] = useState(0);
+  const query = useQuery(open ? `documents/material-history?branchId=${branch}&page=${page}` : null, revision + retry, false);
+  return <details onToggle={e => setOpen(e.currentTarget.open)}><summary>Lịch sử yêu cầu và cấp phát</summary>
+    <State {...query} retry={() => refresh(n => n + 1)}>
+      {query.data?.items?.map((d: Row) => <MaterialHistoryEntry key={d.documentId} request={d}/>)}
+      {!query.data?.items?.length && <Empty>Chưa có yêu cầu trong phạm vi được xem.</Empty>}
+      <Pager page={page} total={query.data?.total || 0} pageSize={20} onPage={setPage}/>
+    </State>
+  </details>;
+}

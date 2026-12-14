@@ -11,4 +11,3 @@ FR-WD-003,Ca tự có hiệu lực và command guard,Nhân viên,frontend/src/co
 FR-INS-003,Báo cáo và CSV,Người có REPORT_VIEW và quyền module,frontend/src/compact/insights.tsx:106;report-csv.ts:3,docs/srs/workday-and-insights.md FR-INS-003,docs/sds/frontend.md API boundary,UNVERIFIED,compact-report-csv.test.mjs 2 passed,INCORRECT
 FR-NOT-001,Thông báo realtime và polling,Người nhận,frontend/src/compact/notification-realtime.tsx:9,docs/srs/workday-and-insights.md FR-NOT-001,docs/sds/frontend.md 7.4,UNVERIFIED,Runtime chưa chạy,MATCHED
 FR-ADV-001,Tư vấn trên màn tồn kho,OPERATION_MANAGER,frontend/src/compact/stock.tsx không còn advisory,docs/srs/interfaces.md:36,UNVERIFIED,UNVERIFIED,UNVERIFIED,OUTDATED
-

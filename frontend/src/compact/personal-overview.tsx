@@ -1,3 +1,4 @@
+import PersonalMaterials from "./personal-materials";
 import PageTitle from "./page-title";
 import AttendanceSummary from "./attendance-summary";
 import { metricClass } from "./metric-tone";
@@ -68,7 +69,7 @@ function WorkCard({ kind, name }: { kind: string; name: string }) {
 }
 export default function PersonalOverview() {
   const { profile, can, branch } = useAuth();
-  const housekeeping = profile.roles.some(
+  const housekeeping = !profile.roles.some(role => role.code === "OPERATION_MANAGER" && (role.branchId === null || role.branchId === branch)) && profile.roles.some(
     (role) =>
       role.code === "HK_STAFF" &&
       (role.branchId === null || role.branchId === branch),
@@ -105,7 +106,7 @@ export default function PersonalOverview() {
           <a
             className="button-link"
             href={
-              housekeeping && can("MR_CREATE")
+              housekeeping && can("MR_CREATE", true) && can("IR_CREATE", true)
                 ? materialRequestCreateRoute
                 : "#documents?kind=MATERIAL_REQUEST"
             }
@@ -127,6 +128,7 @@ export default function PersonalOverview() {
       {!visible.length && (
         <Empty>Chọn chức năng phía trên để bắt đầu công việc.</Empty>
       )}
+      <PersonalMaterials key={branch} />
       <AttendanceSummary />
     </>
   );

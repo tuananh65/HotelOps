@@ -1,0 +1,15 @@
+.asset-registration { width: min(960px, calc(100vw - 24px)); }
+.asset-registration-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.asset-registration-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.asset-registration-grid > * { min-width: 0; }
+.asset-registration-grid input, .asset-registration-grid select { max-width: 100%; }
+.asset-room-selection { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 240px; overflow: auto; margin: 12px 0; }
+.asset-room-selection label, .asset-registration .asset-outside { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
+.asset-room-selection input[type=checkbox], .asset-registration input[type=checkbox] { width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; margin: 0; padding: 0; }
+.asset-preview-scroll { max-height: 360px; overflow: auto; }
+.asset-preview-scroll th { position: sticky; top: 0; background: var(--surface, white); }
+.asset-preview-scroll small { display: block; }
+.asset-selected-rooms { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; }
+.asset-registration-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; position: sticky; bottom: 0; background: var(--surface, white); padding: 12px 0; }
+.asset-code-results { max-height: 320px; overflow: auto; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .asset-registration-grid { grid-template-columns: minmax(0, 1fr); } .asset-room-selection { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

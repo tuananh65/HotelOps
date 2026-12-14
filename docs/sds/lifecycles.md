@@ -92,4 +92,3 @@ stateDiagram-v2
 | Asset | Condition và custody/location khác work status; sửa/thay giữ event lịch sử và các guard current placement. |
 
 Nguồn: [MaintenanceOutcome](../../src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs), [DocumentService](../../src/HotelOps.Api/Compact/Services/DocumentService.cs), [WorkdayService](../../src/HotelOps.Api/Compact/Services/WorkdayService.cs), [AccountInvitationService](../../src/HotelOps.Api/Compact/Services/AccountInvitationService.cs), [AssetService](../../src/HotelOps.Api/Compact/Services/AssetService.cs).
-

@@ -62,5 +62,3 @@ changes.push({id:'PL-S02/BUS-I01/BUS-I02',before:'No explicit source-gap qualifi
 const count=(t,r)=>[...t.matchAll(r)].map(x=>x[0]);const ids=t=>[...new Set(count(t,/\b(?:UC|GBR)-\d{3}\b/g))].sort();if(JSON.stringify(ids(original))!==JSON.stringify(ids(s)))throw Error('ID changed');
 fs.writeFileSync(path,s);fs.writeFileSync('plans/261128-0007-output-reconciliation/srs-changes.json',JSON.stringify({baseline:'5495c8503497d70d4d0e9b7282581468d783dbea',changes,validation:{idsPreserved:true,originalImageDefinitions:count(original,/^\[image\d+\]:/gm).length,currentImageDefinitions:count(s,/^\[image\d+\]:/gm).length,anchorsPreserved:JSON.stringify(count(original,/\{#[^\n}]+\}/g))===JSON.stringify(count(s,/\{#[^\n}]+\}/g)),runtimeTests:'NOT_RUN',diagrams:'PENDING'}},null,2));
 console.log('Changes',changes.length,'IDs preserved; image definitions',count(s,/^\[image\d+\]:/gm).length);
-
-

@@ -1,23 +1,23 @@
-0: 
-1: 
-2: 
-3: 
-4: 
-5: 
-6: 
-7: 
-8: 
+0:
+1:
+2:
+3:
+4:
+5:
+6:
+7:
+8:
 9: CAPSTONE PROJECT REPORT
 10: Report 3 – Software Requirement Specification
-11: 
-12: 
-13: 
-14: 
-15: 
-16: 
-17: 
-18: 
-19: 
+11:
+12:
+13:
+14:
+15:
+16:
+17:
+18:
+19:
 20: – Hanoi, Aug 2026 –
 21: Table of Contents
 22: Change Log9
@@ -295,7 +295,7 @@
 294: 3.5 KPI and Report Catalog345
 295: 3.6 Scheduled Processing346
 296: 3.7 Implementation Status346
-297: 
+297:
 298: Change Log
 299: Date
 300: A*M, D
@@ -323,40 +323,40 @@
 322: Add Screen List
 323: 25/11/2026
 324: M
-325: 
+325:
 326: Update actors, permission matrix, use cases, business rules, statuses and screens to the eight-role model and the current implementation (P0 decisions of 24/11/2026). Revision 27/11/2026: automatic shifts; acceptance-time consumption; direct actual refill; scheduled returns; bounded legacy completion and integer counted supplies. This specification includes proposed repairs, not a declaration of implementation completion.
 327: 25/11/2026
 328: A
-329: 
+329:
 330: Add UC-145 to UC-172, GBR-166 to GBR-194, MSG36 to MSG41, SYS-PAR-22 to SYS-PAR-26, screens 81 to 93 and V.3.7 Implementation Status.
 331: 25/11/2026
 332: D
-333: 
+333:
 334: Retire the Department Head, Maintenance Lead and Maintenance Staff actors; remove the sample External API entries of the template.
-335: 
-336: 
-337: 
-338: 
-339: 
-340: 
-341: 
-342: 
-343: 
-344: 
-345: 
-346: 
-347: 
-348: 
-349: 
-350: 
-351: 
-352: 
-353: 
-354: 
+335:
+336:
+337:
+338:
+339:
+340:
+341:
+342:
+343:
+344:
+345:
+346:
+347:
+348:
+349:
+350:
+351:
+352:
+353:
+354:
 355: *A - Added M - Modified D - Deleted
-356: 
-357: Definition and Acronyms 
-358: 
+356:
+357: Definition and Acronyms
+358:
 359: Acronym
 360: Definition
 361: OM
@@ -387,40 +387,40 @@
 386: Property Management System
 387: I. Overall Requirements
 388: 1. Context Diagram
-389: 
+389:
 390: 2. Main Business Flow
 391: 2.1 Room Cleaning, Inspection and Readiness (BF-01)
 392: Trigger: A room is checked out or is otherwise identified as needing cleaning in its current turnover.
 393: End condition: The room has passed the paper inspection, has no open room issue or effective block, and is automatically evaluated as Ready.
-394: 
+394:
 395: 2.2 Incident, Maintenance and Asset Resolution (BF-02)
 396: Trigger: A broken device or a missing durable item of a room is reported by Housekeeping Staff, the Housekeeping Supervisor or Reception.
 397: End condition: The remedy has passed reinspection by the Housekeeping Supervisor, the issue is closed, its block is released and the room readiness is evaluated.
-398: 
-399: 
+398:
+399:
 400: 2.3 Material Request, Stock Issue and Return (BF-03)
 401: Trigger: An eligible assigned Housekeeping Staff shift activates automatically, or the employee requests materials or a refill during scheduled hours.
 402: End condition: Actual issues and any unissued remainder are tracked; scheduled shift end returns remaining custody once and cancels pending refill. Previously started cleaning may finish afterward without further supply use.
-403: 
-404: 
+403:
+404:
 405: 2.4 Replenishment and Supplier Delivery (BF-04)
 406: Trigger: Available stock falls below the required level or is insufficient to fulfill approved material demand.
 407: End condition: The replenishment approved by the Operations Manager has been received and recorded into inventory, and any remaining quantity continues to be tracked until the request is fulfilled.
-408: 
-409: 
-410: 
+408:
+409:
+410:
 411: 2.5 Operational Task, Recurring Work and Work-Time (BF-05)
 412: Trigger: The Operations Manager creates an ad-hoc operational task or a scheduled occurrence is generated from a recurring schedule.
 413: End condition: The assigned work has been completed and verified, actual work-time has been recorded, and any required handover or rework has been completed.
-414: 
+414:
 415: 2.6 Cross-Department Internal Request (BF-06)
 416: Trigger: An employee submits an internal request for operational support from another department or user.
 417: End condition: The requested work has been processed and the requester has confirmed the result or reopened the request.
-418: 
+418:
 419: 3. Conceptual Data Model
 420: 3.1 Entity Relationship Diagram
-421: 
-422: 
+421:
+422:
 423: 3.2 Entity Descriptions
 424: Entity: Branch
 425: Field
@@ -631,7 +631,7 @@
 630: Request number uniquely identifies an Internal Request.
 631: Status / lifecycle
 632: Draft -> Submitted -> Pending Acceptance -> Accepted -> In Progress -> Completed -> Closed; Rejected / Cancelled; may be reopened
-633: 
+633:
 634: Entity: Notification
 635: Field
 636: Value
@@ -709,9 +709,9 @@
 708: Request number uniquely identifies a Transfer Request.
 709: Status / lifecycle
 710: Draft -> Pending Approval -> Approved / Rejected / Cancelled
-711: 
+711:
 712: 3.3 Data Business Rules
-713: 
+713:
 714: Rule
 715: Description
 716: Enforced On
@@ -782,9 +782,9 @@
 781: Chủ sở hữu/Ban giám đốc. Theo dõi dashboard và báo cáo của tất cả chi nhánh, chỉ xem, không ghi nghiệp vụ.
 782: 9
 783: Maintainance Staff
-784: Nhân viên dọn phòng. Bắt đầu/kết thúc ca, nhận yêu cầu bảo trì, thực hiện việc được giao. 
+784: Nhân viên dọn phòng. Bắt đầu/kết thúc ca, nhận yêu cầu bảo trì, thực hiện việc được giao.
 785: 4.2 Use Cases (UC)
-786: 
+786:
 787: ID
 788: UC Name
 789: Feature
@@ -1352,11 +1352,11 @@
 1351: UC-141
 1352: View User List
 1353: FE-01
-1354: Search, view, and filter the list of user accounts by status, department, or role. 
+1354: Search, view, and filter the list of user accounts by status, department, or role.
 1355: UC-142
 1356: View Room Types List
 1357: FE-02
-1358: Search, look up, and filter the list of room types by code, name, or status. 
+1358: Search, look up, and filter the list of room types by code, name, or status.
 1359: UC-143
 1360: View Incidents List
 1361: FE-06
@@ -1477,34 +1477,34 @@
 1476: Record Overdue Cleaning
 1477: FE-04
 1478: Records once that a cleaning assignment exceeded its time limit.
-1479: 
+1479:
 1480: 4.3 Use Case Diagrams
 1481: 4.3.1 UCs for Administrator
-1482: 
+1482:
 1483: 4.3.2 UCs for Operations Manager
-1484: 
-1485: 
+1484:
+1485:
 1486: 4.3.3 UCs for Housekeeping Supervisor
-1487: 
-1488: 
+1487:
+1488:
 1489: 4.3.4 UCs for Housekeeping Staff
-1490: 
+1490:
 1491: 4.3.5 UCs for Maintenance Supervisor
-1492: 
+1492:
 1493: 4.3.6 UCs for Reception
-1494: 
+1494:
 1495: 4.3.7 UCs for Storekeeper
-1496: 
-1497: 
+1496:
+1497:
 1498: 4.3.8 UCs for Owner
-1499: 
-1500: 4.3.9 UCs for Maintenance Staff 
-1501: 
-1502: 
-1503: 
+1499:
+1500: 4.3.9 UCs for Maintenance Staff
+1501:
+1502:
+1503:
 1504: 4.4 Permission Matrix
 1505: Full = unrestricted  ·  R=Restricted = conditions apply (see footnotes)  ·  No = denied
-1506: 
+1506:
 1507: Entity
 1508: Action
 1509: A
@@ -2095,7 +2095,7 @@
 2094: No
 2095: No
 2096: No
-2097:  
+2097:
 2098: R¹: Only within the branch assigned to the user.
 2099: R²: Only the user's own records or records assigned to the user.
 2100: R³: Within the assigned branch and while working on the current shift; the workflow rules of the function apply.
@@ -2104,37 +2104,37 @@
 2103: A: Administrator
 2104: OM: Operations ManagerO: OwnerHK Sup: Housekeeping SupervisorHK Staff: Housekeeping StaffMS: Maintenance SupervisorSK: Storekeeper
 2105: REC: Reception.
-2106: 
-2107: 
+2106:
+2107:
 2108: 5. System Functionalities
 2109: 5.1 Screen Inventory
 2110: a. Screen Flow
 2111: a.1. Screen Flow Administrator
-2112: 
+2112:
 2113: Figure 5.1.1 Administrator Screen Flow Diagram
-2114: a.2. Screen Flow Operations Manager 
-2115: 
+2114: a.2. Screen Flow Operations Manager
+2115:
 2116: Figure 5.1.2 Operations Manager Screen Flow Diagram
-2117: 
-2118: a.3. Screen Flow Housekeeping Supervisor 
-2119: 
+2117:
+2118: a.3. Screen Flow Housekeeping Supervisor
+2119:
 2120: Figure 5.1.3 Housekeeping Supervisor Screen Flow Diagram
 2121: a.4. Screen Flow Housekeeping Staff
-2122: 
+2122:
 2123: Figure 5.1.4 Housekeeping Staff Screen Flow Diagram
 2124: a.5. Screen Flow Maintenance Supervisor
-2125: 
+2125:
 2126: Figure 5.1.5 Maintenance Supervisor Screen Flow Diagram
 2127: a.6. Screen Flow Reception
-2128: 
+2128:
 2129: Figure 5.1.6 Reception Screen Flow Diagram
-2130: a.7. Screen Flow Storekeeper 
-2131: 
+2130: a.7. Screen Flow Storekeeper
+2131:
 2132: Figure 5.1.7 Storekeeper Screen Flow Diagram
 2133: a.8. Screen Flow Owner
-2134: 
+2134:
 2135: Figure 5.1.8 Owner Screen Flow Diagram
-2136: 
+2136:
 2137: b. Screen List
 2138: #
 2139: Screen Name
@@ -2512,7 +2512,7 @@
 2511: Owner Overview
 2512: Dashboard (FE-14)
 2513: Compares all branches and opens rooms, assets, stock and reports.
-2514: 
+2514:
 2515: 5.2 External API Inventory
 2516: #
 2517: API Name
@@ -2522,7 +2522,7 @@
 2521: Email (Gmail SMTP)
 2522: HotelOps  -> smtp.gmail.com:587 (STARTTLS)
 2523: Sends a temporary password to the email stored in an account (UC-167). No external system calls HotelOps.
-2524: 
+2524:
 2525: 5.3 Background Job Inventory
 2526: #
 2527: Job Name
@@ -2560,7 +2560,7 @@
 2559: Record overdue cleaning
 2560: Scheduled / on task action
 2561: Every 30 seconds
-2562: 
+2562:
 2563: II. Use Case Specifications
 2564: 1. Authentication & Role Management (FE-01)
 2565: 1.1 UC-001 Login
@@ -2628,7 +2628,7 @@
 2627: Once or twice per user per shift.
 2628: Business Rules
 2629: GBR-002, GBR-003, GBR-008, GBR-019, GBR-020, GBR-021, GBR-023, GBR-024
-2630: 
+2630:
 2631: 1.2 UC-002 Logout
 2632: UC ID and Name
 2633: UC-002 Logout
@@ -2663,7 +2663,7 @@
 2662: Once or twice per user per shift.
 2663: Business Rules
 2664: GBR-001, GBR-002, GBR-008, GBR-021
-2665: 
+2665:
 2666: 1.3 UC-003 Change Password
 2667: UC ID and Name
 2668: UC-003 Change Password
@@ -2707,7 +2707,7 @@
 2706: Rarely; at the first login and when a user changes the password.
 2707: Business Rules
 2708: GBR-001, GBR-002, GBR-008, GBR-019, GBR-021, GBR-022, GBR-023
-2709: 
+2709:
 2710: 1.4 UC-004 Create User Account
 2711: UC ID and Name
 2712: UC-004 Create User Account
@@ -2754,7 +2754,7 @@
 2753: Occasionally; when staff join, leave or change duties (a few times per month).
 2754: Business Rules
 2755: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-022, GBR-023, GBR-025, GBR-031
-2756: 
+2756:
 2757: 1.5 UC-005 Update User Account
 2758: UC ID and Name
 2759: UC-005 Update User Account
@@ -2812,7 +2812,7 @@
 2811: Occasionally; when staff join, leave or change duties (a few times per month).
 2812: Business Rules
 2813: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-023, GBR-024, GBR-025, GBR-192
-2814: 
+2814:
 2815: 1.6 UC-006 Activate/Deactivate User Account
 2816: UC ID and Name
 2817: UC-006 Activate/Deactivate User Account
@@ -2859,7 +2859,7 @@
 2858: Occasionally; when staff join, leave or change duties (a few times per month).
 2859: Business Rules
 2860: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-021, GBR-026, GBR-027, GBR-028
-2861: 
+2861:
 2862: 1.7 UC-007 Assign User to Branch/Department
 2863: UC ID and Name
 2864: UC-007 Assign User to Branch/Department
@@ -2902,7 +2902,7 @@
 2901: Occasionally; when staff join, leave or change duties (a few times per month).
 2902: Business Rules
 2903: GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-028, GBR-031
-2904: 
+2904:
 2905: 1.8 UC-008 Create/Update User Role
 2906: UC ID and Name
 2907: UC-008 Create/Update User Role
@@ -2944,7 +2944,7 @@
 2943: Occasionally; when staff join, leave or change duties (a few times per month).
 2944: Business Rules
 2945: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-009, GBR-026, GBR-029
-2946: 
+2946:
 2947: 1.9 UC-009 Configure Role Permissions
 2948: UC ID and Name
 2949: UC-009 Configure Role Permissions
@@ -2987,7 +2987,7 @@
 2986: Occasionally; when staff join, leave or change duties (a few times per month).
 2987: Business Rules
 2988: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-026, GBR-030
-2989: 
+2989:
 2990: 1.10 UC-010 Assign/Revoke User Roles
 2991: UC ID and Name
 2992: UC-010 Assign/Revoke User Roles
@@ -3030,7 +3030,7 @@
 3029: Occasionally; when staff join, leave or change duties (a few times per month).
 3030: Business Rules
 3031: GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-018, GBR-026, GBR-027, GBR-028
-3032: 
+3032:
 3033: 1.11 UC-011 Review User Access Permissions
 3034: UC ID and Name
 3035: UC-011 Review User Access Permissions
@@ -3065,7 +3065,7 @@
 3064: A few times per week.
 3065: Business Rules
 3066: GBR-001, GBR-002
-3067: 
+3067:
 3068: 1.12 UC-141 View User List
 3069: UC ID and Name
 3070: UC-141 View User List
@@ -3102,7 +3102,7 @@
 3101: A few times per week.
 3102: Business Rules
 3103: GBR-001, GBR-002, GBR-015
-3104: 
+3104:
 3105: 1.13 UC-167 Reset Password by Email
 3106: UC ID and Name
 3107: UC-167 Reset Password by Email
@@ -3150,7 +3150,7 @@
 3149: Occasionally.
 3150: Business Rules
 3151: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-012, GBR-023, GBR-024, GBR-192
-3152: 
+3152:
 3153: 1.14 UC-168 View/Update Personal Profile
 3154: UC ID and Name
 3155: UC-168 View/Update Personal Profile
@@ -3187,7 +3187,7 @@
 3186: Rarely.
 3187: Business Rules
 3188: GBR-001, GBR-003, GBR-005, GBR-007, GBR-008, GBR-025
-3189: 
+3189:
 3190: 2. Hotel Structure Management (FE-02)
 3191: 2.1 UC-012 Update Branch Information
 3192: UC ID and Name
@@ -3235,7 +3235,7 @@
 3234: Rarely; mainly at initial setup and when the hotel structure changes.
 3235: Business Rules
 3236: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-032, GBR-033
-3237: 
+3237:
 3238: 2.2 UC-013 View Branch Structure
 3239: UC ID and Name
 3240: UC-013 View Branch Structure
@@ -3270,7 +3270,7 @@
 3269: A few times per week.
 3270: Business Rules
 3271: GBR-001, GBR-002, GBR-015
-3272: 
+3272:
 3273: 2.3 UC-014 Create Floor/Area
 3274: UC ID and Name
 3275: UC-014 Create Floor/Area
@@ -3311,7 +3311,7 @@
 3310: Rarely; mainly at initial setup and when the hotel structure changes.
 3311: Business Rules
 3312: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-034
-3313: 
+3313:
 3314: 2.4 UC-015 Update Floor/Area
 3315: UC ID and Name
 3316: UC-015 Update Floor/Area
@@ -3349,7 +3349,7 @@
 3348: Rarely; mainly at initial setup and when the hotel structure changes.
 3349: Business Rules
 3350: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-034
-3351: 
+3351:
 3352: 2.5 UC-016 Deactivate Floor/Area
 3353: UC ID and Name
 3354: UC-016 Deactivate Floor/Area
@@ -3389,7 +3389,7 @@
 3388: Rarely; mainly at initial setup and when the hotel structure changes.
 3389: Business Rules
 3390: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-035
-3391: 
+3391:
 3392: 2.6 UC-017 Create Room Type
 3393: UC ID and Name
 3394: UC-017 Create Room Type
@@ -3426,7 +3426,7 @@
 3425: Rarely; mainly at initial setup and when the hotel structure changes.
 3426: Business Rules
 3427: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-036
-3428: 
+3428:
 3429: 2.7 UC-018 Update Room Type
 3430: UC ID and Name
 3431: UC-018 Update Room Type
@@ -3463,7 +3463,7 @@
 3462: Rarely; mainly at initial setup and when the hotel structure changes.
 3463: Business Rules
 3464: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-036
-3465: 
+3465:
 3466: 2.8 UC-019 Deactivate Room Type
 3467: UC ID and Name
 3468: UC-019 Deactivate Room Type
@@ -3503,7 +3503,7 @@
 3502: Rarely; mainly at initial setup and when the hotel structure changes.
 3503: Business Rules
 3504: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-037
-3505: 
+3505:
 3506: 2.9 UC-020 Create Room
 3507: UC ID and Name
 3508: UC-020 Create Room
@@ -3545,7 +3545,7 @@
 3544: Rarely; mainly at initial setup and when the hotel structure changes.
 3545: Business Rules
 3546: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-038, GBR-039, GBR-043
-3547: 
+3547:
 3548: 2.10 UC-021 Update Room Information
 3549: UC ID and Name
 3550: UC-021 Update Room Information
@@ -3583,7 +3583,7 @@
 3582: Rarely; mainly at initial setup and when the hotel structure changes.
 3583: Business Rules
 3584: GBR-001, GBR-002, GBR-003, GBR-004, GBR-005, GBR-007, GBR-008, GBR-038
-3585: 
+3585:
 3586: 2.11 UC-022 Deactivate Room
 3587: UC ID and Name
 3588: UC-022 Deactivate Room
@@ -3627,7 +3627,7 @@
 3626: Rarely; mainly at initial setup and when the hotel structure changes.
 3627: Business Rules
 3628: GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-039, GBR-040, GBR-043, GBR-044
-3629: 
+3629:
 3630: 2.12 UC-023 View Room Directory
 3631: UC ID and Name
 3632: UC-023 View Room Directory
@@ -3664,7 +3664,7 @@
 3663: Several times per day.
 3664: Business Rules
 3665: GBR-001, GBR-002, GBR-015
-3666: 
+3666:
 3667: 2.13 UC-024 Create Department
 3668: UC ID and Name
 3669: UC-024 Create Department
@@ -3704,7 +3704,7 @@
 3703: Rarely; mainly at initial setup and when the hotel structure changes.
 3704: Business Rules
 3705: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-041
-3706: 
+3706:
 3707: 2.14 UC-025 Update Department
 3708: UC ID and Name
 3709: UC-025 Update Department
@@ -3741,7 +3741,7 @@
 3740: Rarely; mainly at initial setup and when the hotel structure changes.
 3741: Business Rules
 3742: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-041
-3743: 
+3743:
 3744: 2.15 UC-026 Deactivate Department
 3745: UC ID and Name
 3746: UC-026 Deactivate Department
@@ -3781,7 +3781,7 @@
 3780: Rarely; mainly at initial setup and when the hotel structure changes.
 3781: Business Rules
 3782: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-042
-3783: 
+3783:
 3784: 2.16 UC-142 View Room Types List
 3785: UC ID and Name
 3786: UC-142 View Room Types List
@@ -3818,7 +3818,7 @@
 3817: Rarely; mainly at initial setup and when the hotel structure changes.
 3818: Business Rules
 3819: GBR-001, GBR-002, GBR-015
-3820: 
+3820:
 3821: 3. Room Operations (FE-03)
 3822: 3.1 UC-027 Manage Operational Room Status
 3823: UC ID and Name
@@ -3861,7 +3861,7 @@
 3860: Continuously during each shift (many times per day).
 3861: Business Rules
 3862: GBR-001, GBR-002, GBR-015, GBR-043, GBR-044
-3863: 
+3863:
 3864: 3.2 UC-145 Reserve/Cancel Room Reservation
 3865: UC ID and Name
 3866: UC-145 Reserve/Cancel Room Reservation
@@ -3907,7 +3907,7 @@
 3906: Many times per day.
 3907: Business Rules
 3908: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-017, GBR-166
-3909: 
+3909:
 3910: 3.3 UC-146 Check In/Check Out Room
 3911: UC ID and Name
 3912: UC-146 Check In/Check Out Room
@@ -3954,7 +3954,7 @@
 3953: Many times per day.
 3954: Business Rules
 3955: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-166, GBR-167
-3956: 
+3956:
 3957: 3.4 UC-147 Move Room Occupancy
 3958: UC ID and Name
 3959: UC-147 Move Room Occupancy
@@ -3994,7 +3994,7 @@
 3993: Occasionally.
 3994: Business Rules
 3995: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-012, GBR-167, GBR-168
-3996: 
+3996:
 3997: 3.5 UC-148 Block/Unblock Room Manually
 3998: UC ID and Name
 3999: UC-148 Block/Unblock Room Manually
@@ -4036,7 +4036,7 @@
 4035: Occasionally.
 4036: Business Rules
 4037: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-012, GBR-075, GBR-169, GBR-183
-4038: 
+4038:
 4039: 4. Housekeeping Management (FE-04)
 4040: 4.1 UC-028 Create Cleaning Task
 4041: UC ID and Name
@@ -4086,7 +4086,7 @@
 4085: Many times per day (about once per room that needs cleaning or inspection).
 4086: Business Rules
 4087: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-010, GBR-045, GBR-172, GBR-185, GBR-186
-4088: 
+4088:
 4089: 4.2 UC-029 Assign Cleaning Task
 4090: UC ID and Name
 4091: UC-029 Assign Cleaning Task
@@ -4130,7 +4130,7 @@
 4129: Many times per day (about once per room that needs cleaning or inspection).
 4130: Business Rules
 4131: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-046, GBR-172, GBR-185, GBR-186
-4132: 
+4132:
 4133: 4.3 UC-030 Reassign Cleaning Task
 4134: UC ID and Name
 4135: UC-030 Reassign Cleaning Task
@@ -4176,7 +4176,7 @@
 4175: A few times per day.
 4176: Business Rules
 4177: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-046, GBR-047, GBR-138, GBR-172, GBR-185, GBR-186
-4178: 
+4178:
 4179: 4.4 UC-031 Start Cleaning Task
 4180: UC ID and Name
 4181: UC-031 Start Cleaning Task
@@ -4223,7 +4223,7 @@
 4222: Many times per day (about once per room that needs cleaning or inspection).
 4223: Business Rules
 4224: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-043, GBR-044, GBR-049, GBR-136, GBR-137, GBR-138
-4225: 
+4225:
 4226: 4.5 UC-032 Update Cleaning Progress
 4227: UC ID and Name
 4228: UC-032 Update Cleaning Progress
@@ -4265,7 +4265,7 @@
 4264: Many times per day (about once per room that needs cleaning or inspection).
 4265: Business Rules
 4266: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-016, GBR-050
-4267: 
+4267:
 4268: 4.6 UC-033 Report Cleaning Blocker
 4269: UC ID and Name
 4270: UC-033 Report Cleaning Blocker
@@ -4313,7 +4313,7 @@
 4312: A few times per day.
 4313: Business Rules
 4314: GBR-001, GBR-002, GBR-003, GBR-007, GBR-008, GBR-010, GBR-012, GBR-043, GBR-051, GBR-138
-4315: 
+4315:
 4316: 4.7 UC-034 Complete Cleaning Task
 4317: UC ID and Name
 4318: UC-034 Complete Cleaning Task
@@ -4362,7 +4362,7 @@
 4361: Many times per day (about once per room that needs cleaning or inspection).
 4362: Business Rules
 4363: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-043, GBR-044, GBR-052, GBR-138, GBR-173
-4364: 
+4364:
 4365: 4.8 UC-035 Receive Rework Task
 4366: UC ID and Name
 4367: UC-035 Receive Rework Task
@@ -4401,7 +4401,7 @@
 4400: A few times per day.
 4401: Business Rules
 4402: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-053, GBR-136, GBR-137, GBR-138
-4403: 
+4403:
 4404: 4.9 UC-036 Complete Cleaning Rework
 4405: UC ID and Name
 4406: UC-036 Complete Cleaning Rework
@@ -4442,7 +4442,7 @@
 4441: A few times per day.
 4442: Business Rules
 4443: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-044, GBR-054, GBR-138, GBR-173
-4444: 
+4444:
 4445: 4.10 UC-037 Monitor Cleaning Tasks
 4446: UC ID and Name
 4447: UC-037 Monitor Cleaning Tasks
@@ -4490,7 +4490,7 @@
 4489: Continuously during each shift (many times per day).
 4490: Business Rules
 4491: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-015, GBR-044, GBR-048, GBR-055
-4492: 
+4492:
 4493: 4.11 UC-038 View Room Turnover History
 4494: UC ID and Name
 4495: UC-038 View Room Turnover History
@@ -4526,7 +4526,7 @@
 4525: A few times per week.
 4526: Business Rules
 4527: GBR-001, GBR-002, GBR-015, GBR-016
-4528: 
+4528:
 4529: 4.12 UC-171 Reconcile Cleaning Supplies
 4530: UC ID and Name
 4531: UC-171 Reconcile Cleaning Supplies
@@ -4569,7 +4569,7 @@
 4568: Rarely.
 4569: Business Rules
 4570: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-172, GBR-173
-4571: 
+4571:
 4572: 4.13 UC-172 Record Overdue Cleaning
 4573: UC ID and Name
 4574: UC-172 Record Overdue Cleaning
@@ -4600,7 +4600,7 @@
 4599: Automatic.
 4600: Business Rules
 4601: GBR-008, GBR-055, GBR-185
-4602: 
+4602:
 4603: 5. Room Quality Inspection (FE-05)
 4604: 5.1 UC-039 Create Room Inspection Checklist
 4605: UC ID and Name
@@ -4640,7 +4640,7 @@
 4639: Rarely; when inspection standards change.
 4640: Business Rules
 4641: GBR-001, GBR-002, GBR-003, GBR-007, GBR-008, GBR-056
-4642: 
+4642:
 4643: 5.2 UC-040 Update Room Inspection Checklist
 4644: UC ID and Name
 4645: UC-040 Update Room Inspection Checklist
@@ -4682,7 +4682,7 @@
 4681: Rarely; when inspection standards change.
 4682: Business Rules
 4683: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-056, GBR-057
-4684: 
+4684:
 4685: 5.3 UC-041 Assign Room Inspection
 4686: UC ID and Name
 4687: UC-041 Assign Room Inspection
@@ -4719,7 +4719,7 @@
 4718: Many times per day (about once per room that needs cleaning or inspection).
 4719: Business Rules
 4720: GBR-001, GBR-002, GBR-015, GBR-058, GBR-059
-4721: 
+4721:
 4722: 5.4 UC-042 Perform Room Inspection
 4723: UC ID and Name
 4724: UC-042 Perform Room Inspection
@@ -4766,7 +4766,7 @@
 4765: Many times per day (about once per room that needs cleaning or inspection).
 4766: Business Rules
 4767: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-059, GBR-187
-4768: 
+4768:
 4769: 5.5 UC-043 Record Inspection Defects
 4770: UC ID and Name
 4771: UC-043 Record Inspection Defects
@@ -4807,7 +4807,7 @@
 4806: Many times per day (about once per room that needs cleaning or inspection).
 4807: Business Rules
 4808: GBR-001, GBR-002, GBR-003, GBR-007, GBR-008, GBR-016, GBR-061, GBR-187
-4809: 
+4809:
 4810: 5.6 UC-044 Approve Room Inspection
 4811: UC ID and Name
 4812: UC-044 Approve Room Inspection
@@ -4849,7 +4849,7 @@
 4848: Many times per day (about once per room that needs cleaning or inspection).
 4849: Business Rules
 4850: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-059, GBR-062, GBR-065, GBR-183, GBR-187
-4851: 
+4851:
 4852: 5.7 UC-045 Reject Room Inspection
 4853: UC ID and Name
 4854: UC-045 Reject Room Inspection
@@ -4884,7 +4884,7 @@
 4883: Many times per day (about once per room that needs cleaning or inspection).
 4884: Business Rules
 4885: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-044, GBR-063, GBR-187
-4886: 
+4886:
 4887: 5.8 UC-046 Request Cleaning Rework
 4888: UC ID and Name
 4889: UC-046 Request Cleaning Rework
@@ -4924,7 +4924,7 @@
 4923: A few times per day.
 4924: Business Rules
 4925: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-046, GBR-064, GBR-185, GBR-186
-4926: 
+4926:
 4927: 5.9 UC-047 Reinspect Room
 4928: UC ID and Name
 4929: UC-047 Reinspect Room
@@ -4972,7 +4972,7 @@
 4971: A few times per day.
 4972: Business Rules
 4973: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-059, GBR-065, GBR-183, GBR-187
-4974: 
+4974:
 4975: 5.10 UC-048 View Room Inspection History
 4976: UC ID and Name
 4977: UC-048 View Room Inspection History
@@ -5009,7 +5009,7 @@
 5008: A few times per week.
 5009: Business Rules
 5010: GBR-001, GBR-002, GBR-015, GBR-016
-5011: 
+5011:
 5012: 6. Incident & Maintenance Management (FE-06)
 5013: 6.1 UC-049 Report Incident
 5014: UC ID and Name
@@ -5057,7 +5057,7 @@
 5056: Several times per day.
 5057: Business Rules
 5058: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-010, GBR-014, GBR-066, GBR-067
-5059: 
+5059:
 5060: 6.2 UC-050 Classify Incident
 5061: UC ID and Name
 5062: UC-050 Classify Incident
@@ -5099,7 +5099,7 @@
 5098: Several times per day.
 5099: Business Rules
 5100: GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-068, GBR-159
-5101: 
+5101:
 5102: 6.3 UC-051 Attach Incident Evidence
 5103: UC ID and Name
 5104: UC-051 Attach Incident Evidence
@@ -5142,7 +5142,7 @@
 5141: Several times per day.
 5142: Business Rules
 5143: GBR-001, GBR-002, GBR-003, GBR-007, GBR-008, GBR-016
-5144: 
+5144:
 5145: 6.4 UC-052 Triage Incident
 5146: UC ID and Name
 5147: UC-052 Triage Incident
@@ -5192,7 +5192,7 @@
 5191: Several times per day.
 5192: Business Rules
 5193: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-014, GBR-043, GBR-069, GBR-070, GBR-075
-5194: 
+5194:
 5195: 6.5 UC-053 Assign Maintenance Work
 5196: UC ID and Name
 5197: UC-053 Assign Maintenance Work
@@ -5232,7 +5232,7 @@
 5231: Several times per day.
 5232: Business Rules
 5233: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-014, GBR-071
-5234: 
+5234:
 5235: 6.6 UC-054 Accept and Start Maintenance
 5236: UC ID and Name
 5237: UC-054 Accept and Start Maintenance
@@ -5278,7 +5278,7 @@
 5277: Several times per day.
 5278: Business Rules
 5279: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-138, GBR-176, GBR-180
-5280: 
+5280:
 5281: 6.7 UC-055 Update Maintenance Progress
 5282: UC ID and Name
 5283: UC-055 Update Maintenance Progress
@@ -5316,7 +5316,7 @@
 5315: Several times per day.
 5316: Business Rules
 5317: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-016, GBR-073
-5318: 
+5318:
 5319: 6.8 UC-056 Block Room Due to Incident
 5320: UC ID and Name
 5321: UC-056 Block Room Due to Incident
@@ -5355,7 +5355,7 @@
 5354: Occasionally; a few times per week.
 5355: Business Rules
 5356: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-044, GBR-075, GBR-169, GBR-183
-5357: 
+5357:
 5358: 6.9 UC-057 Escalate Critical Incident
 5359: UC ID and Name
 5360: UC-057 Escalate Critical Incident
@@ -5395,7 +5395,7 @@
 5394: Occasionally; a few times per week.
 5395: Business Rules
 5396: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-076
-5397: 
+5397:
 5398: 6.10 UC-058 Resolve Maintenance Incident
 5399: UC ID and Name
 5400: UC-058 Resolve Maintenance Incident
@@ -5435,7 +5435,7 @@
 5434: Several times per day.
 5435: Business Rules
 5436: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-077, GBR-138, GBR-180
-5437: 
+5437:
 5438: 6.11 UC-059 Verify and Close Incident
 5439: UC ID and Name
 5440: UC-059 Verify and Close Incident
@@ -5481,7 +5481,7 @@
 5480: Several times per day.
 5481: Business Rules
 5482: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-013, GBR-075, GBR-078, GBR-182, GBR-183
-5483: 
+5483:
 5484: 6.12 UC-060 Reopen Incident
 5485: UC ID and Name
 5486: UC-060 Reopen Incident
@@ -5521,7 +5521,7 @@
 5520: Rarely; only when a closed problem occurs again.
 5521: Business Rules
 5522: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-016, GBR-079
-5523: 
+5523:
 5524: 6.13 UC-061 Create Preventive Maintenance Schedule
 5525: UC ID and Name
 5526: UC-061 Create Preventive Maintenance Schedule
@@ -5569,7 +5569,7 @@
 5568: Occasionally; when maintenance plans change (a few times per month).
 5569: Business Rules
 5570: GBR-001, GBR-002, GBR-003, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-014, GBR-081, GBR-082, GBR-083
-5571: 
+5571:
 5572: 6.14 UC-062 Execute Scheduled Maintenance
 5573: UC ID and Name
 5574: UC-062 Execute Scheduled Maintenance
@@ -5619,7 +5619,7 @@
 5618: Several times per week, as preventive maintenance occurrences fall due.
 5619: Business Rules
 5620: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-012, GBR-016, GBR-083, GBR-084, GBR-136, GBR-137, GBR-138
-5621: 
+5621:
 5622: 6.15 UC-063 Manage Work Categories
 5623: UC ID and Name
 5624: UC-063 Manage Work Categories
@@ -5660,7 +5660,7 @@
 5659: Rarely; mainly at initial setup and when the hotel structure changes.
 5660: Business Rules
 5661: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-009, GBR-085
-5662: 
+5662:
 5663: 6.16 UC-064 Manage Operational Reference Data
 5664: UC ID and Name
 5665: UC-064 Manage Operational Reference Data
@@ -5701,7 +5701,7 @@
 5700: Rarely; mainly at initial setup and when the hotel structure changes.
 5701: Business Rules
 5702: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-085, GBR-194
-5703: 
+5703:
 5704: 6.17 UC-143 View Incidents List
 5705: UC ID and Name
 5706: UC-143 View Incidents List
@@ -5738,7 +5738,7 @@
 5737: Continuously during each shift (many times per day).
 5738: Business Rules
 5739: GBR-001, GBR-002, GBR-015, GBR-080, GBR-165
-5740: 
+5740:
 5741: 6.18 UC-144 View Maintenance List
 5742: UC ID and Name
 5743: UC-144 View Maintenance List
@@ -5775,7 +5775,7 @@
 5774: Continuously during each shift (many times per day).
 5775: Business Rules
 5776: GBR-001, GBR-002, GBR-015, GBR-165
-5777: 
+5777:
 5778: 6.19 UC-156 Report Room Issue
 5779: UC ID and Name
 5780: UC-156 Report Room Issue
@@ -5820,7 +5820,7 @@
 5819: Several times per day.
 5820: Business Rules
 5821: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-044, GBR-075, GBR-178
-5822: 
+5822:
 5823: 6.20 UC-157 Verify Room Issue
 5824: UC ID and Name
 5825: UC-157 Verify Room Issue
@@ -5867,7 +5867,7 @@
 5866: Several times per day.
 5867: Business Rules
 5868: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-176, GBR-179, GBR-183
-5869: 
+5869:
 5870: 6.21 UC-158 Supply Material for Room Issue
 5871: UC ID and Name
 5872: UC-158 Supply Material for Room Issue
@@ -5912,7 +5912,7 @@
 5911: Daily.
 5912: Business Rules
 5913: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-095, GBR-101, GBR-176, GBR-181
-5914: 
+5914:
 5915: 6.22 UC-159 Reinspect Room Issue
 5916: UC ID and Name
 5917: UC-159 Reinspect Room Issue
@@ -5958,7 +5958,7 @@
 5957: Several times per day.
 5958: Business Rules
 5959: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-013, GBR-181, GBR-182, GBR-183, GBR-187
-5960: 
+5960:
 5961: 6.23 UC-162 Configure Room Issue Types
 5962: UC ID and Name
 5963: UC-162 Configure Room Issue Types
@@ -5994,7 +5994,7 @@
 5993: Rarely.
 5994: Business Rules
 5995: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-178
-5996: 
+5996:
 5997: 7. Asset & Equipment Management (FE-07)
 5998: 7.1 UC-065 Register Asset/Equipment
 5999: UC ID and Name
@@ -6032,7 +6032,7 @@
 6031: Occasionally (a few times per month).
 6032: Business Rules
 6033: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-016, GBR-086
-6034: 
+6034:
 6035: 7.2 UC-066 Update Asset Information
 6036: UC ID and Name
 6037: UC-066 Update Asset Information
@@ -6069,7 +6069,7 @@
 6068: Occasionally (a few times per month).
 6069: Business Rules
 6070: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-086, GBR-087
-6071: 
+6071:
 6072: 7.3 UC-067 Assign Asset to Location
 6073: UC ID and Name
 6074: UC-067 Assign Asset to Location
@@ -6108,7 +6108,7 @@
 6107: Occasionally (a few times per month).
 6108: Business Rules
 6109: GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-086, GBR-087
-6110: 
+6110:
 6111: 7.4 UC-068 Transfer Asset Location
 6112: UC ID and Name
 6113: UC-068 Transfer Asset Location
@@ -6147,7 +6147,7 @@
 6146: Occasionally (a few times per month).
 6147: Business Rules
 6148: GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-087
-6149: 
+6149:
 6150: 7.5 UC-069 Record Asset Handover
 6151: UC ID and Name
 6152: UC-069 Record Asset Handover
@@ -6192,7 +6192,7 @@
 6191: A few times per week.
 6192: Business Rules
 6193: GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-088
-6194: 
+6194:
 6195: 7.6 UC-070 Update Asset Condition
 6196: UC ID and Name
 6197: UC-070 Update Asset Condition
@@ -6230,7 +6230,7 @@
 6229: A few times per week.
 6230: Business Rules
 6231: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-012, GBR-089
-6232: 
+6232:
 6233: 7.7 UC-071 View Asset Profile
 6234: UC ID and Name
 6235: UC-071 View Asset Profile
@@ -6267,7 +6267,7 @@
 6266: Several times per day.
 6267: Business Rules
 6268: GBR-001, GBR-002, GBR-015, GBR-016
-6269: 
+6269:
 6270: 7.8 UC-072 Review Asset Maintenance History
 6271: UC ID and Name
 6272: UC-072 Review Asset Maintenance History
@@ -6302,7 +6302,7 @@
 6301: A few times per week.
 6302: Business Rules
 6303: GBR-001, GBR-002, GBR-015, GBR-161
-6304: 
+6304:
 6305: 7.9 UC-073 Review Assets by Location
 6306: UC ID and Name
 6307: UC-073 Review Assets by Location
@@ -6337,7 +6337,7 @@
 6336: A few times per week.
 6337: Business Rules
 6338: GBR-001, GBR-002, GBR-090, GBR-161
-6339: 
+6339:
 6340: 7.10 UC-074 Retire/Deactivate Asset
 6341: UC ID and Name
 6342: UC-074 Retire/Deactivate Asset
@@ -6377,7 +6377,7 @@
 6376: Occasionally (a few times per month).
 6377: Business Rules
 6378: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-009, GBR-012, GBR-090
-6379: 
+6379:
 6380: 8. Inventory Management (FE-08)
 6381: 8.1 UC-075 Manage Warehouses
 6382: UC ID and Name
@@ -6423,7 +6423,7 @@
 6422: Rarely; mainly at initial setup and when the hotel structure changes.
 6423: Business Rules
 6424: GBR-001, GBR-002, GBR-003, GBR-004, GBR-005, GBR-007, GBR-008, GBR-091
-6425: 
+6425:
 6426: 8.2 UC-076 Manage Inventory Items
 6427: UC ID and Name
 6428: UC-076 Manage Inventory Items
@@ -6468,7 +6468,7 @@
 6467: Occasionally (a few times per month).
 6468: Business Rules
 6469: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-009, GBR-092
-6470: 
+6470:
 6471: 8.3 UC-077 Manage Units of Measurement
 6472: UC ID and Name
 6473: UC-077 Manage Units of Measurement
@@ -6508,7 +6508,7 @@
 6507: Rarely; mainly at initial setup and when the hotel structure changes.
 6508: Business Rules
 6509: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-085, GBR-093
-6510: 
+6510:
 6511: 8.4 UC-078 Configure Minimum Stock Levels
 6512: UC ID and Name
 6513: UC-078 Configure Minimum Stock Levels
@@ -6546,7 +6546,7 @@
 6545: Occasionally (a few times per month).
 6546: Business Rules
 6547: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-094, GBR-095
-6548: 
+6548:
 6549: 8.5 UC-079 Create Stock Receipt
 6550: UC ID and Name
 6551: UC-079 Create Stock Receipt
@@ -6591,7 +6591,7 @@
 6590: Several times per week, once per supplier or replenishment delivery.
 6591: Business Rules
 6592: GBR-001, GBR-002, GBR-004, GBR-007, GBR-008, GBR-012, GBR-093, GBR-095, GBR-096, GBR-099, GBR-100, GBR-121
-6593: 
+6593:
 6594: 8.6 UC-080 Verify and Post Stock Receipt
 6595: UC ID and Name
 6596: UC-080 Verify and Post Stock Receipt
@@ -6636,7 +6636,7 @@
 6635: Several times per week, once per supplier or replenishment delivery.
 6636: Business Rules
 6637: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-093, GBR-095, GBR-096, GBR-098, GBR-099, GBR-121
-6638: 
+6638:
 6639: 8.7 UC-081 Issue Stock
 6640: UC ID and Name
 6641: UC-081 Issue Stock
@@ -6680,7 +6680,7 @@
 6679: Several times per day.
 6680: Business Rules
 6681: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-093, GBR-095, GBR-096, GBR-097, GBR-101, GBR-116
-6682: 
+6682:
 6683: 8.8 UC-082 Return Materials to Stock
 6684: UC ID and Name
 6685: UC-082 Return Materials to Stock
@@ -6725,7 +6725,7 @@
 6724: A few times per week.
 6725: Business Rules
 6726: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-013, GBR-095, GBR-102
-6727: 
+6727:
 6728: 8.9 UC-083 Create Stock Transfer
 6729: UC ID and Name
 6730: UC-083 Create Stock Transfer
@@ -6774,7 +6774,7 @@
 6773: A few times per week.
 6774: Business Rules
 6775: GBR-001, GBR-002, GBR-004, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-093, GBR-095, GBR-097, GBR-103, GBR-184
-6776: 
+6776:
 6777: 8.10 UC-084 Confirm Stock Transfer Receipt
 6778: UC ID and Name
 6779: UC-084 Confirm Stock Transfer Receipt
@@ -6815,7 +6815,7 @@
 6814: A few times per week.
 6815: Business Rules
 6816: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-095, GBR-104
-6817: 
+6817:
 6818: 8.11 UC-085 Conduct Stocktake
 6819: UC ID and Name
 6820: UC-085 Conduct Stocktake
@@ -6862,7 +6862,7 @@
 6861: About once per month per warehouse, plus ad-hoc counts.
 6862: Business Rules
 6863: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-095, GBR-105
-6864: 
+6864:
 6865: 8.12 UC-086 Reconcile Stocktake Discrepancies
 6866: UC ID and Name
 6867: UC-086 Reconcile Stocktake Discrepancies
@@ -6905,7 +6905,7 @@
 6904: About once per month per warehouse, plus ad-hoc counts.
 6905: Business Rules
 6906: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-105, GBR-106
-6907: 
+6907:
 6908: 8.13 UC-087 Adjust Stock Balance
 6909: UC ID and Name
 6910: UC-087 Adjust Stock Balance
@@ -6950,7 +6950,7 @@
 6949: About once per month per warehouse, plus ad-hoc counts.
 6950: Business Rules
 6951: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-013, GBR-097, GBR-107
-6952: 
+6952:
 6953: 8.14 UC-088 Reverse Stock Transaction
 6954: UC ID and Name
 6955: UC-088 Reverse Stock Transaction
@@ -6991,7 +6991,7 @@
 6990: Rarely; only to correct posted errors.
 6991: Business Rules
 6992: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-012, GBR-013, GBR-097, GBR-108
-6993: 
+6993:
 6994: 8.15 UC-089 View Stock Balance and Movement Ledger
 6995: UC ID and Name
 6996: UC-089 View Stock Balance and Movement Ledger
@@ -7026,7 +7026,7 @@
 7025: Several times per day.
 7026: Business Rules
 7027: GBR-001, GBR-002, GBR-015, GBR-109
-7028: 
+7028:
 7029: 8.16 UC-090 Return Unused Materials
 7030: UC ID and Name
 7031: UC-090 Return Unused Materials
@@ -7064,7 +7064,7 @@
 7063: A few times per week.
 7064: Business Rules
 7065: GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-010, GBR-174
-7066: 
+7066:
 7067: 8.17 UC-149 Configure Room Supplies
 7068: UC ID and Name
 7069: UC-149 Configure Room Supplies
@@ -7103,7 +7103,7 @@
 7102: Rarely.
 7103: Business Rules
 7104: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-095, GBR-158, GBR-170
-7105: 
+7105:
 7106: 8.18 UC-150 Set Branch Minimum Stock
 7107: UC ID and Name
 7108: UC-150 Set Branch Minimum Stock
@@ -7141,7 +7141,7 @@
 7140: Rarely.
 7141: Business Rules
 7142: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-094, GBR-095, GBR-158
-7143: 
+7143:
 7144: 8.19 UC-151 View Staff Supplies
 7145: UC ID and Name
 7146: UC-151 View Staff Supplies
@@ -7176,7 +7176,7 @@
 7175: Several times per shift.
 7176: Business Rules
 7177: GBR-001, GBR-002, GBR-015, GBR-171
-7178: 
+7178:
 7179: 8.20 UC-152 Allocate Supplies at Shift Start
 7180: UC ID and Name
 7181: UC-152 Allocate Supplies at Shift Start
@@ -7214,7 +7214,7 @@
 7213: Once per housekeeper per shift.
 7214: Business Rules
 7215: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-170, GBR-171
-7216: 
+7216:
 7217: 8.21 UC-153 Request and Process Supply Refill
 7218: UC ID and Name
 7219: UC-153 Request and Process Supply Refill
@@ -7271,7 +7271,7 @@
 7270: Several times per shift.
 7271: Business Rules
 7272: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-097, GBR-175, GBR-176
-7273: 
+7273:
 7274: 8.22 UC-154 Return Supplies at Shift End
 7275: UC ID and Name
 7276: UC-154 Return Supplies at Shift End
@@ -7310,7 +7310,7 @@
 7309: Once per housekeeper per shift.
 7310: Business Rules
 7311: GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-010, GBR-174
-7312: 
+7312:
 7313: 8.23 UC-160 Request and Approve Inter-Branch Transfer
 7314: UC ID and Name
 7315: UC-160 Request and Approve Inter-Branch Transfer
@@ -7360,7 +7360,7 @@
 7359: Weekly.
 7360: Business Rules
 7361: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-013, GBR-093, GBR-095, GBR-097, GBR-184
-7362: 
+7362:
 7363: 9. Material Request Management (FE-09)
 7364: 9.1 UC-091 Create Material Request
 7365: UC ID and Name
@@ -7406,7 +7406,7 @@
 7405: Several times per day.
 7406: Business Rules
 7407: GBR-001, GBR-002, GBR-004, GBR-007, GBR-008, GBR-010, GBR-014, GBR-093, GBR-095, GBR-110, GBR-111
-7408: 
+7408:
 7409: 9.2 UC-092 Link Material Request to Work
 7410: UC ID and Name
 7411: UC-092 Link Material Request to Work
@@ -7445,7 +7445,7 @@
 7444: Several times per day.
 7445: Business Rules
 7446: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-118
-7447: 
+7447:
 7448: 9.3 UC-093 Update/Cancel Material Request
 7449: UC ID and Name
 7450: UC-093 Update/Cancel Material Request
@@ -7493,7 +7493,7 @@
 7492: Several times per day.
 7493: Business Rules
 7494: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-095, GBR-110, GBR-112, GBR-113
-7495: 
+7495:
 7496: 9.4 UC-094 Review Material Request
 7497: UC ID and Name
 7498: UC-094 Review Material Request
@@ -7531,7 +7531,7 @@
 7530: Several times per day.
 7531: Business Rules
 7532: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-111, GBR-114
-7533: 
+7533:
 7534: 9.5 UC-095 Approve/Reject Material Request
 7535: UC ID and Name
 7536: UC-095 Approve/Reject Material Request
@@ -7588,7 +7588,7 @@
 7587: Several times per day.
 7588: Business Rules
 7589: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-013, GBR-111, GBR-115, GBR-117
-7590: 
+7590:
 7591: 9.6 UC-096 Check Material Availability
 7592: UC ID and Name
 7593: UC-096 Check Material Availability
@@ -7621,7 +7621,7 @@
 7620: Several times per day.
 7621: Business Rules
 7622: GBR-001, GBR-002, GBR-114, GBR-116
-7623: 
+7623:
 7624: 9.7 UC-097 Issue Approved Materials
 7625: UC ID and Name
 7626: UC-097 Issue Approved Materials
@@ -7661,7 +7661,7 @@
 7660: Several times per day.
 7661: Business Rules
 7662: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-097, GBR-101, GBR-116
-7663: 
+7663:
 7664: 9.8 UC-098 Manage Partial Material Fulfillment
 7665: UC ID and Name
 7666: UC-098 Manage Partial Material Fulfillment
@@ -7701,7 +7701,7 @@
 7700: A few times per week.
 7701: Business Rules
 7702: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-101, GBR-116
-7703: 
+7703:
 7704: 9.9 UC-099 Track Material Request History
 7705: UC ID and Name
 7706: UC-099 Track Material Request History
@@ -7738,7 +7738,7 @@
 7737: Several times per day.
 7738: Business Rules
 7739: GBR-001, GBR-002, GBR-008, GBR-015, GBR-119
-7740: 
+7740:
 7741: 10. Material Replenishment Management (FE-10)
 7742: 10.1 UC-100 Create Replenishment Request
 7743: UC ID and Name
@@ -7787,7 +7787,7 @@
 7786: A few times per week.
 7787: Business Rules
 7788: GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-095, GBR-120, GBR-176, GBR-177
-7789: 
+7789:
 7790: 10.2 UC-101 Track Material Replenishment
 7791: UC ID and Name
 7792: UC-101 Track Material Replenishment
@@ -7836,7 +7836,7 @@
 7835: A few times per week.
 7836: Business Rules
 7837: GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-015, GBR-095, GBR-121, GBR-122, GBR-177
-7838: 
+7838:
 7839: 10.3 UC-155 Approve Replenishment Request
 7840: UC ID and Name
 7841: UC-155 Approve Replenishment Request
@@ -7882,7 +7882,7 @@
 7881: Daily.
 7882: Business Rules
 7883: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-010, GBR-012, GBR-013, GBR-176, GBR-177
-7884: 
+7884:
 7885: 11. Task Assignment Management (FE-11)
 7886: 11.1 UC-102 Create Operational Task
 7887: UC ID and Name
@@ -7930,7 +7930,7 @@
 7929: Several times per day.
 7930: Business Rules
 7931: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-014, GBR-123, GBR-124, GBR-125, GBR-126
-7932: 
+7932:
 7933: 11.2 UC-103 Set Task Priority and Deadline
 7934: UC ID and Name
 7935: UC-103 Set Task Priority and Deadline
@@ -7981,7 +7981,7 @@
 7980: A few times per day.
 7981: Business Rules
 7982: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-014, GBR-124, GBR-125, GBR-128
-7983: 
+7983:
 7984: 11.3 UC-104 Assign/Reassign Task
 7985: UC ID and Name
 7986: UC-104 Assign/Reassign Task
@@ -8021,7 +8021,7 @@
 8020: Several times per day.
 8021: Business Rules
 8022: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-126, GBR-127, GBR-138
-8023: 
+8023:
 8024: 11.4 UC-105 Review and Verify Task Completion
 8025: UC ID and Name
 8026: UC-105 Review and Verify Task Completion
@@ -8063,7 +8063,7 @@
 8062: Several times per day.
 8063: Business Rules
 8064: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-133, GBR-193
-8065: 
+8065:
 8066: 11.5 UC-106 Reopen Assigned Task
 8067: UC ID and Name
 8068: UC-106 Reopen Assigned Task
@@ -8102,7 +8102,7 @@
 8101: Rarely; only when a closed problem occurs again.
 8102: Business Rules
 8103: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-126, GBR-134
-8104: 
+8104:
 8105: 11.6 UC-107 Accept Assigned Task
 8106: UC ID and Name
 8107: UC-107 Accept Assigned Task
@@ -8144,7 +8144,7 @@
 8143: Several times per day.
 8144: Business Rules
 8145: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-129
-8146: 
+8146:
 8147: 11.7 UC-108 Start Assigned Task
 8148: UC ID and Name
 8149: UC-108 Start Assigned Task
@@ -8181,7 +8181,7 @@
 8180: Several times per day.
 8181: Business Rules
 8182: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-130, GBR-136, GBR-137, GBR-138
-8183: 
+8183:
 8184: 11.8 UC-109 Update Task Progress
 8185: UC ID and Name
 8186: UC-109 Update Task Progress
@@ -8219,7 +8219,7 @@
 8218: Several times per day.
 8219: Business Rules
 8220: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-016, GBR-050
-8221: 
+8221:
 8222: 11.9 UC-110 Pause/Resume Task
 8223: UC ID and Name
 8224: UC-110 Pause/Resume Task
@@ -8260,7 +8260,7 @@
 8259: A few times per day.
 8260: Business Rules
 8261: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-130, GBR-131, GBR-136, GBR-137, GBR-138, GBR-140
-8262: 
+8262:
 8263: 11.10 UC-112 Complete Assigned Task
 8264: UC ID and Name
 8265: UC-112 Complete Assigned Task
@@ -8300,7 +8300,7 @@
 8299: Several times per day.
 8300: Business Rules
 8301: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-016, GBR-132, GBR-138
-8302: 
+8302:
 8303: 11.11 UC-113 Review Task Workload and Time Logs
 8304: UC ID and Name
 8305: UC-113 Review Task Workload and Time Logs
@@ -8337,7 +8337,7 @@
 8336: A few times per week.
 8337: Business Rules
 8338: GBR-001, GBR-002, GBR-015, GBR-135, GBR-140
-8339: 
+8339:
 8340: 12. Work-Time & Workday Tracking (FE-12)
 8341: 12.1 UC-111 Record Actual Working Time
 8342: UC ID and Name
@@ -8385,7 +8385,7 @@
 8384: Daily; working time is recorded automatically and reviewed or corrected when needed.
 8385: Business Rules
 8386: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-013, GBR-014, GBR-138, GBR-139, GBR-140
-8387: 
+8387:
 8388: 12.2 UC-138 Manage Operational Workday and Shift Records
 8389: UC ID and Name
 8390: UC-138 Manage Operational Workday and Shift Records
@@ -8430,7 +8430,7 @@
 8429: Weekly, when shifts are planned.
 8430: Business Rules
 8431: GBR-001, GBR-002, GBR-003, GBR-004, GBR-005, GBR-007, GBR-008, GBR-012, GBR-017, GBR-141, GBR-188
-8432: 
+8432:
 8433: 12.3 UC-139 Record Workday Start and End
 8434: UC ID and Name
 8435: UC-139 Record Workday Start and End
@@ -8484,7 +8484,7 @@
 8483: Automatically at scheduled start and end; optional early end when eligible.
 8484: Business Rules
 8485: GBR-001, GBR-002, GBR-006, GBR-007, GBR-008, GBR-014, GBR-142, GBR-143, GBR-174, GBR-189
-8486: 
+8486:
 8487: 12.4 UC-140 Manage Operational Shift Handover
 8488: UC ID and Name
 8489: UC-140 Manage Operational Shift Handover
@@ -8533,7 +8533,7 @@
 8532: Once per shift change.
 8533: Business Rules
 8534: GBR-001, GBR-002, GBR-004, GBR-007, GBR-008, GBR-010, GBR-012, GBR-144
-8535: 
+8535:
 8536: 12.5 UC-163 Assign Shifts in Batch
 8537: UC ID and Name
 8538: UC-163 Assign Shifts in Batch
@@ -8575,7 +8575,7 @@
 8574: Weekly.
 8575: Business Rules
 8576: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-141, GBR-188
-8577: 
+8577:
 8578: 12.6 UC-164 End Shift Automatically
 8579: UC ID and Name
 8580: UC-164 End Shift Automatically
@@ -8606,7 +8606,7 @@
 8605: Automatic.
 8606: Business Rules
 8607: GBR-007, GBR-008, GBR-014, GBR-189
-8608: 
+8608:
 8609: 12.7 UC-165 View Personal Attendance Summary
 8610: UC ID and Name
 8611: UC-165 View Personal Attendance Summary
@@ -8638,7 +8638,7 @@
 8637: Daily.
 8638: Business Rules
 8639: GBR-001, GBR-002, GBR-014, GBR-017, GBR-140
-8640: 
+8640:
 8641: 13. Internal Request Management (FE-13)
 8642: 13.1 UC-114 Create Internal Request
 8643: UC ID and Name
@@ -8681,7 +8681,7 @@
 8680: Several times per day.
 8681: Business Rules
 8682: GBR-001, GBR-002, GBR-003, GBR-004, GBR-007, GBR-008, GBR-010, GBR-014, GBR-145, GBR-190
-8683: 
+8683:
 8684: 13.2 UC-115 Route and Assign Internal Request
 8685: UC ID and Name
 8686: UC-115 Route and Assign Internal Request
@@ -8723,7 +8723,7 @@
 8722: Several times per day.
 8723: Business Rules
 8724: GBR-001, GBR-002, GBR-004, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-147, GBR-148
-8725: 
+8725:
 8726: 13.3 UC-116 Accept/Reject Internal Request
 8727: UC ID and Name
 8728: UC-116 Accept/Reject Internal Request
@@ -8766,7 +8766,7 @@
 8765: Several times per day.
 8766: Business Rules
 8767: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-014, GBR-146
-8768: 
+8768:
 8769: 13.4 UC-117 Update Internal Request Progress
 8770: UC ID and Name
 8771: UC-117 Update Internal Request Progress
@@ -8808,7 +8808,7 @@
 8807: Several times per day.
 8808: Business Rules
 8809: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-016, GBR-050, GBR-149
-8810: 
+8810:
 8811: 13.5 UC-118 Create Linked Operational Work
 8812: UC ID and Name
 8813: UC-118 Create Linked Operational Work
@@ -8850,7 +8850,7 @@
 8849: A few times per day.
 8850: Business Rules
 8851: GBR-001, GBR-002, GBR-007, GBR-008, GBR-150
-8852: 
+8852:
 8853: 13.6 UC-119 Record Request Handover
 8854: UC ID and Name
 8855: UC-119 Record Request Handover
@@ -8893,7 +8893,7 @@
 8892: A few times per day.
 8893: Business Rules
 8894: GBR-001, GBR-002, GBR-004, GBR-007, GBR-008, GBR-010, GBR-151
-8895: 
+8895:
 8896: 13.7 UC-120 Complete Internal Request
 8897: UC ID and Name
 8898: UC-120 Complete Internal Request
@@ -8938,7 +8938,7 @@
 8937: Several times per day.
 8938: Business Rules
 8939: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-010, GBR-152
-8940: 
+8940:
 8941: 13.8 UC-121 Reopen Internal Request
 8942: UC ID and Name
 8943: UC-121 Reopen Internal Request
@@ -8978,7 +8978,7 @@
 8977: Rarely; only when a closed problem occurs again.
 8978: Business Rules
 8979: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-012, GBR-153
-8980: 
+8980:
 8981: 13.9 UC-122 Escalate Overdue Internal Request
 8982: UC ID and Name
 8983: UC-122 Escalate Overdue Internal Request
@@ -9018,7 +9018,7 @@
 9017: Occasionally; when a request becomes overdue.
 9018: Business Rules
 9019: GBR-001, GBR-002, GBR-005, GBR-007, GBR-008, GBR-010, GBR-012, GBR-155, GBR-156
-9020: 
+9020:
 9021: 13.10 UC-123 View Internal Request History
 9022: UC ID and Name
 9023: UC-123 View Internal Request History
@@ -9061,7 +9061,7 @@
 9060: Several times per day.
 9061: Business Rules
 9062: GBR-001, GBR-002, GBR-007, GBR-008, GBR-010, GBR-015, GBR-154, GBR-156
-9063: 
+9063:
 9064: 13.11 UC-161 Configure Internal Request Types
 9065: UC ID and Name
 9066: UC-161 Configure Internal Request Types
@@ -9102,7 +9102,7 @@
 9101: Rarely.
 9102: Business Rules
 9103: GBR-001, GBR-002, GBR-003, GBR-005, GBR-007, GBR-008, GBR-190
-9104: 
+9104:
 9105: 13.12 UC-166 Process Request Queue
 9106: UC ID and Name
 9107: UC-166 Process Request Queue
@@ -9145,7 +9145,7 @@
 9144: Many times per shift.
 9145: Business Rules
 9146: GBR-001, GBR-002, GBR-005, GBR-006, GBR-007, GBR-008, GBR-015, GBR-176, GBR-191
-9147: 
+9147:
 9148: 14. Notification & Operational Dashboard (FE-14)
 9149: 14.1 UC-124 Receive Assignment Notifications
 9150: UC ID and Name
@@ -9183,7 +9183,7 @@
 9182: Automatically, every time the triggering event occurs (many times per day).
 9183: Business Rules
 9184: GBR-001, GBR-002, GBR-010, GBR-011, GBR-157, GBR-159
-9185: 
+9185:
 9186: 14.2 UC-125 Receive Approval Notifications
 9187: UC ID and Name
 9188: UC-125 Receive Approval Notifications
@@ -9220,7 +9220,7 @@
 9219: Automatically, every time the triggering event occurs (many times per day).
 9220: Business Rules
 9221: GBR-001, GBR-002, GBR-010, GBR-011, GBR-157, GBR-159
-9222: 
+9222:
 9223: 14.3 UC-126 Receive Inspection and Incident Alerts
 9224: UC ID and Name
 9225: UC-126 Receive Inspection and Incident Alerts
@@ -9260,7 +9260,7 @@
 9259: Automatically, every time the triggering event occurs (many times per day).
 9260: Business Rules
 9261: GBR-001, GBR-002, GBR-010, GBR-011, GBR-157, GBR-159
-9262: 
+9262:
 9263: 14.4 UC-127 Receive Overdue Work Alerts
 9264: UC ID and Name
 9265: UC-127 Receive Overdue Work Alerts
@@ -9297,7 +9297,7 @@
 9296: Automatically, at each scheduled check (every 5 minutes) when the condition is met.
 9297: Business Rules
 9298: GBR-001, GBR-002, GBR-010, GBR-011, GBR-055, GBR-080, GBR-135, GBR-156, GBR-157, GBR-158, GBR-159
-9299: 
+9299:
 9300: 14.5 UC-128 Receive Low Stock Alerts
 9301: UC ID and Name
 9302: UC-128 Receive Low Stock Alerts
@@ -9336,7 +9336,7 @@
 9335: Automatically, at each scheduled check (every 5 minutes) when the condition is met.
 9336: Business Rules
 9337: GBR-001, GBR-002, GBR-010, GBR-011, GBR-094, GBR-157, GBR-158, GBR-159
-9338: 
+9338:
 9339: 14.6 UC-129 View Notification Center
 9340: UC ID and Name
 9341: UC-129 View Notification Center
@@ -9372,7 +9372,7 @@
 9371: Continuously during each shift (many times per day).
 9372: Business Rules
 9373: GBR-001, GBR-002, GBR-015, GBR-157, GBR-160
-9374: 
+9374:
 9375: 14.7 UC-130 Acknowledge Notifications
 9376: UC ID and Name
 9377: UC-130 Acknowledge Notifications
@@ -9409,7 +9409,7 @@
 9408: Continuously during each shift (many times per day).
 9409: Business Rules
 9410: GBR-001, GBR-002, GBR-008, GBR-011, GBR-157, GBR-159
-9411: 
+9411:
 9412: 14.8 UC-131 View Room Readiness Dashboard
 9413: UC ID and Name
 9414: UC-131 View Room Readiness Dashboard
@@ -9449,7 +9449,7 @@
 9448: Daily; several times per day for the Operations Manager.
 9449: Business Rules
 9450: GBR-001, GBR-002, GBR-161, GBR-162
-9451: 
+9451:
 9452: 14.9 UC-132 View Task Workload Dashboard
 9453: UC ID and Name
 9454: UC-132 View Task Workload Dashboard
@@ -9489,7 +9489,7 @@
 9488: Daily; several times per day for the Operations Manager.
 9489: Business Rules
 9490: GBR-001, GBR-002, GBR-161, GBR-162
-9491: 
+9491:
 9492: 14.10 UC-133 View Incident and Maintenance Dashboard
 9493: UC ID and Name
 9494: UC-133 View Incident and Maintenance Dashboard
@@ -9529,7 +9529,7 @@
 9528: Daily; several times per day for the Operations Manager.
 9529: Business Rules
 9530: GBR-001, GBR-002, GBR-161, GBR-162
-9531: 
+9531:
 9532: 14.11 UC-134 View Inventory and Material Dashboard
 9533: UC ID and Name
 9534: UC-134 View Inventory and Material Dashboard
@@ -9569,7 +9569,7 @@
 9568: Daily; several times per day for the Operations Manager.
 9569: Business Rules
 9570: GBR-001, GBR-002, GBR-161, GBR-162
-9571: 
+9571:
 9572: 14.12 UC-169 View Operations Action Center
 9573: UC ID and Name
 9574: UC-169 View Operations Action Center
@@ -9604,7 +9604,7 @@
 9603: Several times per day.
 9604: Business Rules
 9605: GBR-001, GBR-002, GBR-161, GBR-191
-9606: 
+9606:
 9607: 14.13 UC-170 Monitor All Branches
 9608: UC ID and Name
 9609: UC-170 Monitor All Branches
@@ -9640,7 +9640,7 @@
 9639: Daily.
 9640: Business Rules
 9641: GBR-001, GBR-002, GBR-015, GBR-161, GBR-162, GBR-191
-9642: 
+9642:
 9643: 15. Operational Reports & Audit History (FE-15)
 9644: 15.1 UC-135 Generate and Export Operational Reports
 9645: UC ID and Name
@@ -9689,7 +9689,7 @@
 9688: Weekly and at the end of each month.
 9689: Business Rules
 9690: GBR-001, GBR-002, GBR-008, GBR-015, GBR-161, GBR-162, GBR-163
-9691: 
+9691:
 9692: 15.2 UC-136 View Audit Logs
 9693: UC ID and Name
 9694: UC-136 View Audit Logs
@@ -9725,7 +9725,7 @@
 9724: Occasionally; when investigating an issue.
 9725: Business Rules
 9726: GBR-001, GBR-002, GBR-015, GBR-164
-9727: 
+9727:
 9728: 15.3 UC-137 Inspect Record Change History
 9729: UC ID and Name
 9730: UC-137 Inspect Record Change History
@@ -9760,13 +9760,13 @@
 9759: Occasionally; when investigating an issue.
 9760: Business Rules
 9761: GBR-001, GBR-002, GBR-008, GBR-164
-9762: 
+9762:
 9763: III. Functional Requirements
 9764: [Provide descriptions about the system’s functions/screens. The screens are grouped by the system features, and even sub-features if needed, and you need to provide the screen layouts (mock-up screens) and relevant specifications if needed. Other functions (background jobs, external APIs) are provided in the last two sections (Background Job Inventory, External API Inventory)]
-9765: 1. Authentication & Role Management (FE-01) 
-9766: 1.1 Authentication 
-9767: 1.1.1 Sign In 
-9768: 
+9765: 1. Authentication & Role Management (FE-01)
+9766: 1.1 Authentication
+9767: 1.1.1 Sign In
+9768:
 9769: Screen / Function Description
 9770: This screen allows All provisioned internal users to:
 9771: Enter a username or email and password to access HotelOps.
@@ -9776,24 +9776,24 @@
 9775: On this screen, the user can also:
 9776: Open the Forgot Password instruction without exposing account existence.
 9777: Display generic credential errors and temporary-lock information when authentication fails.
-9778: Mapped Use Cases: UC-001 Login 
+9778: Mapped Use Cases: UC-001 Login
 9779: Field Name
 9780: Description
-9781: Username / Email 
-9782: Data type: string/text input. Required. Initial value: blank. Accepts either the provisioned username or email address. Leading/trailing spaces should be trimmed before validation. The field must not be blank. Unknown account, inactive account and wrong password must return the same generic authentication error so account existence is not disclosed. Maximum length: not specified in the SRS. 
-9783: Password 
-9784: Data type: password/string input. Required. Initial value: blank. Characters are masked in the UI. The value is verified against the stored credential and must never be written to the audit log. Maximum length: not specified in the SRS. 
-9785: Actions and Validation Messages 
-9786: Login 
+9781: Username / Email
+9782: Data type: string/text input. Required. Initial value: blank. Accepts either the provisioned username or email address. Leading/trailing spaces should be trimmed before validation. The field must not be blank. Unknown account, inactive account and wrong password must return the same generic authentication error so account existence is not disclosed. Maximum length: not specified in the SRS.
+9783: Password
+9784: Data type: password/string input. Required. Initial value: blank. Characters are masked in the UI. The value is verified against the stored credential and must never be written to the audit log. Maximum length: not specified in the SRS.
+9785: Actions and Validation Messages
+9786: Login
 9787: Primary action button. Submits the credentials. The system checks required fields, credential validity, Active status and temporary lock state. After 5 consecutive failed attempts, the account is locked for 30 minutes. A successful login resets the failed-attempt counter and creates a session.
-9788: Forgot Password 
-9789: Link/action. Displays the same instruction for every input: the user must contact the Administrator for a password reset. The function must not reveal whether the username/email exists. 
-9790: Authentication Message 
-9791: Read-only inline message. Invalid username/email, wrong password and Inactive account use the same generic error. A temporarily locked account displays the unlock time. An expired temporary password instructs the user to contact the Administrator. 
-9792: 
+9788: Forgot Password
+9789: Link/action. Displays the same instruction for every input: the user must contact the Administrator for a password reset. The function must not reveal whether the username/email exists.
+9790: Authentication Message
+9791: Read-only inline message. Invalid username/email, wrong password and Inactive account use the same generic error. A temporarily locked account displays the unlock time. An expired temporary password instructs the user to contact the Administrator.
+9792:
 9793: 1.2 User Management
-9794: 1.2.1 User List 
-9795: 
+9794: 1.2.1 User List
+9795:
 9796: UI LayoutScreen / Function Description
 9797: This screen allows Administrator to:
 9798: View user accounts within the Administrator's authorized scope.
@@ -9805,12 +9805,12 @@
 9804: Activate or deactivate an eligible account while preserving historical records.
 9805: Mapped Use Cases: UC-141 View User List; UC-004 Create User Account; UC-005 Update User Account; UC-006 Activate/Deactivate User Account; UC-011 Review User Access Permissions; UC-167 Reset Password by Email
 9806: Field Description
-9807: 
-9808: 
+9807:
+9808:
 9809: Field Name
 9810: Description
 9811: Search and Filters
-9812: 
+9812:
 9813: Search
 9814: Data type: string/text input. Optional. Initial value: blank. Searches identifying account information such as full name, username or email. Blank input means no keyword filter. Maximum length: not specified in the SRS.
 9815: Branch
@@ -9822,7 +9822,7 @@
 9821: Account Status
 9822: Data type: enum/dropdown. Optional. Initial value: All Statuses. Allowed values: Active, Inactive; a temporarily locked Active account may be visually indicated as Temporarily Locked.
 9823: User List
-9824: 
+9824:
 9825: User Table
 9826: Read-only table. Recommended columns: Full Name, Username, Email, Branch/Department, Role(s), Account Status. Only records in the Administrator's authorized scope are returned. Lists are paginated with a default page size of 20 rows and a maximum of 100 rows per page.
 9827: Sort
@@ -9830,17 +9830,17 @@
 9829: Pagination
 9830: List navigation. Default page size: 20 rows; maximum: 100 rows per page.
 9831: Actions
-9832: 
+9832:
 9833: Create Account
 9834: Action button/link. Opens User Detail in create mode.
 9835: View / Edit
 9836: Row action. Opens the selected User Detail.
 9837: Activate / Deactivate
 9838: Row or detail action. Deactivation is blocked when the target is the current Administrator account, the last active Administrator, or still has open assigned work. Deactivation requires confirmation and a reason of at least 10 characters.
-9839: 
+9839:
 9840: 1.2.2 User Detail (Screen 9)
 9841: UI Layout
-9842: 
+9842:
 9843: Screen / Function Description
 9844: This screen allows Administrator to:
 9845: Create an internal staff account with an initial temporary password and maintain its personal information.
@@ -9855,7 +9855,7 @@
 9854: Field Name
 9855: Description
 9856: Account Information
-9857: 
+9857:
 9858: Full Name
 9859: Data type: string/text input. Required when creating an account. Initial value: blank in create mode; current value in edit mode. Must not be blank. Maximum length: not specified in the SRS.
 9860: Username
@@ -9869,7 +9869,7 @@
 9868: Account Status
 9869: Data type: enum/read-only with controlled status actions. Allowed values: Active, Inactive. A lock is represented by locked_until on an Active account rather than by manually editing this field.
 9870: Operational Scope and Access
-9871: 
+9871:
 9872: Branch
 9873: Data type: reference/multi-select. Required according to operational scope. A user is assigned to one or more branches; only active branches can be selected.
 9874: Department
@@ -9879,20 +9879,20 @@
 9878: Effective Permissions
 9879: Read-only. Roles and branch/department assignments in effect; the permissions and data scope of a role are shown in Role Detail.
 9880: Credential and Status Actions
-9881: 
+9881:
 9882: Reset Password
 9883: Action. Requires the Administrator's own password and a reason. Sends a random temporary password valid for 24 hours to the stored email, marks the account for mandatory password change and revokes existing sessions. The password is never displayed or stored in audit logs.
 9884: Activate / Deactivate
 9885: Action. Deactivation requires confirmation and a reason of at least 10 characters. It is rejected for the current Administrator, the last active Administrator, or an account with unresolved assigned work.
 9886: Save
 9887: Primary action. Validates required fields, username/email uniqueness, Branch-Department consistency, active master data and concurrent changes before saving.
-9888: 
-9889: 
+9888:
+9889:
 9890: 2. Hotel Structure (FE-02)
 9891: 2.1 Room Management
-9892: 2.1.1 Room List 
+9892: 2.1.1 Room List
 9893: UI Layout
-9894: 
+9894:
 9895: Screen / Function Description
 9896: This screen allows Administrator (room master data) and authorized operational users to:
 9897: Search and view rooms within the user's authorized branch scope.
@@ -9907,7 +9907,7 @@
 9906: Field Name
 9907: Description
 9908: Search and Filters
-9909: 
+9909:
 9910: Search
 9911: Data type: string/text input. Optional. Initial value: blank. Searches room-related identifiers such as room number. Blank input means no keyword filter.
 9912: Branch
@@ -9923,21 +9923,21 @@
 9922: Active Flag
 9923: Data type: enum/dropdown. Optional. Allowed values: All, Active, Inactive. Initial value: All.
 9924: Room Directory
-9925: 
+9925:
 9926: Room Table
 9927: Read-only grid. Columns: Room Number, Floor/Area, Room Type, Capacity, Occupancy Status, Readiness. Default ordering is by Floor then Room Number. Only rooms in the user's authorized scope are returned.
 9928: Pagination
 9929: Default page size: 20 rows; maximum: 100 rows per page.
 9930: Actions
-9931: 
+9931:
 9932: Create Room
 9933: Action. Opens Room Detail in create mode.
 9934: View Detail
 9935: Row action. Opens the room profile, current status reason and history.
-9936: 
-9937: 2.1.2 Room Detail 
+9936:
+9937: 2.1.2 Room Detail
 9938: UI Layout
-9939: 
+9939:
 9940: Screen / Function Description
 9941: This screen allows Administrator for master data; authorized operational users for viewing to:
 9942: Display the room profile, organizational location and current operational state.
@@ -9952,7 +9952,7 @@
 9951: Field Name
 9952: Description
 9953: Room Information
-9954: 
+9954:
 9955: Branch
 9956: Data type: reference/dropdown. Required in create mode. Must be active.
 9957: Room Number
@@ -9966,7 +9966,7 @@
 9965: Active Status
 9966: Data type: enum/read-only with Activate/Deactivate action. Allowed values: Active, Inactive.
 9967: Operational Status
-9968: 
+9968:
 9969: Operational Status
 9970: Read-only. Occupancy status changes only through Reception actions or the readiness evaluation; readiness is derived. Users must never type these values.
 9971: Status Reason
@@ -9974,19 +9974,19 @@
 9973: Status History
 9974: Read-only table. Recommended columns: Old Status, New Status, Source Event, Actor and Time. Each status change is generated from an operational event and retained in history.
 9975: Actions
-9976: 
+9976:
 9977: Deactivate / Activate
 9978: Controlled action. A room can be deactivated only when it is neither Occupied nor Reserved and has no open cleaning task, rework, inspection, incident or effective block, and its assets have been moved first. A reactivated room must satisfy active floor/room-type conditions.
 9979: Reason
 9980: Data type: multiline string. Required for deactivation/manual override actions. Minimum length: 10 characters.
 9981: Save
 9982: Primary action. Validates required fields, uniqueness of Room Number within Branch, active location/room-type data and concurrent changes.
-9983: 
-9984: 
+9983:
+9984:
 9985: 2.2 Room Type Management
 9986: 2.2.1 Room Type List
 9987: UI Layout
-9988: 
+9988:
 9989: Screen / Function Description
 9990: This screen allows Administrator to:
 9991: View room types of the branches within the Administrator's scope.
@@ -10001,7 +10001,7 @@
 10000: Field Name
 10001: Description
 10002: Search and Filters
-10003: 
+10003:
 10004: Search
 10005: Data type: string/text input. Optional. Initial value: blank. Searches room type code and name. Blank input means no keyword filter.
 10006: Branch
@@ -10009,25 +10009,25 @@
 10008: Status
 10009: Data type: enum/dropdown. Optional. Allowed values: Active, Inactive. Initial value: All Statuses.
 10010: Room Type List
-10011: 
+10011:
 10012: Room Type Table
 10013: Read-only table. Recommended columns: Code, Name, Branch, Number of Active Rooms, Status. Default ordering is by Code. Only records in the Administrator's authorized scope are returned.
 10014: Pagination
 10015: Default page size: 20 rows; maximum: 100 rows per page.
 10016: Actions
-10017: 
+10017:
 10018: Create Room Type
 10019: Action button/link. Opens Room Type Detail in create mode.
 10020: View / Edit
 10021: Row action. Opens the selected Room Type Detail.
 10022: Deactivate
 10023: Row or detail action. Allowed only when no active room uses the room type. Requires confirmation and a reason of at least 10 characters.
-10024: 
+10024:
 10025: 3. Room Operations (FE-03)
 10026: 3.1 Room Readiness
-10027: 3.1.1 Room Readiness Board 
+10027: 3.1.1 Room Readiness Board
 10028: UI Layout
-10029: 
+10029:
 10030: Screen / Function Description
 10031: This screen allows Reception; Operations Manager; Owner (read-only) to:
 10032: Monitor every room in scope grouped by floor with occupancy status and readiness.
@@ -10042,7 +10042,7 @@
 10041: Field Name
 10042: Description
 10043: Filters
-10044: 
+10044:
 10045: Floor
 10046: Data type: reference/dropdown. Optional. Initial value: All Floors.
 10047: Area
@@ -10052,7 +10052,7 @@
 10051: Room Status
 10052: Data type: enum/dropdown. Optional. Occupancy status or readiness. Initial value: All Statuses.
 10053: Board Content
-10054: 
+10054:
 10055: Status Counters
 10056: Read-only integer values. Shows the number of rooms per status for the current filter set.
 10057: Room Card / Room Number
@@ -10064,20 +10064,20 @@
 10063: Status History
 10064: Read-only history view with old/new status, source event, actor and time.
 10065: Actions
-10066: 
+10066:
 10067: Next Action
 10068: Context-sensitive action of the user's role: Reserve, Cancel Reservation, Check In, Check Out, Move (Reception on shift); Block, Unblock (Operations Manager); Report Damage (Reception). The target function re-checks the permission.
 10069: Reason
 10070: Data type: multiline string. Required for Move, Block and Unblock. Minimum length: 10 characters.
 10071: Target Room
 10072: Data type: room reference. Required for Move. Must be another Ready room of the same branch.
-10073: 
-10074: 
+10073:
+10074:
 10075: 4. Housekeeping Management (FE-04)
 10076: 4.1 Cleaning Task Management
-10077: 4.1.1 Cleaning Task List 
+10077: 4.1.1 Cleaning Task List
 10078: UI Layout
-10079: 
+10079:
 10080: Screen / Function Description
 10081: This screen allows Housekeeping Supervisor; Housekeeping Staff (own tasks) to:
 10082: Monitor rooms needing cleaning, cleaning and rework tasks by queue and due time.
@@ -10092,7 +10092,7 @@
 10091: Field Name
 10092: Description
 10093: Search and Filters
-10094: 
+10094:
 10095: Date
 10096: Data type: date picker. Optional. Initial value: current date for the monitoring view unless the implementation chooses another default.
 10097: Floor
@@ -10106,23 +10106,23 @@
 10105: Search
 10106: Data type: string/text input. Optional. Initial value: blank.
 10107: Task List
-10108: 
+10108:
 10109: Cleaning Task Table
 10110: Read-only table. Columns: Room, Title, Status, Assignee, Due Time, Overdue Flag. Default sorting is by Due Time. Housekeeping Staff see only their own work; Supervisor sees tasks within scope.
 10111: Pagination
 10112: Default page size: 20 rows; maximum: 100 rows per page.
 10113: Actions
-10114: 
+10114:
 10115: Create Cleaning Task
 10116: Action of the Housekeeping Supervisor on shift. Opens the create form with Room, Title, Instructions, Assignee and Time Limit.
 10117: Assign / Reassign
 10118: Action. Eligible assignees are Housekeeping Staff working on the current shift without unaccepted cleaning work. Assignment creates no supply reservation or USE; sufficient supplies are checked atomically at acceptance or implicit acceptance on Start. Reassignment is allowed only in valid task states and preserves any existing USE for the same work.
 10119: Cancel
 10120: Supervisor-only action. Allowed only before work starts (Pending Assignment or Assigned). Requires confirmation and a reason of at least 10 characters.
-10121: 
-10122: 4.1.2 Cleaning Task Detail 
+10121:
+10122: 4.1.2 Cleaning Task Detail
 10123: UI Layout
-10124: 
+10124:
 10125: Screen / Function Description
 10126: This screen allows Housekeeping Supervisor; assigned Housekeeping Staff to:
 10127: Display the cleaning task, room, required and recorded used supplies, assignee and due time.
@@ -10137,7 +10137,7 @@
 10136: Field Name
 10137: Description
 10138: Task Information
-10139: 
+10139:
 10140: Task No.
 10141: Data type: system identifier. Read-only. Generated by the system.
 10142: Room
@@ -10155,7 +10155,7 @@
 10154: Status
 10155: Data type: enum/read-only. Workflow-controlled; users change status only through valid actions.
 10156: Execution
-10157: 
+10157:
 10158: Notes
 10159: Data type: multiline string. Optional completion note.
 10160: Blocker Reason
@@ -10163,20 +10163,20 @@
 10162: Evidence
 10163: Data type: file upload. Completion requires at least one successfully uploaded PNG or JPEG image, maximum 10 MB per file and 5 files per upload. Uploading photos never creates USE.
 10164: Actions
-10165: 
+10165:
 10166: Accept / Start / Resume
 10167: Actions are restricted to the current assignee and valid workflow states, with no other open work interval when starting or resuming. Accept and first Start require a currently eligible Working shift. Acceptance records the full USE atomically once; shortage blocks the whole action without issuing warehouse stock. Eligible work started before scheduled shift end may resume afterward under GBR-189.
 10168: Complete
 10169: Action available only from In Progress to the assignee with recorded USE or the audited UC-171 legacy exception and required completion photos. Changes the task to Pending Inspection without additional USE or stock issue; it does not directly make the room Ready. Eligible started work may complete after scheduled shift end.
 10170: Report Room Issue
 10171: Action. Opens the room issue form for the room of this task (Broken or Missing).
-10172: 
-10173: 
+10172:
+10173:
 10174: 5. Room Inspection (FE-05)
 10175: 5.1 Inspection Management
 10176: 5.1.1 Inspection Queue
 10177: UI Layout
-10178: 
+10178:
 10179: Screen / Function Description
 10180: This screen allows Housekeeping Supervisor to:
 10181: View rooms waiting for inspection or reinspection.
@@ -10191,7 +10191,7 @@
 10190: Field Name
 10191: Description
 10192: Queue Filters
-10193: 
+10193:
 10194: Search / Room
 10195: Data type: string/reference search. Optional. Initial value: blank.
 10196: Floor / Area
@@ -10199,7 +10199,7 @@
 10198: Queue Status
 10199: Data type: enum/dropdown. Optional. Used to distinguish pending inspection, pending reinspection or failed-inspection items requiring action.
 10200: Inspection Queue
-10201: 
+10201:
 10202: Room
 10203: Read-only room reference.
 10204: Cleaning / Rework Cycle
@@ -10207,13 +10207,13 @@
 10206: Open Issues
 10207: Read-only indicator of room issues that must be closed or rejected before the conclusion.
 10208: Actions
-10209: 
+10209:
 10210: Open Inspection
 10211: Row action. Opens the Paper Inspection form; rejected when the user performed the cleaning or rework of this cycle.
-10212: 
+10212:
 10213: 5.1.2 Room Inspection
 10214: UI Layout
-10215: 
+10215:
 10216: Screen / Function Description
 10217: This screen allows Housekeeping Supervisor to:
 10218: Record the overall result of the paper inspection of the cleaning cycle.
@@ -10228,7 +10228,7 @@
 10227: Field Name
 10228: Description
 10229: Inspection Information
-10230: 
+10230:
 10231: Inspection No.
 10232: Data type: system identifier. Read-only.
 10233: Room
@@ -10238,7 +10238,7 @@
 10237: Inspection Status
 10238: Read-only enum: Assigned, Passed or Failed.
 10239: Checklist Results
-10240: 
+10240:
 10241: Result
 10242: Data type: enum/radio. Required. Allowed values: Pass, Fail (overall result of the paper checklist).
 10243: Criterion Note
@@ -10250,18 +10250,18 @@
 10249: Inspection Summary
 10250: Read-only summary of passed/failed criteria and defects.
 10251: Actions
-10252: 
+10252:
 10253: Approve
 10254: Records Pass. Completes the cleaning cycle and evaluates the room readiness; not allowed while a room issue of the cycle is open.
 10255: Reject
 10256: Records Fail with the note as a finding and moves the cleaning cycle to Rework Required.
-10257: 
-10258: 
+10257:
+10258:
 10259: 6. Incident & Maintenance (FE-06)
 10260: 6.1 Incident Management
-10261: 6.1.1 Incident List 
+10261: 6.1.1 Incident List
 10262: UI Layout
-10263: 
+10263:
 10264: Screen / Function Description
 10265: This screen allows Housekeeping Supervisor; Maintenance Supervisor; Operations Manager and Owner (read-only) to:
 10266: View and search incidents and room issues within the user's operational scope.
@@ -10276,7 +10276,7 @@
 10275: Field Name
 10276: Description
 10277: Search and Filters
-10278: 
+10278:
 10279: Search
 10280: Data type: string/text input. Optional. Initial value: blank.
 10281: Status
@@ -10286,21 +10286,21 @@
 10285: Location
 10286: Data type: room/area/asset filter. Optional.
 10287: Incident List
-10288: 
+10288:
 10289: Incident Table
 10290: Read-only table. Columns: Title, Room/Location, Object, Status, Stage, Reported Time.
 10291: Pagination
 10292: Default page size: 20 rows; maximum: 100 rows per page.
 10293: Actions
-10294: 
+10294:
 10295: Report Incident
 10296: Action. Opens Report Room Issue or general incident creation according to the user's role.
 10297: View Detail
 10298: Row action. Opens Incident Detail.
-10299: 
-10300: 6.1.2 Incident Detail 
+10299:
+10300: 6.1.2 Incident Detail
 10301: UI Layout
-10302: 
+10302:
 10303: Screen / Function Description
 10304: This screen allows Housekeeping Supervisor; Maintenance Supervisor; Storekeeper (missing items); Operations Manager, Owner and reporter as viewers to:
 10305: Display the room, object, quantity, impact, evidence and timeline of the issue.
@@ -10315,7 +10315,7 @@
 10314: Field Name
 10315: Description
 10316: Incident Identification
-10317: 
+10317:
 10318: Incident No.
 10319: Data type: system identifier. Read-only and unique.
 10320: Branch
@@ -10331,7 +10331,7 @@
 10330: Evidence
 10331: Data type: file upload. Optional. JPG/PNG/PDF; maximum 10 MB per file and 5 files per upload.
 10332: Classification and Triage
-10333: 
+10333:
 10334: Category
 10335: Data type: reference/dropdown. Required before triage.
 10336: Severity
@@ -10347,7 +10347,7 @@
 10346: Room Block
 10347: Read-only. Created automatically with the room issue and released only by a passed reinspection or a rejection of this issue.
 10348: Repair and Verification
-10349: 
+10349:
 10350: Action Taken
 10351: Data type: multiline string. Result note. Required when reporting the remedy; minimum 10 characters.
 10352: Materials Used
@@ -10357,16 +10357,16 @@
 10356: Verification Note
 10357: Data type: multiline string. Required when a reinspection fails. The verifier must not be the person who performed the repair.
 10358: Exception Actions
-10359: 
+10359:
 10360: Escalation Reason
 10361: Data type: multiline string. Required when escalation/manual override needs explanation. Minimum 10 characters for applicable manual override/reopening-type actions.
 10362: Reopen Reason
 10363: Data type: multiline string. Required. Minimum 10 characters. Reopening is allowed only within 30 days after closure; the previous processing cycles remain in history.
-10364: 
+10364:
 10365: 6.2 Maintenance Execution
-10366: 6.2.1 Maintenance Task Detail 
+10366: 6.2.1 Maintenance Task Detail
 10367: UI Layout
-10368: 
+10368:
 10369: Screen / Function Description
 10370: This screen allows Maintenance Supervisor to:
 10371: Display the repair, room issue, room, asset and deadlines.
@@ -10381,7 +10381,7 @@
 10380: Field Name
 10381: Description
 10382: Work Information
-10383: 
+10383:
 10384: Incident / Work Reference
 10385: Read-only identifier linking the maintenance work to its source incident or schedule.
 10386: Location / Asset
@@ -10397,7 +10397,7 @@
 10396: Status
 10397: Read-only workflow enum: Pending, In Progress, On Hold, Completed, Closed.
 10398: Progress and Result
-10399: 
+10399:
 10400: Actions Taken
 10401: Data type: multiline string. Result note. Required when reporting completion; minimum 10 characters.
 10402: Notes
@@ -10409,15 +10409,15 @@
 10408: Actual End Time
 10409: Read-only server timestamp recorded when the final result is submitted.
 10410: Actions
-10411: 
+10411:
 10412: Accept and Start
 10413: Action available to a Maintenance Supervisor on shift when the issue waits for repair. Creates, assigns and starts the repair.
 10414: Submit Result
 10415: Action available from In Progress to the responsible Maintenance Supervisor. Changes the repair to Completed and the issue to Resolved, and closes the work interval.
-10416: 
-10417: 6.2.2 Maintenance Task List 
+10416:
+10417: 6.2.2 Maintenance Task List
 10418: UI Layout
-10419: 
+10419:
 10420: Screen / Function Description
 10421: This screen allows Maintenance Supervisor; Operations Manager and Owner (read-only) to:
 10422: View repairs and room issues within the user's scope.
@@ -10432,7 +10432,7 @@
 10431: Field Name
 10432: Description
 10433: Search and Filters
-10434: 
+10434:
 10435: Search
 10436: Data type: string/text input. Optional. Initial value: blank. Searches work reference, incident number, location or asset.
 10437: Status
@@ -10444,22 +10444,22 @@
 10443: Overdue
 10444: Data type: toggle. Optional. Shows only work that is not Closed/Cancelled and is past its due time.
 10445: Maintenance List
-10446: 
+10446:
 10447: Maintenance Table
 10448: Read-only table. Columns: Title, Room/Asset, Handler, Status, Due Date. Default ordering: newest first.
 10449: Pagination
 10450: Default page size: 20 rows; maximum: 100 rows per page.
 10451: Actions
-10452: 
+10452:
 10453: View Detail
 10454: Row action. Opens Maintenance Task Detail for the selected work.
-10455: 
-10456: 
+10455:
+10456:
 10457: 7. Asset & Equipment Management (FE-07)
 10458: 7.1 Asset Management
-10459: 7.1.1 Asset List 
+10459: 7.1.1 Asset List
 10460: UI Layout
-10461: 
+10461:
 10462: Screen / Function Description
 10463: This screen allows Operations Manager; Maintenance Supervisor and Owner (read-only) to:
 10464: Search and view assets within the user's authorized branch scope.
@@ -10474,7 +10474,7 @@
 10473: Field Name
 10474: Description
 10475: Search and Filters
-10476: 
+10476:
 10477: Search
 10478: Data type: string/text input. Optional. Searches Asset Code, Name or other identifying information.
 10479: Branch
@@ -10490,21 +10490,21 @@
 10489: Lifecycle Status
 10490: Data type: enum/dropdown. Optional. Values include Active and Retired/inactive lifecycle states as implemented.
 10491: Asset List
-10492: 
+10492:
 10493: Asset Table
 10494: Read-only table. Recommended columns: Asset Code, Name, Category, Current Location, Custodian Department, Condition, Lifecycle Status. Default sorting is by Asset Code.
 10495: Pagination
 10496: Default 20 rows/page, maximum 100.
 10497: Actions
-10498: 
+10498:
 10499: Register Asset
 10500: Action. Opens Asset Detail in create mode.
 10501: View Detail
 10502: Row action. Opens the selected asset profile and management actions.
-10503: 
-10504: 7.1.2 Asset Detail 
+10503:
+10504: 7.1.2 Asset Detail
 10505: UI Layout
-10506: 
+10506:
 10507: Screen / Function Description
 10508: This screen allows Operations Manager; Maintenance Supervisor (view and accept custody) to:
 10509: Create and maintain asset identification and management information.
@@ -10519,7 +10519,7 @@
 10518: Field Name
 10519: Description
 10520: Asset Identification
-10521: 
+10521:
 10522: Branch
 10523: Data type: reference/dropdown. Required. An asset belongs to one branch.
 10524: Asset Code
@@ -10539,7 +10539,7 @@
 10538: Photos / Documents
 10539: Data type: file upload. Optional. Allowed JPG/PNG/PDF; max 10 MB/file and 5 files/upload.
 10540: Location, Custody and Condition
-10541: 
+10541:
 10542: Current Location
 10543: Data type: room/area reference. The asset has exactly one current location at a time.
 10544: Custodian Department
@@ -10553,7 +10553,7 @@
 10552: Handover Receiver
 10553: Data type: user reference. Must be an eligible user of the branch who can view assets. Custody changes only after the receiver accepts the handover.
 10554: Actions
-10555: 
+10555:
 10556: Save
 10557: Creates/updates the asset after validating unique code, active branch/category and valid references.
 10558: Transfer Location
@@ -10562,13 +10562,13 @@
 10561: Creates a Pending Acknowledgment custody handover. Rejection requires a reason.
 10562: Retire Asset
 10563: Controlled action. Allowed only when no open incident, open maintenance occurrence, active preventive schedule or pending handover exists. Requires confirmation/reason under the common exception rule.
-10564: 
-10565: 
+10564:
+10565:
 10566: 8. Inventory Management (FE-08)
 10567: 8.1 Inventory Monitoring
 10568: 8.1.1 Inventory Dashboard
 10569: UI Layout
-10570: 
+10570:
 10571: Screen / Function Description
 10572: This screen allows Storekeeper; Operations Manager; Owner (read-only) to:
 10573: View current stock by warehouse and item.
@@ -10583,7 +10583,7 @@
 10582: Field Name
 10583: Description
 10584: Filters
-10585: 
+10585:
 10586: Warehouse
 10587: Data type: reference/dropdown. Optional. Initial value: All Warehouses within scope.
 10588: Item
@@ -10593,7 +10593,7 @@
 10592: Below Minimum Only
 10593: Data type: boolean/toggle. Optional. Initial value: Off.
 10594: Stock Indicators
-10595: 
+10595:
 10596: Available Quantity
 10597: Data type: numeric/read-only. Current posted stock balance available in the warehouse/item.
 10598: In-Transit Quantity
@@ -10605,14 +10605,14 @@
 10604: Stock Summary
 10605: Read-only cards/table values derived from posted stock movements.
 10606: Actions
-10607: 
+10607:
 10608: Open Ledger
 10609: Drill-down action that opens Stock Balance & Movement details for the selected warehouse/item and period.
-10610: 
+10610:
 10611: 8.2 Stock Transactions
 10612: 8.2.1 Stock Transaction List
 10613: UI Layout
-10614: 
+10614:
 10615: Screen / Function Description
 10616: This screen allows Storekeeper; Operations Manager for transfer requests to:
 10617: View receipts, issues, returns, transfers and other permitted stock transactions.
@@ -10627,7 +10627,7 @@
 10626: Field Name
 10627: Description
 10628: Search and Filters
-10629: 
+10629:
 10630: Transaction Type
 10631: Data type: enum/dropdown. Values: Receipt, Issue, Return, Transfer Request, Transfer, Transfer Receipt, Stocktake, Adjustment, Reversal (supply issues and returns are created by the system).
 10632: Status
@@ -10643,21 +10643,21 @@
 10642: Search / Reference No.
 10643: Data type: string/text input. Optional.
 10644: Transaction List
-10645: 
+10645:
 10646: Transaction Table
 10647: Read-only table. Recommended columns: Document/Reference No., Type, Source/Receiving Warehouse, Destination (if applicable), Date, Status, Created/Posted By.
 10648: Pagination
 10649: Default 20 rows/page; maximum 100.
 10650: Actions
-10651: 
+10651:
 10652: Create Transaction
 10653: Action. Opens Stock Transaction Detail in an appropriate create mode.
 10654: View Detail
 10655: Row action. Opens the selected transaction.
-10656: 
-10657: 8.2.2 Stock Transaction Detail 
+10656:
+10657: 8.2.2 Stock Transaction Detail
 10658: UI Layout
-10659: 
+10659:
 10660: Screen / Function Description
 10661: This screen allows Storekeeper; Operations Manager for transfer requests to:
 10662: Create or view a stock transaction and its item lines.
@@ -10672,7 +10672,7 @@
 10671: Field Name
 10672: Description
 10673: Document Header
-10674: 
+10674:
 10675: Transaction No.
 10676: Data type: system identifier/reference. Read-only after creation.
 10677: Transaction Type
@@ -10690,7 +10690,7 @@
 10689: Status
 10690: Read-only workflow status.
 10691: Transaction Lines
-10692: 
+10692:
 10693: Item
 10694: Data type: item reference. Required. Item must be active/valid for new transactions.
 10695: Unit
@@ -10706,7 +10706,7 @@
 10705: Reason / Note
 10706: Data type: multiline string. Required for cancellation, reversal, manual correction or relevant discrepancies. Common exception reason minimum: 10 characters.
 10707: Actions
-10708: 
+10708:
 10709: Save Draft
 10710: Saves a Draft where supported. Draft documents do not change stock.
 10711: Post
@@ -10717,13 +10717,13 @@
 10716: Records destination received/damaged/missing quantities without exceeding the dispatched quantity not yet confirmed.
 10717: Reverse
 10718: Storekeeper action. A Posted document is never edited/deleted; reversal creates an offsetting document that another Storekeeper approves. Reversal is rejected if it would create negative stock or dependent documents prevent correction.
-10719: 
-10720: 
+10719:
+10720:
 10721: 9. Material Request Management (FE-09)
 10722: 9.1 Material Requests
-10723: 9.1.1 Material Request List 
+10723: 9.1.1 Material Request List
 10724: UI Layout
-10725: 
+10725:
 10726: Screen / Function Description
 10727: This screen allows Housekeeping Staff; Storekeeper; Operations Manager and Owner (read-only) to:
 10728: View material requests visible to the current user by role and scope.
@@ -10738,7 +10738,7 @@
 10737: Field Name
 10738: Description
 10739: View Scope and Filters
-10740: 
+10740:
 10741: View Scope
 10742: Read-only. Housekeeping Staff, Storekeeper and Operations Manager see the requests of the branch; the Owner sees all branches.
 10743: Status
@@ -10756,21 +10756,21 @@
 10755: Search
 10756: Data type: string/text input. Optional.
 10757: Request List
-10758: 
+10758:
 10759: Request Table
 10760: Read-only table. Recommended columns: Request No., Requester, Department, Status, Approver, Needed-by Time, Requested/Approved/Issued summary. Default history ordering is newest first.
 10761: Pagination
 10762: Default 20 rows/page, maximum 100.
 10763: Actions
-10764: 
+10764:
 10765: Create Request
 10766: Action. Opens Material Request Detail in create mode.
 10767: View Detail
 10768: Row action. Opens lifecycle, approval and fulfillment information.
-10769: 
-10770: 9.1.2 Material Request Detail 
+10769:
+10770: 9.1.2 Material Request Detail
 10771: UI Layout
-10772: 
+10772:
 10773: Screen / Function Description
 10774: This screen allows Requester (Housekeeping Staff); Storekeeper; Operations Manager and Owner as viewers to:
 10775: Create and maintain material requests with one or more item lines.
@@ -10785,7 +10785,7 @@
 10784: Field Name
 10785: Description
 10786: Request Header
-10787: 
+10787:
 10788: Request No.
 10789: Read-only system identifier after creation.
 10790: Requester
@@ -10805,7 +10805,7 @@
 10804: Status
 10805: Read-only workflow enum such as Draft, Pending Approval, Needs Information, Approved, Partially Issued, Fully Issued, Rejected or Cancelled.
 10806: Request Lines
-10807: 
+10807:
 10808: Item
 10809: Data type: item reference. Required. At least one request line is required.
 10810: Unit
@@ -10823,26 +10823,26 @@
 10822: Issue Quantity
 10823: Data type: decimal/number. Must be greater than 0 and cannot exceed both available stock and remaining approved quantity.
 10824: Review and Exception Fields
-10825: 
+10825:
 10826: Review / Need Information Note
 10827: Data type: multiline string. Required when the approver returns the request for more information.
 10828: Reject / Cancel / Close Remainder Reason
 10829: Data type: multiline string. Required for applicable actions; minimum 10 characters under the common exception rule.
 10830: Actions
-10831: 
+10831:
 10832: Save Draft / Submit
 10833: Save Draft keeps the request editable; Submit creates/returns it to Pending Approval according to current state.
 10834: Approve / Reject
 10835: Storekeeper action. Approval validates approved quantities and segregation of duties; rejection requires reason.
 10836: Issue Full / Partial
 10837: Storekeeper action. Uses available stock and remaining approved quantities; partial issue leaves a remainder open.
-10838: 
-10839: 
+10838:
+10839:
 10840: 10. Replenishment Management (FE-10)
 10841: 10.1 Replenishment Tracking
-10842: 10.1.1 Replenishment Detail 
+10842: 10.1.1 Replenishment Detail
 10843: UI Layout
-10844: 
+10844:
 10845: Screen / Function Description
 10846: This screen allows Storekeeper; Operations Manager to:
 10847: Display a replenishment request and its requested, approved and received quantities.
@@ -10857,7 +10857,7 @@
 10856: Field Name
 10857: Description
 10858: Request Information
-10859: 
+10859:
 10860: Request No.
 10861: Read-only system identifier.
 10862: Warehouse
@@ -10867,7 +10867,7 @@
 10866: Status
 10867: Read-only workflow status: Pending Operations Manager, Pending Receipt, Fulfilled, Rejected or Closed.
 10868: Replenishment Lines
-10869: 
+10869:
 10870: Item
 10871: Data type: item reference. Required.
 10872: Unit
@@ -10883,13 +10883,13 @@
 10882: Remaining Quantity
 10883: Read-only derived value = Approved Quantity - Received Quantity, subject to closure status.
 10884: Linked Information
-10885: 
+10885:
 10886: Linked Posted Receipts
 10887: Read-only list of receipts contributing received quantities.
 10888: Waiting Material Requests
 10889: Read-only list of material requests waiting for these items.
 10890: Actions
-10891: 
+10891:
 10892: Close Remaining
 10893: Storekeeper action. Used when the remaining quantity will not arrive. Requires a reason of at least 10 characters.
 10894: Approve / Reject
@@ -10898,13 +10898,13 @@
 10897: Storekeeper action on an approved request; posts a receipt for the entered quantities.
 10898: Open Receipt
 10899: Navigation action to related posted receipt details.
-10900: 
-10901: 
+10900:
+10901:
 10902: 11. Task Assignment Management (FE-11)
 10903: 11.1 Operational Tasks
-10904: 11.1.1 Task List 
+10904: 11.1.1 Task List
 10905: UI Layout
-10906: 
+10906:
 10907: Screen / Function Description
 10908: This screen allows Operations Manager; assigned Housekeeping Staff; Owner (read-only) to:
 10909: View department tasks or the current user's assigned tasks.
@@ -10919,7 +10919,7 @@
 10918: Field Name
 10919: Description
 10920: Search and Filters
-10921: 
+10921:
 10922: Scope
 10923: Data type: tab/enum. Example values: My Tasks, Department Tasks. Available options depend on role.
 10924: Department
@@ -10937,21 +10937,21 @@
 10936: Search
 10937: Data type: string/text input. Optional.
 10938: Task List
-10939: 
+10939:
 10940: Task Table
 10941: Read-only table. Recommended columns: Task No., Title, Category, Department, Assignee, Priority, Deadline, Status, Overdue Flag.
 10942: Pagination
 10943: Default 20 rows/page, maximum 100.
 10944: Actions
-10945: 
+10945:
 10946: Create Task
 10947: Operations Manager action. Opens Task Detail in create mode.
 10948: View Detail
 10949: Row action. Opens the selected task.
-10950: 
-10951: 11.1.2 Task Detail 
+10950:
+10951: 11.1.2 Task Detail
 10952: UI Layout
-10953: 
+10953:
 10954: Screen / Function Description
 10955: This screen allows Operations Manager; assigned Housekeeping Staff / Operations Manager to:
 10956: Create and define an operational task with outcome, criteria, priority and deadline.
@@ -10966,7 +10966,7 @@
 10965: Field Name
 10966: Description
 10967: Task Definition
-10968: 
+10968:
 10969: Task No.
 10970: Read-only system identifier.
 10971: Title
@@ -10988,7 +10988,7 @@
 10987: Source Internal Request
 10988: Data type: related-record reference. Optional.
 10989: Planning and Assignment
-10990: 
+10990:
 10991: Priority
 10992: Data type: enum/dropdown. Required. Allowed values: Low, Normal, High, Critical.
 10993: Planned Start
@@ -11000,7 +11000,7 @@
 10999: Status
 11000: Read-only workflow enum.
 11001: Execution and Completion
-11002: 
+11002:
 11003: Progress
 11004: Data type: integer/percentage. Range: 0-100. Reaching 100 does not complete the task automatically.
 11005: Pause Reason
@@ -11018,7 +11018,7 @@
 11017: Reopen Reason / Remediation Instructions
 11018: Data type: multiline string. Required when reopening a Closed task. Reopen starts a new cycle and keeps previous results.
 11019: Actions
-11020: 
+11020:
 11021: Accept / Decline
 11022: Assignee action from Assigned. Decline requires a reason and returns the task to Pending Assignment.
 11023: Start / Resume
@@ -11029,13 +11029,13 @@
 11028: Assignee action from In Progress after mandatory criteria have results; changes task to Pending Verification.
 11029: Verify / Return / Reopen
 11030: Operations Manager actions subject to current status and reason requirements. Verifying an own task is recorded as a self-review.
-11031: 
-11032: 
+11031:
+11032:
 11033: 12. Work-Time Management (FE-12)
 11034: 12.1 Shift Management
-11035: 12.1.1 Shift Management 
+11035: 12.1.1 Shift Management
 11036: UI Layout
-11037: 
+11037:
 11038: Screen / Function Description
 11039: This screen allows Operations Manager (manage); all employees with shifts (own schedule) to:
 11040: View shift definitions, the weekly roster and the calendar with public holidays.
@@ -11050,7 +11050,7 @@
 11049: Field Name
 11050: Description
 11051: Roster Context
-11052: 
+11052:
 11053: Department
 11054: Data type: department reference. Required context. Operations Manager manages the departments of the authorized branch.
 11055: Week / Date
@@ -11058,7 +11058,7 @@
 11057: Weekly Roster
 11058: Calendar/grid component showing employees and assigned shifts by date.
 11059: Shift Definition
-11060: 
+11060:
 11061: Shift Code
 11062: Data type: role reference. Required. The shift belongs to one department and one role.
 11063: Shift Name
@@ -11070,7 +11070,7 @@
 11069: Capacity
 11070: Data type: integer. Required. 1 to 100 employees per date.
 11071: Shift Assignment
-11072: 
+11072:
 11073: Employee
 11074: Data type: user reference, multi-select (1 to 100). Must be eligible for the department and role during the shift.
 11075: Assignment Date
@@ -11080,18 +11080,18 @@
 11079: Overlap Validation
 11080: System validation. An employee cannot have overlapping shift assignments; capacity, working hours (480 minutes/day, 2,400 minutes/week) and public holidays are checked.
 11081: Actions
-11082: 
+11082:
 11083: Save
 11084: Saves shift definitions/assignments after validation and records the change in the audit log.
 11085: Remove Future Assignment
 11086: Cancels a Planned assignment with a reason of at least 10 characters. Historical operational records remain traceable.
 11087: Shift Status / End Shift Early
 11088: Shifts become Working automatically within assigned hours when the employee is eligible; there is no Start Shift button. Scheduled end applies to every role, including Housekeeping Staff: return remaining supplies once, cancel pending refill and close the allocation. Optional manual early end remains subject to blockers (GBR-143, GBR-174).
-11089: 
+11089:
 11090: 12.2 Shift Handover
-11091: 12.2.1 Shift Handover Detail 
+11091: 12.2.1 Shift Handover Detail
 11092: UI Layout
-11093: 
+11093:
 11094: Screen / Function Description
 11095: This screen allows Housekeeping Supervisor; Housekeeping Staff; Maintenance Supervisor; Storekeeper; Operations Manager; receiving employee to:
 11096: Prepare a snapshot of the sender's open work at the end of a shift.
@@ -11106,7 +11106,7 @@
 11105: Field Name
 11106: Description
 11107: Handover Header
-11108: 
+11108:
 11109: Handover No.
 11110: Read-only system identifier if implemented.
 11111: Sender
@@ -11118,7 +11118,7 @@
 11117: Status
 11118: Read-only enum such as Pending Acknowledgment, Acknowledged or Rejected.
 11119: Snapshot Items
-11120: 
+11120:
 11121: Open Operational Tasks
 11122: Read-only snapshot of the sender's open tasks at submission time.
 11123: Cleaning / Rework Tasks
@@ -11134,20 +11134,20 @@
 11133: General Note
 11134: Data type: multiline string. Optional.
 11135: Actions
-11136: 
+11136:
 11137: Submit
 11138: Creates the handover as Pending Acknowledgment and notifies the receiver.
 11139: Acknowledge
 11140: Receiver action. Records acknowledgment time once and confirms awareness; it does not automatically reassign each source work item.
 11141: Reject Reason
 11142: Data type: multiline string. Required when rejecting. Minimum 10 characters under the common rejection rule.
-11143: 
-11144: 
+11143:
+11144:
 11145: 13. Internal Request Management (FE-13)
 11146: 13.1 Internal Requests
-11147: 13.1.1 Internal Request List 
+11147: 13.1.1 Internal Request List
 11148: UI Layout
-11149: 
+11149:
 11150: Screen / Function Description
 11151: This screen allows Housekeeping Supervisor; Housekeeping Staff; Maintenance Supervisor; Reception; Storekeeper; Operations Manager and Owner (read-only) to:
 11152: View requests the user sent, received or that wait for the authorized role. Supply refill routes directly from Housekeeping Staff to the Storekeeper; neither Housekeeping Supervisor nor Operations Manager approves it.
@@ -11162,7 +11162,7 @@
 11161: Field Name
 11162: Description
 11163: Search and Filters
-11164: 
+11164:
 11165: Direction
 11166: Data type: enum/dropdown. Optional. Allowed values: Sent, Received, All. Initial value may depend on role.
 11167: Status
@@ -11180,23 +11180,23 @@
 11179: Search
 11180: Data type: string/text input. Optional.
 11181: Request List
-11182: 
+11182:
 11183: Internal Request Table
 11184: Read-only table. Recommended columns: Request No., Title/Type, Requester, Receiving Department, Handler, Priority, Deadline, Status, Overdue Flag. Supply refill additionally shows requested, actual issued and remaining quantities; partial issue closes the request and permits a new request, with at most one open request per allocation. Default sorting is by Deadline for history/list monitoring.
 11185: Pagination
 11186: Default 20 rows/page; maximum 100.
 11187: Actions
-11188: 
+11188:
 11189: Create Request
 11190: Action. Opens Internal Request Detail in create mode.
 11191: View Detail
 11192: Row action. Opens routing, decisions, handlers, handovers, progress, linked work, escalations and result. For supply refill, the on-shift Storekeeper confirms non-negative integer actual quantities not exceeding requested quantities or an existing legacy approval cap; zero lines are not posted and at least one line must be positive. The issue closes the request and displays the unissued remainder.
 11193: Withdraw
 11194: Requester action available only while the request is Pending Acceptance. Requires a reason and changes the request to Cancelled.
-11195: 
-11196: 13.1.2 Internal Request Detail 
+11195:
+11196: 13.1.2 Internal Request Detail
 11197: UI Layout
-11198: 
+11198:
 11199: Screen / Function Description
 11200: This screen allows Requester; receiving handler; department authority; Operations Manager and Owner as viewers to:
 11201: Create and process a support request between departments or users according to its type.
@@ -11211,7 +11211,7 @@
 11210: Field Name
 11211: Description
 11212: Request Information
-11213: 
+11213:
 11214: Request No.
 11215: Read-only system identifier after creation.
 11216: Request Type
@@ -11239,7 +11239,7 @@
 11238: Status
 11239: Read-only workflow enum: Draft, Submitted, Pending Acceptance, Accepted, In Progress, Completed, Closed, Rejected or Cancelled.
 11240: Processing
-11241: 
+11241:
 11242: Progress
 11243: Data type: integer/percentage. Range 0-100. Reaching 100 does not close the request.
 11244: Progress Notes
@@ -11265,7 +11265,7 @@
 11264: Escalation Reason
 11265: Data type: multiline string. Required for escalation/manual override.
 11266: Actions
-11267: 
+11267:
 11268: Accept / Reject
 11269: Handler action while Pending Acceptance. Rejection requires reason.
 11270: Assign / Route
@@ -11276,13 +11276,13 @@
 11275: Handler action. Allowed only when all mandatory linked work is closed and no handover is pending; the requester confirms the result.
 11276: Reopen / Escalate
 11277: Controlled actions subject to reopen window or overdue/at-risk eligibility.
-11278: 
-11279: 
+11278:
+11279:
 11280: 14. Notification & Operational Dashboard (FE-14)
 11281: 14.1 Operational Dashboard
-11282: 14.1.1 Dashboard 
+11282: 14.1.1 Dashboard
 11283: UI Layout
-11284: 
+11284:
 11285: Screen / Function Description
 11286: This screen allows Operations Manager; Owner; Housekeeping Supervisor; Maintenance Supervisor; Storekeeper (own area) to:
 11287: Display role-authorized operational KPIs for rooms, tasks, incidents/maintenance and inventory/materials.
@@ -11297,7 +11297,7 @@
 11296: Field Name
 11297: Description
 11298: Dashboard Filters
-11299: 
+11299:
 11300: Branch
 11301: Data type: reference/dropdown. Optional. Values are limited to branches in the user's management scope.
 11302: Department
@@ -11309,7 +11309,7 @@
 11308: Snapshot Time
 11309: Read-only server timestamp. All metrics shown together must use the same snapshot time.
 11310: Room Readiness KPIs
-11311: 
+11311:
 11312: Ready Rooms
 11313: Read-only integer count.
 11314: Pending Cleaning
@@ -11329,7 +11329,7 @@
 11328: First-Time Inspection Pass Rate
 11329: Read-only percentage/KPI. Display N/A when denominator is 0.
 11330: Other Operational KPIs
-11331: 
+11331:
 11332: Task Workload Summary
 11333: Read-only chart/card summary by status, department, employee, priority, time and overdue status as authorized.
 11334: Incident & Maintenance Summary
@@ -11337,16 +11337,16 @@
 11336: Inventory & Material Summary
 11337: Read-only chart/card summary of stock levels, below-minimum items, receipts/issues, material fulfillment and replenishment needs.
 11338: Actions
-11339: 
+11339:
 11340: Drill Down
 11341: Selecting a card/chart opens the relevant operational List/Board with corresponding filters applied.
-11342: 
-11343: 
+11342:
+11343:
 11344: 15. Operational Reports & Audit History (FE-15)
 11345: 15.1 Reporting
-11346: 15.1.1 Operational Reports 
+11346: 15.1.1 Operational Reports
 11347: UI Layout
-11348: 
+11348:
 11349: Screen / Function Description
 11350: This screen allows Operations Manager; Owner to:
 11351: Select an operational report type and configure its filters.
@@ -11361,7 +11361,7 @@
 11360: Field Name
 11361: Description
 11362: Report Selection and Filters
-11363: 
+11363:
 11364: Report Type
 11365: Data type: enum/reference dropdown. Required. Values come from the operational report catalog (RPT-01 to RPT-07 in the SRS).
 11366: Period From
@@ -11375,7 +11375,7 @@
 11374: Additional Report Filters
 11375: Report-specific fields such as Status, Priority, Room, Asset, Item or other criteria. Values must be limited to the user's scope.
 11376: Preview and Output
-11377: 
+11377:
 11378: Preview
 11379: Action. Validates filters and generates the report at one Snapshot Time without changing operational data.
 11380: Snapshot Time
@@ -11390,11 +11390,11 @@
 11389: Validation. Maximum 50,000 data rows per export file. Larger result sets must be refused and the user must narrow the filters.
 11390: No Data / Missing Data Message
 11391: Read-only informational message shown when no records match or source data is incomplete.
-11392: 
+11392:
 11393: 15.2 Audit History
-11394: 15.2.1 Audit Log 
+11394: 15.2.1 Audit Log
 11395: UI Layout
-11396: 
+11396:
 11397: Screen / Function Description
 11398: This screen allows Administrator; Operations Manager (assigned branch) to:
 11399: View the history of important create, update, approval, rejection, completion and critical actions.
@@ -11409,7 +11409,7 @@
 11408: Field Name
 11409: Description
 11410: Search and Filters
-11411: 
+11411:
 11412: Date From
 11413: Data type: date/datetime. Optional.
 11414: Date To
@@ -11425,7 +11425,7 @@
 11424: Search
 11425: Data type: string/text input. Optional.
 11426: Audit Entries
-11427: 
+11427:
 11428: Time
 11429: Read-only timestamp column. Generated by the server. Default list ordering is newest first.
 11430: Actor
@@ -11441,13 +11441,13 @@
 11440: Pagination
 11441: Default 20 rows/page; maximum 100.
 11442: Actions and Constraints
-11443: 
+11443:
 11444: View Detail
 11445: Row action. Opens actor, time, action, entity and before/after change information.
 11446: Edit / Delete
 11447: Not available. Audit records are append-only, read-only for all users and retained for 365 days according to the SRS retention parameter.
-11448: 
-11449: 
+11448:
+11449:
 11450: 16. Background Job Inventory
 11451: 16.1 Check Overdue and At-Risk Work (JOB-01)
 11452: Trigger: Scheduled — every 5 minutes (SYS-PAR-15)
@@ -11554,7 +11554,7 @@
 11553: Auth
 11554: Gmail address and app password entered by the Administrator for the request, or the configured SMTP account; credentials are never stored
 11555: 17.3 SePay Webhook (API-03)
-11556: 
+11556:
 11557: IV. Non-Functional Requirements
 11558: 4. Non-Functional Requirements
 11559: 4.1 Interfaces
@@ -12670,7 +12670,7 @@
 12669: UC-063, UC-064
 12670: Approved operation decisions (11/2026)
 12671: Server validation
-12672: 
+12672:
 12673: 2. System Messages
 12674: #
 12675: Message code
@@ -12882,5 +12882,5 @@
 12881: Dialog
 12882: Hour warning or public holiday needs confirmation
 12883: The selected assignments exceed the working-hour limit or include public holidays. Please confirm to continue.
-12884: 
+12884:
 12885: 3. Other Requirements

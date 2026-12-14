@@ -69,4 +69,3 @@ Sinh maintenance định kỳ (FR-TPL-002), tự bắt đầu/expire ca (FR-WD-0
 ## 8.4 Dữ liệu đối chiếu
 
 [traceability.json](traceability.json) chứa cùng ánh xạ ở dạng máy đọc. Mỗi trong 164 controller route có ít nhất một FR; các command/resource động được giải thích trong FR, không nhân route count theo giá trị command. 512 khai báo legacy bị host loại nằm trong [inventory Bước 1](../analysis-notes/endpoint-inventory.csv). [validation.json](validation.json) ghi kiểm tra coverage/ID/link; không thay test nghiệp vụ.
-

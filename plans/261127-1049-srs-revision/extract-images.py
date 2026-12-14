@@ -7,4 +7,3 @@ with zipfile.ZipFile('docs/srs-revised/hotelops-srs-original.docx') as z:
  for rid in ['rId11','rId13','rId15']:
   part='word/'+links[rid];p=out/(rid+Path(part).suffix);p.write_bytes(z.read(part));print(rid,part,Image.open(p).size)
  print('fields',z.read('word/document.xml').count(b'instrText'),'tracked',z.read('word/document.xml').count(b'<w:ins'))
-

@@ -19,4 +19,3 @@ for row in json.loads((out/'binary-output-list.json').read_text(encoding='utf-8'
   records.append({'path':p.as_posix(),'status':'TEXT_EXTRACTED','text':(dest/name).as_posix(),'characters':len(text),'embedded_media':len(media)})
  except Exception as ex:records.append({'path':p.as_posix(),'status':'UNVERIFIED','reason':str(ex)})
 (out/'binary-extraction.json').write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(records,ensure_ascii=True))
-

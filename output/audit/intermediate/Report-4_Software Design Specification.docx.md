@@ -8,7 +8,7 @@
 
 – Hanoi, Aug 2026 –
 
-**Table of Contents**  
+**Table of Contents**\
 [Change Log	7](#change-log)
 
 [I. High Level Design	8](#i.-high-level-design)
@@ -325,7 +325,7 @@ Users authenticate with a server-side session stored in SQL Server; the client s
 
 ![][image3]
 
-***Figure 2\. Package diagram of HotelOps.Api*** 
+***Figure 2\. Package diagram of HotelOps.Api***
 
 ***Package descriptions***
 
@@ -1921,12 +1921,12 @@ This section describes the security, performance and scalability mechanisms that
 
 HotelOps does not use JWT. Authentication uses opaque Bearer tokens with server-side sessions in SQL Server (user\_sessions), implemented by SessionAuthentication:
 
-* **Login:** POST /api/v2/auth/login (username \+ password) verifies the PBKDF2 hash, counts failures (5 consecutive failures \-\> locked for 15 minutes), creates a user\_sessions row and returns the token. Error codes: 401 INVALID\_CREDENTIALS, 403 TEMPORARY\_PASSWORD\_EXPIRED, 423 ACCOUNT\_LOCKED; 429 above 15 attempts per minute per IP address.  
-* **Per-request validation:** SessionAuthentication hashes the token and re-reads the session and user on every request; revoked or expired sessions, a changed security stamp or an inactive user give 401\.  
-* **Restricted sessions:** A user with a temporary password may only call GET /api/v2/auth/me, POST /api/v2/auth/password and POST /api/v2/auth/logout; other calls return 403 PASSWORD\_CHANGE\_REQUIRED. Temporary passwords are valid for 24 hours.  
-* **Password change:** POST /api/v2/auth/password checks the current password and AccountPasswordPolicy, changes the security stamp and revokes all sessions; the user signs in again.  
-* **Logout:** POST /api/v2/auth/logout sets user\_sessions.revoked\_at of the current session.  
-* **Administrative reset:** POST /api/v2/users/{id}/reset-password requires the administrator's own password, sends a temporary password by e-mail and revokes the sessions of the user; 5 requests per minute per IP address and one reset per user per minute.  
+* **Login:** POST /api/v2/auth/login (username \+ password) verifies the PBKDF2 hash, counts failures (5 consecutive failures \-\> locked for 15 minutes), creates a user\_sessions row and returns the token. Error codes: 401 INVALID\_CREDENTIALS, 403 TEMPORARY\_PASSWORD\_EXPIRED, 423 ACCOUNT\_LOCKED; 429 above 15 attempts per minute per IP address.\
+* **Per-request validation:** SessionAuthentication hashes the token and re-reads the session and user on every request; revoked or expired sessions, a changed security stamp or an inactive user give 401\.\
+* **Restricted sessions:** A user with a temporary password may only call GET /api/v2/auth/me, POST /api/v2/auth/password and POST /api/v2/auth/logout; other calls return 403 PASSWORD\_CHANGE\_REQUIRED. Temporary passwords are valid for 24 hours.\
+* **Password change:** POST /api/v2/auth/password checks the current password and AccountPasswordPolicy, changes the security stamp and revokes all sessions; the user signs in again.\
+* **Logout:** POST /api/v2/auth/logout sets user\_sessions.revoked\_at of the current session.\
+* **Administrative reset:** POST /api/v2/users/{id}/reset-password requires the administrator's own password, sends a temporary password by e-mail and revokes the sessions of the user; 5 requests per minute per IP address and one reset per user per minute.\
 * **Invitation / recovery:** POST /api/v2/invitations/forgot-password accepts Username only and returns the same generic response for every account. A qualifying account queues a 30-minute single-use token with a five-minute queue cooldown; requesting recovery does not change credentials, revoke sessions or invalidate a usable link. New-account invitations expire after 24 hours. POST /api/v2/invitations/setup-password validates token hash, expiry/use/revocation, active account and password fingerprint, then changes the password, rotates the security stamp, revokes sessions and requires login again.
 
 ![A5\_seq\_request\_pipeline.png][image71]
@@ -2003,21 +2003,21 @@ Server-side caching is not implemented. Permissions are read for each check so t
 
 ### **2.2  Database Query Optimization** {#2.2-database-query-optimization}
 
-* **Asynchronous data access:** All EF Core operations use async APIs with CancellationToken propagated from the request.  
-* **No-tracking reads:** Read-only queries use AsNoTracking() and project to anonymous objects or records.  
-* **Indexes:** The earlier 49-table snapshot reported 106 non-primary indexes (92 unique, 26 filtered) and 9 unique constraints; these are historical, not verified V2/live counts.  
-* **Views:** v\_room\_readiness, v\_stock\_balances and v\_material\_fulfillment hold the shared calculations used by services and triggers.  
-* **Pagination:** List endpoints of work, documents and requests accept page and pageSize (max 100). The user list and room list are returned in full (DEF-ST-48).  
+* **Asynchronous data access:** All EF Core operations use async APIs with CancellationToken propagated from the request.\
+* **No-tracking reads:** Read-only queries use AsNoTracking() and project to anonymous objects or records.\
+* **Indexes:** The earlier 49-table snapshot reported 106 non-primary indexes (92 unique, 26 filtered) and 9 unique constraints; these are historical, not verified V2/live counts.\
+* **Views:** v\_room\_readiness, v\_stock\_balances and v\_material\_fulfillment hold the shared calculations used by services and triggers.\
+* **Pagination:** List endpoints of work, documents and requests accept page and pageSize (max 100). The user list and room list are returned in full (DEF-ST-48).\
 * **Stock balance:** On-hand quantity is SUM(stock\_movements.signed\_base\_qty) per warehouse and item; there is no materialised balance table.
 
 ### **2.3  Concurrency, Async Processing and Scalability** {#2.3-concurrency,-async-processing-and-scalability}
 
-* **Concurrency control:** ROWVERSION sent as RowVersion (409 STALE\_ROW\_VERSION) and an OperationKey per command (409 OPERATION\_ALREADY\_APPLIED or the previous result).  
-* **Transactions:** Atomic.Run opens one SERIALIZABLE transaction per command; nested calls join it. A deadlock is returned as 409 TRANSACTION\_RETRY\_REQUIRED.  
-* **Application locks:** sp\_getapplock serialises shift, staff supply, low-stock and worker processing.  
+* **Concurrency control:** ROWVERSION sent as RowVersion (409 STALE\_ROW\_VERSION) and an OperationKey per command (409 OPERATION\_ALREADY\_APPLIED or the previous result).\
+* **Transactions:** Atomic.Run opens one SERIALIZABLE transaction per command; nested calls join it. A deadlock is returned as 409 TRANSACTION\_RETRY\_REQUIRED.\
+* **Application locks:** sp\_getapplock serialises shift, staff supply, low-stock and worker processing.\
 * **Background jobs:** Three hosted services: OperationsWorker and ShiftExpiryWorker every 30 seconds; InvitationDeliveryWorker every 10 seconds. Operations/shift processing uses application locks; invitation delivery claims outbox leases, sends SMTP outside the claiming transaction and checks lease ownership before persisting the outcome.
-* **Horizontal scaling:** Session state is in SQL Server. Evidence files are on the local disk, so several instances need a shared directory.  
-* **Request size limits:** Evidence upload is limited to 11 MB per request and 10 MB per file.  
+* **Horizontal scaling:** Session state is in SQL Server. Evidence files are on the local disk, so several instances need a shared directory.\
+* **Request size limits:** Evidence upload is limited to 11 MB per request and 10 MB per file.\
 * **Measured limits:** Under 20 concurrent writers deadlocks occur and response time rises (DEF-ST-47; Report 5.4).
 
 # **IV. Other Design Specifications** {#iv.-other-design-specifications}

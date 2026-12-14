@@ -159,4 +159,3 @@ sequenceDiagram
 ```
 
 Sơ đồ rút gọn các command riêng, không nhận tất cả bước là một transaction kéo dài qua người dùng. [src: MaintenanceOutcome](../../src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs), [Replacement](../../src/HotelOps.Api/Compact/Services/WorkService.Replacement.cs), [Installation](../../src/HotelOps.Api/Compact/Services/WorkService.ReplacementInstallation.cs), [Followup](../../src/HotelOps.Api/Compact/Services/WorkService.ReplacementFollowup.cs), [RemediationInspection](../../src/HotelOps.Api/Compact/Services/WorkService.RemediationInspection.cs).
-

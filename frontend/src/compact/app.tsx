@@ -568,7 +568,7 @@ function Shell() {
     });
   if (
     (housekeepingSupervisor || storekeeper) &&
-    (can("IR_VIEW") || (storekeeper && can("MR_VIEW", false)))
+    (can("IR_VIEW") || (housekeepingSupervisor && can("CLEANING_ASSIGN")) || (storekeeper && can("MR_VIEW", false)))
   )
     nav.push({
       id: "requests",
@@ -647,6 +647,7 @@ function Shell() {
         ].includes(kind || "")))
   )
     requestedPage = "housekeeping";
+  const materialRequestAccess = can("MR_VIEW") || housekeepingSupervisor && can("CLEANING_ASSIGN");
   const extraPages: Record<string, boolean> = {
     configuration:
       !maintenanceSupervisor &&
@@ -671,7 +672,7 @@ function Shell() {
       can("ROOM_SUPPLY_CONFIG", false),
     staff: operationsManager && can("SHIFT_MANAGE", false),
     workday: can("SHIFT_MANAGE", false),
-    requests: can("IR_VIEW") || can("MR_VIEW"),
+    requests: can("IR_VIEW") || materialRequestAccess,
     history: housekeepingStaff && can("CLEANING_VIEW"),
   };
   const legacyFulfillment =
@@ -679,9 +680,9 @@ function Shell() {
     (storekeeper &&
       page === "documents" &&
       params.get("kind") === "MATERIAL_REQUEST");
-  if (legacyFulfillment && can("MR_VIEW")) requestedPage = "requests";
+  if (legacyFulfillment && materialRequestAccess) requestedPage = "requests";
   useEffect(() => {
-    if (!legacyFulfillment || !can("MR_VIEW")) return;
+    if (!legacyFulfillment || !materialRequestAccess) return;
     const query = new URLSearchParams(location.hash.split("?")[1]);
     query.set("tab", "materials");
     location.replace(

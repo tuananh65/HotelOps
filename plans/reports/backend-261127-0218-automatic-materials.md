@@ -37,4 +37,3 @@ Status: DONE_WITH_CONCERNS
 - Parent sở hữu completion contract helper và tests. Agent incident đã bỏ dependency assessment; search source chỉ còn caller WorkService nêu trên.
 - Legacy reservations cố ý giữ nên có thể tiếp tục chặn End Shift đến khi đối soát riêng; không được giả lập return/release để vượt qua.
 - Không commit/push. Không còn build process thuộc worker.
-

@@ -61,6 +61,8 @@ public sealed class RoomsController(RoomService service):ControllerBase
 [ApiController,Authorize,Route("api/v2/documents")]
 public sealed class DocumentsController(DocumentService service,WorkService work):ControllerBase
 {
+    [HttpGet("room-allocation/options")]public Task<object> RoomAllocationOptions(long branchId,CancellationToken ct)=>service.RoomSupplyOptions(branchId,ct);
+    [HttpGet("material-history")]public Task<object> MaterialHistory(long branchId,CancellationToken ct,int page=1)=>service.MaterialHistory(branchId,page,ct);
     [HttpPost("room-allocation")]public Task<object> RoomAllocation(RoomAllocationRequest request,CancellationToken ct)=>service.RequestRoomAllocation(request,ct);
     [HttpGet("transfer-catalog")]public Task<object> TransferCatalog(long branchId,CancellationToken ct)=>service.TransferCatalog(branchId,ct);
     [HttpGet]public Task<object> List(long? branchId,string kind,CancellationToken ct,int page=1,int pageSize=50,string? status=null,string? search=null,string sort="latest",DateTime? from=null,DateTime? to=null)=>service.List(branchId,kind,page,pageSize,ct,status,search,sort,from,to);
@@ -75,6 +77,10 @@ public sealed class DocumentsController(DocumentService service,WorkService work
 [ApiController,Authorize,Route("api/v2/assets")]
 public sealed class AssetsController(AssetService service,CatalogService catalogs):ControllerBase
 {
+    [HttpGet("types")]public Task<object> Types(long branchId,CancellationToken ct)=>service.Types(branchId,ct);
+    [HttpGet("registration-options")]public Task<object> RegistrationOptions(long branchId,CancellationToken ct)=>service.RegistrationOptions(branchId,ct);
+    [HttpPost("registration-preview")]public Task<AssetRegistrationPreview> Preview(AssetRegistrationPlan request,CancellationToken ct)=>service.PreviewRegistration(request,ct);
+    [HttpPost("register")]public Task<object> Register(ConfirmAssetRegistration request,CancellationToken ct)=>service.RegisterAutomatic(request,catalogs,ct);
     [HttpPost("register-bulk")]public Task<object> RegisterBulk(BulkAssetRegistrationRequest request,CancellationToken ct)=>service.RegisterBulk(request,catalogs,ct);
     [HttpGet]public Task<object> List(long branchId,CancellationToken ct)=>service.List(branchId,ct);
     [HttpGet("{id:long}")]public Task<object> Detail(long id,CancellationToken ct)=>service.Detail(id,ct);

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelOps.Api.Compact.Services;
 
-public sealed class CatalogService(HotelOpsCompactDbContext db,Access access,Atomic atomic,Audit audit,LowStockService lowStock)
+public sealed partial class CatalogService(HotelOpsCompactDbContext db,Access access,Atomic atomic,Audit audit,LowStockService lowStock)
 {
     public sealed record Spec(Type Type,string Read,string Write,bool Scoped,string[] Fields);
     private static Spec S<T>(string read,string write,bool scoped,string fields)=>new(typeof(T),read,write,scoped,fields.Split(','));
@@ -62,6 +62,8 @@ public sealed class CatalogService(HotelOpsCompactDbContext db,Access access,Ato
             Output.Require(spec.Fields.Length>0 && spec.Fields[0]!="","READ_ONLY_CATALOG",405);
             Output.Require(request.Fields.ValueKind==JsonValueKind.Object,"FIELDS_OBJECT_REQUIRED",400);
             Output.Require(typeof(T)!=typeof(Permission)||id!=null,"READ_ONLY_CATALOG",405);
+            if(typeof(T)==typeof(Asset)) await AssetIdentity.Lock(db,ct);
+            if(typeof(T)==typeof(ReferenceValue)) await LockAssetTypes(ct);
             var row=id==null?new T():await db.Set<T>().FindAsync([id.Value],ct)??throw new ApiException(404,"NOT_FOUND");
             Output.Require(row is not ReferenceValue contactRow||contactRow.Kind!="BRANCH_CONTACT","USE_BRANCH_CONTACT_FORM",405);
             // Operational levels are seeded in SQL and cannot be edited through catalog APIs.
@@ -87,9 +89,16 @@ public sealed class CatalogService(HotelOpsCompactDbContext db,Access access,Ato
             }
             // Codes are generated server-side when omitted by a creation form.
             // Serializable transaction and unique indexes protect concurrent requests.
+            if(row is ReferenceValue typeKind && string.Equals(typeKind.Kind?.Trim(),"ASSET_TYPE",StringComparison.OrdinalIgnoreCase))typeKind.Kind="ASSET_TYPE";
             var codeProperty=typeof(T).GetProperty(typeof(T)==typeof(Asset)?"AssetCode":"Code");
+            if(row is ReferenceValue {Kind:"ASSET_TYPE"} assetTypeInput)Output.Require(!string.IsNullOrWhiteSpace(assetTypeInput.Code),"INVALID_ASSET_TYPE",400);
             if(id==null&&codeProperty!=null&&string.IsNullOrWhiteSpace(codeProperty.GetValue(row) as string)){
-                if(row is Room newRoom){
+                if(row is Asset newAsset){
+                    var b=await db.Branches.AsNoTracking().SingleOrDefaultAsync(b=>b.BranchId==newAsset.BranchId&&b.IsActive,ct)??throw new ApiException(400,"BRANCH_REQUIRED");
+                    var type=await db.ReferenceValues.AsNoTracking().SingleOrDefaultAsync(t=>t.ReferenceId==newAsset.AssetTypeId&&t.Kind=="ASSET_TYPE"&&t.IsActive,ct)??throw new ApiException(400,"ASSET_TYPE_UNAVAILABLE");
+                    var roomCode=await db.Rooms.AsNoTracking().Where(r=>r.RoomId==newAsset.RoomId&&r.BranchId==b.BranchId&&r.IsActive).Select(r=>r.Code).SingleOrDefaultAsync(ct);
+                    newAsset.AssetCode=(await AssetIdentity.Generate(db,b.Code,roomCode,type.Code,1,ct))[0];
+                }else if(row is Room newRoom){
                     var floor=await db.Locations.AsNoTracking().Where(l=>l.LocationId==newRoom.LocationId&&l.BranchId==newRoom.BranchId).Select(l=>l.FloorNumber).SingleOrDefaultAsync(ct);
                     var existingCodes=(await db.Rooms.AsNoTracking().Where(r=>r.BranchId==newRoom.BranchId).Select(r=>r.Code).ToArrayAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
                     var number=Math.Max(0,floor??0)*100+1;
@@ -154,6 +163,8 @@ public sealed class CatalogService(HotelOpsCompactDbContext db,Access access,Ato
                     && !entry.Property(nameof(Asset.ConditionCode)).IsModified,"USE_ASSET_ACTION_ENDPOINT");}
             if(row is ReferenceValue reference && id!=null && (entry.Property(nameof(ReferenceValue.Kind)).IsModified || entry.Property(nameof(ReferenceValue.ConversionFactor)).IsModified))
                 Output.Require(!await db.InventoryDocumentLines.AnyAsync(l=>l.UnitId==reference.ReferenceId,ct),"UNIT_HAS_TRANSACTION_HISTORY");
+            if(row is Asset validatedAsset) await ValidateAssetCatalog(validatedAsset,id,ct);
+            if(row is ReferenceValue validatedReference) await ValidateAssetType(validatedReference,id,ct);
             if(id==null)db.Set<T>().Add(row);
             await db.SaveChangesAsync(ct);
             if(row is InventoryPolicy stockPolicy)await lowStock.Reconcile(ct,stockPolicy.BranchId);

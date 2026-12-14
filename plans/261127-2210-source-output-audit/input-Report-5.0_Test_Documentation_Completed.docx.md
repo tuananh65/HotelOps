@@ -8,7 +8,7 @@
 
 – Hanoi, Aug 2026 –
 
-**Table of Contents**  
+**Table of Contents**\
 [Change Log	3](#change-log)
 
 [I. Overall Plan	4](#i.-overall-plan)

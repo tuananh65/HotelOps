@@ -639,7 +639,7 @@ M, D | In charge | Change Description |
 
 ![][image6]
 
-### 
+###
 
 ### **2.5 Operational Task, Recurring Work and Work-Time (BF-05)** {#2.5-operational-task,-recurring-work-and-work-time-(bf-05)}
 
@@ -1143,7 +1143,7 @@ M, D | In charge | Change Description |
 
 ![][image17]
 
-#### ***4.3.9 UCs for Maintenance Staff*** 
+#### ***4.3.9 UCs for Maintenance Staff***
 
 ![][image18]
 
@@ -1212,7 +1212,7 @@ Full \= unrestricted  ·  R=Restricted \= conditions apply (see footnotes)  ·  
 | Report | View / Export | No | R¹ | Full | No | No | No | No | No |
 | Audit Log | View / Inspect | Full | R¹ | No | No | No | No | No | No |
 
- 
+
 
 R¹: Only within the branch assigned to the user.
 
@@ -1224,13 +1224,13 @@ R⁴: Segregation of duties applies: the creator/requester and the approver (or 
 
 ⁵ Required by the use cases but not granted to any role in the current permission catalog; see V.3.7.
 
-A: Administrator  
-OM: Operations Manager  
-O: Owner  
-HK Sup: Housekeeping Supervisor  
-HK Staff: Housekeeping Staff  
-MS: Maintenance Supervisor  
-SK: Storekeeper  
+A: Administrator\
+OM: Operations Manager\
+O: Owner\
+HK Sup: Housekeeping Supervisor\
+HK Staff: Housekeeping Staff\
+MS: Maintenance Supervisor\
+SK: Storekeeper\
 REC: Reception.
 
 ## **5\. System Functionalities** {#5.-system-functionalities}
@@ -1245,13 +1245,13 @@ REC: Reception.
 
 *Figure 5.1.1 Administrator Screen Flow Diagram*
 
-##### **a.2. Screen Flow Operations Manager** 
+##### **a.2. Screen Flow Operations Manager**
 
 ![srs\_19\_sf\_operations\_manager.png][image20]
 
 *Figure 5.1.2 Operations Manager Screen Flow Diagram*
 
-##### **a.3. Screen Flow Housekeeping Supervisor** 
+##### **a.3. Screen Flow Housekeeping Supervisor**
 
 ![srs\_20\_sf\_housekeeping\_supervisor.png][image21]
 
@@ -1275,7 +1275,7 @@ REC: Reception.
 
 *Figure 5.1.6 Reception Screen Flow Diagram*
 
-##### **a.7. Screen Flow Storekeeper** 
+##### **a.7. Screen Flow Storekeeper**
 
 ![srs\_24\_sf\_storekeeper.png][image25]
 
@@ -4196,7 +4196,7 @@ REC: Reception.
 
 ### **1.1 Authentication**  {#1.1-authentication}
 
-#### ***1.1.1 Sign In*** 
+#### ***1.1.1 Sign In***
 
 *![1.1.1.png][image27]*
 
@@ -4204,17 +4204,17 @@ REC: Reception.
 
 This screen allows All provisioned internal users to:
 
-* Enter a username or email and password to access HotelOps.  
-* Validate required credentials without disclosing whether an account exists.  
-* Apply account status, lockout and temporary-password rules before creating a session.  
+* Enter a username or email and password to access HotelOps.\
+* Validate required credentials without disclosing whether an account exists.\
+* Apply account status, lockout and temporary-password rules before creating a session.\
 * Open the role-specific home page after successful authentication.
 
 On this screen, the user can also:
 
-* Open the Forgot Password instruction without exposing account existence.  
+* Open the Forgot Password instruction without exposing account existence.\
 * Display generic credential errors and temporary-lock information when authentication fails.
 
-**Mapped Use Cases:** UC-001 Login 
+**Mapped Use Cases:** UC-001 Login
 
 | Field Name | Description |
 | :---- | :---- |
@@ -4227,7 +4227,7 @@ On this screen, the user can also:
 
 ### **1.2 User Management** {#1.2-user-management}
 
-#### ***1.2.1 User List*** 
+#### ***1.2.1 User List***
 
 ![1.2.1.png][image28]
 
@@ -4235,14 +4235,14 @@ On this screen, the user can also:
 
 This screen allows Administrator to:
 
-* View user accounts within the Administrator's authorized scope.  
-* Search and filter accounts by organizational and access attributes.  
-* Sort and paginate the account list for efficient administration.  
+* View user accounts within the Administrator's authorized scope.\
+* Search and filter accounts by organizational and access attributes.\
+* Sort and paginate the account list for efficient administration.\
 * Open an account to review or update its profile and effective access.
 
 On this screen, the user can also:
 
-* Create a new internal account.  
+* Create a new internal account.\
 * Activate or deactivate an eligible account while preserving historical records.
 
 **Mapped Use Cases: UC-141 View User List; UC-004 Create User Account; UC-005 Update User Account; UC-006 Activate/Deactivate User Account; UC-011 Review User Access Permissions; UC-167 Reset Password by Email**
@@ -4276,14 +4276,14 @@ On this screen, the user can also:
 
 This screen allows Administrator to:
 
-1. Create an internal staff account with an initial temporary password and maintain its personal information.  
-2. Assign branch/department scope and one or more roles.  
-3. Review the roles and operational scope that are in effect.  
+1. Create an internal staff account with an initial temporary password and maintain its personal information.\
+2. Assign branch/department scope and one or more roles.\
+3. Review the roles and operational scope that are in effect.\
 4. Reset a forgotten password by sending a temporary password to the stored email.
 
 On this screen, the user can also:
 
-5. Activate or deactivate an account when business constraints are satisfied.  
+5. Activate or deactivate an account when business constraints are satisfied.\
 6. Preserve historical references to deactivated users.
 
 **Mapped Use Cases: UC-004 Create User Account; UC-005 Update User Account; UC-006 Activate/Deactivate User Account; UC-007 Assign User to Branch/Department; UC-010 Assign/Revoke User Roles; UC-011 Review User Access Permissions; UC-167 Reset Password by Email**
@@ -4313,7 +4313,7 @@ On this screen, the user can also:
 
 ### **2.1 Room Management** {#2.1-room-management}
 
-#### ***2.1.1 Room List*** 
+#### ***2.1.1 Room List***
 
 **UI Layout**
 
@@ -4323,14 +4323,14 @@ On this screen, the user can also:
 
 This screen allows Administrator (room master data) and authorized operational users to:
 
-7. Search and view rooms within the user's authorized branch scope.  
-8. Filter rooms by floor, room type, occupancy status and readiness.  
-9. Open a room to view its current status and status reason.  
+7. Search and view rooms within the user's authorized branch scope.\
+8. Filter rooms by floor, room type, occupancy status and readiness.\
+9. Open a room to view its current status and status reason.\
 10. View the capacity of each room.
 
 On this screen, the user can also:
 
-11. Create a new room if the user has room-management permission.  
+11. Create a new room if the user has room-management permission.\
 12. Open Room Detail to update or deactivate an eligible room.
 
 **Mapped Use Cases:** UC-020 Create Room; UC-021 Update Room Information; UC-022 Deactivate Room; UC-023 View Room Directory
@@ -4354,7 +4354,7 @@ On this screen, the user can also:
 | Create Room | Action. Opens Room Detail in create mode. |
 | View Detail | Row action. Opens the room profile, current status reason and history. |
 
-#### ***2.1.2 Room Detail*** 
+#### ***2.1.2 Room Detail***
 
 **UI Layout**
 
@@ -4364,14 +4364,14 @@ On this screen, the user can also:
 
 This screen allows Administrator for master data; authorized operational users for viewing to:
 
-13. Display the room profile, organizational location and current operational state.  
-14. Create or update room master information when the user has permission.  
-15. Show the source reason for the current room status and the room status history.  
+13. Display the room profile, organizational location and current operational state.\
+14. Create or update room master information when the user has permission.\
+15. Show the source reason for the current room status and the room status history.\
 16. Deactivate or reactivate a room only when the required business conditions are satisfied.
 
 On this screen, the user can also:
 
-17. Prevent manual editing of the derived readiness.  
+17. Prevent manual editing of the derived readiness.\
 18. Preserve historical room references after deactivation.
 
 **Mapped Use Cases:** UC-020 Create Room; UC-021 Update Room Information; UC-022 Deactivate Room; UC-023 View Room Directory
@@ -4408,14 +4408,14 @@ On this screen, the user can also:
 
 This screen allows Administrator to:
 
-* View room types of the branches within the Administrator's scope.  
-* Search room types by code or name and filter them by branch and status.  
-* Sort and paginate the room type list.  
+* View room types of the branches within the Administrator's scope.\
+* Search room types by code or name and filter them by branch and status.\
+* Sort and paginate the room type list.\
 * Open a room type to review or update it.
 
 On this screen, the user can also:
 
-* Create a new room type.  
+* Create a new room type.\
 * Deactivate a room type that is no longer used by any active room.
 
 **Mapped Use Cases:** UC-142 View Room Types List; UC-017 Create Room Type; UC-018 Update Room Type; UC-019 Deactivate Room Type
@@ -4440,7 +4440,7 @@ On this screen, the user can also:
 
 ### **3.1 Room Readiness** {#3.1-room-readiness}
 
-#### ***3.1.1 Room Readiness Board*** 
+#### ***3.1.1 Room Readiness Board***
 
 **UI Layout**
 
@@ -4450,14 +4450,14 @@ On this screen, the user can also:
 
 This screen allows Reception; Operations Manager; Owner (read-only) to:
 
-19. Monitor every room in scope grouped by floor with occupancy status and readiness.  
-20. Filter the board by floor, room type, occupancy status or readiness.  
-21. View the count of rooms in each status.  
+19. Monitor every room in scope grouped by floor with occupancy status and readiness.\
+20. Filter the board by floor, room type, occupancy status or readiness.\
+21. View the count of rooms in each status.\
 22. Open a room panel to understand why the room is not Ready.
 
 On this screen, the user can also:
 
-23. Reserve, check in, check out or move a room (Reception) and block or unblock a room (Operations Manager).  
+23. Reserve, check in, check out or move a room (Reception) and block or unblock a room (Operations Manager).\
 24. View room status history without manually changing the derived readiness.
 
 **Mapped Use Cases: UC-027 Manage Operational Room Status; UC-145 Reserve/Cancel Room Reservation; UC-146 Check In/Check Out Room; UC-147 Move Room Occupancy; UC-148 Block/Unblock Room Manually; UC-156 Report Room Issue**
@@ -4486,7 +4486,7 @@ On this screen, the user can also:
 
 ### **4.1 Cleaning Task Management** {#4.1-cleaning-task-management}
 
-#### ***4.1.1 Cleaning Task List*** 
+#### ***4.1.1 Cleaning Task List***
 
 **UI Layout**
 
@@ -4496,14 +4496,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Supervisor; Housekeeping Staff (own tasks) to:
 
-25. Monitor rooms needing cleaning, cleaning and rework tasks by queue and due time.  
-26. Search by room and sort the queue.  
-27. View room, assignee, due time and overdue information for each task.  
+25. Monitor rooms needing cleaning, cleaning and rework tasks by queue and due time.\
+26. Search by room and sort the queue.\
+27. View room, assignee, due time and overdue information for each task.\
 28. Open the selected task to view its timeline and details.
 
 On this screen, the user can also:
 
-29. Create a cleaning task and assign it to a housekeeper on shift with a time limit.  
+29. Create a cleaning task and assign it to a housekeeper on shift with a time limit.\
 30. Reassign eligible tasks and cancel tasks that have not started.
 
 **Mapped Use Cases: UC-028 Create Cleaning Task; UC-029 Assign Cleaning Task; UC-030 Reassign Cleaning Task; UC-037 Monitor Cleaning Tasks; UC-171 Reconcile Cleaning Supplies**
@@ -4527,7 +4527,7 @@ On this screen, the user can also:
 | Assign / Reassign | Action. Eligible assignees are Housekeeping Staff working on the current shift, without unaccepted cleaning work and with enough supplies. Reassignment is allowed only in valid task states. |
 | Cancel | Supervisor-only action. Allowed only before work starts (Pending Assignment or Assigned). Requires confirmation and a reason of at least 10 characters. |
 
-#### ***4.1.2 Cleaning Task Detail*** 
+#### ***4.1.2 Cleaning Task Detail***
 
 **UI Layout**
 
@@ -4537,14 +4537,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Supervisor; assigned Housekeeping Staff to:
 
-31. Display the cleaning task, room, reserved supplies, assignee and due time.  
-32. Allow the assigned Housekeeping Staff to start, hold and resume the work.  
-33. Report a room issue during execution.  
+31. Display the cleaning task, room, reserved supplies, assignee and due time.\
+32. Allow the assigned Housekeeping Staff to start, hold and resume the work.\
+33. Report a room issue during execution.\
 34. Submit the completed cleaning task for room inspection.
 
 On this screen, the user can also:
 
-35. Allow a Supervisor to reassign eligible staff.  
+35. Allow a Supervisor to reassign eligible staff.\
 36. Prevent completion when no supplies are reserved for the task.
 
 **Mapped Use Cases: UC-029 Assign Cleaning Task; UC-030 Reassign Cleaning Task; UC-031 Start Cleaning Task; UC-033 Report Cleaning Blocker; UC-034 Complete Cleaning Task; UC-035 Receive Rework Task; UC-036 Complete Cleaning Rework; UC-156 Report Room Issue**
@@ -4585,14 +4585,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Supervisor to:
 
-37. View rooms waiting for inspection or reinspection.  
-38. Review the cleaning/rework cycle and its open findings.  
-39. Review open room issues that must be handled before the conclusion.  
+37. View rooms waiting for inspection or reinspection.\
+38. Review the cleaning/rework cycle and its open findings.\
+39. Review open room issues that must be handled before the conclusion.\
 40. Open the selected room for paper inspection.
 
 On this screen, the user can also:
 
-41. Prevent self-inspection by the person who performed the cleaning/rework.  
+41. Prevent self-inspection by the person who performed the cleaning/rework.\
 42. Search and sort the queue by room and waiting time.
 
 **Mapped Use Cases:** UC-041 Assign Room Inspection; UC-047 Reinspect Room
@@ -4622,14 +4622,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Supervisor to:
 
-43. Record the overall result of the paper inspection of the cleaning cycle.  
-44. Enter the note of the inspection (mandatory for Fail).  
-45. Attach photos as evidence.  
+43. Record the overall result of the paper inspection of the cleaning cycle.\
+44. Enter the note of the inspection (mandatory for Fail).\
+45. Attach photos as evidence.\
 46. Conclude the inspection as Pass or Fail.
 
 On this screen, the user can also:
 
-47. Request rework when the inspection fails.  
+47. Request rework when the inspection fails.\
 48. Keep the concluded inspection immutable.
 
 **Mapped Use Cases:** UC-042 Perform Room Inspection; UC-043 Record Inspection Defects; UC-044 Approve Room Inspection; UC-045 Reject Room Inspection; UC-046 Request Cleaning Rework
@@ -4657,7 +4657,7 @@ On this screen, the user can also:
 
 ### **6.1 Incident Management** {#6.1-incident-management}
 
-#### ***6.1.1 Incident List*** 
+#### ***6.1.1 Incident List***
 
 **UI Layout**
 
@@ -4667,14 +4667,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Supervisor; Maintenance Supervisor; Operations Manager and Owner (read-only) to:
 
-49. View and search incidents and room issues within the user's operational scope.  
-50. Filter by status and stage.  
-51. Identify records that require action by the user's role.  
+49. View and search incidents and room issues within the user's operational scope.\
+50. Filter by status and stage.\
+51. Identify records that require action by the user's role.\
 52. Open a record to view its details and permitted actions.
 
 On this screen, the user can also:
 
-53. Report a room issue or a general incident according to permission.  
+53. Report a room issue or a general incident according to permission.\
 54. Navigate to the related repair or material request.
 
 **Mapped Use Cases: UC-143 View Incidents List; UC-049 Report Incident; UC-156 Report Room Issue; UC-157 Verify Room Issue**
@@ -4695,7 +4695,7 @@ On this screen, the user can also:
 | Report Incident | Action. Opens Report Room Issue or general incident creation according to the user's role. |
 | View Detail | Row action. Opens Incident Detail. |
 
-#### ***6.1.2 Incident Detail*** 
+#### ***6.1.2 Incident Detail***
 
 **UI Layout**
 
@@ -4705,14 +4705,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Supervisor; Maintenance Supervisor; Storekeeper (missing items); Operations Manager, Owner and reporter as viewers to:
 
-55. Display the room, object, quantity, impact, evidence and timeline of the issue.  
-56. Verify or reject the report (Housekeeping Supervisor).  
-57. Accept and report the repair (Maintenance Supervisor) or supply the missing item (Storekeeper).  
+55. Display the room, object, quantity, impact, evidence and timeline of the issue.\
+56. Verify or reject the report (Housekeeping Supervisor).\
+57. Accept and report the repair (Maintenance Supervisor) or supply the missing item (Storekeeper).\
 58. Reinspect the remedy and close or return the issue (Housekeeping Supervisor).
 
 On this screen, the user can also:
 
-59. Keep the room blocked until the issue passes reinspection.  
+59. Keep the room blocked until the issue passes reinspection.\
 60. Evaluate the room readiness when the block is released.
 
 **Mapped Use Cases: UC-051 Attach Incident Evidence; UC-056 Block Room Due to Incident; UC-059 Verify and Close Incident; UC-157 Verify Room Issue; UC-158 Supply Material for Room Issue; UC-159 Reinspect Room Issue; UC-050 Classify Incident; UC-052 Triage Incident; UC-053 Assign Maintenance Work; UC-057 Escalate Critical Incident; UC-060 Reopen Incident**
@@ -4748,7 +4748,7 @@ On this screen, the user can also:
 
 ### **6.2 Maintenance Execution** {#6.2-maintenance-execution}
 
-#### ***6.2.1 Maintenance Task Detail*** 
+#### ***6.2.1 Maintenance Task Detail***
 
 **UI Layout**
 
@@ -4758,14 +4758,14 @@ On this screen, the user can also:
 
 This screen allows Maintenance Supervisor to:
 
-61. Display the repair, room issue, room, asset and deadlines.  
-62. Accept the damage and start the repair.  
-63. Attach evidence and follow the timeline.  
+61. Display the repair, room issue, room, asset and deadlines.\
+62. Accept the damage and start the repair.\
+63. Attach evidence and follow the timeline.\
 64. Report the completion of the repair for reinspection.
 
 On this screen, the user can also:
 
-65. Restart the repair after a failed reinspection.  
+65. Restart the repair after a failed reinspection.\
 66. Prevent the Maintenance Supervisor from verifying their own repair.
 
 **Mapped Use Cases:** UC-054 Accept and Start Maintenance; UC-055 Update Maintenance Progress; UC-058 Resolve Maintenance Incident
@@ -4792,7 +4792,7 @@ On this screen, the user can also:
 | Accept and Start | Action available to a Maintenance Supervisor on shift when the issue waits for repair. Creates, assigns and starts the repair. |
 | Submit Result | Action available from In Progress to the responsible Maintenance Supervisor. Changes the repair to Completed and the issue to Resolved, and closes the work interval. |
 
-#### ***6.2.2 Maintenance Task List*** 
+#### ***6.2.2 Maintenance Task List***
 
 **UI Layout**
 
@@ -4802,14 +4802,14 @@ On this screen, the user can also:
 
 This screen allows Maintenance Supervisor; Operations Manager and Owner (read-only) to:
 
-* View repairs and room issues within the user's scope.  
-* Switch between queues: waiting, in progress, waiting reinspection and completed.  
-* Identify overdue work that requires action.  
+* View repairs and room issues within the user's scope.\
+* Switch between queues: waiting, in progress, waiting reinspection and completed.\
+* Identify overdue work that requires action.\
 * Open a work item to accept, start or report its completion.
 
 On this screen, the user can also:
 
-* Search by room, asset or keyword.  
+* Search by room, asset or keyword.\
 * Navigate to the source room issue.
 
 **Mapped Use Cases: UC-144 View Maintenance List; UC-054 Accept and Start Maintenance; UC-055 Update Maintenance Progress; UC-058 Resolve Maintenance Incident; UC-062 Execute Scheduled Maintenance**
@@ -4834,7 +4834,7 @@ On this screen, the user can also:
 
 ### **7.1 Asset Management** {#7.1-asset-management}
 
-#### ***7.1.1 Asset List*** 
+#### ***7.1.1 Asset List***
 
 **UI Layout**
 
@@ -4844,14 +4844,14 @@ On this screen, the user can also:
 
 This screen allows Operations Manager; Maintenance Supervisor and Owner (read-only) to:
 
-67. Search and view assets within the user's authorized branch scope.  
-68. Filter assets by branch, category, location, custodian department, condition and lifecycle status.  
-69. Review the current location, custodian and condition of each asset.  
+67. Search and view assets within the user's authorized branch scope.\
+68. Filter assets by branch, category, location, custodian department, condition and lifecycle status.\
+69. Review the current location, custodian and condition of each asset.\
 70. Open the selected Asset Detail.
 
 On this screen, the user can also:
 
-71. Register a new asset when the user has asset-management permission.  
+71. Register a new asset when the user has asset-management permission.\
 72. Support statistics/review by location using the same filtered asset population.
 
 **Mapped Use Cases:** UC-065 Register Asset/Equipment; UC-071 View Asset Profile; UC-073 Review Assets by Location
@@ -4875,7 +4875,7 @@ On this screen, the user can also:
 | Register Asset | Action. Opens Asset Detail in create mode. |
 | View Detail | Row action. Opens the selected asset profile and management actions. |
 
-#### ***7.1.2 Asset Detail*** 
+#### ***7.1.2 Asset Detail***
 
 **UI Layout**
 
@@ -4885,14 +4885,14 @@ On this screen, the user can also:
 
 This screen allows Operations Manager; Maintenance Supervisor (view and accept custody) to:
 
-73. Create and maintain asset identification and management information.  
-74. Assign or move the asset to its current room/area location in the branch.  
-75. Record custody handover and current asset condition.  
+73. Create and maintain asset identification and management information.\
+74. Assign or move the asset to its current room/area location in the branch.\
+75. Record custody handover and current asset condition.\
 76. Retire an asset only when no blocking operational dependencies remain.
 
 On this screen, the user can also:
 
-77. Preserve movement and custody history for auditability.  
+77. Preserve movement and custody history for auditability.\
 78. Require a verified repair before a faulty asset returns to a good condition.
 
 **Mapped Use Cases:** UC-065 Register Asset/Equipment; UC-066 Update Asset Information; UC-067 Assign Asset to Location; UC-068 Transfer Asset Location; UC-069 Record Asset Handover; UC-070 Update Asset Condition; UC-074 Retire/Deactivate Asset
@@ -4938,14 +4938,14 @@ On this screen, the user can also:
 
 This screen allows Storekeeper; Operations Manager; Owner (read-only) to:
 
-79. View current stock by warehouse and item.  
-80. Identify items below their configured minimum stock level.  
-81. Filter inventory information by warehouse/item and stock condition.  
+79. View current stock by warehouse and item.\
+80. Identify items below their configured minimum stock level.\
+81. Filter inventory information by warehouse/item and stock condition.\
 82. Open the related stock ledger for detailed movement history.
 
 On this screen, the user can also:
 
-83. Display in-transit quantities separately from available stock.  
+83. Display in-transit quantities separately from available stock.\
 84. Avoid treating a period with no movements as a zero stock balance.
 
 **Mapped Use Cases: UC-089 View Stock Balance and Movement Ledger; UC-134 View Inventory and Material Dashboard; UC-150 Set Branch Minimum Stock**
@@ -4980,14 +4980,14 @@ On this screen, the user can also:
 
 This screen allows Storekeeper; Operations Manager for transfer requests to:
 
-85. View receipts, issues, returns, transfers and other permitted stock transactions.  
-86. Search/filter transactions by type, status, warehouse, item and period.  
-87. Open a transaction to verify/post, receive or reverse it according to permission.  
+85. View receipts, issues, returns, transfers and other permitted stock transactions.\
+86. Search/filter transactions by type, status, warehouse, item and period.\
+87. Open a transaction to verify/post, receive or reverse it according to permission.\
 88. Create a new transaction of an allowed type.
 
 On this screen, the user can also:
 
-89. Keep Posted transactions immutable and trace corrections through reversal/adjustment.  
+89. Keep Posted transactions immutable and trace corrections through reversal/adjustment.\
 90. Show only transactions in the user's authorized scope.
 
 **Mapped Use Cases: UC-079 Create Stock Receipt; UC-081 Issue Stock; UC-082 Return Materials to Stock; UC-083 Create Stock Transfer; UC-088 Reverse Stock Transaction; UC-160 Request and Approve Inter-Branch Transfer**
@@ -5011,7 +5011,7 @@ On this screen, the user can also:
 | Create Transaction | Action. Opens Stock Transaction Detail in an appropriate create mode. |
 | View Detail | Row action. Opens the selected transaction. |
 
-#### ***8.2.2 Stock Transaction Detail*** 
+#### ***8.2.2 Stock Transaction Detail***
 
 **UI Layout**
 
@@ -5021,14 +5021,14 @@ On this screen, the user can also:
 
 This screen allows Storekeeper; Operations Manager for transfer requests to:
 
-91. Create or view a stock transaction and its item lines.  
-92. Verify and post valid receipt/issue/return/transfer movements.  
-93. Confirm destination receipt quantities for transfers.  
+91. Create or view a stock transaction and its item lines.\
+92. Verify and post valid receipt/issue/return/transfer movements.\
+93. Confirm destination receipt quantities for transfers.\
 94. Correct posted stock only through controlled adjustment or reversal.
 
 On this screen, the user can also:
 
-95. Prevent stock from becoming negative.  
+95. Prevent stock from becoming negative.\
 96. Require a second Storekeeper to approve returns, adjustments and reversals before posting.
 
 **Mapped Use Cases:** UC-079 Create Stock Receipt; UC-080 Verify and Post Stock Receipt; UC-081 Issue Stock; UC-082 Return Materials to Stock; UC-083 Create Stock Transfer; UC-084 Confirm Stock Transfer Receipt; UC-087 Adjust Stock Balance; UC-088 Reverse Stock Transaction
@@ -5065,7 +5065,7 @@ On this screen, the user can also:
 
 ### **9.1 Material Requests** {#9.1-material-requests}
 
-#### ***9.1.1 Material Request List*** 
+#### ***9.1.1 Material Request List***
 
 **UI Layout**
 
@@ -5075,14 +5075,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Staff; Storekeeper; Operations Manager and Owner (read-only) to:
 
-97. View material requests visible to the current user by role and scope.  
-98. Switch between statuses such as Pending Approval and Approved.  
-99. Filter by status and date range or search by keyword.  
+97. View material requests visible to the current user by role and scope.\
+98. Switch between statuses such as Pending Approval and Approved.\
+99. Filter by status and date range or search by keyword.\
 100. Open a request to review its complete lifecycle and quantities.
 
 On this screen, the user can also:
 
-101. Create a new material request.  
+101. Create a new material request.\
 102. Support approval and fulfillment work by linking to Material Request Detail.
 
 **Mapped Use Cases:** UC-091 Create Material Request; UC-094 Review Material Request; UC-099 Track Material Request History
@@ -5107,7 +5107,7 @@ On this screen, the user can also:
 | Create Request | Action. Opens Material Request Detail in create mode. |
 | View Detail | Row action. Opens lifecycle, approval and fulfillment information. |
 
-#### ***9.1.2 Material Request Detail*** 
+#### ***9.1.2 Material Request Detail***
 
 **UI Layout**
 
@@ -5117,14 +5117,14 @@ On this screen, the user can also:
 
 This screen allows Requester (Housekeeping Staff); Storekeeper; Operations Manager and Owner as viewers to:
 
-103. Create and maintain material requests with one or more item lines.  
-104. Review and approve/reject requested quantities under segregation-of-duties rules (Storekeeper).  
-105. Check stock availability and record full or partial fulfillment.  
+103. Create and maintain material requests with one or more item lines.\
+104. Review and approve/reject requested quantities under segregation-of-duties rules (Storekeeper).\
+105. Check stock availability and record full or partial fulfillment.\
 106. Track requested, approved, issued and remaining quantities separately.
 
 On this screen, the user can also:
 
-107. Link the request to operational work in the same branch.  
+107. Link the request to operational work in the same branch.\
 108. Return issued materials through the warehouse process (UC-082).
 
 **Mapped Use Cases: UC-091 Create Material Request; UC-092 Link Material Request to Work; UC-093 Update/Cancel Material Request; UC-094 Review Material Request; UC-095 Approve/Reject Material Request; UC-096 Check Material Availability; UC-097 Issue Approved Materials; UC-098 Manage Partial Material Fulfillment**
@@ -5164,7 +5164,7 @@ On this screen, the user can also:
 
 ### **10.1 Replenishment Tracking** {#10.1-replenishment-tracking}
 
-#### ***10.1.1 Replenishment Detail*** 
+#### ***10.1.1 Replenishment Detail***
 
 **UI Layout**
 
@@ -5174,14 +5174,14 @@ On this screen, the user can also:
 
 This screen allows Storekeeper; Operations Manager to:
 
-109. Display a replenishment request and its requested, approved and received quantities.  
-110. Show the stock and minimum level of each item at request time.  
-111. Approve or reject the request (Operations Manager).  
+109. Display a replenishment request and its requested, approved and received quantities.\
+110. Show the stock and minimum level of each item at request time.\
+111. Approve or reject the request (Operations Manager).\
 112. Record the goods received, possibly in several deliveries (Storekeeper).
 
 On this screen, the user can also:
 
-113. Prevent the creator from approving the request.  
+113. Prevent the creator from approving the request.\
 114. Close a remaining quantity with a reason when it will no longer arrive.
 
 **Mapped Use Cases: UC-100 Create Replenishment Request; UC-101 Track Material Replenishment; UC-155 Approve Replenishment Request**
@@ -5216,7 +5216,7 @@ On this screen, the user can also:
 
 ### **11.1 Operational Tasks** {#11.1-operational-tasks}
 
-#### ***11.1.1 Task List*** 
+#### ***11.1.1 Task List***
 
 **UI Layout**
 
@@ -5226,14 +5226,14 @@ On this screen, the user can also:
 
 This screen allows Operations Manager; assigned Housekeeping Staff; Owner (read-only) to:
 
-115. View department tasks or the current user's assigned tasks.  
-116. Search and filter by department, assignee, status, priority, deadline and overdue state.  
-117. Identify tasks requiring attention based on status and due date.  
+115. View department tasks or the current user's assigned tasks.\
+116. Search and filter by department, assignee, status, priority, deadline and overdue state.\
+117. Identify tasks requiring attention based on status and due date.\
 118. Open Task Detail for execution or management.
 
 On this screen, the user can also:
 
-119. Create a new operational task when the user is an Operations Manager.  
+119. Create a new operational task when the user is an Operations Manager.\
 120. Support workload review through the same task population and related time logs.
 
 **Mapped Use Cases:** UC-102 Create Operational Task; UC-103 Set Task Priority and Deadline; UC-113 Review Task Workload and Time Logs
@@ -5258,7 +5258,7 @@ On this screen, the user can also:
 | Create Task | Operations Manager action. Opens Task Detail in create mode. |
 | View Detail | Row action. Opens the selected task. |
 
-#### ***11.1.2 Task Detail*** 
+#### ***11.1.2 Task Detail***
 
 **UI Layout**
 
@@ -5268,14 +5268,14 @@ On this screen, the user can also:
 
 This screen allows Operations Manager; assigned Housekeeping Staff / Operations Manager to:
 
-121. Create and define an operational task with outcome, criteria, priority and deadline.  
-122. Assign/reassign the task to an eligible executor.  
-123. Allow the assignee to accept, start, pause/resume and update progress.  
+121. Create and define an operational task with outcome, criteria, priority and deadline.\
+122. Assign/reassign the task to an eligible executor.\
+123. Allow the assignee to accept, start, pause/resume and update progress.\
 124. Submit completion for Operations Manager verification or reopen unsatisfactory work.
 
 On this screen, the user can also:
 
-125. Record actual task work time automatically from work intervals.  
+125. Record actual task work time automatically from work intervals.\
 126. Preserve prior cycles and results when a closed task is reopened.
 
 **Mapped Use Cases:** UC-102 Create Operational Task; UC-103 Set Task Priority and Deadline; UC-104 Assign/Reassign Task; UC-105 Review and Verify Task Completion; UC-106 Reopen Assigned Task; UC-107 Accept Assigned Task; UC-108 Start Assigned Task; UC-109 Update Task Progress; UC-110 Pause/Resume Task; UC-111 Record Actual Working Time; UC-112 Complete Assigned Task
@@ -5321,7 +5321,7 @@ On this screen, the user can also:
 
 ### **12.1 Shift Management** {#12.1-shift-management}
 
-#### ***12.1.1 Shift Management*** 
+#### ***12.1.1 Shift Management***
 
 **UI Layout**
 
@@ -5331,14 +5331,14 @@ On this screen, the user can also:
 
 This screen allows Operations Manager (manage); all employees with shifts (own schedule) to:
 
-127. View shift definitions, the weekly roster and the calendar with public holidays.  
-128. Create or update shift definitions per department and role with capacity.  
-129. Assign several employees to a shift on several dates.  
+127. View shift definitions, the weekly roster and the calendar with public holidays.\
+128. Create or update shift definitions per department and role with capacity.\
+129. Assign several employees to a shift on several dates.\
 130. Start and end the user's own shift and view the personal attendance summary.
 
 On this screen, the user can also:
 
-131. Cancel planned assignments with a reason.  
+131. Cancel planned assignments with a reason.\
 132. Warn about overlapping shifts, capacity, working hours and holidays.
 
 **Mapped Use Cases: UC-138 Manage Operational Workday and Shift Records; UC-139 Record Workday Start and End; UC-163 Assign Shifts in Batch; UC-164 End Shift Automatically; UC-165 View Personal Attendance Summary; UC-152 Allocate Supplies at Shift Start; UC-154 Return Supplies at Shift End**
@@ -5369,7 +5369,7 @@ On this screen, the user can also:
 
 ### **12.2 Shift Handover** {#12.2-shift-handover}
 
-#### ***12.2.1 Shift Handover Detail*** 
+#### ***12.2.1 Shift Handover Detail***
 
 **UI Layout**
 
@@ -5379,14 +5379,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Supervisor; Housekeeping Staff; Maintenance Supervisor; Storekeeper; Operations Manager; receiving employee to:
 
-133. Prepare a snapshot of the sender's open work at the end of a shift.  
-134. Select the receiving employee and record item-specific/general notes.  
-135. Submit the handover for acknowledgment.  
+133. Prepare a snapshot of the sender's open work at the end of a shift.\
+134. Select the receiving employee and record item-specific/general notes.\
+135. Submit the handover for acknowledgment.\
 136. Allow the receiver to acknowledge or reject the handover.
 
 On this screen, the user can also:
 
-137. Keep the submitted snapshot unchanged for historical traceability.  
+137. Keep the submitted snapshot unchanged for historical traceability.\
 138. Require source-record reassignment through the appropriate assignment use case rather than through handover alone.
 
 **Mapped Use Cases:** UC-140 Manage Operational Shift Handover
@@ -5418,7 +5418,7 @@ On this screen, the user can also:
 
 ### **13.1 Internal Requests** {#13.1-internal-requests}
 
-#### ***13.1.1 Internal Request List*** 
+#### ***13.1.1 Internal Request List***
 
 **UI Layout**
 
@@ -5428,14 +5428,14 @@ On this screen, the user can also:
 
 This screen allows Housekeeping Supervisor; Housekeeping Staff; Maintenance Supervisor; Reception; Storekeeper; Operations Manager and Owner (read-only) to:
 
-139. View requests the user sent, received or that wait for the user's role.  
-140. Switch between queues: mine, waiting for me and all.  
-141. Search requests and review status, queue and handler.  
+139. View requests the user sent, received or that wait for the user's role.\
+140. Switch between queues: mine, waiting for me and all.\
+141. Search requests and review status, queue and handler.\
 142. Open the complete request history and processing timeline.
 
 On this screen, the user can also:
 
-143. Create a new cross-department internal request.  
+143. Create a new cross-department internal request.\
 144. Withdraw a request that is still Pending Acceptance when the current user is the requester.
 
 **Mapped Use Cases: UC-114 Create Internal Request; UC-123 View Internal Request History; UC-166 Process Request Queue; UC-153 Request and Process Supply Refill**
@@ -5461,7 +5461,7 @@ On this screen, the user can also:
 | View Detail | Row action. Opens routing, decisions, handlers, handovers, progress, linked work, escalations and result. |
 | Withdraw | Requester action available only while the request is Pending Acceptance. Requires a reason and changes the request to Cancelled. |
 
-#### ***13.1.2 Internal Request Detail*** 
+#### ***13.1.2 Internal Request Detail***
 
 **UI Layout**
 
@@ -5471,14 +5471,14 @@ On this screen, the user can also:
 
 This screen allows Requester; receiving handler; department authority; Operations Manager and Owner as viewers to:
 
-145. Create and process a support request between departments or users according to its type.  
-146. Route, accept/reject and assign the request to a responsible handler.  
-147. Update progress and attach evidence.  
+145. Create and process a support request between departments or users according to its type.\
+146. Route, accept/reject and assign the request to a responsible handler.\
+147. Update progress and attach evidence.\
 148. Complete, confirm, hand over or reopen the request through controlled actions.
 
 On this screen, the user can also:
 
-149. Require the requester's confirmation before the request is closed.  
+149. Require the requester's confirmation before the request is closed.\
 150. Claim or release a request that waits in a role queue.
 
 **Mapped Use Cases: UC-114 Create Internal Request; UC-115 Route and Assign Internal Request; UC-116 Accept/Reject Internal Request; UC-117 Update Internal Request Progress; UC-118 Create Linked Operational Work; UC-119 Record Request Handover; UC-120 Complete Internal Request; UC-121 Reopen Internal Request; UC-122 Escalate Overdue Internal Request; UC-123 View Internal Request History; UC-166 Process Request Queue**
@@ -5525,7 +5525,7 @@ On this screen, the user can also:
 
 ### **14.1 Operational Dashboard** {#14.1-operational-dashboard}
 
-#### ***14.1.1 Dashboard*** 
+#### ***14.1.1 Dashboard***
 
 **UI Layout**
 
@@ -5535,14 +5535,14 @@ On this screen, the user can also:
 
 This screen allows Operations Manager; Owner; Housekeeping Supervisor; Maintenance Supervisor; Storekeeper (own area) to:
 
-151. Display role-authorized operational KPIs for rooms, tasks, incidents/maintenance and inventory/materials.  
-152. Filter management metrics by branch, department and period.  
-153. Use one consistent snapshot time for all figures on the dashboard.  
+151. Display role-authorized operational KPIs for rooms, tasks, incidents/maintenance and inventory/materials.\
+152. Filter management metrics by branch, department and period.\
+153. Use one consistent snapshot time for all figures on the dashboard.\
 154. Drill down from a metric to the corresponding operational screen.
 
 On this screen, the user can also:
 
-155. Display N/A instead of 0 when a ratio has no denominator.  
+155. Display N/A instead of 0 when a ratio has no denominator.\
 156. Show missing-source warnings rather than silently treating unavailable data as zero.
 
 **Mapped Use Cases: UC-131 View Room Readiness Dashboard; UC-132 View Task Workload Dashboard; UC-133 View Incident and Maintenance Dashboard; UC-134 View Inventory and Material Dashboard; UC-169 View Operations Action Center; UC-170 Monitor All Branches**
@@ -5578,7 +5578,7 @@ On this screen, the user can also:
 
 ### **15.1 Reporting** {#15.1-reporting}
 
-#### ***15.1.1 Operational Reports*** 
+#### ***15.1.1 Operational Reports***
 
 **UI Layout**
 
@@ -5588,14 +5588,14 @@ On this screen, the user can also:
 
 This screen allows Operations Manager; Owner to:
 
-157. Select an operational report type and configure its filters.  
-158. Preview report results using one consistent snapshot time.  
-159. Export the same filtered snapshot.  
+157. Select an operational report type and configure its filters.\
+158. Preview report results using one consistent snapshot time.\
+159. Export the same filtered snapshot.\
 160. Limit report content to fields and branches the user is authorized to access.
 
 On this screen, the user can also:
 
-161. Refuse exports that exceed the configured row limit rather than truncating them.  
+161. Refuse exports that exceed the configured row limit rather than truncating them.\
 162. Record successful exports in the audit log.
 
 **Mapped Use Cases:** UC-135 Generate and Export Operational Reports
@@ -5622,7 +5622,7 @@ On this screen, the user can also:
 
 ### **15.2 Audit History** {#15.2-audit-history}
 
-#### ***15.2.1 Audit Log*** 
+#### ***15.2.1 Audit Log***
 
 **UI Layout**
 
@@ -5632,14 +5632,14 @@ On this screen, the user can also:
 
 This screen allows Administrator; Operations Manager (assigned branch) to:
 
-163. View the history of important create, update, approval, rejection, completion and critical actions.  
-164. Filter audit entries by period, actor, entity type, action and branch.  
-165. Search and sort the audit trail, newest first by default.  
+163. View the history of important create, update, approval, rejection, completion and critical actions.\
+164. Filter audit entries by period, actor, entity type, action and branch.\
+165. Search and sort the audit trail, newest first by default.\
 166. Open an audit entry to inspect detailed before/after values where available.
 
 On this screen, the user can also:
 
-167. Keep audit records append-only and read-only.  
+167. Keep audit records append-only and read-only.\
 168. Prevent editing or deletion of audit history through the UI.
 
 **Mapped Use Cases:** UC-136 View Audit Logs; UC-137 Inspect Record Change History
@@ -5836,32 +5836,32 @@ On this screen, the user can also:
 
 #### **4.1.1 User Interfaces**
 
-* The system shall provide a responsive web-based user interface for all authorized users.  
-* The website shall display correctly on commonly used modern browsers, including Google Chrome, Microsoft Edge, Mozilla Firefox, and Safari.  
-* The interface shall be usable on common desktop, laptop, and tablet screen sizes without broken layouts, overlapping components, or inaccessible functions.  
-* Navigation, buttons, forms, tables, status indicators, search fields, filters, and confirmation dialogs shall use a consistent layout throughout the application.  
-* The system shall display only menus, screens, data, and actions that the authenticated user is authorized to access.  
-* Operational lists shall provide appropriate search, filtering, sorting, and pagination functions where the amount of data is large.  
-* Important operational information such as room, task status, responsible person, priority, due time, inspection result, maintenance status, and stock status shall be clearly visible on relevant screens.  
-* Status values shall be displayed consistently across list, detail, dashboard, and report screens.  
-* Required fields shall be clearly marked and validated before data is submitted.  
-* Validation messages shall identify the invalid field and provide clear information so that the user can correct the input.  
-* The system shall display confirmation dialogs before important operations that can significantly affect operational data, such as cancellation, status completion, inventory adjustment, or deactivation.  
-* Success and failure messages shall be displayed immediately after a user performs an operation.  
-* The user interface shall use English as the primary language.  
-* Terminology displayed on the user interface shall remain consistent with the terminology defined in the project's use cases and business requirements.  
-* Date and time formats shall be displayed consistently throughout the system.  
+* The system shall provide a responsive web-based user interface for all authorized users.\
+* The website shall display correctly on commonly used modern browsers, including Google Chrome, Microsoft Edge, Mozilla Firefox, and Safari.\
+* The interface shall be usable on common desktop, laptop, and tablet screen sizes without broken layouts, overlapping components, or inaccessible functions.\
+* Navigation, buttons, forms, tables, status indicators, search fields, filters, and confirmation dialogs shall use a consistent layout throughout the application.\
+* The system shall display only menus, screens, data, and actions that the authenticated user is authorized to access.\
+* Operational lists shall provide appropriate search, filtering, sorting, and pagination functions where the amount of data is large.\
+* Important operational information such as room, task status, responsible person, priority, due time, inspection result, maintenance status, and stock status shall be clearly visible on relevant screens.\
+* Status values shall be displayed consistently across list, detail, dashboard, and report screens.\
+* Required fields shall be clearly marked and validated before data is submitted.\
+* Validation messages shall identify the invalid field and provide clear information so that the user can correct the input.\
+* The system shall display confirmation dialogs before important operations that can significantly affect operational data, such as cancellation, status completion, inventory adjustment, or deactivation.\
+* Success and failure messages shall be displayed immediately after a user performs an operation.\
+* The user interface shall use English as the primary language.\
+* Terminology displayed on the user interface shall remain consistent with the terminology defined in the project's use cases and business requirements.\
+* Date and time formats shall be displayed consistently throughout the system.\
 * The system shall preserve the user's search and filtering context when returning from a detail screen to a list whenever applicable.
 
 #### **4.1.2 External Interfaces**
 
-* HotelOps shall primarily operate as an internal hotel operations web application.  
-* The current system baseline shall not require direct integration with guest-facing systems, online travel agencies, payment gateways, or supplier systems.  
-* Any communication between the web client and the application server shall use standard web protocols.  
-* Client-server communication in the deployed environment shall use HTTPS.  
-* External or infrastructure services, such as the email service used to send temporary passwords, shall not control the execution of the core hotel operational workflows.  
-* Failure of a supporting external service shall not cause unrelated core operations such as housekeeping task processing, maintenance updates, inventory recording, or internal request processing to fail.  
-* When a supporting service cannot be reached, the system shall display an appropriate message and record the failure for technical review where applicable.  
+* HotelOps shall primarily operate as an internal hotel operations web application.\
+* The current system baseline shall not require direct integration with guest-facing systems, online travel agencies, payment gateways, or supplier systems.\
+* Any communication between the web client and the application server shall use standard web protocols.\
+* Client-server communication in the deployed environment shall use HTTPS.\
+* External or infrastructure services, such as the email service used to send temporary passwords, shall not control the execution of the core hotel operational workflows.\
+* Failure of a supporting external service shall not cause unrelated core operations such as housekeeping task processing, maintenance updates, inventory recording, or internal request processing to fail.\
+* When a supporting service cannot be reached, the system shall display an appropriate message and record the failure for technical review where applicable.\
 * Authentication credentials, service keys, or configuration secrets related to infrastructure services shall not be exposed through the user interface.
 
 ### **4.2 Quality Attributes** {#4.2-quality-attributes}
@@ -5870,42 +5870,42 @@ On this screen, the user can also:
 
 The system shall be designed for hotel operational users with different responsibilities and levels of technical experience. The interface shall therefore emphasize simplicity, consistency, and ease of operation.
 
-* Users shall be able to understand and perform the main functions associated with their assigned role after a short period of system familiarization.  
-* Common operations shall require as few unnecessary navigation steps as possible.  
-* Screens serving similar purposes shall follow a consistent layout and interaction pattern.  
-* The system shall clearly differentiate between editable data, read-only information, available actions, and current status.  
-* Important actions shall be placed in visible and predictable positions on relevant screens.  
-* Error messages shall be written in understandable language and shall indicate how the user can resolve the problem.  
-* Users shall not be required to understand technical database identifiers or system implementation details to perform normal operations.  
-* The system shall provide appropriate empty-state messages when no data matches the selected filters.  
-* The system shall clearly indicate loading or processing states for operations that are not completed immediately.  
+* Users shall be able to understand and perform the main functions associated with their assigned role after a short period of system familiarization.\
+* Common operations shall require as few unnecessary navigation steps as possible.\
+* Screens serving similar purposes shall follow a consistent layout and interaction pattern.\
+* The system shall clearly differentiate between editable data, read-only information, available actions, and current status.\
+* Important actions shall be placed in visible and predictable positions on relevant screens.\
+* Error messages shall be written in understandable language and shall indicate how the user can resolve the problem.\
+* Users shall not be required to understand technical database identifiers or system implementation details to perform normal operations.\
+* The system shall provide appropriate empty-state messages when no data matches the selected filters.\
+* The system shall clearly indicate loading or processing states for operations that are not completed immediately.\
 * The system shall prevent repeated submission where a repeated click could create duplicate operational records.
 
 **Role-specific usability requirements:**
 
-* **Housekeeping Staff** shall be able to quickly identify assigned cleaning tasks, room information, priority, current status, and required work.  
-* **Housekeeping Supervisor** shall be able to monitor housekeeping work, assign tasks, review inspection information, and identify tasks requiring rework.  
-* **Maintenance Supervisor shall be able to identify repairs waiting for acceptance, related room or asset information, deadlines, and current work status.**  
-* **Reception shall be able to identify ready, reserved and occupied rooms and perform the permitted occupancy actions quickly.**  
-* **Storekeeper shall be able to clearly distinguish stock receipt, issue, return, adjustment, transfer, current stock balance, material request and replenishment information.**  
-* **Operations Manager shall be able to manage schedules, operational tasks, assets, supply configuration and approvals of replenishment and transfers.**  
-* **Operations Manager** shall be able to view operational exceptions, room readiness information, overdue work, and cross-department operational status.  
-* **Owner** shall be able to access summarized cross-branch operational reports, dashboards, and audit information according to granted permissions.  
+* **Housekeeping Staff** shall be able to quickly identify assigned cleaning tasks, room information, priority, current status, and required work.\
+* **Housekeeping Supervisor** shall be able to monitor housekeeping work, assign tasks, review inspection information, and identify tasks requiring rework.\
+* **Maintenance Supervisor shall be able to identify repairs waiting for acceptance, related room or asset information, deadlines, and current work status.**\
+* **Reception shall be able to identify ready, reserved and occupied rooms and perform the permitted occupancy actions quickly.**\
+* **Storekeeper shall be able to clearly distinguish stock receipt, issue, return, adjustment, transfer, current stock balance, material request and replenishment information.**\
+* **Operations Manager shall be able to manage schedules, operational tasks, assets, supply configuration and approvals of replenishment and transfers.**\
+* **Operations Manager** shall be able to view operational exceptions, room readiness information, overdue work, and cross-department operational status.\
+* **Owner** shall be able to access summarized cross-branch operational reports, dashboards, and audit information according to granted permissions.\
 * **Administrator** shall be able to manage system accounts, roles, permissions, hotel organizational structure, and authorized configuration through clearly separated administration functions.
 
 #### **4.2.2 Reliability and Availability**
 
-* The system shall target an availability of at least **95%**, excluding planned maintenance periods.  
-* Core hotel operational data shall remain consistent when users create, update, approve, complete, or cancel operational records.  
-* A failure during a multi-step update shall not leave the related business data in a partially committed state.  
-* Duplicate submissions shall not create duplicate inventory transactions, task status transitions, approvals, or other critical business records.  
-* Failure of a non-critical supporting function shall not make the entire application unavailable.  
-* Unexpected application errors shall be logged to support troubleshooting.  
-* Technical error logs shall not expose passwords, authentication tokens, or other confidential credentials.  
-* The system shall preserve successfully committed business transactions if the user's connection is interrupted afterward.  
-* The system shall support regular backup of operational and configuration data.  
-* Backup data shall include information necessary to restore important operational records such as tasks, inspections, incidents, maintenance activities, inventory transactions, internal requests, user permissions, and audit history.  
-* Restoration procedures shall maintain relationships between related business records.  
+* The system shall target an availability of at least **95%**, excluding planned maintenance periods.\
+* Core hotel operational data shall remain consistent when users create, update, approve, complete, or cancel operational records.\
+* A failure during a multi-step update shall not leave the related business data in a partially committed state.\
+* Duplicate submissions shall not create duplicate inventory transactions, task status transitions, approvals, or other critical business records.\
+* Failure of a non-critical supporting function shall not make the entire application unavailable.\
+* Unexpected application errors shall be logged to support troubleshooting.\
+* Technical error logs shall not expose passwords, authentication tokens, or other confidential credentials.\
+* The system shall preserve successfully committed business transactions if the user's connection is interrupted afterward.\
+* The system shall support regular backup of operational and configuration data.\
+* Backup data shall include information necessary to restore important operational records such as tasks, inspections, incidents, maintenance activities, inventory transactions, internal requests, user permissions, and audit history.\
+* Restoration procedures shall maintain relationships between related business records.\
 * Planned system maintenance should be performed outside periods of high hotel operational activity whenever possible.
 
 #### **4.2.3 Performance**
@@ -5914,24 +5914,24 @@ The system shall provide sufficient performance for daily hotel operations acros
 
 **Page and Data Response**
 
-* Standard pages and operational lists should normally be displayed within 3 seconds under normal operating conditions.  
-* Standard create, update, assignment, approval, and status-change operations should normally return a result within 3 seconds after submission.  
-* Search, filter, sorting, and pagination operations should normally return results within 3 seconds for standard operational datasets.  
-* Dashboard screens should normally display their main operational information within 5 seconds.  
-* Standard operational reports should normally be generated within 5 seconds for commonly used filters and reporting periods.  
+* Standard pages and operational lists should normally be displayed within 3 seconds under normal operating conditions.\
+* Standard create, update, assignment, approval, and status-change operations should normally return a result within 3 seconds after submission.\
+* Search, filter, sorting, and pagination operations should normally return results within 3 seconds for standard operational datasets.\
+* Dashboard screens should normally display their main operational information within 5 seconds.\
+* Standard operational reports should normally be generated within 5 seconds for commonly used filters and reporting periods.\
 * Reports that require aggregation of larger datasets may take longer, but the system shall provide an appropriate processing indicator if the user must wait for the result.
 
 **Concurrent Operations**
 
-* The system shall support concurrent access by users from both hotel branches.  
-* Concurrent operations shall not result in incorrect stock balances, duplicated status transitions, or overwritten operational decisions.  
-* When two users attempt to modify the same record, the system shall prevent an outdated update from silently overwriting a newer committed change.  
+* The system shall support concurrent access by users from both hotel branches.\
+* Concurrent operations shall not result in incorrect stock balances, duplicated status transitions, or overwritten operational decisions.\
+* When two users attempt to modify the same record, the system shall prevent an outdated update from silently overwriting a newer committed change.\
 * Performance of normal transactional operations shall not significantly degrade when another user generates a report or views a dashboard.
 
 **Database Operations**
 
-* Frequently searched information such as branch, room, department, status, assigned user, task date, incident status, asset, material, and transaction date should be appropriately optimized for retrieval.  
-* Large datasets shall use pagination or an equivalent data-loading approach instead of loading all available records at once.  
+* Frequently searched information such as branch, room, department, status, assigned user, task date, incident status, asset, material, and transaction date should be appropriately optimized for retrieval.\
+* Large datasets shall use pagination or an equivalent data-loading approach instead of loading all available records at once.\
 * Database operations shall retrieve only the information required by the relevant function whenever technically feasible.
 
 #### **4.2.4 Security**
@@ -5940,66 +5940,66 @@ The system shall protect internal hotel operational data against unauthorized ac
 
 **Authentication**
 
-* Users shall authenticate before accessing protected system functions.  
-* Passwords shall never be stored in plain text.  
-* User passwords shall be stored using an appropriate secure one-way password hashing mechanism.  
-* Authentication credentials shall not be displayed or recorded in application logs.  
-* A user session shall become invalid after the user logs out, after the user changes the password or after an Administrator resets the password.  
+* Users shall authenticate before accessing protected system functions.\
+* Passwords shall never be stored in plain text.\
+* User passwords shall be stored using an appropriate secure one-way password hashing mechanism.\
+* Authentication credentials shall not be displayed or recorded in application logs.\
+* A user session shall become invalid after the user logs out, after the user changes the password or after an Administrator resets the password.\
 * The system shall reject requests associated with invalid or expired authentication sessions.
 
 **Role-Based Access Control**
 
-* The system shall implement Role-Based Access Control (RBAC).  
-* Authorization shall follow the assigned role, branch, and department scope where applicable.  
-* The supported roles are:  
-  * Administrator  
-  * Operations Manager  
-  * Housekeeping Supervisor  
-  * Housekeeping Staff  
-  * Maintenance Supervisor  
-  * Reception  
-  * Storekeeper  
-  * Owner  
-* Users shall only be able to view or modify records that fall within their permitted access scope.  
-* Unauthorized functions shall not be displayed as available actions on the user interface.  
-* Hiding a function on the user interface shall not be considered sufficient authorization protection; the server shall also validate the user's permission before executing the request.  
-* A user who manually modifies a URL or request parameter shall not gain access to records outside their authorized scope.  
-* Branch-scoped users shall not be able to view or modify another branch's records unless explicitly granted cross-branch permission.  
+* The system shall implement Role-Based Access Control (RBAC).\
+* Authorization shall follow the assigned role, branch, and department scope where applicable.\
+* The supported roles are:\
+  * Administrator\
+  * Operations Manager\
+  * Housekeeping Supervisor\
+  * Housekeeping Staff\
+  * Maintenance Supervisor\
+  * Reception\
+  * Storekeeper\
+  * Owner\
+* Users shall only be able to view or modify records that fall within their permitted access scope.\
+* Unauthorized functions shall not be displayed as available actions on the user interface.\
+* Hiding a function on the user interface shall not be considered sufficient authorization protection; the server shall also validate the user's permission before executing the request.\
+* A user who manually modifies a URL or request parameter shall not gain access to records outside their authorized scope.\
+* Branch-scoped users shall not be able to view or modify another branch's records unless explicitly granted cross-branch permission.\
 * Department-scoped users shall not be able to perform unauthorized actions on another department's operational records.
 
 **Input and Data Protection**
 
-* User input shall be validated before being stored or used in a business operation.  
-* Database access shall use safe parameterized operations or equivalent mechanisms to reduce SQL injection risks.  
-* Data displayed in web pages shall be handled appropriately to reduce Cross-Site Scripting risks.  
-* Uploaded files shall be validated according to configured file type and size restrictions.  
-* Unauthorized users shall not be able to access protected uploaded files by directly manipulating a file URL or identifier.  
+* User input shall be validated before being stored or used in a business operation.\
+* Database access shall use safe parameterized operations or equivalent mechanisms to reduce SQL injection risks.\
+* Data displayed in web pages shall be handled appropriately to reduce Cross-Site Scripting risks.\
+* Uploaded files shall be validated according to configured file type and size restrictions.\
+* Unauthorized users shall not be able to access protected uploaded files by directly manipulating a file URL or identifier.\
 * Client-server communication shall use HTTPS in the deployed environment.
 
 **Audit and Traceability**
 
-* Important operational actions shall be recorded with sufficient information to identify who performed the action and when it occurred.  
-* Audit information should include the acting user, timestamp, action, affected record, and relevant status or value changes.  
-* Important events such as permission changes, task assignment, inspection decisions, maintenance closure, inventory adjustment, operational status changes, and record deactivation shall be traceable.  
-* Normal operational users shall not be permitted to modify or delete audit history.  
+* Important operational actions shall be recorded with sufficient information to identify who performed the action and when it occurred.\
+* Audit information should include the acting user, timestamp, action, affected record, and relevant status or value changes.\
+* Important events such as permission changes, task assignment, inspection decisions, maintenance closure, inventory adjustment, operational status changes, and record deactivation shall be traceable.\
+* Normal operational users shall not be permitted to modify or delete audit history.\
 * Deactivated users shall remain identifiable in historical operational and audit records.
 
 #### **4.2.5 Safety and Data Protection**
 
 The system shall protect the integrity of operational information because incorrect or lost data may affect housekeeping, maintenance, room readiness, inventory, and internal hotel coordination.
 
-* The system shall prevent incomplete or invalid operational transactions from being treated as successfully completed.  
-* Critical operations shall be validated before the resulting status or inventory information is committed.  
-* The system shall request confirmation before actions that may significantly change or deactivate important operational data.  
-* Inventory adjustments shall retain sufficient information to identify the reason, responsible user, time, and resulting stock change.  
-* Posted inventory transactions shall not be silently overwritten; corrections shall remain traceable.  
-* A completed housekeeping task shall retain its historical information for subsequent inspection and audit purposes.  
-* Inspection results shall remain associated with the corresponding housekeeping task and room.  
-* Maintenance activities shall remain traceable to the associated incident, room, and asset where applicable.  
-* Closing a maintenance incident shall not automatically change unrelated room operational information without the required business action.  
-* Operational task history shall be retained after completion to support reporting and accountability.  
-* Users shall receive a clear warning when an operation cannot be completed because another related record has changed or an applicable business condition has not been satisfied.  
-* System failures shall not cause successfully committed operational data to disappear or revert without an explicit recovery process.  
+* The system shall prevent incomplete or invalid operational transactions from being treated as successfully completed.\
+* Critical operations shall be validated before the resulting status or inventory information is committed.\
+* The system shall request confirmation before actions that may significantly change or deactivate important operational data.\
+* Inventory adjustments shall retain sufficient information to identify the reason, responsible user, time, and resulting stock change.\
+* Posted inventory transactions shall not be silently overwritten; corrections shall remain traceable.\
+* A completed housekeeping task shall retain its historical information for subsequent inspection and audit purposes.\
+* Inspection results shall remain associated with the corresponding housekeeping task and room.\
+* Maintenance activities shall remain traceable to the associated incident, room, and asset where applicable.\
+* Closing a maintenance incident shall not automatically change unrelated room operational information without the required business action.\
+* Operational task history shall be retained after completion to support reporting and accountability.\
+* Users shall receive a clear warning when an operation cannot be completed because another related record has changed or an applicable business condition has not been satisfied.\
+* System failures shall not cause successfully committed operational data to disappear or revert without an explicit recovery process.\
 * Backup and restoration procedures shall preserve business relationships and transaction consistency.
 
 # **V. Requirement Appendix** {#v.-requirement-appendix}
