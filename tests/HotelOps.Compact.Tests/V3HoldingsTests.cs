@@ -37,6 +37,8 @@ public sealed partial class V3IntegrationTests
         await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),ApprovedLines:[new(line.LineId,quantity)]),Ct);
         var issued=(ResourceDto)await f.Documents.Derive(request.DocumentId,new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"ISSUE",f.Warehouse,"Physical handover",[new(line.LineId,quantity)]),Ct);
         var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(issued.Fields["documentId"]));
+        // The fixture clock is fixed; align DB-default creation time before posting under that clock.
+        issue.CreatedAt=f.Clock.GetUtcNow().UtcDateTime;await f.Db.SaveChangesAsync();
         await f.Documents.Act(issue.DocumentId,"post",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid()),Ct);
         return(issue,await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==issue.DocumentId));
     }

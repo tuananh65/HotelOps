@@ -1,5 +1,9 @@
 /** Business errors shared by work, supply, shift and typed request screens. */
 export const p0Errors: Record<string, string> = {
+  REUSABLE_RETURN_AWAITING_VERIFICATION:
+    "Còn vật tư thiếu đang chờ xác minh. Liên hệ giám sát để đối soát trước khi kết ca.",
+  RETURN_CONDITION_REQUIRES_REVIEW:
+    "Còn đề nghị trả vật tư bẩn, hỏng hoặc hết hạn. Nhờ thủ kho xác nhận tình trạng trước khi kết ca.",
   ROOM_ISSUE_BROKEN_OBJECT_REQUIRED:
     "Chọn tài sản hoặc vật tư tái sử dụng thực tế trong phòng để báo hỏng.",
   INVALID_ROOM_SELECTION:

@@ -26,6 +26,10 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         if(d.Kind=="MATERIAL_REQUEST"&&action=="read"){
             Output.Require(await (await MaterialHistoryScope(d.BranchId,ct)).AnyAsync(x=>x.DocumentId==d.DocumentId,ct),"PERMISSION_DENIED",403);return d;
         }
+        if(d.Kind=="MATERIAL_REQUEST"&&action=="confirm-issue"){
+            await access.RequireRolePermission("STOREKEEPER","MR_FULFILL",d.BranchId,ct);
+            await access.RequireRolePermission("STOREKEEPER","STOCK_ISSUE_POST",d.BranchId,ct);return d;
+        }
         if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null&&action is "create" or "submit" or "cancel"){
             Output.Require(d.CreatedBy==actor.Id,"DOCUMENT_OWNER_REQUIRED",403);await RequireRoomSupplyMutation(d,ct);return d;
         }
@@ -174,8 +178,13 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         await db.SaveChangesAsync(ct);await Event(d,"LINE_SAVED",Guid.NewGuid(),null,ct);return (object)new{document=Output.Record(d),line=Output.Record(line)};
     },ct);
     public Task<object> Act(long id,string action,ActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+        if(action=="confirm-issue")return await ConfirmPersonalIssue(id,r,ct);
         await StaffSupplyService.Lock(db,ct);
-        var d=await Load(id,action,ct);Output.Version(d.RowVersion,r.RowVersion);Output.Key(r.OperationKey);
+        var d=await Load(id,action,ct);Output.Key(r.OperationKey);
+        if(action=="post"&&d.Kind=="ISSUE"&&d.PostedAt!=null&&d.SourceDocumentId is long requestId
+            &&await IsPersonalRequest(await db.InventoryDocuments.SingleAsync(x=>x.DocumentId==requestId,ct),ct)
+            &&await db.DocumentEvents.AnyAsync(e=>e.DocumentId==id&&e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey&&e.EventType=="POST",ct))return (object)Output.Record(d);
+        Output.Version(d.RowVersion,r.RowVersion);
         Output.Require(!await db.DocumentEvents.AnyAsync(e=>e.DocumentId==id&&e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey,ct),"OPERATION_ALREADY_APPLIED");
         var lines=await db.InventoryDocumentLines.Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct);var now=clock.GetUtcNow().UtcDateTime;
         if(action!="cancel")Output.Require(lines.Length>0,"DOCUMENT_LINES_REQUIRED");
@@ -288,6 +297,12 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             Output.Require(await db.InventoryItems.AnyAsync(i=>i.ItemId==l.ItemId&&i.IsActive,ct),"ITEM_INACTIVE");
             var sign=incoming?1m:-1m;long? reverse=null;
             var original=l.SourceLineId==null?null:await db.InventoryDocumentLines.SingleOrDefaultAsync(x=>x.LineId==l.SourceLineId&&x.DocumentId==d.SourceDocumentId&&x.ItemId==l.ItemId,ct);
+            if(d.Kind=="ISSUE"){
+                Output.Require(original!=null,"SOURCE_LINE_REQUIRED");
+                var remaining=await Remaining(source!,original!,"ISSUE",ct)*original!.ConversionFactor;
+                var planned=-pending.Where(m=>lines.Any(previous=>previous.LineId==m.LineId&&previous.SourceLineId==l.SourceLineId)).Sum(m=>m.SignedBaseQty);
+                Output.Require(qty+planned<=remaining,"SOURCE_QUANTITY_EXCEEDED");
+            }
             if(d.Kind is "RETURN" or "TRANSFER_RECEIPT" or "ADJUSTMENT" or "REVERSAL")Output.Require(original!=null,"SOURCE_LINE_REQUIRED");
             if(d.Kind is "RETURN" or "TRANSFER_RECEIPT"||d.Kind=="RECEIPT"&&source?.Kind=="REPLENISHMENT"){
                 Output.Require(original!=null,"SOURCE_LINE_REQUIRED");
@@ -321,6 +336,10 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         d.PostedBy=actor.Id;d.PostedAt=clock.GetUtcNow().UtcDateTime;d.Status=d.Kind=="TRANSFER"?"IN_TRANSIT":"POSTED";
         await db.SaveChangesAsync(ct);
         foreach(var movement in pending){db.StockMovements.Add(movement);await db.SaveChangesAsync(ct);await new StockBatchAccounting(db,clock).Post(d,movement,ct);}
+        if(d.Kind=="ISSUE"&&source!=null&&await IsPersonalRequest(source,ct)){
+            await new StaffSupplyService(db,access,actor,atomic,audit,clock,this).CreditPersonalIssue(d,source,r.OperationKey,ct);
+            notifications.Add(source.BranchId,source.CreatedBy,"DOCUMENT_POST","Vật tư đã được xuất kho và cộng vào Vật tư của tôi",null,source.DocumentId,r.OperationKey);
+        }
         var fulfillmentSource=source;
         if(d.Kind=="REVERSAL"&&source?.SourceDocumentId!=null)
             fulfillmentSource=await db.InventoryDocuments.SingleAsync(x=>x.DocumentId==source.SourceDocumentId,ct);

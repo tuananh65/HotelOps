@@ -37,9 +37,9 @@ export default function PersonalMaterials() {
       <button onClick={() => setForm("additional")}>Bổ sung vật tư giữa ca</button>
     </div>}
     {maintenance && !hk && <p>Yêu cầu vật tư tại công việc bảo trì được giao khi cần sử dụng. Công việc không cần vật tư vẫn thực hiện bình thường.</p>}
-    <p>Chỉ lượng đã xác nhận thực nhận mới được sử dụng. Đề nghị trả cần thủ kho xác nhận; kết thúc ca không tự trả vật tư.</p>
+    <p>{hk ? "Vật tư được cộng ngay khi thủ kho xác nhận xuất. Ghi nhận số lượng đã dùng tại đây; kết thúc ca hoàn phần còn giữ về kho." : "Chỉ lượng đã xác nhận thực nhận mới được sử dụng. Đề nghị trả cần thủ kho xác nhận."}</p>
     {form && canRequest && <PersonalMaterialRequest key={`${branch}:${form}`} initial={form === "initial"} close={() => setForm(null)} saved={() => { setForm(null); setPage(1); refresh(n => n + 1); }}/>}
-    <ShiftSupplyBalances key={`${branch}:${profile.user.fields.userId}`} branch={branch} userId={profile.user.fields.userId} assignmentIds={[]} revision={revision}/>
+    <ShiftSupplyBalances key={`${branch}:${profile.user.fields.userId}`} branch={branch} userId={profile.user.fields.userId} assignmentIds={[]} revision={revision} currentShift={hk}/>
     {hk && <details><summary>Lịch sử yêu cầu vật tư và đồ dùng phòng</summary>
       <State {...history} retry={() => refresh(n => n + 1)}>
         {(history.data?.items || []).map((d: Row) => <MaterialHistoryEntry key={d.documentId} request={d}/>)}

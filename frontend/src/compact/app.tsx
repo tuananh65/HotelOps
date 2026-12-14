@@ -64,6 +64,7 @@ const OwnerWorkspace = lazy(() => import("./owner-workspace"));
 const HousekeepingWorkspace = lazy(() => import("./housekeeping-workspace"));
 const CleaningPersonal = lazy(() => import("./cleaning-personal"));
 const PersonalProfile = lazy(() => import("./personal-profile"));
+const PersonalMaterials = lazy(() => import("./personal-materials"));
 const ShiftClose = lazy(() => import("./shift-close"));
 const OperationsWorkspace = lazy(() => import("./operations-workspace"));
 const AttendanceSummary = lazy(() => import("./attendance-summary"));
@@ -96,6 +97,8 @@ function Shell() {
     branchRoles.every((r) => r.code === "OPERATION_MANAGER");
   const housekeepingStaff =
     branchRoles.length > 0 && branchRoles.every((r) => r.code === "HK_STAFF");
+  const personalMaterials = branchRoles.some(r => r.code === "HK_STAFF") &&
+    !branchRoles.some(r => r.code === "OPERATION_MANAGER") && can("MR_VIEW");
   const housekeepingSupervisor =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "HOUSEKEEPING_SUPERVISOR");
@@ -537,6 +540,7 @@ function Shell() {
       (n.id !== "workday" || can("SHIFT_MANAGE", false)) &&
       (n.id !== "configuration" || !maintenanceSupervisor),
   );
+  if (personalMaterials) nav.push({ id: "my-materials", name: "Vật tư của tôi", icon: Package, show: true });
   if (
     !maintenanceSupervisor &&
     can("CHECKLIST_MANAGE", false) &&
@@ -953,6 +957,8 @@ function Shell() {
                   />
                 ) : housekeepingStaff && active === "history" ? (
                   <CleaningPersonal historyPage />
+                ) : active === "my-materials" && personalMaterials ? (
+                  <><PageTitle><h1>Vật tư của tôi</h1></PageTitle><PersonalMaterials key={branch} /></>
                 ) : active === "dashboard" && housekeepingStaff ? (
                   <HousekeepingPersonal />
                 ) : active === "dashboard" && storekeeper ? (

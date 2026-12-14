@@ -20,9 +20,12 @@ internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvide
         if(position==null){position=new ReusablePosition{BranchId=branch,ItemId=item,WarehouseId=warehouse,UserId=user,RoomId=room,LocationKey=key,Status=status};db.ReusablePositions.Add(position);await db.SaveChangesAsync(ct);}
         return position;
     }
-    internal async Task Move(ReusablePosition? source,ReusablePosition destination,decimal quantity,long actor,Guid key,string kind,string reason,CancellationToken ct,long? work=null,long? documentLine=null,bool postWarehouse=true,long? writeOffId=null)
+    internal async Task Move(ReusablePosition? source,ReusablePosition destination,decimal quantity,long actor,Guid key,string kind,string reason,CancellationToken ct,long? work=null,long? documentLine=null,bool postWarehouse=true,long? writeOffId=null,StaffSupplyAllocation? shiftReturnAllocation=null)
     {
         Output.Require(quantity>0&&SupplyMath.ValidQuantity(quantity),"INVALID_SUPPLY_QUANTITY",400);
+        if(shiftReturnAllocation!=null)Output.Require(source?.UserId==shiftReturnAllocation.UserId&&actor==shiftReturnAllocation.UserId
+            &&source.BranchId==shiftReturnAllocation.BranchId&&destination.WarehouseId!=null&&source.WarehouseId==null
+            &&kind=="HANDOVER"&&work==null&&documentLine==null&&writeOffId==null&&postWarehouse,"SUPPLY_OWNER_REQUIRED",403);
         if(ReusableShelfLifePolicy.RequiresUsableStock(source?.Status,destination.Status))
             Output.Require(!await ReusableShelfLifePolicy.Overdue(db,destination.BranchId,destination.ItemId,clock.GetUtcNow().UtcDateTime,ct),"REUSABLE_SHELF_REVIEW_REQUIRED",409);
         if(source?.Status=="DIRTY"){
@@ -46,11 +49,11 @@ internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvide
             var from=source?.Status is "WRITTEN_OFF" or "LEGACY_REVIEW"?null:source?.WarehouseId;
             var to=destination.Status is "WRITTEN_OFF" or "LEGACY_REVIEW"?null:destination.WarehouseId;
             if(from!=to){if(from!=null)entry.DocumentLineId=await PostPhysical(destination.BranchId,destination.ItemId,from.Value,-quantity,actor,key,reason,ct,writeOffId);
-                if(to!=null)entry.DocumentLineId=await PostPhysical(destination.BranchId,destination.ItemId,to.Value,quantity,actor,key,reason,ct);}
+                if(to!=null)entry.DocumentLineId=await PostPhysical(destination.BranchId,destination.ItemId,to.Value,quantity,actor,key,reason,ct,shiftReturnAllocation:shiftReturnAllocation,returnMovement:entry);}
         }
         await db.SaveChangesAsync(ct);
     }
-    private async Task<long> PostPhysical(long branch,long item,long warehouse,decimal signedQuantity,long actor,Guid key,string reason,CancellationToken ct,long? writeOffId=null)
+    private async Task<long> PostPhysical(long branch,long item,long warehouse,decimal signedQuantity,long actor,Guid key,string reason,CancellationToken ct,long? writeOffId=null,StaffSupplyAllocation? shiftReturnAllocation=null,ReusableMovement? returnMovement=null)
     {
         var incoming=signedQuantity>0;var now=clock.GetUtcNow().UtcDateTime;
         var approval=writeOffId==null?null:await db.ReusableWriteOffs.SingleAsync(w=>w.WriteOffId==writeOffId&&w.Status=="APPROVED",ct);
@@ -62,6 +65,13 @@ internal sealed class ReusableAccounting(HotelOpsCompactDbContext db,TimeProvide
         var unit=await db.InventoryItems.Where(i=>i.ItemId==item).Select(i=>i.BaseUnitId).SingleAsync(ct);
         var line=new InventoryDocumentLine{BranchId=branch,DocumentId=document.DocumentId,LineNo=1,ItemId=item,UnitId=unit,UnitKind="UOM",ActualQty=Math.Abs(signedQuantity),ConversionFactor=1};
         db.InventoryDocumentLines.Add(line);await db.SaveChangesAsync(ct);
+        if(shiftReturnAllocation!=null){
+            Output.Require(incoming&&returnMovement!=null,"SUPPLY_RETURN_MISMATCH");
+            db.SupplyStockDocuments.Add(new SupplyStockDocument{DocumentId=document.DocumentId,AllocationId=shiftReturnAllocation.AllocationId,
+                WarehouseId=warehouse,Purpose="RETURN",OperationKey=key});
+            returnMovement!.DocumentLineId=line.LineId;
+            await db.SaveChangesAsync(ct);
+        }
         document.Status="POSTED";document.PostedBy=actor;document.PostedAt=now;await db.SaveChangesAsync(ct);
         db.StockMovements.Add(new StockMovement{BranchId=branch,LineId=line.LineId,WarehouseId=warehouse,ItemId=item,SignedBaseQty=signedQuantity,CreatedBy=actor,OccurredAt=now});
         db.DocumentEvents.Add(new DocumentEvent{BranchId=branch,DocumentId=document.DocumentId,EventType="REUSABLE_MOVEMENT",RevisionNo=1,ActorUserId=actor,OperationKey=key,Reason=reason,

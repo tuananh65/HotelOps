@@ -69,13 +69,51 @@ public sealed partial class StaffSupplyService
             Output.Require(selected.Quantity<=line.BaseQty-received,"RECEIPT_EXCEEDS_OUTSTANDING");
             if(selected.Quantity<line.BaseQty-received)Output.Reason(input.DiscrepancyReason);
             if(selected.Quantity==0)continue;
+            await CreditReceiptLine(issue,line,allocation,selected.Quantity,input.OperationKey,input.DiscrepancyReason??"Employee physical receipt",ct);
+        }
+        audit.Add("MaterialReceipt",documentId,"RECEIVED",issue.BranchId,after:new ReceiptSnapshot(payload,allocation.AllocationId),key:input.OperationKey);
+        await db.SaveChangesAsync(ct);return new{allocationId=allocation.AllocationId,alreadyApplied=false};
+    },ct);
+
+    internal async Task CreditPersonalIssue(InventoryDocument issue,InventoryDocument request,Guid key,CancellationToken ct)
+    {
+        Output.Require(db.Database.CurrentTransaction!=null,"SUPPLY_TRANSACTION_REQUIRED");
+        await access.RequireRolePermission("STOREKEEPER","STOCK_ISSUE_POST",issue.BranchId,ct);
+        Output.Require(issue.PostedBy==actor.Id&&issue.PostedAt!=null&&issue.Kind=="ISSUE"&&issue.SourceDocumentId==request.DocumentId
+            &&request.ReceivingRoomId==null&&request.SourceWorkId==null,"EMPLOYEE_ISSUE_REQUIRED");
+        var provenance=await db.AuditLogs.AsNoTracking().SingleAsync(a=>a.EntityType=="PersonalMaterialRequest"&&a.Action=="REQUESTED"
+            &&a.EntityKey==request.DocumentId.ToString()&&a.ActorUserId==request.CreatedBy&&a.BranchId==request.BranchId,ct);
+        using var context=JsonDocument.Parse(provenance.AfterJson!);
+        var assignmentId=context.RootElement.GetProperty("AssignmentId").GetInt64();
+        Output.Require(await (from assignment in db.WorkdayAssignments join shift in db.WorkdayShifts on assignment.ShiftId equals shift.ShiftId
+            join role in db.Roles on shift.RoleId equals role.RoleId
+            where assignment.AssignmentId==assignmentId&&assignment.UserId==request.CreatedBy&&assignment.Status=="WORKING"
+                &&assignment.StartedAt!=null&&assignment.StartedAt<=Now&&assignment.EndedAt==null&&shift.BranchId==issue.BranchId
+                &&shift.IsActive&&role.IsActive&&role.Code=="HK_STAFF" select assignment.AssignmentId).AnyAsync(ct),"ACTIVE_SHIFT_REQUIRED",403);
+        await HotelOps.Api.Compact.Security.ShiftCommandAccess.Require(db,request.CreatedBy,issue.BranchId,Now,ct,"MR_CREATE",true);
+        var allocation=await db.StaffSupplyAllocations.SingleOrDefaultAsync(a=>a.AssignmentId==assignmentId,ct);
+        if(allocation==null){allocation=new StaffSupplyAllocation{BranchId=issue.BranchId,UserId=request.CreatedBy,AssignmentId=assignmentId,Status="OPEN",CreatedAt=Now};
+            db.StaffSupplyAllocations.Add(allocation);await db.SaveChangesAsync(ct);}
+        Output.Require(allocation.Status!="CLOSED"&&allocation.UserId==request.CreatedBy&&allocation.BranchId==issue.BranchId,"SUPPLY_ALLOCATION_CLOSED");
+        foreach(var line in await db.InventoryDocumentLines.Where(l=>l.DocumentId==issue.DocumentId).OrderBy(l=>l.LineNo).ToArrayAsync(ct)){
+            Output.Require(await Received(line.LineId,ct)==0,"RECEIPT_EXCEEDS_OUTSTANDING");
+            await CreditReceiptLine(issue,line,allocation,line.ActualQty*line.ConversionFactor,key,"Thủ kho xác nhận xuất và bàn giao vật tư cá nhân",ct);
+        }
+        audit.Add("MaterialReceipt",issue.DocumentId,"RECEIVED",issue.BranchId,
+            after:new{allocation.AllocationId,recipientUserId=request.CreatedBy,sourceRequestId=request.DocumentId,confirmation="STOREKEEPER_ISSUE"},key:key);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task CreditReceiptLine(InventoryDocument issue,InventoryDocumentLine line,StaffSupplyAllocation allocation,
+        decimal quantity,Guid key,string reason,CancellationToken ct)
+    {
             var profile=await db.ItemLifecycleProfiles.SingleAsync(p=>p.BranchId==issue.BranchId&&p.ItemId==line.ItemId,ct);
             if(profile.Classification=="REUSABLE"){
-                Output.Require(decimal.Truncate(selected.Quantity)==selected.Quantity,"INVALID_SUPPLY_QUANTITY",400);
+                Output.Require(decimal.Truncate(quantity)==quantity,"INVALID_SUPPLY_QUANTITY",400);
                 var accounting=new ReusableAccounting(db,clock);
-                var transit=await accounting.Position(issue.BranchId,line.ItemId,"IN_TRANSIT",null,actor.Id,null,ct);
-                var holding=await accounting.Position(issue.BranchId,line.ItemId,"STAFF_HOLDING",null,actor.Id,null,ct);
-                await accounting.Move(transit,holding,selected.Quantity,actor.Id,input.OperationKey,"RECEIPT",input.DiscrepancyReason??"Employee physical receipt",ct,documentLine:line.LineId,postWarehouse:false);
+                var transit=await accounting.Position(issue.BranchId,line.ItemId,"IN_TRANSIT",null,allocation.UserId,null,ct);
+                var holding=await accounting.Position(issue.BranchId,line.ItemId,"STAFF_HOLDING",null,allocation.UserId,null,ct);
+                await accounting.Move(transit,holding,quantity,actor.Id,key,"RECEIPT",reason,ct,documentLine:line.LineId,postWarehouse:false);
             }else{
                 Output.Require(profile.Classification=="CONSUMABLE","CONSUMABLE_CLASSIFICATION_REQUIRED");
                 var unit=await db.InventoryItems.Where(i=>i.ItemId==line.ItemId).Select(i=>i.BaseUnitId).SingleAsync(ct);
@@ -83,14 +121,11 @@ public sealed partial class StaffSupplyService
                 if(balance==null){balance=new StaffSupplyBalance{AllocationId=allocation.AllocationId,ItemId=line.ItemId,WarehouseId=issue.SourceWarehouseId!.Value,UnitId=unit};
                     db.StaffSupplyBalances.Add(balance);await db.SaveChangesAsync(ct);}
                 Output.Require(balance.WarehouseId==issue.SourceWarehouseId,"STAFF_WAREHOUSE_MISMATCH");
-                balance.AdditionalIssued+=selected.Quantity;
-                var ledger=new StaffSupplyLedger{BalanceId=balance.BalanceId,Kind="ADDITIONAL",Quantity=selected.Quantity,DocumentLineId=line.LineId,
-                    ActorUserId=actor.Id,OperationKey=new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{input.OperationKey}:{line.LineId}"))[..16]),OccurredAt=Now};
+                balance.AdditionalIssued+=quantity;
+                var ledger=new StaffSupplyLedger{BalanceId=balance.BalanceId,Kind="ADDITIONAL",Quantity=quantity,DocumentLineId=line.LineId,
+                    ActorUserId=actor.Id,OperationKey=new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{key}:{line.LineId}"))[..16]),OccurredAt=Now};
                 db.StaffSupplyLedgers.Add(ledger);await db.SaveChangesAsync(ct);
                 await new StockBatchAccounting(db,clock).Receive(ledger,ct);
             }
-        }
-        audit.Add("MaterialReceipt",documentId,"RECEIVED",issue.BranchId,after:new ReceiptSnapshot(payload,allocation.AllocationId),key:input.OperationKey);
-        await db.SaveChangesAsync(ct);return new{allocationId=allocation.AllocationId,alreadyApplied=false};
-    },ct);
+    }
 }

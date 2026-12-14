@@ -21,7 +21,8 @@ public sealed partial class StaffSupplyService
             var itemName=request.PositionId!=null
                 ?await (from p in db.ReusablePositions join i in db.InventoryItems on p.ItemId equals i.ItemId where p.PositionId==request.PositionId select i.Name).SingleAsync(ct)
                 :await (from b in db.StaffSupplyBalances join i in db.InventoryItems on b.ItemId equals i.ItemId where b.BalanceId==request.BalanceId select i.Name).SingleAsync(ct);
-            result.Add(new{returnId=row.AuditId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,userId=row.ActorUserId,itemName,canConfirm=keeper&&confirmed<request.Quantity});
+            var shiftClosed=await db.AuditLogs.AsNoTracking().AnyAsync(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==row.AuditId.ToString()&&a.Action=="SHIFT_CLOSED",ct);
+            result.Add(new{returnId=row.AuditId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,userId=row.ActorUserId,itemName,shiftClosed,canConfirm=keeper&&!shiftClosed&&confirmed<request.Quantity});
         }
         return result;
     }
@@ -55,6 +56,7 @@ public sealed partial class StaffSupplyService
         var payload=JsonSerializer.Serialize(new{returnId,input});
         var retry=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="MaterialReturn"&&a.Action=="CONFIRMED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(retry!=null){Output.Require(retry.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{returnId,alreadyApplied=true};}
+        Output.Require(!await db.AuditLogs.AnyAsync(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==returnId.ToString()&&a.Action=="SHIFT_CLOSED",ct),"RETURN_EXCEEDS_AVAILABLE");
         Output.Require(input.Quantity>0&&SupplyMath.ValidQuantity(input.Quantity)&&input.Condition is "GOOD" or "DAMAGED" or "DIRTY" or "EXPIRED" or "QUARANTINED","INVALID_RETURN_QUANTITY_OR_CONDITION",400);
         Output.Require(input.Condition!="GOOD"||request.Condition=="GOOD","RETURN_CONDITION_REQUIRES_REVIEW");
         var confirmations=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==returnId.ToString()&&a.Action=="CONFIRMED").Select(a=>a.AfterJson).ToArrayAsync(ct);

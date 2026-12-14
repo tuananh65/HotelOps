@@ -92,8 +92,8 @@ public sealed partial class V3IntegrationTests
         var expiry=new ShiftExpiryService(f.Db,f.Atomic,f.Clock,f.Supplies);
         var workday=new WorkdayService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,expiry,f.Supplies);
         await workday.Action(day.AssignmentId,"end",new(Convert.ToBase64String(day.RowVersion),Guid.NewGuid()),Ct);
-        Assert.Equal("ENDED",day.Status);Assert.Equal(stock+1,await f.Db.StockMovements.CountAsync());
-        Assert.Equal(1,SupplyMath.Remaining(balance));Assert.Equal(1,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==balance.BalanceId).SumAsync(h=>h.Quantity));
+        Assert.Equal("ENDED",day.Status);Assert.Equal(stock+2,await f.Db.StockMovements.CountAsync());
+        Assert.Equal(0,SupplyMath.Remaining(balance));Assert.Equal(0,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==balance.BalanceId).SumAsync(h=>h.Quantity));
     }
 
     private static async Task<long> ExecutionMaintenanceShift(Fixture f)

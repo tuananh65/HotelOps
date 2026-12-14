@@ -119,12 +119,14 @@ public sealed partial class StaffSupplyService
             }
             // The proposal follows the damaged units to warehouse custody; its decision,
             // author and quantity remain unchanged. The caller holds the supply lock and transaction.
-            var proposals=await db.ReusableWriteOffs.Where(w=>w.PositionId==source.PositionId&&w.Status=="PENDING").ToArrayAsync(ct);
+            var proposals=await ReusableAccounting.ReservedWriteOffs(db).Where(w=>w.PositionId==source.PositionId).ToArrayAsync(ct);
             var held=proposals.Sum(w=>w.Quantity);
             Output.Require(held<=source.Quantity,"REUSABLE_AVAILABLE_INSUFFICIENT");
             Output.Require(held==0||source.Status=="DAMAGED","DAMAGED_ITEMS_REQUIRED");
             var returning=source.Quantity;
-            var target=await accounting.Position(allocation.BranchId,source.ItemId,source.Status=="STAFF_HOLDING"?"READY":source.Status,warehouses[0],null,null,ct);
+            var overdue=await ReusableShelfLifePolicy.Overdue(db,allocation.BranchId,source.ItemId,Now,ct);
+            var targetStatus=source.Status=="STAFF_HOLDING"?(overdue?"DAMAGED":"READY"):source.Status;
+            var target=await accounting.Position(allocation.BranchId,source.ItemId,targetStatus,warehouses[0],null,null,ct);
             foreach(var proposal in proposals){
                 proposal.PositionId=target.PositionId;
                 SystemSupplyAudit(allocation,"REUSABLE_WRITE_OFF_RELOCATED",key,
@@ -133,7 +135,14 @@ public sealed partial class StaffSupplyService
             // Accounting checks the persisted reservation, so relocate it before moving stock.
             // Both saves commit or roll back together with the shift closure.
             if(proposals.Length>0)await db.SaveChangesAsync(ct);
-            await accounting.Move(source,target,returning,author,Guid.NewGuid(),"HANDOVER",$"Hoàn trả vật tư tái sử dụng cuối ca {allocation.AssignmentId}",ct);
+            var movementKey=Guid.NewGuid();
+            if(authorizingUserId==null){
+                audit.Add("StaffSupplyAllocation",allocation.AllocationId,"SHIFT_RETURN_REQUESTED",allocation.BranchId,
+                    after:new{allocation.AssignmentId,allocation.UserId,parentOperationKey=key,source.PositionId},key:movementKey);
+                await db.SaveChangesAsync(ct);
+            }
+            await accounting.Move(source,target,returning,author,movementKey,"HANDOVER",$"Hoàn trả vật tư tái sử dụng cuối ca {allocation.AssignmentId}",ct,
+                shiftReturnAllocation:authorizingUserId==null?allocation:null);
         }
         SystemSupplyAudit(allocation,"REUSABLE_RETURN_HANDOVER",key,
             new{allocation.AssignmentId,allocation.UserId,authorizingUserId,positions=positions.Select(p=>p.PositionId)});

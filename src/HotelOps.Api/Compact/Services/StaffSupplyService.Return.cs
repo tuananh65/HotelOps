@@ -39,6 +39,7 @@ public sealed partial class StaffSupplyService
     {
         var assignment=await db.WorkdayAssignments.SingleAsync(a=>a.AssignmentId==allocation.AssignmentId,ct);
         await CancelEndedRefills(allocation,key,ct);
+        if(!automatic)await CancelShiftReturnRequests(allocation,key,ct);
         var balances=await db.StaffSupplyBalances.Where(b=>b.AllocationId==allocation.AllocationId).ToArrayAsync(ct);
         var ids=balances.Select(b=>b.BalanceId).ToArray();
         var holds=await (from r in db.SupplyReservations join work in db.WorkItems on r.WorkId equals work.WorkId
@@ -69,11 +70,35 @@ public sealed partial class StaffSupplyService
             }
         }
         await ReturnReusable(allocation,key,ct,automatic?assignment.CreatedBy:null);
+        if(!automatic)Output.Require(!await db.ReusablePositions.AnyAsync(p=>p.BranchId==allocation.BranchId&&p.UserId==allocation.UserId
+            &&p.Quantity>0&&(p.Status=="STAFF_HOLDING"||p.Status=="DIRTY"||p.Status=="DAMAGED"),ct),"STAFF_BATCH_RECONCILIATION_REQUIRED");
         allocation.Status="CLOSED";allocation.ClosedAt=Now;allocation.ShortageReason=null;
         SystemSupplyAudit(allocation,"RETURNED_CLOSED",key,new{allocation.AssignmentId,assignment.CreatedBy,automatic,
             returned=remaining.Select(x=>new{x.b.ItemId,quantity=x.Item2}),
             releasedReservations=holds.Select(h=>new{h.Reservation.ReservationId,h.Reservation.WorkId,h.CompletedAt,h.Status}),
             legacyPolicy="RESERVED is not USE; release remaining holds without changing posted consumption"});
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task CancelShiftReturnRequests(StaffSupplyAllocation allocation,Guid key,CancellationToken ct)
+    {
+        var balanceIds=await db.StaffSupplyBalances.Where(b=>b.AllocationId==allocation.AllocationId).Select(b=>b.BalanceId).ToArrayAsync(ct);
+        var positionIds=await db.ReusablePositions.Where(p=>p.BranchId==allocation.BranchId&&p.UserId==allocation.UserId)
+            .Select(p=>p.PositionId).ToArrayAsync(ct);
+        var requests=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED"
+            &&a.BranchId==allocation.BranchId&&a.ActorUserId==allocation.UserId).ToArrayAsync(ct);
+        foreach(var row in requests){
+            var request=JsonSerializer.Deserialize<Contracts.RequestMaterialReturnRequest>(row.AfterJson!)!;
+            if(!balanceIds.Contains(request.BalanceId)&&!(request.PositionId is long position&&positionIds.Contains(position)))continue;
+            if(await db.AuditLogs.AnyAsync(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==row.AuditId.ToString()&&a.Action=="SHIFT_CLOSED",ct))continue;
+            if(request.Condition!="GOOD"){
+                var confirmations=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==row.AuditId.ToString()&&a.Action=="CONFIRMED")
+                    .Select(a=>a.AfterJson).ToArrayAsync(ct);
+                var confirmed=confirmations.Sum(j=>JsonDocument.Parse(j!).RootElement.GetProperty("quantity").GetDecimal());
+                Output.Require(confirmed>=request.Quantity,"RETURN_CONDITION_REQUIRES_REVIEW");
+            }
+            audit.Add("MaterialReturn",row.AuditId,"SHIFT_CLOSED",allocation.BranchId,after:new{allocation.AssignmentId},key:key);
+        }
         await db.SaveChangesAsync(ct);
     }
 

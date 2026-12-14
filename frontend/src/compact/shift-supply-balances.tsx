@@ -1,6 +1,12 @@
-import { useState } from "react";
-import { timestamp } from "./api";
-import { State, useQuery } from "./ui";
+import { useEffect, useState } from "react";
+import { dateKey, timestamp } from "./api";
+import { AlertPopup } from "./alert-popup";
+import { Empty, State, useQuery } from "./ui";
+import UsePersonalMaterial from "./use-personal-material";
+import {
+  activeHousekeepingShift,
+  type WorkdaySnapshot,
+} from "./shift-reminders";
 import MaterialHandovers, {
   MaterialReturns,
   RequestMaterialReturn,
@@ -10,23 +16,161 @@ import {
   supplyQuantity,
   type SupplyAllocation,
   type SupplyLedger,
+  type SupplyBalance,
 } from "./supply-api";
 
-export default function ShiftSupplyBalances({
-  branch,
-  userId,
-  assignmentIds,
-  activeId,
-  pendingReturnIds = [],
-  revision,
-}: {
+type BalanceProps = {
   branch: number;
   userId: number;
   assignmentIds: number[];
   activeId?: number;
   pendingReturnIds?: number[];
   revision: number;
-}) {
+  currentShift?: boolean;
+};
+
+export default function ShiftSupplyBalances(props: BalanceProps) {
+  return props.currentShift ? (
+    <CurrentShiftBalances {...props} />
+  ) : (
+    <HistoricalBalances {...props} />
+  );
+}
+
+function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
+  const [refresh, setRefresh] = useState(0);
+  const [calendarDate] = useState(dateKey);
+  const [using, setUsing] = useState<SupplyBalance | null>(null);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    const reload = () => setRefresh((value) => value + 1);
+    const events = [
+      "focus",
+      "compact:notification-change",
+      "compact:shift-required",
+      "compact:materials-changed",
+    ];
+    events.forEach((event) => window.addEventListener(event, reload));
+    return () =>
+      events.forEach((event) => window.removeEventListener(event, reload));
+  }, []);
+  const workday = useQuery<WorkdaySnapshot>(
+    `workday?branchId=${branch}&date=${calendarDate}`,
+    revision + refresh,
+  );
+  const active = activeHousekeepingShift(workday.data);
+  const query = useQuery<SupplyAllocation[]>(
+    active
+      ? `supplies/allocations?branchId=${branch}&userId=${userId}&assignmentId=${active.assignmentId}`
+      : null,
+    revision + refresh,
+  );
+  const rows = (query.data || []).filter(
+    (row) =>
+      row.assignmentId === active?.assignmentId && row.status !== "CLOSED",
+  );
+  const consumables = rows.flatMap((row) =>
+    row.items.filter((item) => item.remaining > 0),
+  );
+  const reusable = rows.flatMap((row) =>
+    (row.reusableItems || []).filter((item) => item.quantity > 0),
+  );
+  useEffect(() => {
+    setUsing(null);
+  }, [active?.assignmentId]);
+  return (
+    <section aria-label="Vật tư đang giữ trong ca">
+      {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
+      <State {...workday} retry={() => setRefresh((value) => value + 1)}>
+        {!active ? (
+          <Empty>
+            Chưa có ca buồng phòng đang làm. Danh sách vật tư của tôi đang
+            trống.
+          </Empty>
+        ) : (
+          <State {...query} retry={() => setRefresh((value) => value + 1)}>
+            <p>{active.name} · Vật tư đang giữ trong ca</p>
+            {!consumables.length && !reusable.length ? (
+              <Empty>Chưa có vật tư đang giữ trong ca này.</Empty>
+            ) : (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Vật tư</th>
+                      <th>Đầu ca</th>
+                      <th>Bổ sung</th>
+                      <th>Đã dùng</th>
+                      <th>Đã trả</th>
+                      <th>Còn giữ</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {consumables.map((item) => (
+                      <tr key={`balance-${item.balanceId}`}>
+                        <td>{item.name}</td>
+                        <td>{supplyQuantity(item.initialIssued)}</td>
+                        <td>{supplyQuantity(item.additionalIssued)}</td>
+                        <td>{supplyQuantity(item.used)}</td>
+                        <td>{supplyQuantity(item.returned)}</td>
+                        <td>{supplyQuantity(item.remaining)}</td>
+                        <td>
+                          <button
+                            disabled={item.available <= 0}
+                            onClick={() => {
+                              setNotice("");
+                              setUsing(item);
+                            }}
+                          >
+                            Ghi nhận sử dụng
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {reusable.map((item) => (
+                      <tr key={`reusable-${item.positionId}`}>
+                        <td>
+                          {item.name}
+                          <small>Vật tư tái sử dụng</small>
+                        </td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td>{supplyQuantity(item.quantity)}</td>
+                        <td>Hoàn trả khi kết ca</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </State>
+        )}
+      </State>
+      {using && active && (
+        <UsePersonalMaterial
+          balance={using}
+          close={() => setUsing(null)}
+          saved={() => {
+            setUsing(null);
+            setNotice("Đã ghi nhận sử dụng vật tư.");
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function HistoricalBalances({
+  branch,
+  userId,
+  assignmentIds,
+  activeId,
+  pendingReturnIds = [],
+  revision,
+}: BalanceProps) {
   const [refresh, setRefresh] = useState(0);
   const query = useQuery<SupplyAllocation[]>(
     `supplies/allocations?branchId=${branch}&userId=${userId}`,
@@ -159,16 +303,18 @@ function Allocation({
                   DAMAGED: "Đồ hỏng, chưa khả dụng",
                 } as Record<string, string>
               )[item.status] || item.status}
-              <RequestReusableReturn branch={allocation.branchId} item={item} saved={saved} />
+              <RequestReusableReturn
+                branch={allocation.branchId}
+                item={item}
+                saved={saved}
+              />
             </li>
           ))}
         </ul>
       )}
       {active && (
         <p>
-          <a href="#documents">
-            Yêu cầu bổ sung vật tư trong giờ ca
-          </a>
+          <a href="#documents">Yêu cầu bổ sung vật tư trong giờ ca</a>
         </p>
       )}
       <button

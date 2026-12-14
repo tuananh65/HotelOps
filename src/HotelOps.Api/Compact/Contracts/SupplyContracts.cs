@@ -13,5 +13,6 @@ public sealed record RequestMaterialReturnRequest(Guid OperationKey,long Balance
 public sealed record ConfirmMaterialReturnRequest(Guid OperationKey,decimal Quantity,string Condition);
 public sealed record RecordMaterialUseRequest(Guid OperationKey,IReadOnlyList<MaterialUseLine> Lines,string? Note=null,IReadOnlyList<SupplyIssueQuantity>? RoomUsableQuantities=null,bool Additional=false);
 public sealed record MaterialUseLine(long BalanceId,decimal Quantity);
+public sealed record PersonalMaterialUseRequest(string RowVersion,Guid OperationKey,decimal Quantity,string? Note=null);
 public sealed record WorkMaterialRequest(Guid OperationKey,long WarehouseId,long DepartmentId,long ItemId,decimal Quantity,string Reason);
 public sealed record SaveStockMinimumRequest(long BranchId,long WarehouseId,long ItemId,decimal MinimumStock,string? RowVersion,string? ConfigurationRowVersion);

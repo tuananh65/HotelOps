@@ -22,7 +22,7 @@ export function shiftAccessNotice(
   const shift = `${block?.shiftName ? `ca ${block.shiftName}` : "ca trước"}${date ? ` ngày ${date}` : ""}`;
   switch (block?.code) {
     case "PREVIOUS_SHIFT_OPEN":
-      return `Bạn còn ${shift} chưa kết thúc. Chọn “Kết thúc ca” để đóng ca cũ. Kết thúc ca không tự cấp hoặc hoàn trả vật tư.`;
+      return `Bạn còn ${shift} chưa kết thúc. Chọn “Kết thúc ca” để đóng ca cũ và hoàn phần vật tư còn giữ về kho.`;
     case "OTHER_BRANCH_SHIFT":
       return `Bạn đang có ${shift} tại chi nhánh khác. Vui lòng kiểm tra lịch và hoàn tất ca đó trước khi làm việc tại chi nhánh này.`;
     case "SUPPLY_RETURN_PENDING": {

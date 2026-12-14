@@ -262,19 +262,32 @@ for(const role of ["MAINTENANCE_STAFF","OPERATION_MANAGER","HOUSEKEEPING_SUPERVI
   finally{await f.browser.close();}
 });
 
-test("HK workspace exposes own holdings and receipt/return without management navigation",async()=>{
+test("HK workspace exposes current shift holdings and request history without management navigation",async()=>{
+  const item={balanceId:1,itemId:21,name:"Dung dịch đang giữ",initialIssued:5,additionalIssued:2,used:3,returned:1,remaining:3,available:3};
+  const allocation={allocationId:1,assignmentId:15,status:"OPEN",items:[item]};
   const paths=[];const f=await fixture("personal-materials",{},(route,path)=>{
     paths.push(route.request().url());
-    return route.fulfill({json:path.endsWith("/workspace/options")?{items:[]}:path.endsWith("/requests/materials")?{items:[{documentId:44,documentNo:"MR-REAL",status:"PARTIALLY_ISSUED",lines:[{itemId:21,name:"Vật tư thật",unit:"Thùng",requested:2,approved:2,issued:1}]}],total:1}:[]});
+    if(path.endsWith("/workday"))return route.fulfill({json:{active:{assignmentId:15,shiftId:4,name:"Ca hiện tại",status:"WORKING"},shifts:[{shiftId:4,roleCode:"HK_STAFF"}]}});
+    if(path.endsWith("/supplies/allocations"))return route.fulfill({json:[allocation,
+      {...allocation,allocationId:2,assignmentId:14,items:[{...item,name:"Vật tư ca trước"}]},
+      {...allocation,allocationId:3,status:"CLOSED",items:[{...item,name:"Lượt cấp đã đóng"}]}]});
+    return route.fulfill({json:path.endsWith("/requests/materials")?{items:[{documentId:44,documentNo:"MR-REAL",status:"PARTIALLY_ISSUED",lines:[{itemId:21,name:"Vật tư thật",unit:"Thùng",requested:2,approved:2,issued:1}]}],total:1}:[]});
   });
   try{
     await expect(f.page.getByRole("button",{name:"Yêu cầu vật tư đầu ca",exact:true})).toBeVisible();
-    await f.page.locator("summary").filter({hasText:"Vật tư của tôi · Nhận, sử dụng và hoàn trả"}).click();
-    await expect(f.page.getByRole("heading",{name:"Vật tư chờ nhận thực tế"})).toBeVisible();
+    await expect(f.page.getByRole("button",{name:"Bổ sung vật tư giữa ca",exact:true})).toBeVisible();
+    const holdings=f.page.getByRole("region",{name:"Vật tư đang giữ trong ca"});
+    await expect(holdings.getByRole("row").filter({hasText:"Dung dịch đang giữ"}).getByRole("cell")).toHaveText(["Dung dịch đang giữ","5","2","3","1","3","Ghi nhận sử dụng"]);
+    await expect(holdings.getByRole("button",{name:"Ghi nhận sử dụng",exact:true})).toBeEnabled();
+    await expect(holdings.getByText(/Vật tư ca trước|Lượt cấp đã đóng/)).toHaveCount(0);
+    await expect(f.page.getByRole("heading",{name:"Vật tư chờ nhận thực tế"})).toHaveCount(0);
     await f.page.getByText("Lịch sử yêu cầu vật tư và đồ dùng phòng",{exact:true}).click();
     await expect(f.page.getByText(/Vật tư thật \(Thùng\): Yêu cầu 2 · Được duyệt 2 · Đã xuất 1/)).toBeVisible();
-    assert.ok(paths.some(p=>p.includes("supplies/allocations?branchId=7&userId=10")));
-    assert.ok(!paths.some(p=>p.includes("workday")));assert.deepEqual(f.errors,[]);
+    const allocations=paths.filter(p=>p.includes("supplies/allocations?"));
+    assert.ok(allocations.length>0);
+    for(const path of allocations)assert.deepEqual(Object.fromEntries(new URL(path).searchParams),{branchId:"7",userId:"10",assignmentId:"15"});
+    assert.ok(paths.some(p=>p.includes("workday?branchId=7")));
+    assert.ok(!paths.some(p=>/\/catalog\/|\/inventory\/|\/handovers|\/returns/.test(p)));assert.deepEqual(f.errors,[]);
   }finally{await f.browser.close();}
 });
 

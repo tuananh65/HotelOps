@@ -35,6 +35,7 @@ public sealed partial class StaffSupplyService
         var payload=JsonSerializer.Serialize(new{returnId,input});
         var retry=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="MaterialReturn"&&a.Action=="CONFIRMED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(retry!=null){Output.Require(retry.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{returnId,alreadyApplied=true};}
+        Output.Require(!await db.AuditLogs.AnyAsync(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==returnId.ToString()&&a.Action=="SHIFT_CLOSED",ct),"RETURN_EXCEEDS_AVAILABLE");
         Output.Require(input.Quantity>0&&SupplyMath.ValidQuantity(input.Quantity)&&decimal.Truncate(input.Quantity)==input.Quantity
             &&input.Condition is "GOOD" or "DAMAGED" or "DIRTY" or "EXPIRED" or "QUARANTINED","INVALID_RETURN_QUANTITY_OR_CONDITION",400);
         Output.Require(source.UserId==requested.ActorUserId&&source.Status is "STAFF_HOLDING" or "DIRTY" or "DAMAGED","RETURN_SOURCE_UNAVAILABLE");

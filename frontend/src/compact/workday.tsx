@@ -105,6 +105,7 @@ export default function Workday() {
       setDetail(null);
       setEnding(null);
       setNotice("Đã cập nhật lịch làm việc.");
+      window.dispatchEvent(new Event("compact:shift-required"));
       bump((x) => x + 1);
     } catch (e) {
       setError(message(e));
@@ -143,7 +144,7 @@ export default function Workday() {
           <h1>Lịch làm việc</h1>
           <p>
             Ca tự có hiệu lực trong giờ được phân · Nhân viên buồng phòng chủ
-            động kết thúc ca; vật tư được yêu cầu và hoàn trả riêng qua thủ kho
+            động kết thúc ca và hoàn phần vật tư còn giữ về kho
           </p>
         </PageTitle>
         {data?.canManage && (
@@ -270,8 +271,8 @@ export default function Workday() {
               >
                 <p>
                   Ghi nhận giờ kết thúc thực tế khi xác nhận; yêu cầu bổ sung
-                  chưa cấp sẽ dừng. Vật tư còn giữ không tự hoàn trả hoặc tiêu
-                  hao khi kết thúc ca.
+                  chưa cấp sẽ dừng. Phần vật tư còn giữ được hoàn về kho khi
+                  kết thúc ca buồng phòng thành công.
                 </p>
                 {error && <AlertPopup>{error}</AlertPopup>}
               </ConfirmPopup>

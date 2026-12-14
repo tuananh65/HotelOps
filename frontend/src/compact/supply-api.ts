@@ -122,7 +122,7 @@ export function supplyMessage(error: unknown): string {
     STAFF_WAREHOUSE_MISMATCH:
       "Vật tư thuộc kho khác với số đang giữ. Liên hệ thủ kho để đối soát.",
     STALE_ROW_VERSION:
-      "Cấu hình đã thay đổi. Đóng biểu mẫu và tải lại trước khi sửa.",
+      "Dữ liệu đã thay đổi. Đóng biểu mẫu và tải lại trước khi tiếp tục.",
     SUPPLY_CONFIGURATION_REQUIRED:
       "Chi nhánh chưa cấu hình định mức vật tư cho phòng.",
     STOCK_INSUFFICIENT:

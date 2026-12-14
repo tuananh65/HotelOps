@@ -74,6 +74,7 @@ public sealed partial class V3IntegrationTests
         async Task<StockBatch> Receipt(decimal quantity,int year){
             var created=(ResourceDto)await f.Documents.Create(new(f.Branch,"RECEIPT",null,null,f.Warehouse,null,null,"Two-origin test supplier","Actual physical batch receipt",null),Ct);
             var document=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(created.Fields["documentId"]));
+            document.CreatedAt=f.Clock.GetUtcNow().UtcDateTime;await f.Db.SaveChangesAsync();
             await f.Documents.Line(document.DocumentId,null,new(Convert.ToBase64String(document.RowVersion),item,unit,quantity,null,null),Ct);
             await f.Documents.Act(document.DocumentId,"post",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct);
             var batch=await f.Db.StockBatches.SingleAsync(b=>f.Db.InventoryDocumentLines.Any(l=>l.DocumentId==document.DocumentId&&l.LineId==b.ReceiptLineId));

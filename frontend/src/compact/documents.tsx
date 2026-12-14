@@ -1,5 +1,6 @@
 import Transfers from "./transfers";
 import MaterialRequestHistory from "./material-request-history";
+import ConfirmPersonalIssue from "./confirm-personal-issue";
 import RoomAllocation from "./room-allocation";
 import { MaterialReturns } from "./material-handovers";
 import { AlertPopup } from "./alert-popup";
@@ -110,6 +111,7 @@ function DocumentList({
     [pendingOnly, setPendingOnly] = useState(false),
     [filters, setFilters] = useState(false);
   const [sort, setSort] = useState("latest");
+  const [notice, setNotice] = useState("");
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID());
   const query = useQuery<Page>(
       `documents?${readScope === 0 ? "" : `branchId=${readScope ?? branch}&`}kind=${kind}&page=${page}${historyTitle || materialOnly || readScope !== undefined ? `&search=${encodeURIComponent(search)}&sort=${sort}${pendingOnly ? "&status=PENDING_APPROVAL" : ""}` : ""}`,
@@ -218,6 +220,7 @@ function DocumentList({
   }
   return (
     <>
+      {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       {roomAllocation && (
         <RoomAllocation
           key={branch}
@@ -590,6 +593,7 @@ function DocumentList({
               <>
                 <div className="toolbar">
                   <Badge value={doc.status} />
+                  {kind === "MATERIAL_REQUEST" && readScope === undefined && <ConfirmPersonalIssue key={doc.documentId} doc={doc} allowed={detail.data?.inventory?.canConfirmIssue === true} saved={() => { bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                   {actions.map(([a, n]) => (
                     <button
                       key={a}

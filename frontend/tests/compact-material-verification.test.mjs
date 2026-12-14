@@ -25,18 +25,26 @@ test("completion remains photo validated without manual material readiness", asy
   assert.match(completion, /attachmentIds: draft.current.map/);
   assert.doesNotMatch(completion, /CONSUMABLE_REFILL_REQUEST/);
 });
-test("V3 workday preserves holdings without automatic warehouse returns", async () => {
+test("workday explains remaining returns on successful HK end and preserves historical accounting", async () => {
   const workday = await read("workday.tsx");
   const balances = await read("shift-supply-balances.tsx");
   assert.doesNotMatch(workday, /Chờ tự động hoàn trả vật tư|sau 5 phút/);
   assert.match(workday, /Còn vật tư cần đối soát/);
-  assert.match(workday, /không tự hoàn trả hoặc tiêu\s+hao/);
+  assert.match(
+    workday,
+    /Phần vật tư còn giữ được hoàn về kho khi\s+kết thúc ca buồng phòng thành công/,
+  );
+  assert.doesNotMatch(workday, /không tự hoàn trả hoặc tiêu\s+hao/);
   assert.match(balances, /item.initialIssued \+ item.additionalIssued/);
   for (const value of ["used", "returned", "remaining"])
     assert.ok(balances.includes(`supplyQuantity(item.${value})`));
   assert.match(
     balances,
     /row.assignmentId === activeId && row.status !== "CLOSED"/,
+  );
+  assert.match(
+    balances,
+    /row.assignmentId === active\?\.assignmentId && row.status !== "CLOSED"/,
   );
 });
 

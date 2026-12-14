@@ -32,6 +32,7 @@ import {
 } from "./inventory-document-model";
 import InventoryDocumentForm from "./inventory-document-form";
 import BatchAdjustment from "./batch-adjustment";
+import ConfirmPersonalIssue from "./confirm-personal-issue";
 
 const staffIssueKind = "STAFF_ISSUE";
 const kindName = (kind: string) =>
@@ -432,13 +433,7 @@ export default function InventoryDocuments({
                     <small>{d.reason || kindName(d.kind)}</small>
                   </td>
                   <td>
-                    <Badge
-                      value={
-                        group === "fulfillment" && d.status === "APPROVED"
-                          ? "Chờ duyệt"
-                          : d.status
-                      }
-                    />
+                    <Badge value={d.status} />
                   </td>
                   <td>{timestamp(d.createdAt)}</td>
                   <td className="document-list-actions">
@@ -557,13 +552,7 @@ export default function InventoryDocuments({
             <State {...detail} retry={() => bump((x) => x + 1)}>
               {doc && (
                 <>
-                  <Badge
-                    value={
-                      group === "fulfillment" && doc.status === "APPROVED"
-                        ? "Chờ duyệt"
-                        : doc.status
-                    }
-                  />
+                  <Badge value={doc.status} />
                   <p>
                     {documentNames[doc.kind]} · {timestamp(doc.createdAt)}
                   </p>
@@ -611,6 +600,7 @@ export default function InventoryDocuments({
                         )}
                       </dl>
                       <div className="toolbar">
+                        {doc.kind === "MATERIAL_REQUEST" && <ConfirmPersonalIssue key={doc.documentId} doc={doc} allowed={context.canConfirmIssue === true} saved={() => { setActionDetail(null); bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                         {commands
                           .filter(
                             ([command]) =>
@@ -626,6 +616,7 @@ export default function InventoryDocuments({
                             </button>
                           ))}
                         {context.derivations
+                          .filter((target: string) => !(target === "ISSUE" && context.canConfirmIssue))
                           .filter((target: string) =>
                             context.lines.some(
                               (line: Row) => line.remaining[target] > 0,

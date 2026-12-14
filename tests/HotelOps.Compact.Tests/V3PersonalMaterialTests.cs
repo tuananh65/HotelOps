@@ -184,11 +184,11 @@ public sealed partial class V3IntegrationTests
         var derived=(ResourceDto)await f.Documents.Derive(id,new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"ISSUE",f.Warehouse,"Partial physical issue",[new(line.LineId,2)]),Ct);
         var issueId=Convert.ToInt64(derived.Fields["documentId"]);
         var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==issueId);
-        // SQL supplies CreatedAt at the real current time. Do not post in the historical duty clock.
-        f.Clock=TimeProvider.System;await f.Login("STOREKEEPER");
+        // Keep the persisted draft inside the fixture duty clock; issuance now credits that active duty.
+        issue.CreatedAt=f.Clock.GetUtcNow().UtcDateTime;await f.Db.SaveChangesAsync();
         await f.Documents.Act(issueId,"post",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid()),Ct);
-        // Two approved/unissued plus two in transit, not requested six + approved four + issued two.
-        Assert.Equal(before+4,await PersonalPipeline(service,f.Branch,itemId));
+        // Two approved/unissued remain outstanding; the two issued units are already held.
+        Assert.Equal(before+2,await PersonalPipeline(service,f.Branch,itemId));
         Assert.Equal(stock+1,await f.Db.StockMovements.CountAsync());
     }
 

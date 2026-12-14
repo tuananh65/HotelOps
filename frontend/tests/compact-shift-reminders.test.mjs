@@ -163,10 +163,18 @@ test(
             await new Promise((resolve) => {
               state.releaseWorkday = resolve;
             });
-          const elapsed = Math.floor(
-            ((await page.evaluate(() => Date.now())) - initialTime.getTime()) /
-              60000,
-          );
+          let browserNow;
+          try {
+            browserNow = await page.evaluate(() => Date.now());
+          } catch (error) {
+            // A reload can cancel either of the independent workday readers.
+            if (/Execution context was destroyed|Target page, context or browser has been closed/.test(error.message)) {
+              await route.abort().catch(() => {});
+              return;
+            }
+            throw error;
+          }
+          const elapsed = Math.floor((browserNow - initialTime.getTime()) / 60000);
           const branchId = Number(url.searchParams.get("branchId"));
           json = {
             weekStart: "2026-12-14",

@@ -18,11 +18,12 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
     // One short application lock gives all writers a consistent lock order, including reassignments.
     internal static Task Lock(HotelOpsCompactDbContext db,CancellationToken ct)=>db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'HotelOps.StaffSupplies',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51500,'Supply lock unavailable.',1;",ct);
 
-    public async Task<IReadOnlyList<StaffSupplyAllocationDto>> List(long branch,long? userId,CancellationToken ct)
+    public async Task<IReadOnlyList<StaffSupplyAllocationDto>> List(long branch,long? userId,CancellationToken ct,long? assignmentId=null)
     {
         var branchRead=await access.Allows("STAFF_SUPPLY_VIEW",branch,ct:ct);
         if(!branchRead){await OwnHoldingAccess(branch,ct);Output.Require(userId==null||userId==actor.Id,"SUPPLY_OWNER_REQUIRED",403);userId=actor.Id;}
-        var rows=await db.StaffSupplyAllocations.AsNoTracking().Where(x=>x.BranchId==branch&&(userId==null||x.UserId==userId)).OrderByDescending(x=>x.AllocationId).Take(100).ToArrayAsync(ct);
+        var rows=await db.StaffSupplyAllocations.AsNoTracking().Where(x=>x.BranchId==branch&&(userId==null||x.UserId==userId)
+            &&(assignmentId==null||x.AssignmentId==assignmentId)).OrderByDescending(x=>x.AllocationId).Take(100).ToArrayAsync(ct);
         var result=new List<StaffSupplyAllocationDto>();foreach(var row in rows)result.Add(await Dto(row,ct));return result;
     }
     public async Task<IReadOnlyList<SupplyLedgerDto>> History(long id,CancellationToken ct)
@@ -93,8 +94,14 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
         if(a==null)return null;
         Output.Require(a.UserId==actor.Id,"SUPPLY_OWNER_REQUIRED",403);await access.Require("ATTENDANCE_RECORD",a.BranchId,true,ct);
         if(a.Status=="CLOSED")return await Dto(a,ct);
-        // V3: ending attendance preserves physical custody until an explicit warehouse return.
-        await CancelEndedRefills(a,key,ct);
+        var housekeeping=await (from assignment in db.WorkdayAssignments join shift in db.WorkdayShifts on assignment.ShiftId equals shift.ShiftId
+            join role in db.Roles on shift.RoleId equals role.RoleId where assignment.AssignmentId==assignmentId&&role.Code=="HK_STAFF" select assignment.AssignmentId).AnyAsync(ct);
+        if(!housekeeping){await CancelEndedRefills(a,key,ct);return await Dto(a,ct);}
+        Output.Require(!await HasPendingMissingCustody(a.UserId,ct),"REUSABLE_RETURN_AWAITING_VERIFICATION");
+        audit.Add("StaffSupplyAllocation",a.AllocationId,"SHIFT_RETURN_REQUESTED",a.BranchId,
+            after:new{a.AssignmentId,a.UserId},key:key);
+        await db.SaveChangesAsync(ct);
+        await CloseAllocation(a,key,false,ct);
         return await Dto(a,ct);
     },ct);
 
@@ -127,8 +134,23 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
             where b.AllocationId==a.AllocationId&&db.ItemLifecycleProfiles.Any(p=>p.BranchId==a.BranchId&&p.ItemId==b.ItemId&&p.Classification=="CONSUMABLE")
             orderby item.Name select new{b,item.Code,item.Name}).ToArrayAsync(ct);
         var lines=new List<StaffSupplyBalanceDto>();
-        foreach(var x in rows)lines.Add(new(x.b.BalanceId,x.b.ItemId,x.Code,x.Name,x.b.UnitId,x.b.WarehouseId,x.b.InitialTarget,x.b.InitialIssued,x.b.AdditionalIssued,
-            x.b.Reserved,x.b.Used,x.b.Returned,SupplyMath.Remaining(x.b),await StockBatchAccounting.StaffAvailable(db,x.b,Now,ct),Convert.ToBase64String(x.b.RowVersion)));
+        var initialReceipts=await (from entry in db.StaffSupplyLedgers.AsNoTracking()
+            join balance in db.StaffSupplyBalances on entry.BalanceId equals balance.BalanceId
+            join line in db.InventoryDocumentLines on entry.DocumentLineId equals line.LineId
+            join issue in db.InventoryDocuments on line.DocumentId equals issue.DocumentId
+            join request in db.InventoryDocuments on issue.SourceDocumentId equals request.DocumentId
+            join provenance in db.AuditLogs on request.DocumentId.ToString() equals provenance.EntityKey
+            where balance.AllocationId==a.AllocationId&&entry.Kind=="ADDITIONAL"&&provenance.EntityType=="PersonalMaterialRequest"
+                &&provenance.Action=="REQUESTED"&&provenance.ActorUserId==a.UserId&&provenance.BranchId==a.BranchId
+            select new{entry.BalanceId,entry.Quantity,provenance.AfterJson}).ToArrayAsync(ct);
+        var initialByBalance=initialReceipts.Where(x=>x.AfterJson!=null&&IsInitialPersonalReceipt(x.AfterJson))
+            .GroupBy(x=>x.BalanceId).ToDictionary(g=>g.Key,g=>g.Sum(x=>x.Quantity));
+        foreach(var x in rows){
+            // Manual balances keep database initial counters at zero; classify the display by immutable request provenance.
+            var initial=initialByBalance.GetValueOrDefault(x.b.BalanceId);
+            lines.Add(new(x.b.BalanceId,x.b.ItemId,x.Code,x.Name,x.b.UnitId,x.b.WarehouseId,x.b.InitialTarget,x.b.InitialIssued+initial,x.b.AdditionalIssued-initial,
+                x.b.Reserved,x.b.Used,x.b.Returned,SupplyMath.Remaining(x.b),await StockBatchAccounting.StaffAvailable(db,x.b,Now,ct),Convert.ToBase64String(x.b.RowVersion)));
+        }
         // Reusable custody belongs to the employee, not a shift allocation. Present it
         // once on the latest open allocation; older allocations retain their own ledger.
         var showReusable=a.Status!="CLOSED"&&!await db.StaffSupplyAllocations.AsNoTracking().AnyAsync(x=>
@@ -138,5 +160,10 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
             where p.BranchId==a.BranchId&&p.UserId==a.UserId&&p.Quantity>0&&(p.Status=="STAFF_HOLDING"||p.Status=="DIRTY"||p.Status=="DAMAGED")
             orderby i.Name,p.Status select new StaffReusableBalanceDto(p.PositionId,p.ItemId,i.Code,i.Name,p.Status,p.Quantity)).ToArrayAsync(ct);
         return new(a.AllocationId,a.BranchId,a.UserId,a.AssignmentId,a.Status,a.ShortageReason,a.CreatedAt,a.ClosedAt,Convert.ToBase64String(a.RowVersion),lines,null,reusable);
+    }
+    private static bool IsInitialPersonalReceipt(string json)
+    {
+        using var context=System.Text.Json.JsonDocument.Parse(json);
+        return context.RootElement.TryGetProperty("Initial",out var initial)&&initial.ValueKind==System.Text.Json.JsonValueKind.True;
     }
 }

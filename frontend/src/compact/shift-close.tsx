@@ -182,8 +182,7 @@ export default function ShiftClose() {
             {(query.data?.pendingReconciliations ?? []).map(
               (item: { assignmentId: number; name: string }) => (
                 <p key={item.assignmentId} role="status">
-                  {item.name}: còn vật tư cần đối soát với thủ kho. Kết thúc ca
-                  không tự hoàn trả vật tư.
+                  {item.name}: còn vật tư từ ca cũ cần đối soát với thủ kho.
                 </p>
               ),
             )}
@@ -201,8 +200,8 @@ export default function ShiftClose() {
         >
           <p>
             Ghi nhận giờ kết thúc thực tế; yêu cầu bổ sung chưa cấp sẽ dừng. Vật
-            tư còn giữ được giữ nguyên để đối soát và hoàn trả có xác nhận của
-            thủ kho.
+            tư còn giữ được hoàn về kho trong cùng lần kết thúc ca. Danh sách
+            Vật tư của tôi sẽ trống sau khi kết ca thành công.
           </p>
           {error && <AlertPopup tone="error">{error}</AlertPopup>}
         </ConfirmPopup>

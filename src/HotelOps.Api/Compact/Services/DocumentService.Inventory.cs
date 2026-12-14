@@ -78,7 +78,10 @@ public sealed partial class DocumentService
                 where w.WorkId==d.SourceWorkId&&w.Kind=="INCIDENT"&&w.BranchId==d.BranchId&&w.RoomId==d.ReceivingRoomId
                     &&db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="ROOM_ISSUE_REPORTED")
                 select u.FullName).SingleOrDefaultAsync(ct):null;
-        return new{lines=rows,derivations,canPost,adjustmentBatches=await AdjustmentBatches(d,ct),
+        var canConfirmIssue=d.Kind=="MATERIAL_REQUEST"&&d.Status is "APPROVED" or "PARTIALLY_ISSUED"&&d.ClosedAt==null
+            &&derivations.Contains("ISSUE")&&await IsPersonalRequest(d,ct)
+            &&await db.VMaterialFulfillments.AnyAsync(f=>f.DocumentId==d.DocumentId&&f.MissingBaseQty>0,ct);
+        return new{lines=rows,derivations,canPost,canConfirmIssue,adjustmentBatches=await AdjustmentBatches(d,ct),
             receivingRoom=await (from room in db.Rooms.AsNoTracking() join location in db.Locations on room.LocationId equals location.LocationId join branch in db.Branches on room.BranchId equals branch.BranchId where room.RoomId==d.ReceivingRoomId select branch.Name+" · "+location.Name+" · Phòng "+room.Code).SingleOrDefaultAsync(ct),
             canApprove,canReject=canApprove&&consumableReduction,
             canEdit=write&&d.ApprovedBy==null&&d.PostedAt==null&&d.Status is "DRAFT" or "IN_PROGRESS" or "REQUESTED",

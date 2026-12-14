@@ -1,0 +1,505 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { build, stop } from "esbuild";
+import { chromium, expect } from "@playwright/test";
+
+const origin = "https://shift-materials.test";
+const rowVersion = "AAAAAAAAAAE=";
+const resource = (fields) => ({ type: "Document", fields });
+const balance = () => ({
+  balanceId: 71,
+  itemId: 1,
+  code: "SOAP",
+  name: "Dung dịch vệ sinh",
+  unitId: 1,
+  warehouseId: 1,
+  initialTarget: 5,
+  initialIssued: 5,
+  additionalIssued: 0,
+  used: 0,
+  returned: 0,
+  reserved: 0,
+  remaining: 5,
+  available: 5,
+  rowVersion,
+});
+const allocation = (assignmentId = 501) => ({
+  allocationId: assignmentId,
+  branchId: 1,
+  userId: 11,
+  assignmentId,
+  status: "OPEN",
+  createdAt: "2026-12-14T01:00:00Z",
+  items: [balance()],
+  reusableItems: [
+    {
+      positionId: 81,
+      itemId: 2,
+      name: "Cây lau sàn",
+      code: "MOP",
+      status: "STAFF_HOLDING",
+      quantity: 1,
+    },
+  ],
+});
+const working = () => ({
+  assignmentId: 501,
+  shiftId: 41,
+  branchId: 1,
+  name: "Ca sáng",
+  workDate: "2026-12-14",
+  status: "WORKING",
+  startedAt: "2026-12-14T00:00:00Z",
+  rowVersion,
+  canEnd: true,
+});
+
+test(
+  "shift materials: real components, lifecycle and idempotent commands",
+  { timeout: 180000 },
+  async (t) => {
+    const bundled = await build({
+      write: false,
+      bundle: true,
+      outfile: "harness.js",
+      format: "iife",
+      platform: "browser",
+      jsx: "automatic",
+      external: ["/login-background.jpeg"],
+      stdin: {
+        resolveDir: fileURLToPath(new URL("..", import.meta.url)),
+        loader: "tsx",
+        contents: `
+      import React from 'react'; import {createRoot} from 'react-dom/client';
+      import {Auth} from './src/compact/auth';
+      import PersonalMaterials from './src/compact/personal-materials';
+      import InventoryDocuments from './src/compact/inventory-documents';
+      import Documents from './src/compact/documents';
+      import ShiftClose from './src/compact/shift-close';
+      import './src/compact/compact.css';
+      const view = new URLSearchParams(location.search).get('view');
+      createRoot(document.getElementById('root')).render(<Auth>{view === 'keeper' ? <InventoryDocuments group="fulfillment"/> : view === 'documents' ? <Documents materialOnly/> : <><ShiftClose/><PersonalMaterials/></>}</Auth>);`,
+      },
+    });
+    const js = bundled.outputFiles.find((file) =>
+      file.path.endsWith(".js"),
+    ).text;
+    const css =
+      bundled.outputFiles.find((file) => file.path.endsWith(".css"))?.text ||
+      "";
+    const executablePath =
+      process.env.COMPACT_BROWSER ||
+      [
+        "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+        "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      ].find(existsSync);
+    const browser = await chromium.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : {}),
+    });
+    async function open(view = "personal", overrides = {}) {
+      const context = await browser.newContext({
+        viewport: { width: 1400, height: 1000 },
+      });
+      const page = await context.newPage();
+      const state = {
+        active: working(),
+        rows: [allocation()],
+        status: "APPROVED",
+        issueFailure: null,
+        useFailure: null,
+        ...overrides,
+      };
+      const calls = [],
+        errors = [],
+        unexpected = [];
+      const doc = () => ({
+        documentId: 51,
+        kind: "MATERIAL_REQUEST",
+        documentNo: "MR-51",
+        createdBy: 11,
+        status: state.status,
+        createdAt: "2026-12-14T01:00:00Z",
+        rowVersion,
+        sourceWarehouseId: 1,
+        reason: "Cấp vật tư cá nhân",
+      });
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.addInitScript(() => {
+        sessionStorage.setItem(
+          "hotelops.compact.session",
+          "material-lifecycle-test",
+        );
+        localStorage.setItem("compact:initial-materials:11:1:501", "opened");
+      });
+      await page.route(`${origin}/**`, async (route) => {
+        const url = new URL(route.request().url()),
+          path = url.pathname.replace("/api/v2/", "");
+        if (url.pathname === "/harness.js")
+          return route.fulfill({
+            contentType: "application/javascript",
+            body: js,
+          });
+        if (url.pathname === "/harness.css")
+          return route.fulfill({ contentType: "text/css", body: css });
+        if (!url.pathname.startsWith("/api/v2/"))
+          return route.fulfill({
+            contentType: "text/html",
+            body: '<html lang="vi"><meta charset="utf-8"><link rel="stylesheet" href="/harness.css"><body><div id="root"></div><script src="/harness.js"></script></body></html>',
+          });
+        const method = route.request().method(),
+          body = route.request().postDataJSON();
+        calls.push({
+          path,
+          method,
+          body,
+          query: Object.fromEntries(url.searchParams),
+        });
+        let json;
+        if (path === "auth/me")
+          json = {
+            user: { fields: { userId: 11, fullName: "Nhân viên" } },
+            roles: [
+              {
+                code: view === "personal" ? "HK_STAFF" : "STOREKEEPER",
+                branchId: 1,
+              },
+            ],
+            branches: [{ branchId: 1, name: "Chi nhánh" }],
+            memberships: [{ branchId: 1, departmentId: 3, kind: "EMPLOYMENT" }],
+            requiresPasswordChange: false,
+            grants: [
+              "ATTENDANCE_RECORD",
+              "MR_VIEW",
+              "MR_CREATE",
+              "MR_APPROVE",
+              "IR_CREATE",
+              "INVENTORY_VIEW",
+              "STOCK_ISSUE_POST",
+            ].map((code) => ({ code, branchId: 1, dataScope: "BRANCH" })),
+          };
+        else if (path === "workday")
+          json = {
+            today: "2026-12-14",
+            currentMinute: 600,
+            active: state.active,
+            shifts: [
+              {
+                shiftId: 41,
+                roleCode: "HK_STAFF",
+                startMinute: 420,
+                endMinute: 900,
+              },
+            ],
+            pendingReconciliations: [],
+          };
+        else if (path === "supplies/allocations") json = state.rows;
+        else if (path === "requests/materials") json = { items: [], total: 0 };
+        else if (path === "workspace/options")
+          json = {
+            warehouses: [{ warehouseId: 1, name: "Kho" }],
+            items: [{ itemId: 1, name: "Dung dịch vệ sinh", baseUnitId: 1 }],
+            departments: [],
+            rooms: [],
+            references: [],
+          };
+        else if (path === "documents")
+          json = { items: [resource(doc())], total: 1, page: 1, pageSize: 25 };
+        else if (path === "documents/51")
+          json = {
+            document: resource(doc()),
+            lines: [
+              resource({
+                lineId: 61,
+                itemId: 1,
+                actualQty: 5,
+                approvedQty: 5,
+                conversionFactor: 1,
+              }),
+            ],
+            fulfillment: [],
+            events: [],
+            canApprove: false,
+            inventory: {
+              canConfirmIssue: state.status === "APPROVED",
+              canApprove: false,
+              canEdit: false,
+              canPost: false,
+              derivations: ["ISSUE"],
+              lines: [
+                {
+                  lineId: 61,
+                  name: "Dung dịch vệ sinh",
+                  code: "SOAP",
+                  unit: "Chai",
+                  remaining: { ISSUE: 5 },
+                },
+              ],
+              children: [],
+              creator: "Nhân viên",
+              approver: "Thủ kho",
+              sourceWarehouse: "Kho",
+            },
+          };
+        else if (path === "documents/51/actions/confirm-issue") {
+          if (state.issueFailure === "network") {
+            state.issueFailure = null;
+            return route.abort("failed");
+          }
+          if (state.issueFailure)
+            return route.fulfill({
+              status: 409,
+              json: { title: state.issueFailure },
+            });
+          state.status = "FULLY_ISSUED";
+          json = resource(doc());
+        } else if (path === "supplies/balances/71/use") {
+          if (state.useFailure === "network") {
+            state.useFailure = null;
+            return route.abort("failed");
+          }
+          const item = state.rows.find((row) => row.assignmentId === 501)
+            .items[0];
+          item.used += body.quantity;
+          item.remaining -= body.quantity;
+          item.available -= body.quantity;
+          item.rowVersion = "AAAAAAAAAAI=";
+          json = { balanceId: 71, alreadyApplied: false };
+        } else if (path === "workday/assignments/501/end") {
+          state.active = null;
+          json = { fields: { assignmentId: 501, status: "ENDED" } };
+        } else {
+          unexpected.push(path);
+          return route.fulfill({
+            status: 404,
+            json: { title: "UNEXPECTED_TEST_API" },
+          });
+        }
+        await route.fulfill({ json }).catch(() => {});
+      });
+      await page.goto(
+        `${origin}/?view=${view}#${view === "personal" ? "my-materials" : "requests?kind=MATERIAL_REQUEST"}`,
+      );
+      return { context, page, state, calls, errors, unexpected };
+    }
+    const clean = (fixture) => {
+      assert.deepEqual(fixture.errors, []);
+      assert.deepEqual(fixture.unexpected, []);
+    };
+    try {
+      await t.test(
+        "empty before shift; initial and additional holdings; manual use, retry and atomic end refresh",
+        async () => {
+          const f = await open("personal", {
+            active: null,
+            rows: [allocation(), allocation(400)],
+          });
+          try {
+            const { page, state, calls } = f;
+            const holdings = page.getByRole("region", {
+              name: "Vật tư đang giữ trong ca",
+            });
+            await expect(holdings).toContainText(
+              "Danh sách vật tư của tôi đang trống",
+            );
+            await expect(holdings.getByRole("row")).toHaveCount(0);
+            state.active = working();
+            await page.evaluate(() =>
+              window.dispatchEvent(new Event("compact:shift-required")),
+            );
+            const item = holdings
+              .getByRole("row")
+              .filter({ hasText: "Dung dịch vệ sinh" });
+            await expect(item).toHaveCount(1);
+            await expect(item.getByRole("cell").nth(1)).toHaveText("5");
+            await expect(
+              holdings
+                .getByRole("row")
+                .filter({ hasText: "Cây lau sàn" })
+                .getByRole("button"),
+            ).toHaveCount(0);
+            assert.equal(
+              calls.some((call) => /handovers|returns/.test(call.path)),
+              false,
+            );
+            state.rows[0].items[0].additionalIssued = 2;
+            state.rows[0].items[0].remaining = 7;
+            state.rows[0].items[0].available = 7;
+            await page.evaluate(() =>
+              window.dispatchEvent(new Event("compact:notification-change")),
+            );
+            await expect(item.getByRole("cell").nth(2)).toHaveText("2");
+            await expect(item.getByRole("cell").nth(5)).toHaveText("7");
+            await item
+              .getByRole("button", { name: "Ghi nhận sử dụng" })
+              .click();
+            const form = page.getByRole("dialog", {
+              name: "Ghi nhận sử dụng · Dung dịch vệ sinh",
+            });
+            const amount = form.getByRole("spinbutton", {
+              name: "Số lượng đã dùng",
+            });
+            await amount.fill("8");
+            await form
+              .getByRole("button", { name: "Xác nhận", exact: true })
+              .click();
+            assert.equal(
+              calls.filter((call) => call.path.endsWith("/use")).length,
+              0,
+            );
+            await amount.fill("0");
+            await form
+              .getByRole("button", { name: "Xác nhận", exact: true })
+              .click();
+            assert.equal(
+              calls.filter((call) => call.path.endsWith("/use")).length,
+              0,
+            );
+            state.useFailure = "network";
+            await amount.fill("3");
+            await form
+              .getByRole("textbox", { name: "Ghi chú" })
+              .fill("Đã dùng thực tế");
+            await form
+              .getByRole("button", { name: "Xác nhận", exact: true })
+              .click();
+            await expect(form).toContainText("Chưa xác định kết quả");
+            await expect(amount).toBeDisabled();
+            await form
+              .getByRole("button", { name: "Xác nhận", exact: true })
+              .click();
+            await expect(form).toHaveCount(0);
+            await expect(item.getByRole("cell").nth(3)).toHaveText("3");
+            await expect(item.getByRole("cell").nth(5)).toHaveText("4");
+            const uses = calls.filter((call) => call.path.endsWith("/use"));
+            assert.equal(uses.length, 2);
+            assert.deepEqual(uses[0].body, uses[1].body);
+            assert.equal(uses[0].body.quantity, 3);
+            assert.equal(uses[0].body.rowVersion, rowVersion);
+            await page
+              .getByRole("button", { name: "Kết thúc ca", exact: true })
+              .click();
+            await page
+              .getByRole("button", {
+                name: "Xác nhận kết thúc ca",
+                exact: true,
+              })
+              .click();
+            const ending = page.getByRole("dialog", {
+              name: "Xác nhận kết thúc ca",
+              exact: true,
+            });
+            await expect(ending).toContainText(
+              "hoàn về kho trong cùng lần kết thúc ca",
+            );
+            await ending
+              .getByRole("button", { name: "Xác nhận", exact: true })
+              .click();
+            await expect(holdings).toContainText(
+              "Danh sách vật tư của tôi đang trống",
+            );
+            await expect(holdings.getByRole("row")).toHaveCount(0);
+            assert.equal(
+              calls.filter((call) => call.path.endsWith("/end")).length,
+              1,
+            );
+            clean(f);
+          } finally {
+            await f.context.close();
+          }
+        },
+      );
+      for (const view of ["keeper", "documents"])
+        await t.test(
+          `${view}: confirmed issue, shortages and frozen retry`,
+          async () => {
+            const f = await open(view);
+            try {
+              const { page, state, calls } = f;
+              await page
+                .getByRole("button", { name: "Chi tiết", exact: true })
+                .click();
+              await expect(
+                page.getByText("Chờ duyệt", { exact: true }),
+              ).toHaveCount(0);
+              await page
+                .getByRole("button", { name: "Xác nhận xuất kho", exact: true })
+                .click();
+              const popup = page.getByRole("dialog", {
+                name: "Xác nhận xuất kho",
+                exact: true,
+              });
+              await expect(popup).toContainText("cộng ngay");
+              for (const code of [
+                "STOCK_INSUFFICIENT",
+                "BATCH_AVAILABLE_INSUFFICIENT",
+              ]) {
+                state.issueFailure = code;
+                await popup
+                  .getByRole("button", { name: "Xác nhận", exact: true })
+                  .click();
+                await expect(popup).toContainText(
+                  "Kho không đủ vật tư khả dụng",
+                );
+              }
+              state.issueFailure = "network";
+              await popup
+                .getByRole("button", { name: "Xác nhận", exact: true })
+                .click();
+              await expect(
+                popup.getByRole("button", { name: "Xác nhận", exact: true }),
+              ).toBeEnabled();
+              await popup
+                .getByRole("button", { name: "Xác nhận", exact: true })
+                .click();
+              await expect(popup).toHaveCount(0);
+              await expect(
+                page.getByText("Xuất kho thành công", { exact: true }),
+              ).toBeVisible();
+              const writes = calls.filter((call) => call.method !== "GET");
+              assert.equal(writes.length, 4);
+              assert.ok(
+                writes.every(
+                  (call) => call.path === "documents/51/actions/confirm-issue",
+                ),
+              );
+              for (const call of writes)
+                assert.deepEqual(call.body, writes[0].body);
+              assert.equal(writes[0].body.rowVersion, rowVersion);
+              assert.ok(writes[0].body.operationKey);
+              clean(f);
+            } finally {
+              await f.context.close();
+            }
+          },
+        );
+      await t.test(
+        "HK navigation is dedicated and cleaning completion remains photos-only",
+        () => {
+          const app = readFileSync(
+            new URL("../src/compact/app.tsx", import.meta.url),
+            "utf8",
+          );
+          assert.match(app, /id: "my-materials"/);
+          assert.match(app, /active === "my-materials"/);
+          const completion = readFileSync(
+            new URL(
+              "../src/compact/cleaning-completion-report.tsx",
+              import.meta.url,
+            ),
+            "utf8",
+          );
+          assert.doesNotMatch(
+            completion,
+            /UsePersonalMaterial|ShiftSupplyBalances|supplies\/balances\/.*use/,
+          );
+        },
+      );
+    } finally {
+      await browser.close();
+      stop();
+    }
+  },
+);
