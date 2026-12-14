@@ -1,5 +1,21 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định 14/12/2026 — nhắc vật tư đầu ca và kết ca buồng phòng
+
+Các ca đã bắt đầu của vai trò khác tự kết thúc theo giờ kết ca tại múi giờ chi nhánh. Nhân viên buồng phòng (`HK_STAFF`) phải kết ca bằng tay; hết giờ không tự đóng ca. Phân loại theo vai trò của ca thực tế, kể cả tài khoản có nhiều vai trò. Tác vụ đồng bộ chạy mỗi 30 giây, ghi thời điểm kết thúc theo lịch; không tự hoàn tất công việc đang dở.
+
+Từ 15 phút cuối ca buồng phòng, hiện popup đỏ **Chuẩn bị kết thúc ca** xuyên các trang. Nhắc tiếp sau giờ kết ca nếu ca vẫn mở. Bấm popup hoặc nút **Kết thúc ca** mở cùng form xác nhận hiện có; hủy form, lỗi hoặc còn điều kiện chặn kết ca không làm mất lời nhắc. Giữ kiểm tra công việc và vật tư của backend.
+
+Mỗi ca buồng phòng mới có popup nhắc **Yêu cầu vật tư đầu ca**. Popup không tự hết hạn và không có nút đóng tùy ý; mở form yêu cầu vật tư bằng popup hoặc nút yêu cầu vật tư sẽ ẩn lời nhắc của ca đó. Ghi nhận đã mở theo tài khoản, chi nhánh và lượt phân ca trên trình duyệt; tải lại trang giữ ghi nhận, ca mới nhắc lại. Chỉ mở form không tạo yêu cầu hoặc ghi nhận cấp/nhận vật tư.
+
+Yêu cầu đầu ca dùng form chứng từ `MATERIAL_REQUEST` trong **Yêu cầu nội bộ → Yêu cầu vật tư**, theo quyền hiện có và luồng thủ kho duyệt/cấp phát. Không dùng luồng refill tự cấp cũ hoặc tự cấp vật tư khi ca bắt đầu. Các ghi chú cấp tự động/hoàn tự động trong lịch sử bên dưới không áp dụng cho luồng chứng từ thủ công hiện hành.
+
+## Quyết định 14/12/2026 — hoàn thành dọn phòng bằng ảnh
+
+Nhân viên buồng phòng gửi hoàn thành CLEANING/REWORK bằng ảnh hợp lệ, không phải tạo yêu cầu vật tư hoặc xác nhận sử dụng vật tư tại công việc. Chi tiết dọn phòng không còn phần **Vật tư thực tế sử dụng** và nút **Yêu cầu vật tư cho công việc**. Khi cần vật tư, nhân viên dùng mục **Yêu cầu nội bộ** hiện có.
+
+Gửi hoàn thành không tự ghi tiêu hao hay xác nhận vật tư. Giữ lịch sử vật tư, quy tắc tiếp nhận công việc, quyền người đang được giao, trạng thái thực hiện, kiểm tra phiên bản, ảnh gắn đúng lần thực hiện và đóng giờ làm trước khi chuyển chờ kiểm tra. Luồng vật tư của bảo trì giữ nguyên.
+
 ## Quyết định 10/12/2026 — giao phòng mặc định và hỗ trợ khác tầng
 
 Khi chọn phòng/tầng, form phân việc tự chọn nhân viên phụ trách cặp tầng đó. Checkbox **Hỗ trợ dọn phòng** mới mở danh sách người thuộc cặp tầng khác. Đây là lựa chọn chủ động của giám sát, thay điều kiện cũ chỉ hỗ trợ khi hàng chờ vượt khả năng xử lý và ngoài thời gian giao ca.
@@ -344,7 +360,7 @@ Chi tiết CLEANING/REWORK bỏ bảng định mức/tiêu hao và bảng luân 
 
 ### Điều chỉnh yêu cầu và báo thiếu ngày 27/11, 13:32
 
-- Thủ kho mở chứng từ yêu cầu vật tư tại **Yêu cầu nội bộ → Yêu cầu vật tư**. Bỏ mục điều hướng trùng; URL `#fulfillment` và liên kết chứng từ cũ giữ ID khi chuyển sang tab. Yêu cầu bổ sung giữa ca vẫn được xử lý trong Hộp yêu cầu, vì có vòng đời người nhận xử lý riêng.
+- Theo quyết định ngày 14/12/2026, chứng từ yêu cầu vật tư xuất hiện cả trong **Yêu cầu nội bộ → Hộp yêu cầu** và tab **Yêu cầu vật tư**, trong đúng phạm vi quyền xem hiện có. Không cần mở thông báo trước; thông báo vẫn giữ và danh sách tự tải lại khi có thông báo mới. Chọn phiếu trong Hộp yêu cầu mở chi tiết chứng từ để duyệt/cấp phát theo luồng cũ. URL `#fulfillment` và liên kết chứng từ cũ giữ ID khi chuyển sang tab. Yêu cầu bổ sung giữa ca tiếp tục dùng vòng đời người nhận xử lý riêng trong Hộp yêu cầu.
 - Các hàng đợi dùng nhãn **Tất cả**, **Đã gửi**, **Cần xử lý**, **Đang xử lý**, **Hoàn thành**, **Từ chối**. Đã gửi lọc theo người tạo, không phải trạng thái; một yêu cầu do mình gửi rồi hoàn thành có thể xuất hiện ở cả hai hàng đợi. Hoàn thành chỉ gồm yêu cầu đã kết thúc xử lý trong quyền xem.
 - **Nhận xử lý** nhận trách nhiệm, không đổi tồn kho. **Xác nhận cấp phát** ghi xuất đủ yêu cầu và cộng vật tư đang giữ của nhân viên. Phần giải thích hiện ngay trong chi tiết để tránh hiểu hai nút là một thao tác.
 - Thông báo dùng **Chi tiết**, mở đúng loại công việc, chứng từ hoặc đề xuất thay tài sản. Chi tiết công việc chia hai hàng: báo sự cố/ảnh bằng chứng ở hàng hỗ trợ, thực hiện/hoàn thành ở hàng quyết định. Màu kèm nhãn chữ; không dùng màu thay cho ý nghĩa hành động.

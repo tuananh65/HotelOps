@@ -1,12 +1,12 @@
 # Bỏ độ dài tối thiểu nội dung và Việt hóa biểu mẫu
 
-Status: Complete
+Status: In progress
 
 ## Outcome
 
 Theo yêu cầu 10/12/2026, các ô tên/nội dung/ghi chú/lý do trên Compact không yêu cầu số ký tự tối thiểu. Người dùng đã xác nhận giữ nguyên quy tắc mật khẩu. Thông báo kiểm tra biểu mẫu hiển thị tiếng Việt, gồm popup trình duyệt trong màn hủy ca.
 
-Giữ bắt buộc nhập nội dung không rỗng, giới hạn tối đa, định dạng và ràng buộc số/ngày/nghiệp vụ. Không sửa quyền, token hoặc dữ liệu nghiệp vụ. Người dùng đã duyệt backup và thay đúng CHECK lý do trên database Development sau khi kiểm tra phát hiện ngưỡng 10 ký tự trong SQL. Giữ mọi thay đổi trước đó; không commit/push/deploy.
+Giữ bắt buộc nhập nội dung không rỗng, giới hạn tối đa, định dạng và ràng buộc số/ngày/nghiệp vụ. Không sửa quyền, token, schema hoặc dữ liệu. Giữ mọi thay đổi trước đó; không commit/push/deploy.
 
 ## Phân công
 
@@ -25,9 +25,6 @@ Giữ bắt buộc nhập nội dung không rỗng, giới hạn tối đa, đ�
 ## Tiến độ
 
 - [x] Rà soát ban đầu và xác nhận ngoại lệ mật khẩu.
-- [x] Backend/frontend implementation và focused tests.
-- [x] Backup COPY_ONLY/CHECKSUM, VERIFYONLY và cập nhật CHECK Development theo phê duyệt.
-- [x] Build/test tích hợp và review; sửa lỗi validation cũ khi FAIL chuyển PASS và chạy hồi quy.
-- [x] Tài liệu và runtime bàn giao; nhật ký lưu theo bước hoàn tất AgentKit.
-
-Bằng chứng: [báo cáo tích hợp](../reports/integration-261210-1720-vietnamese-text-validation.md).
+- [ ] Backend/frontend implementation và focused tests.
+- [ ] Build/test tích hợp và review.
+- [ ] Tài liệu, nhật ký và runtime bàn giao.
