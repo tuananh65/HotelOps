@@ -24,6 +24,16 @@
 .alert-popup[hidden] {
   display: none;
 }
+.alert-popup-action {
+  cursor: pointer;
+}
+.alert-popup-action:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.alert-popup-action:hover {
+  box-shadow: 0 8px 28px #17332b40;
+}
 .alert-popup.success {
   border-color: #a3c8af;
   background: #eff9f2;

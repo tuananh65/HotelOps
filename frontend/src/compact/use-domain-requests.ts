@@ -1,6 +1,8 @@
 import { type Row } from "./api";
 import { useAuth } from "./auth";
 import { useQuery } from "./ui";
+import { usePagedRows } from "./use-paged-rows";
+import { materialRequestInboxRow } from "./material-request-inbox";
 
 /** Read-only projection: decisions still use each domain's transactional workflow. */
 export function useDomainRequests(
@@ -16,6 +18,13 @@ export function useDomainRequests(
     role("OPERATION_MANAGER");
   const replacementAccess =
     role("OPERATION_MANAGER") && can("ASSET_MANAGE", false);
+  const materialAccess = can("MR_VIEW");
+  const materialRequests = usePagedRows(
+    materialAccess
+      ? `documents?branchId=${branch}&kind=MATERIAL_REQUEST`
+      : null,
+    revision,
+  );
   const writeOffs = useQuery<Row[]>(
     writeOffAccess ? `reusable-inventory/write-offs?branchId=${branch}` : null,
     revision,
@@ -31,7 +40,24 @@ export function useDomainRequests(
     revision,
   );
   const userId = profile.user.fields.userId;
+  const materialStorekeeper = profile.roles.some(
+    (r) =>
+      r.code === "STOREKEEPER" &&
+      (r.branchId === branch || r.branchId === null),
+  );
   const rows: Row[] = [
+    ...(materialRequests.data || []).map((document) =>
+      materialRequestInboxRow(document, {
+        userId,
+        canCreate: can("MR_CREATE"),
+        canApprove: materialStorekeeper && can("MR_APPROVE_L1", false),
+        canFulfill:
+          materialStorekeeper &&
+          can("MR_FULFILL", false) &&
+          can("STOCK_ISSUE_POST", false) &&
+          can("INVENTORY_VIEW", false),
+      }),
+    ),
     ...(missingAssets.data || []).map((r) => ({
       ...r,
       requestKey: `missing-asset:${r.workId}`,
@@ -94,11 +120,22 @@ export function useDomainRequests(
   ];
   const term = search.trim().toLocaleLowerCase("vi");
   return {
-    loading: writeOffs.loading || replacements.loading || missingAssets.loading,
-    error: writeOffs.error || replacements.error || missingAssets.error,
+    loading:
+      writeOffs.loading ||
+      replacements.loading ||
+      missingAssets.loading ||
+      materialRequests.loading,
+    error:
+      writeOffs.error ||
+      replacements.error ||
+      missingAssets.error ||
+      materialRequests.error,
     data: rows.filter(
       (r) =>
-        (!term || r.title.toLocaleLowerCase("vi").includes(term)) &&
+        (!term ||
+          r.title.toLocaleLowerCase("vi").includes(term) ||
+          (r.domain === "materials" &&
+            r.number?.toLocaleLowerCase("vi").includes(term))) &&
         (queue === "mine"
           ? r.createdBy === userId
           : queue === "action"
@@ -113,5 +150,6 @@ export function useDomainRequests(
     ),
     writeOffAccess,
     replacementAccess,
+    materialAccess,
   };
 }

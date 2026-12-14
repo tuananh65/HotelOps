@@ -815,9 +815,9 @@ function Shell() {
             </button>
             <div className="topbar-heading" ref={setTitleTarget} />
             <div className="topbar-account">
-              {housekeepingStaff && (
+              {branchRoles.some((role) => role.code === "HK_STAFF") && (
                 <Suspense fallback={null}>
-                  <ShiftClose />
+                  <ShiftClose key={`${profile.user.fields.userId}-${branch}`} />
                 </Suspense>
               )}
               <button

@@ -7,14 +7,17 @@ import { AlertPopup } from "./alert-popup";
 import PageTitle, { PageTitleTarget } from "./page-title";
 import Work from "./work";
 import Documents from "./documents";
+import { openMaterialRequest } from "./shift-reminders";
 import InventoryDocuments from "./inventory-documents";
 import RoomIssues from "./room-issues";
 import ReusableInventory from "./reusable-inventory";
 import ReplacementQueue, { ReplacementPanel } from "./asset-replacement";
 import { useDomainRequests } from "./use-domain-requests";
+import { materialRequestRepresented } from "./material-request-inbox";
 import "./requests.css";
 
 const types: Record<string, string> = {
+  MATERIAL_REQUEST: "Yêu cầu vật tư",
   CONSUMABLE_REFILL_REQUEST: "Bổ sung vật tư giữa ca",
   WAREHOUSE_REPLENISHMENT_REQUEST: "Bổ sung hàng cho kho",
   GENERAL_INTERNAL_REQUEST: "Yêu cầu nội bộ",
@@ -123,6 +126,8 @@ function requestTone(status: string, completed = false) {
       "CLOSED",
       "REPLACEMENT_INSTALLED",
       "ROOM_ISSUE_INSPECTION_PASSED",
+      "FULLY_ISSUED",
+      "REMAINDER_CLOSED",
     ].includes(status)
   )
     return "done";
@@ -143,6 +148,7 @@ function requestTone(status: string, completed = false) {
       "REPLACEMENT_APPROVED",
       "ROOM_ISSUE_ASSET_PURCHASE_APPROVED",
       "ROOM_ISSUE_ASSET_DELIVERED",
+      "PARTIALLY_ISSUED",
     ].includes(status)
   )
     return "progress";
@@ -180,12 +186,16 @@ export default function Requests() {
       (r.branchId === branch || r.branchId === null),
   );
   const requestAccess = can("IR_VIEW");
+  const inboxAccess = requestAccess || can("MR_VIEW");
   const branchRoles = profile.roles.filter(
     (r) => r.branchId === branch || r.branchId === null,
   );
   const storekeeper =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "STOREKEEPER");
+  const housekeeping = branchRoles.some((role) => role.code === "HK_STAFF");
+  const canCreateHousekeepingMaterials =
+    housekeeping && can("MR_VIEW") && can("MR_CREATE");
   const params = new URLSearchParams(location.hash.split("?")[1]);
   const defaultQueue = profile.roles.some(
     (r) =>
@@ -196,7 +206,7 @@ export default function Requests() {
     : "all";
   const [tab, setTab] = useState(
       params.get("tab") ||
-        (location.hash.startsWith("#fulfillment") || !requestAccess
+        (location.hash.startsWith("#fulfillment") || !inboxAccess
           ? "materials"
           : "inbox"),
     ),
@@ -217,6 +227,16 @@ export default function Requests() {
     [error, setError] = useState(""),
     [pending, setPending] = useState(false);
   const [sort, setSort] = useState("latest");
+  const [requestType, setRequestType] = useState("");
+  useEffect(() => {
+    if (
+      canCreateHousekeepingMaterials &&
+      create === "CONSUMABLE_REFILL_REQUEST"
+    ) {
+      setCreate("");
+      openMaterialRequest();
+    }
+  }, [canCreateHousekeepingMaterials, create]);
   useEffect(() => {
     const refresh = () => bump((n) => n + 1);
     const timer = window.setInterval(() => {
@@ -234,6 +254,16 @@ export default function Requests() {
       : null,
     revision,
   );
+  // Workflow ownership still applies when the current queue/search hides its row.
+  const needsWorkflowIndex =
+    requestAccess && can("MR_VIEW") && (queue !== "all" || !!search.trim());
+  const workflowIndex = usePagedRows(
+    needsWorkflowIndex ? `requests?branchId=${branch}&queue=all` : null,
+    revision,
+  );
+  const representedRequests = needsWorkflowIndex
+    ? workflowIndex.data || []
+    : list.data || [];
   const domains = useDomainRequests(revision, queue, search);
   const [replacement, setReplacement] = useState<number | null>(
     params.get("domain") === "replacement"
@@ -258,15 +288,24 @@ export default function Requests() {
     setPage(1);
   }, [branch]);
   const inbox = {
-    loading: list.loading || domains.loading,
-    error: list.error || domains.error,
+    loading: list.loading || domains.loading || workflowIndex.loading,
+    error: list.error || domains.error || workflowIndex.error,
   };
-  const ordered = [...(list.data || []), ...domains.data].sort((a, b) =>
-    sort === "title"
-      ? a.title.localeCompare(b.title, "vi")
-      : (sort === "oldest" ? 1 : -1) *
-        (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()),
-  );
+  const ordered = [
+    ...(list.data || []),
+    ...domains.data.filter(
+      (row) =>
+        row.domain !== "materials" ||
+        !materialRequestRepresented(row, representedRequests),
+    ),
+  ]
+    .filter((row) => !requestType || row.requestType === requestType)
+    .sort((a, b) =>
+      sort === "title"
+        ? a.title.localeCompare(b.title, "vi")
+        : (sort === "oldest" ? 1 : -1) *
+          (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()),
+    );
   const pageRows = ordered.slice((page - 1) * 25, page * 25);
   const allowed = useQuery(
     requestAccess ? `requests/types?branchId=${branch}` : null,
@@ -325,6 +364,12 @@ export default function Requests() {
     }
   }
   function open(row: Row) {
+    if (row.domain === "materials") {
+      location.hash = `requests?tab=materials&kind=MATERIAL_REQUEST&id=${row.documentId}`;
+      setId(0);
+      setTab("materials");
+      return;
+    }
     if (row.domain === "missing-assets") {
       setMissingAsset(row.workId);
       return;
@@ -354,12 +399,8 @@ export default function Requests() {
       </PageTitle>
       <nav className="request-tabs" aria-label="Nhóm yêu cầu">
         {[
-          ...(requestAccess
-            ? [
-                ["inbox", "Hộp yêu cầu"],
-                ["ordinary", "Yêu cầu thông thường"],
-              ]
-            : []),
+          ...(inboxAccess ? [["inbox", "Hộp yêu cầu"]] : []),
+          ...(requestAccess ? [["ordinary", "Yêu cầu thông thường"]] : []),
           ...(can("MR_VIEW") ? [["materials", "Yêu cầu vật tư"]] : []),
           ...(can("INCIDENT_VIEW") || can("IR_CREATE")
             ? [["rooms", "Sự cố phòng"]]
@@ -430,10 +471,16 @@ export default function Requests() {
               >
                 Bộ lọc
               </button>
-              {(allowed.data || []).length > 0 && (
+              {(housekeeping
+                ? canCreateHousekeepingMaterials
+                : (allowed.data || []).length > 0) && (
                 <button
                   className="primary"
                   onClick={() => {
+                    if (canCreateHousekeepingMaterials) {
+                      openMaterialRequest();
+                      return;
+                    }
                     setCreate(allowed.data[0].code);
                     setError("");
                   }}
@@ -474,6 +521,28 @@ export default function Requests() {
             {filters && (
               <div className="toolbar">
                 <label>
+                  Loại yêu cầu
+                  <select
+                    value={requestType}
+                    onChange={(e) => {
+                      setRequestType(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">Tất cả loại yêu cầu</option>
+                    {Object.entries(types)
+                      .filter(
+                        ([code]) =>
+                          code !== "MATERIAL_REQUEST" || domains.materialAccess,
+                      )
+                      .map(([code, name]) => (
+                        <option key={code} value={code}>
+                          {name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
                   Sắp xếp
                   <select
                     value={sort}
@@ -492,6 +561,7 @@ export default function Requests() {
                     setSearch("");
                     setQueue(defaultQueue);
                     setSort("latest");
+                    setRequestType("");
                     setPage(1);
                   }}
                 >
@@ -537,7 +607,7 @@ export default function Requests() {
                           </span>
                         </td>
                         <td data-label="Xử lý">
-                          {roles[r.queueRole] || "—"}
+                          {r.queueLabel || roles[r.queueRole] || "—"}
                           {r.handlerUserId
                             ? ` · ${r.handlerName || "Nhân viên " + r.handlerUserId}`
                             : ""}
@@ -556,13 +626,13 @@ export default function Requests() {
                   {Math.max(1, Math.ceil(ordered.length / 25))}
                 </span>
                 <button
-                  disabled={page <= 1 || list.loading}
+                  disabled={page <= 1 || inbox.loading}
                   onClick={() => setPage(page - 1)}
                 >
                   Trước
                 </button>
                 <button
-                  disabled={page * 25 >= ordered.length || list.loading}
+                  disabled={page * 25 >= ordered.length || inbox.loading}
                   onClick={() => setPage(page + 1)}
                 >
                   Tiếp
@@ -592,21 +662,24 @@ export default function Requests() {
             />
           </Dialog>
         )}
-        {create && tab === "inbox" && requestAccess && (
-          <CreateRequest
-            key={create}
-            type={create}
-            choices={allowed.data || []}
-            allocationId={Number(params.get("allocation")) || 0}
-            change={setCreate}
-            close={() => setCreate("")}
-            saved={(workId) => {
-              setCreate("");
-              setId(workId);
-              bump((n) => n + 1);
-            }}
-          />
-        )}
+        {create &&
+          tab === "inbox" &&
+          requestAccess &&
+          !(housekeeping && create === "CONSUMABLE_REFILL_REQUEST") && (
+            <CreateRequest
+              key={create}
+              type={create}
+              choices={allowed.data || []}
+              allocationId={Number(params.get("allocation")) || 0}
+              change={setCreate}
+              close={() => setCreate("")}
+              saved={(workId) => {
+                setCreate("");
+                setId(workId);
+                bump((n) => n + 1);
+              }}
+            />
+          )}
         {!!id && tab === "inbox" && roomDomain && (
           <div className="request-room-workflow">
             <RoomIssues

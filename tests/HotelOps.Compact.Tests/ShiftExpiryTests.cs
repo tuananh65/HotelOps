@@ -128,4 +128,21 @@ public sealed class ShiftExpiryTests
         Assert.True(ShiftExpiryService.TryExpire(row,1440,"Asia/Ho_Chi_Minh",started.AddMinutes(1)));
         Assert.Equal(started,row.EndedAt);
     }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(3600, true)]
+    public void OvernightExpiryUsesNextLocalDayAndScheduledEnd(int secondsAfterEnd, bool expected)
+    {
+        var started = new DateTime(2026, 11, 27, 15, 0, 0, DateTimeKind.Utc);
+        var row = new WorkdayAssignment { WorkDate = new(2026, 11, 27), Status = "WORKING", StartedAt = started };
+        // A 22:00-06:00 shift ends at 06:00 on November 28 in the branch's timezone.
+        var end = new DateTime(2026, 11, 27, 23, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal(expected, ShiftExpiryService.TryExpire(row, 1800, "Asia/Ho_Chi_Minh", end.AddSeconds(secondsAfterEnd), "RECEPTION"));
+        Assert.Equal(expected ? "ENDED" : "WORKING", row.Status);
+        Assert.Equal(started, row.StartedAt);
+        Assert.Equal(expected ? end : (DateTime?)null, row.EndedAt);
+    }
 }

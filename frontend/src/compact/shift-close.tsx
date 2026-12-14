@@ -3,31 +3,103 @@ import { useAuth } from "./auth";
 import { action, api, ApiError, dateKey, message, timestamp } from "./api";
 import { AlertPopup } from "./alert-popup";
 import { ConfirmPopup, Dialog, State, useQuery } from "./ui";
+import {
+  acknowledgeMaterialReminder,
+  activeHousekeepingShift,
+  consumeMaterialRequestOpening,
+  isShiftClosingSoon,
+  materialReminderAcknowledged,
+  materialReminderKey,
+  materialRequestOpenedEvent,
+  openMaterialRequest,
+  type WorkdaySnapshot,
+} from "./shift-reminders";
 
 // Shift closure remains available after scheduled hours, outside the work calendar.
 export default function ShiftClose() {
-  const { branch } = useAuth();
+  const { branch, profile, can } = useAuth();
+  const userId = profile.user.fields.userId;
+  const canRead =
+    !!branch && (can("ATTENDANCE_RECORD") || can("SHIFT_MANAGE", false));
+  const canRequestMaterials = can("MR_VIEW") && can("MR_CREATE");
+  const branchRoles = profile.roles.filter(
+    (role) => role.branchId === null || role.branchId === branch,
+  );
+  const onlyHousekeeping =
+    branchRoles.length > 0 &&
+    branchRoles.every((role) => role.code === "HK_STAFF");
   const [open, setOpen] = useState(false),
     [confirm, setConfirm] = useState(false);
   const [revision, refresh] = useState(0),
     [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [materialRevision, refreshMaterials] = useState(0);
+  // The endpoint always returns the actor's active shift and server clock,
+  // independently of the selected calendar week. Keep the path stable overnight.
+  const [calendarDate] = useState(dateKey);
   const locked = useRef(false);
-  const query = useQuery(
-    open ? `workday?branchId=${branch}&date=${dateKey()}` : null,
+  const query = useQuery<WorkdaySnapshot>(
+    canRead ? `workday?branchId=${branch}&date=${calendarDate}` : null,
+    0,
+    false,
     revision,
   );
-  const shift = query.data?.active;
+  const shift = activeHousekeepingShift(query.data);
+  const materialKey = shift
+    ? materialReminderKey(userId, branch, shift.assignmentId)
+    : "";
+  const remindMaterials =
+    canRequestMaterials &&
+    !!materialKey &&
+    !materialReminderAcknowledged(materialKey);
+  const remindEnd = isShiftClosingSoon(query.data);
   useEffect(() => {
     setOpen(false);
     setConfirm(false);
     setError("");
-  }, [branch]);
+  }, [branch, userId]);
+  useEffect(() => setConfirm(false), [shift?.assignmentId]);
   useEffect(() => {
-    if (!open) return;
-    const timer = setInterval(() => refresh((n) => n + 1), 15000);
-    return () => clearInterval(timer);
-  }, [open]);
+    if (!canRead) return;
+    const reload = () => refresh((n) => n + 1);
+    const timer = setInterval(reload, 15000);
+    window.addEventListener("focus", reload);
+    window.addEventListener("compact:shift-required", reload);
+    window.addEventListener("compact:notification-change", reload);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", reload);
+      window.removeEventListener("compact:shift-required", reload);
+      window.removeEventListener("compact:notification-change", reload);
+    };
+  }, [canRead]);
+  useEffect(() => {
+    const changed = () => refreshMaterials((n) => n + 1);
+    window.addEventListener(materialRequestOpenedEvent, changed);
+    window.addEventListener("storage", changed);
+    return () => {
+      window.removeEventListener(materialRequestOpenedEvent, changed);
+      window.removeEventListener("storage", changed);
+    };
+  }, []);
+  useEffect(() => {
+    if (!query.data || !consumeMaterialRequestOpening(userId, branch)) return;
+    if (materialKey && canRequestMaterials) {
+      acknowledgeMaterialReminder(materialKey);
+      refreshMaterials((n) => n + 1);
+    }
+  }, [
+    query.data,
+    materialRevision,
+    materialKey,
+    userId,
+    branch,
+    canRequestMaterials,
+  ]);
+  const showClose = () => {
+    setOpen(true);
+    refresh((n) => n + 1);
+  };
   async function endShift() {
     if (locked.current || !shift?.canEnd) return;
     locked.current = true;
@@ -50,7 +122,41 @@ export default function ShiftClose() {
   }
   return (
     <>
-      <button onClick={() => setOpen(true)}>Kết thúc ca</button>
+      {(onlyHousekeeping || shift) && can("ATTENDANCE_RECORD") && (
+        <button onClick={showClose}>Kết thúc ca</button>
+      )}
+      {remindEnd && (
+        <AlertPopup
+          tone="error"
+          persistent
+          aria-label="Nhắc kết thúc ca"
+          onAction={showClose}
+        >
+          <p>
+            <strong>Đã đến lúc chuẩn bị kết thúc ca.</strong>
+          </p>
+          <p>
+            Hoàn tất công việc và bấm thông báo này để kết thúc ca. Nhắc nhở sẽ
+            còn hiển thị đến khi ca kết thúc thành công.
+          </p>
+        </AlertPopup>
+      )}
+      {remindMaterials && (
+        <AlertPopup
+          tone="warning"
+          persistent
+          aria-label="Vật tư đầu ca"
+          onAction={openMaterialRequest}
+        >
+          <p>
+            <strong>Mở yêu cầu vật tư đầu ca.</strong>
+          </p>
+          <p>
+            Bấm thông báo này hoặc nút yêu cầu vật tư để mở biểu mẫu cho ca{" "}
+            {shift?.name}.
+          </p>
+        </AlertPopup>
+      )}
       {open && (
         <Dialog
           title="Kết thúc ca"

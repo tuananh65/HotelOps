@@ -4,7 +4,11 @@ import { MaterialReturns } from "./material-handovers";
 import { AlertPopup } from "./alert-popup";
 import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  materialRequestFormOpened,
+  openMaterialRequestEvent,
+} from "./shift-reminders";
 import { SlidersHorizontal } from "lucide-react";
 import {
   api,
@@ -117,6 +121,29 @@ function DocumentList({
     detail = useQuery(id ? `documents/${id}` : null, revision);
   const doc = detail.data?.document.fields,
     write = can(visible.find((t) => t[0] === kind)?.[3] || "");
+  const materialFormOpen =
+    creating &&
+    write &&
+    kind === "MATERIAL_REQUEST" &&
+    readScope === undefined &&
+    !options.loading &&
+    !options.error &&
+    !!options.data;
+  useEffect(() => {
+    if (materialFormOpen)
+      materialRequestFormOpened(profile.user.fields.userId, branch);
+  }, [materialFormOpen, profile.user.fields.userId, branch]);
+  useEffect(() => {
+    if (kind !== "MATERIAL_REQUEST" || !write || readScope !== undefined)
+      return;
+    const open = () => {
+      setCreating(true);
+      setCreateKey(crypto.randomUUID());
+      setError("");
+    };
+    window.addEventListener(openMaterialRequestEvent, open);
+    return () => window.removeEventListener(openMaterialRequestEvent, open);
+  }, [kind, write, readScope]);
   const maintenanceSources = useQuery<Page>(
     creating && kind === "MATERIAL_REQUEST" && can("MAINTENANCE_VIEW")
       ? `work?branchId=${branch}&kind=MAINTENANCE&assignedToMe=true&pageSize=100`
@@ -241,9 +268,21 @@ function DocumentList({
           <p>Duyệt yêu cầu và ghi sổ kho là hai bước riêng biệt</p>
         </PageTitle>
       </div>
-      {!materialOnly && readScope === undefined && can("STOCK_RETURN_POST") && profile.roles.some(role => role.code === "STOREKEEPER" && (role.branchId == null || role.branchId === branch)) && (
-        <MaterialReturns key={branch} branch={branch} revision={revision} storekeeper />
-      )}
+      {!materialOnly &&
+        readScope === undefined &&
+        can("STOCK_RETURN_POST") &&
+        profile.roles.some(
+          (role) =>
+            role.code === "STOREKEEPER" &&
+            (role.branchId == null || role.branchId === branch),
+        ) && (
+          <MaterialReturns
+            key={branch}
+            branch={branch}
+            revision={revision}
+            storekeeper
+          />
+        )}
       {!materialOnly &&
         readScope === undefined &&
         can("INVENTORY_VIEW", false) && (

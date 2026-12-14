@@ -41,10 +41,14 @@ function arrangeAlerts() {
 export function AlertPopup({
   children,
   tone = "warning",
+  persistent = false,
+  onAction,
   "aria-label": title,
 }: {
   children: ReactNode;
   tone?: "info" | "warning" | "error" | "success";
+  persistent?: boolean;
+  onAction?: () => void;
   "aria-label"?: string;
 }) {
   const [dismissed, setDismissed] = useState(false);
@@ -72,6 +76,8 @@ export function AlertPopup({
       if (
         first &&
         first !== ref.current &&
+        !persistent &&
+        !onAction &&
         !body.current?.querySelector("button,input,select,textarea,a")
       ) {
         setDismissed(true);
@@ -79,7 +85,11 @@ export function AlertPopup({
       }
       setDismissed(false);
       // Interactive validation/retry panels remain actionable; only passive toasts expire.
-      if (!body.current?.querySelector("button,input,select,textarea,a"))
+      if (
+        !persistent &&
+        !onAction &&
+        !body.current?.querySelector("button,input,select,textarea,a")
+      )
         timer.current = setTimeout(() => setDismissed(true), 5000);
     }
     arrangeAlerts();
@@ -111,9 +121,23 @@ export function AlertPopup({
   return (
     <section
       ref={ref}
-      hidden={dismissed}
-      className={`alert-popup ${tone}`}
+      hidden={!persistent && dismissed}
+      className={`alert-popup ${tone}${onAction ? " alert-popup-action" : ""}`}
       aria-label={heading}
+      aria-describedby={onAction ? id : undefined}
+      role={onAction ? "button" : undefined}
+      tabIndex={onAction ? 0 : undefined}
+      onClick={onAction}
+      onKeyDown={
+        onAction
+          ? (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onAction();
+              }
+            }
+          : undefined
+      }
     >
       <div className="alert-popup-heading">
         {tone === "success" ? (
@@ -124,14 +148,16 @@ export function AlertPopup({
           <CircleAlert size={18} aria-hidden="true" />
         )}
         <strong>{heading}</strong>
-        <button
-          type="button"
-          aria-label="Đóng thông báo"
-          aria-controls={id}
-          onClick={() => setDismissed(true)}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
+        {!persistent && (
+          <button
+            type="button"
+            aria-label="Đóng thông báo"
+            aria-controls={id}
+            onClick={() => setDismissed(true)}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <div
         ref={body}

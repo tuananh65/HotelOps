@@ -17,6 +17,7 @@ import { useAuth } from "./auth";
 import { fields, type Page } from "./api";
 import { Badge, Empty, State, useQuery } from "./ui";
 import { kinds, terminal } from "./workflow";
+import { materialRequestCreateRoute } from "./shift-reminders";
 function WorkCard({ kind, name }: { kind: string; name: string }) {
   const { branch } = useAuth();
   const [revision, bump] = useState(0);
@@ -67,6 +68,11 @@ function WorkCard({ kind, name }: { kind: string; name: string }) {
 }
 export default function PersonalOverview() {
   const { profile, can, branch } = useAuth();
+  const housekeeping = profile.roles.some(
+    (role) =>
+      role.code === "HK_STAFF" &&
+      (role.branchId === null || role.branchId === branch),
+  );
   const visible = kinds.filter((k) => can(k[2]));
   return (
     <>
@@ -96,7 +102,14 @@ export default function PersonalOverview() {
           </a>
         )}
         {can("MR_VIEW") && (
-          <a className="button-link" href="#documents?kind=MATERIAL_REQUEST">
+          <a
+            className="button-link"
+            href={
+              housekeeping && can("MR_CREATE")
+                ? materialRequestCreateRoute
+                : "#documents?kind=MATERIAL_REQUEST"
+            }
+          >
             Yêu cầu vật tư
           </a>
         )}
