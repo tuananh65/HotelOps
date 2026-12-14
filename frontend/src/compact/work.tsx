@@ -2320,7 +2320,7 @@ export default function Work({
                         workId={item.workId}
                       />
                     ))}
-                {["CLEANING", "REWORK", "MAINTENANCE"].includes(w.kind) &&
+                {w.kind === "MAINTENANCE" &&
                   ownAssignment &&
                   canExecute &&
                   ["IN_PROGRESS", "ON_HOLD"].includes(w.status) && (

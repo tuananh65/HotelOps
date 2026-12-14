@@ -466,7 +466,6 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
                 }
             }
             if(action is "pause" or "reopen" or "cancel" or "reject" or "fail")Output.Reason(r.Reason);
-            if(w.Kind=="CLEANING"&&action=="complete")await supplies.ValidateForCompletion(id,r.OperationKey,ct);
             if(w.Kind=="CLEANING"&&action=="cancel")await supplies.Release(id,r.OperationKey,ct);
             if(action is "pause" or "complete" or "cancel" or "pass" or "fail")await CloseTime(w,action=="pause"?"PAUSE":action=="cancel"?"CANCEL":"COMPLETE",ct);
             if(action=="route"){
