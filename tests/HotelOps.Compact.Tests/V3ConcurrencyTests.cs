@@ -32,7 +32,7 @@ public sealed partial class V3IntegrationTests
 
     private static async Task<InventoryDocument> ApprovedRaceIssue(Fixture f, decimal quantity)
     {
-        await f.Login("HK_STAFF");
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
         var request=await f.Request(quantity);
         var line=await f.Db.InventoryDocumentLines.SingleAsync(x=>x.DocumentId==request.DocumentId);
         await f.Login("STOREKEEPER");
@@ -106,7 +106,7 @@ public sealed partial class V3IntegrationTests
         await using var setup=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,Ct);
         var f=new Fixture(db,setup){Branch=await db.Branches.Where(b=>b.IsActive).MinAsync(b=>b.BranchId)};
         f.Warehouse=await db.Warehouses.Where(w=>w.BranchId==f.Branch&&w.IsActive).Select(w=>w.WarehouseId).SingleAsync();
-        await f.Login("HK_STAFF");var request=await f.Request(3);
+        await f.Login("HOUSEKEEPING_SUPERVISOR");var request=await f.Request(3);
         var source=await db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);
         await f.Login("STOREKEEPER");
         await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),ApprovedLines:[new(source.LineId,3)]),Ct);

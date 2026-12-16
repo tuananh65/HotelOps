@@ -213,7 +213,7 @@ function DocumentList({
       ["MATERIAL_REQUEST", "REPLENISHMENT"].includes(kind) &&
       (kind === "MATERIAL_REQUEST"
         ? detail.data?.canApprove === true
-        : can("REPLENISHMENT_CLOSE")) &&
+        : can("REPLENISHMENT_CLOSE") && !detail.data?.inventory?.workflowLinked) &&
       !["CLOSED", "REMAINDER_CLOSED", "CANCELLED"].includes(doc.status)
     )
       actions.push(["close", "Đóng phần còn lại"]);
@@ -593,7 +593,7 @@ function DocumentList({
               <>
                 <div className="toolbar">
                   <Badge value={doc.status} />
-                  {kind === "MATERIAL_REQUEST" && readScope === undefined && <ConfirmPersonalIssue key={doc.documentId} doc={doc} allowed={detail.data?.inventory?.canConfirmIssue === true} saved={() => { bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
+                  {kind === "MATERIAL_REQUEST" && readScope === undefined && <ConfirmPersonalIssue key={doc.documentId} doc={doc} linen={detail.data?.inventory?.isLinenSupply === true} allowed={detail.data?.inventory?.canConfirmIssue === true} saved={() => { bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                   {actions.map(([a, n]) => (
                     <button
                       key={a}

@@ -14,7 +14,7 @@ test("room materials are read-only and refresh availability after refill notific
   assert.match(source, /CONSUMABLE_REFILL_REQUEST/);
   assert.match(source, /line.shortageQuantity/);
 });
-test("completion remains photo validated without manual material readiness", async () => {
+test("completion validates photos and HK checklist independently of dispatch readiness", async () => {
   const work = await read("work.tsx");
   const completion = await read("cleaning-completion-report.tsx");
   assert.doesNotMatch(work, /materialReady|setMaterialReady/);
@@ -22,7 +22,9 @@ test("completion remains photo validated without manual material readiness", asy
   assert.doesNotMatch(completion, /onReady|materialReady|setMaterialReady/);
   assert.match(work, /CleaningCompletionReport/);
   assert.doesNotMatch(completion, /STAFF_SUPPLIES_INSUFFICIENT/);
-  assert.match(completion, /attachmentIds: draft.current.map/);
+  assert.match(completion, /attachmentIds:\s*draft.current.map/);
+  assert.match(completion, /materialReport:materials/);
+  assert.match(completion, /!maintenanceOutcome/);
   assert.doesNotMatch(completion, /CONSUMABLE_REFILL_REQUEST/);
 });
 test("workday explains remaining returns on successful HK end and preserves historical accounting", async () => {

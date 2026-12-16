@@ -35,17 +35,30 @@ public sealed partial class RequestWorkflowService
         Quantities(input.Items);var reason=Output.Reason(input.Reason);var hash=Hash(input);
         if(await Retry(input.OperationKey,"CREATE_REPLENISHMENT",hash,null,ct) is long previous)return await Detail(previous,ct);
         await WorkdayAuthority.Require(db,access,actor,clock,input.BranchId,"STOREKEEPER",ct);
+        var supplier=Bf04Replenishment.Supplier(input.SupplierName);
         Output.Require(await db.Warehouses.AnyAsync(w=>w.WarehouseId==input.WarehouseId&&w.BranchId==input.BranchId&&w.IsActive,ct),"WAREHOUSE_UNAVAILABLE");
         if(input.PriorityId!=null)Output.Require(await db.ReferenceValues.AnyAsync(v=>v.ReferenceId==input.PriorityId&&v.Kind=="PRIORITY"&&v.IsActive,ct),"INVALID_PRIORITY",400);
         var ids=input.Items.Select(i=>i.ItemId).ToArray();
         var catalog=await db.InventoryItems.AsNoTracking().Where(i=>ids.Contains(i.ItemId)&&i.IsActive).ToArrayAsync(ct);
         Output.Require(catalog.Length==ids.Length,"ITEM_UNAVAILABLE");
+        foreach(var item in input.Items){
+            var classification=await db.ItemLifecycleProfiles.Where(p=>p.BranchId==input.BranchId&&p.ItemId==item.ItemId).Select(p=>p.Classification).SingleOrDefaultAsync(ct);
+            Output.Require(classification is "CONSUMABLE" or "REUSABLE"&&await db.InventoryPolicies.AnyAsync(p=>p.BranchId==input.BranchId&&p.WarehouseId==input.WarehouseId&&p.ItemId==item.ItemId,ct),"ITEM_UNAVAILABLE");
+            if(classification=="REUSABLE")Output.Require(decimal.Truncate(item.Quantity)==item.Quantity,"SUPPLY_WHOLE_QUANTITY_REQUIRED",400);
+        }
+        var requirement=await RequirementIdentity(input,ct);
+        if(await ValidateReplenishmentRequirement(input,requirement,ct) is long linked)return await Detail(linked,ct);
         var work=await NewWork(input.BranchId,"Yêu cầu bổ sung hàng cho kho",reason,input.PriorityId,ct);
-        var flow=new RequestWorkflow{WorkId=work.WorkId,BranchId=work.BranchId,RequestType=ReplenishmentType,Status="PENDING_OPERATIONS_MANAGER",WarehouseId=input.WarehouseId,CorrelationId=Guid.NewGuid(),UpdatedAt=Now};
-        await Route(flow,"OPERATION_MANAGER",ct);db.RequestWorkflows.Add(flow);await db.SaveChangesAsync(ct);
+        var flow=new RequestWorkflow{WorkId=work.WorkId,BranchId=work.BranchId,RequestType=ReplenishmentType,Status="PENDING_STOREKEEPER",WarehouseId=input.WarehouseId,CorrelationId=Guid.NewGuid(),UpdatedAt=Now};
+        await Route(flow,"STOREKEEPER",ct);flow.HandlerUserId=actor.Id;db.RequestWorkflows.Add(flow);await db.SaveChangesAsync(ct);
         foreach(var requested in input.Items){var item=catalog.Single(i=>i.ItemId==requested.ItemId);db.RequestWorkflowLines.Add(new RequestWorkflowLine{WorkId=work.WorkId,ItemId=item.ItemId,UnitId=item.BaseUnitId,RequestedQuantity=requested.Quantity,StockAtRequest=await Stock(input.WarehouseId,item.ItemId,ct),MinimumAtRequest=await db.InventoryPolicies.Where(p=>p.WarehouseId==input.WarehouseId&&p.ItemId==item.ItemId).Select(p=>(decimal?)p.MinimumQty).SingleOrDefaultAsync(ct)??0});}
         await db.SaveChangesAsync(ct);
-        flow.DocumentId=await documents.CreateWorkflowReplenishment(flow,work,await db.RequestWorkflowLines.Where(l=>l.WorkId==work.WorkId).ToArrayAsync(ct),input.OperationKey,ct);
+        var documentId=await documents.CreateWorkflowReplenishment(flow,work,await db.RequestWorkflowLines.Where(l=>l.WorkId==work.WorkId).ToArrayAsync(ct),input.OperationKey,ct);
+        var document=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==documentId,ct);
+        document.SupplierName=supplier;
+        await Bf04Replenishment.Add(db,document,Bf04Replenishment.Created,Guid.NewGuid(),actor.Id,Now,new{Version=Bf04Replenishment.Version,flow.WorkId,input.BranchId,input.WarehouseId},ct);
+        flow.DocumentId=documentId;
+        await SaveRequirement(document,input,requirement,ct);
         await Record(flow,work,"CREATE_REPLENISHMENT",await Role("STOREKEEPER",ct),input.OperationKey,hash,null,null,null,null,reason,ct);
         return await Detail(work.WorkId,ct);
     },ct);
@@ -66,7 +79,7 @@ public sealed partial class RequestWorkflowService
     }
 
     private static string HandlerRole(RequestWorkflow flow)=>flow.Status switch{
-        "PENDING_STOREKEEPER" when flow.RequestType==RefillType=>"STOREKEEPER",
+        "PENDING_STOREKEEPER" when flow.RequestType is RefillType or ReplenishmentType=>"STOREKEEPER",
         "PENDING_OPERATIONS_MANAGER" when flow.RequestType is RefillType or ReplenishmentType=>"OPERATION_MANAGER",
         "PENDING_RECEIPT" when flow.RequestType==ReplenishmentType=>"STOREKEEPER",
         _=>throw new ApiException(409,"REQUEST_NOT_ACTIONABLE")};
@@ -75,7 +88,7 @@ public sealed partial class RequestWorkflowService
     {
         Output.Require(flow.RequestType is RefillType or ReplenishmentType||!await access.HasRole("OPERATION_MANAGER",flow.BranchId,ct),"OM_REQUEST_READ_ONLY",403);
         var role=flow.RequestType is RefillType or ReplenishmentType?HandlerRole(flow):await DomainHandlerRole(flow,ct);
-        var permission=role=="OPERATION_MANAGER"?"REPLENISHMENT_APPROVE":role=="STOREKEEPER"?(flow.RequestType==ReplenishmentType?"REPLENISHMENT_RECEIVE":"MR_FULFILL"):role=="MAINTENANCE_SUPERVISOR"?"MAINTENANCE_EXECUTE":"IR_PROCESS";
+        var permission=role=="OPERATION_MANAGER"?"REPLENISHMENT_APPROVE":role=="STOREKEEPER"?(flow.RequestType==ReplenishmentType?(flow.Status=="PENDING_STOREKEEPER"?"REPLENISHMENT_CREATE":"REPLENISHMENT_RECEIVE"):"MR_FULFILL"):role=="MAINTENANCE_SUPERVISOR"?"MAINTENANCE_EXECUTE":"IR_PROCESS";
         await access.RequireRolePermission(role,permission,flow.BranchId,ct);
         if(role!="OPERATION_MANAGER")await WorkdayAuthority.Require(db,access,actor,clock,flow.BranchId,role,ct);
         var roleId=await Role(role,ct);
@@ -87,6 +100,15 @@ public sealed partial class RequestWorkflowService
     {
         var result=new List<string>();
         if(Finished.Contains(flow.Status))return result;
+        if(await Bf04Replenishment.IsCurrent(db,flow.DocumentId,ct)){
+            var planning=false;var receiving=false;
+            try{await ReplenishmentPlanningAuthority(flow,ct,true);planning=true;}catch(ApiException e) when(e.Status is 403 or 409){}
+            if(flow.Status=="PENDING_RECEIPT")try{await HandlerAuthority(flow,ct,true);await access.RequireRolePermission("STOREKEEPER","STOCK_RECEIPT_POST",flow.BranchId,ct);receiving=true;}catch(ApiException e) when(e.Status is 403 or 409){}
+            if(!planning&&!receiving)return result;
+            if(flow.HandlerUserId!=null&&flow.HandlerUserId!=actor.Id)return ["claim"];
+            result.Add(flow.HandlerUserId==null?"claim":"release");
+            if(planning)result.Add("delivery-plan");if(receiving)result.Add("receive");return result;
+        }
         if(flow.RequestType==RefillType&&work.CreatedBy==actor.Id&&!await access.HasRole("OPERATION_MANAGER",flow.BranchId,ct))result.Add("cancel");
         try{await HandlerAuthority(flow,ct,allowStaleClaim:true);}catch(ApiException e) when(e.Status is 403 or 409){return result;}
         if(flow.HandlerUserId!=null&&flow.HandlerUserId!=actor.Id){result.Add("claim");return result;}
@@ -108,7 +130,10 @@ public sealed partial class RequestWorkflowService
             await access.Require("IR_CREATE",flow.BranchId,true,ct);actorRole=await Role("HK_STAFF",ct);
             flow.Status="CANCELLED";work.Status="CANCELLED";work.ClosedAt=Now;await Route(flow,null,ct);
         }else{
-            actorRole=await HandlerAuthority(flow,ct,allowStaleClaim:action=="claim");
+            var bf04=await Bf04Replenishment.IsCurrent(db,flow.DocumentId,ct);
+            if(bf04)Output.Require(action is "claim" or "release","BF04_TYPED_COMMAND_REQUIRED",403);
+            try{actorRole=await HandlerAuthority(flow,ct,allowStaleClaim:action=="claim");}
+            catch(ApiException e) when(bf04&&e.Status==403){actorRole=await ReplenishmentPlanningAuthority(flow,ct,action=="claim");}
             Output.Require(flow.RequestType is RefillType or ReplenishmentType||action is "claim" or "release","DOMAIN_WORKFLOW_ACTION_REQUIRED",403);
             switch(action){
                 case "claim":
@@ -155,7 +180,9 @@ public sealed partial class RequestWorkflowService
     },ct);
 
     public Task<RequestWorkflowDetail> Receive(long id,ReceiveReplenishmentWorkflowRequest input,CancellationToken ct)=>atomic.Run(async()=>{
-        await Lock(ct);var (flow,work)=await Load(id,ct);var hash=Hash(input);
+        await Lock(ct);var (flow,work)=await Load(id,ct);
+        if(await Bf04Replenishment.IsCurrent(db,flow.DocumentId,ct))return await ReceiveBf04(flow,work,input,ct);
+        var hash=Hash(input);
         if(await Retry(input.OperationKey,"receive",hash,id,ct)!=null)return await Detail(id,ct);
         Output.Version(flow.RowVersion,input.RowVersion);var role=await HandlerAuthority(flow,ct);
         Output.Require(flow.RequestType==ReplenishmentType&&flow.Status=="PENDING_RECEIPT","APPROVED_REPLENISHMENT_REQUIRED");Quantities(input.Items);

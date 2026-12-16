@@ -13,10 +13,13 @@ public sealed partial class V3IntegrationTests
     public async Task RoomSupplyAssignedHkCreatesSeparateRoomDocumentDirectKeeperAndReplays()
     {
         await using var f=await Open();await PersonalDuty(f);
+        await ManualCleaning(f,f.Actor.Id,"ASSIGNED");
         Assert.Equal(1,await f.Db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.extended_properties WHERE class=0 AND name='HotelOpsHousekeepingCycle' AND CONVERT(nvarchar(20),value)='1.0.0'").SingleAsync());
         var service=PersonalRequests(f);
         var context=JsonSerializer.SerializeToElement(await service.AssignedMaterialRooms(f.Branch,Ct)).EnumerateArray().First();
-        var item=await f.Db.InventoryItems.SingleAsync(i=>i.Code=="TEST-DURABLE-KETTLE");
+        var options=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,work:f.Work));
+        var itemId=options.GetProperty("items").EnumerateArray().First(i=>i.GetProperty("purpose").GetString()=="ROOM").GetProperty("ItemId").GetInt64();
+        var item=await f.Db.InventoryItems.SingleAsync(i=>i.ItemId==itemId);
         var input=new PersonalMaterialRequest(f.Branch,f.Warehouse,[new(item.ItemId,2)],"Room equipment required for assigned work",Guid.NewGuid(),false,RoomWorkId:context.GetProperty("WorkId").GetInt64());
         var stock=await f.Db.StockMovements.CountAsync();var holdings=await f.Db.StaffSupplyBalances.CountAsync();
         var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work));
@@ -28,6 +31,14 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(403,(await Assert.ThrowsAsync<ApiException>(()=>f.Documents.Act(document.DocumentId,"approve",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct))).Status);
         await f.Login("STOREKEEPER");await f.Documents.Act(document.DocumentId,"approve",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct);
         Assert.Equal("APPROVED",document.Status);
+        var roomBefore=await f.Db.ReusablePositions.Where(p=>p.RoomId==document.ReceivingRoomId&&p.ItemId==itemId&&p.Status=="IN_USE").SumAsync(p=>p.Quantity,Ct);
+        var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==document.DocumentId,Ct);
+        var derived=(ResourceDto)await f.Documents.Derive(document.DocumentId,new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid(),"ISSUE",f.Warehouse,"Assigned room physical delivery",[new(line.LineId,2)]),Ct);
+        var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(derived.Fields["documentId"]),Ct);
+        issue.CreatedAt=f.Clock.GetUtcNow().UtcDateTime;await f.Db.SaveChangesAsync(Ct);
+        await f.Documents.Act(issue.DocumentId,"post",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid()),Ct);
+        Assert.Equal(roomBefore+2,await f.Db.ReusablePositions.Where(p=>p.RoomId==document.ReceivingRoomId&&p.ItemId==itemId&&p.Status=="IN_USE").SumAsync(p=>p.Quantity,Ct));
+        Assert.Equal(holdings,await f.Db.StaffSupplyBalances.CountAsync(Ct));
     }
 
     [V3DatabaseFact]

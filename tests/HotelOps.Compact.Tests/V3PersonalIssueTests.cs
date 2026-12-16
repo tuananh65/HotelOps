@@ -131,22 +131,34 @@ public sealed partial class V3IntegrationTests
     public async Task PersonalInitialKitConfirmationCreditsEveryApprovedLineInOneIssue()
     {
         await using var f=await Open();await PersonalDuty(f);var service=PersonalRequests(f);
-        var preview=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,true));
+        var preview=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,true,f.Work));
         var kit=preview.GetProperty("kit");
         var requested=kit.GetProperty("Lines").EnumerateArray().Where(l=>l.GetProperty("Quantity").GetDecimal()>0)
             .Select(l=>new SupplyIssueQuantity(l.GetProperty("ItemId").GetInt64(),l.GetProperty("Quantity").GetDecimal())).ToArray();
+        Assert.Equal(12,requested.Length);
+        var route=LinenFixtureRoute(preview);
         var created=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(new(f.Branch,f.Warehouse,requested,
-            "Đầu ca",Guid.NewGuid(),true,kit.GetProperty("Version").GetString()),Ct));
-        var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==created.GetProperty("documentId").GetInt64());
-        await f.Login("STOREKEEPER");await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
-        await f.Documents.Act(request.DocumentId,"confirm-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
-        var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.SourceDocumentId==request.DocumentId&&d.Kind=="ISSUE");
-        foreach(var line in await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==issue.DocumentId).ToArrayAsync()){
-            var consumable=await f.Db.StaffSupplyLedgers.Where(l=>l.DocumentLineId==line.LineId&&l.Kind=="ADDITIONAL").SumAsync(l=>(decimal?)l.Quantity)??0;
-            var reusable=await f.Db.ReusableMovements.Where(m=>m.DocumentLineId==line.LineId&&m.Kind=="RECEIPT").SumAsync(m=>(decimal?)m.Quantity)??0;
-            Assert.Equal(line.BaseQty,consumable+reusable);
+            "Initial kit verification",Guid.NewGuid(),true,kit.GetProperty("Version").GetString(),
+            LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type),Ct,f.Work));
+        await AssertLinenSourceLink(f,created);
+        var documents=created.GetProperty("groups").EnumerateArray().Select(g=>g.GetProperty("Resource").GetString()=="document"
+            ?g.GetProperty("Id").GetInt64():g.GetProperty("DocumentId").GetInt64()).ToArray();
+        Assert.Equal(2,documents.Length);
+        var issuedLines=0;
+        await f.Login("STOREKEEPER");
+        foreach(var id in documents){
+            var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id);
+            await f.Documents.Act(id,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
+            await f.Documents.Act(id,"confirm-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
+            var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.SourceDocumentId==id&&d.Kind=="ISSUE");
+            foreach(var line in await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==issue.DocumentId).ToArrayAsync()){
+                var consumable=await f.Db.StaffSupplyLedgers.Where(l=>l.DocumentLineId==line.LineId&&l.Kind=="ADDITIONAL").SumAsync(l=>(decimal?)l.Quantity)??0;
+                var reusable=await f.Db.ReusableMovements.Where(m=>m.DocumentLineId==line.LineId&&m.Kind=="RECEIPT").SumAsync(m=>(decimal?)m.Quantity)??0;
+                Assert.Equal(line.BaseQty,consumable+reusable);issuedLines++;
+            }
+            Assert.Equal("FULLY_ISSUED",request.Status);
         }
-        Assert.Equal("FULLY_ISSUED",request.Status);
+        Assert.Equal(12,issuedLines);
         await f.Login("HK_STAFF");
         var holdings=await f.Supplies.List(f.Branch,f.Actor.Id,Ct);
         var current=holdings.Single(a=>a.Status!="CLOSED");

@@ -329,7 +329,7 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         Output.Key(r.OperationKey);
         if(action is "accept" or "start" or "complete"&&w.Kind is "CLEANING" or "REWORK" or "MAINTENANCE"){
             var previous=await db.WorkEvents.AsNoTracking().SingleOrDefaultAsync(e=>e.WorkId==id&&e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey,ct);
-            if(previous!=null){Output.Require(previous.EventType==action.ToUpperInvariant()&&previous.Reason==r.Reason&&(action!="complete"||CleaningReportMatches(previous.SnapshotJson,r.AttachmentIds)),"IDEMPOTENCY_KEY_REUSED");return (object)Output.Record(w);}
+            if(previous!=null){Output.Require(previous.EventType==action.ToUpperInvariant()&&previous.Reason==r.Reason&&(action!="complete"||CleaningMaterialReportMatches(previous.SnapshotJson,r.AttachmentIds,r.MaterialReport)),"IDEMPOTENCY_KEY_REUSED");return (object)Output.Record(w);}
         }
         Output.Version(w.RowVersion,r.RowVersion);Output.Key(r.OperationKey);
         Output.Require(w.Kind!="MAINTENANCE"||action!="verify","MAINTENANCE_STAFF_RESULT_REQUIRED",403);

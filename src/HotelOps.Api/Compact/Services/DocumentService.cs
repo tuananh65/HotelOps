@@ -136,6 +136,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         if(document.Kind!="MATERIAL_REQUEST")return;
         if(document.ReceivingRoomId!=null){await RequireRoomSupplyItem(document,itemId,ct);return;}
         if(!await access.HasRole("HK_STAFF",document.BranchId,ct))return;
+        if(await IsAuthorizedLinenLine(document,itemId,ct))return;
         // A dual-role technician retains the existing own assigned maintenance request path.
         if(document.SourceWorkId!=null&&await access.HasRole("MAINTENANCE_STAFF",document.BranchId,ct)
             &&await db.WorkItems.AnyAsync(w=>w.WorkId==document.SourceWorkId&&w.BranchId==document.BranchId&&w.Kind=="MAINTENANCE"
@@ -154,6 +155,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         Output.Require(r.Quantity>0&&r.UnitCost is null or >=0&&r.CountedQty is null or >=0,"INVALID_QUANTITY",400);
         var item=await db.InventoryItems.SingleOrDefaultAsync(x=>x.ItemId==r.ItemId&&x.IsActive,ct)??throw new ApiException(409,"ITEM_UNAVAILABLE");
         await RequireHousekeepingPersonalLine(d,item.ItemId,ct);
+        await ValidateLinenRequestLines(d,item.ItemId,r.Quantity,r.UnitId,ct);
         var unit=await db.ReferenceValues.SingleOrDefaultAsync(x=>x.ReferenceId==r.UnitId&&x.Kind=="UOM"&&x.IsActive,ct)??throw new ApiException(409,"UNIT_UNAVAILABLE");
         Output.Require(unit.ReferenceId==item.BaseUnitId||unit.BaseUnitId==item.BaseUnitId,"UNIT_MISMATCH",400);
         var factor=unit.ReferenceId==item.BaseUnitId?1:unit.ConversionFactor??0;
@@ -191,6 +193,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         switch(action){
             case "submit":
                 Output.Require(d.Kind is "MATERIAL_REQUEST" or "TRANSFER_REQUEST"&&d.Status is "DRAFT" or "NEEDS_INFORMATION","INVALID_DOCUMENT_TRANSITION");
+                if(d.Kind=="MATERIAL_REQUEST")await ValidateLinenFulfillment(d,ct);
                 if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null)await RequireMaterialStorekeeperQueue(d.BranchId,ct);
                 foreach(var line in lines){await RequireHousekeepingPersonalLine(d,line.ItemId,ct);if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null)Output.Require(SupplyMath.ValidQuantity(line.ActualQty)&&decimal.Truncate(line.ActualQty*line.ConversionFactor)==line.ActualQty*line.ConversionFactor,"SUPPLY_WHOLE_QUANTITY_REQUIRED",400); }
                 if(d.Kind=="TRANSFER_REQUEST")await ValidateTransferLines(d,lines,ct);
@@ -255,6 +258,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         Output.Require(await db.Warehouses.AnyAsync(w=>w.WarehouseId==warehouse&&w.BranchId==d.BranchId&&w.IsActive,ct),"WAREHOUSE_UNAVAILABLE");
         InventoryDocument? source=null;
         if(d.SourceDocumentId!=null)source=await db.InventoryDocuments.SingleAsync(x=>x.DocumentId==d.SourceDocumentId,ct);
+        var bf04Receipt=await Bf04ReceiptAcceptance(d,source,lines,ct);
         if(source?.Kind=="REPLENISHMENT"){
             await access.Require("REPLENISHMENT_RECEIVE",d.BranchId,ct:ct);
             // Read inside the serializable posting transaction, including drafts created before closure.
@@ -311,7 +315,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
                     where line.SourceLineId==l.SourceLineId&&child.Kind==d.Kind&&!db.StockMovements.Any(x=>x.ReversalOfMovementId==movement.MovementId)
                     select (decimal?)movement.SignedBaseQty).SumAsync(ct)??0;
                 used+=pending.Where(m=>lines.Any(previous=>previous.LineId==m.LineId&&previous.SourceLineId==l.SourceLineId)).Sum(m=>m.SignedBaseQty);
-                Output.Require(used+qty<=original!.ActualQty*original.ConversionFactor,"SOURCE_QUANTITY_EXCEEDED");
+                Output.Require(bf04Receipt||used+qty<=original!.ActualQty*original.ConversionFactor,"SOURCE_QUANTITY_EXCEEDED");
             }
             if(d.Kind=="ADJUSTMENT"){
                 Output.Require(l.ApprovedQty==l.ActualQty,"ADJUSTMENT_FULL_APPROVAL_REQUIRED");

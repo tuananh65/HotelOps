@@ -114,7 +114,7 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
             try{await HandlerAuthority(flow,ct,allowStaleClaim:true);}
             catch(ApiException e) when(e.Status is 403 or 409){blockedReason=e.Code;}
         }
-        return new(await Summary(work,flow,ct),work.Description,flow.AllocationId,flow.WarehouseId,flow.DocumentId,flow.ParentRequestWorkId,items,history,actions,blockedReason);
+        return new(await Summary(work,flow,ct),work.Description,flow.AllocationId,flow.WarehouseId,flow.DocumentId,flow.ParentRequestWorkId,items,history,actions,blockedReason,await ReplenishmentDetails(flow,ct));
     }
 
     private async Task<RequestWorkflowSummary> Summary(WorkItem w,RequestWorkflow? r,CancellationToken ct)=>new(w.WorkId,w.WorkNo,r?.RequestType??(w.Kind=="INCIDENT"?"INCIDENT":"GENERAL_INTERNAL_REQUEST"),w.Title,w.BranchId,w.RoomId,w.CreatedBy,w.RequesterDepartmentId,w.DepartmentId,r?.Status??w.Status,r?.QueueRoleId is long role?await db.Roles.Where(x=>x.RoleId==role).Select(x=>x.Code).SingleAsync(ct):null,r?.HandlerUserId,w.PriorityId,w.CreatedAt,r?.UpdatedAt??w.CompletedAt??w.CreatedAt,r?.CorrelationId,Convert.ToBase64String(r?.RowVersion??w.RowVersion),r!=null,await db.Users.AsNoTracking().Where(u=>u.UserId==w.CreatedBy).Select(u=>u.FullName).SingleAsync(ct),r!=null&&r.HandlerUserId!=null?await db.Users.AsNoTracking().Where(u=>u.UserId==r.HandlerUserId).Select(u=>u.FullName).SingleOrDefaultAsync(ct):null);
@@ -193,6 +193,9 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
     private async Task Record(RequestWorkflow flow,WorkItem work,string action,long role,Guid key,string hash,string? previousStatus,long? previousQueue,long? previousHandler,byte[]? version,string? reason,CancellationToken ct,long? document=null)
     {
         flow.UpdatedAt=Now;
+        // A plan/partial receipt can leave status and handler unchanged, and a fixed test
+        // clock (or the same timestamp precision) must not suppress the concurrency version.
+        if(await Bf04Replenishment.IsCurrent(db,flow.DocumentId,ct))db.Entry(flow).Property(r=>r.UpdatedAt).IsModified=true;
         db.RequestWorkflowEvents.Add(new RequestWorkflowEvent{WorkId=flow.WorkId,BranchId=flow.BranchId,Action=action,PreviousStatus=previousStatus,NewStatus=flow.Status,PreviousQueueRoleId=previousQueue,NewQueueRoleId=flow.QueueRoleId,PreviousHandlerUserId=previousHandler,NewHandlerUserId=flow.HandlerUserId,ActorUserId=actor.Id,ActorRoleId=role,OccurredAt=Now,Reason=reason,RelatedDocumentId=document??flow.DocumentId,CorrelationId=flow.CorrelationId,OperationKey=key,PayloadHash=hash,PreviousVersion=version});
         audit.Add("RequestWorkflow",flow.WorkId,action,flow.BranchId,new{status=previousStatus,queue=previousQueue,handler=previousHandler},new{flow.Status,flow.QueueRoleId,flow.HandlerUserId,flow.CorrelationId},key);
         await db.SaveChangesAsync(ct);

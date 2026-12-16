@@ -21,7 +21,7 @@ public sealed class SupervisorHandoverDatabaseTests
 {
     private sealed class FixtureClock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2026,12,9,8,25,0,TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => new(DateTime.UtcNow.Date.AddDays(14).AddHours(8).AddMinutes(25),TimeSpan.Zero);
     }
 
     [V3DatabaseFact]
@@ -34,7 +34,7 @@ public sealed class SupervisorHandoverDatabaseTests
         await using var transaction=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
         await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'HotelOps.StaffSupplies',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51999,'Fixture lock unavailable',1;",ct);
             var shift = await (from s in db.WorkdayShifts join r in db.Roles on s.RoleId equals r.RoleId
-                where s.IsActive && r.Code == "HK_STAFF" && s.StartMinute == 480 && s.EndMinute == 960
+                where s.IsActive && r.Code == "HK_STAFF" && s.StartMinute == 480 && s.EndMinute == 1020
                 orderby s.ShiftId select s).FirstAsync(ct);
             shift = await DispatchRegressionFixture.CreateHousekeepingSuccessor(db,shift,ct);
             var staffId = await (from ur in db.UserRoles join u in db.Users on ur.UserId equals u.UserId
@@ -43,9 +43,9 @@ public sealed class SupervisorHandoverDatabaseTests
                 orderby u.UserId select u.UserId).FirstAsync(ct);
             var clock = new FixtureClock();
             var now = clock.GetUtcNow().UtcDateTime;
-            foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==staffId&&a.Status=="WORKING").ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
+            foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==staffId&&a.Status=="WORKING").ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=old.StartedAt;}
             await db.SaveChangesAsync(ct);
-            var day = new WorkdayAssignment {ShiftId=shift.ShiftId,UserId=staffId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=staffId};
+            var day = new WorkdayAssignment {ShiftId=shift.ShiftId,UserId=staffId,WorkDate=DateOnly.FromDateTime(now.AddHours(7)),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=staffId};
             db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,day,ct));
             var user = await db.Users.SingleAsync(u => u.UserId == day.UserId, ct);
             var session = new UserSession { UserId=user.UserId, TokenHash=RandomNumberGenerator.GetBytes(32),

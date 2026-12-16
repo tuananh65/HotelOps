@@ -77,6 +77,7 @@ public sealed partial class StaffSupplyService
 
     internal async Task CreditPersonalIssue(InventoryDocument issue,InventoryDocument request,Guid key,CancellationToken ct)
     {
+        await documents.ValidateLinenFulfillment(request,ct);
         Output.Require(db.Database.CurrentTransaction!=null,"SUPPLY_TRANSACTION_REQUIRED");
         await access.RequireRolePermission("STOREKEEPER","STOCK_ISSUE_POST",issue.BranchId,ct);
         Output.Require(issue.PostedBy==actor.Id&&issue.PostedAt!=null&&issue.Kind=="ISSUE"&&issue.SourceDocumentId==request.DocumentId

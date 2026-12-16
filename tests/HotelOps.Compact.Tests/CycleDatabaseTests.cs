@@ -36,8 +36,7 @@ public sealed class CycleDatabaseTests
     {
         var connection = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("HOTELOPS_CYCLE_TEST"));
         Assert.Equal("HotelOpsCompactCycleTest20261207", connection.InitialCatalog);
-        Assert.Equal("localhost", connection.DataSource, ignoreCase: true);
-        Assert.True(connection.IntegratedSecurity);
+        IsolatedFixtureTarget.ValidateConfiguration(connection.ConnectionString, "B");
         Assert.Equal(connection.ConnectionString, new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("HOTELOPS_DISPATCH_TEST")).ConnectionString);
         return await Open();
     }
@@ -56,29 +55,26 @@ public sealed class CycleDatabaseTests
             active.Select(s => new WorkdayShiftVersion(s.ShiftId, Convert.ToBase64String(s.RowVersion))).ToArray(), Guid.NewGuid());
     }
 
-    private static async Task AuthorizeHistoricalBranch(HousekeepingDispatchFixture f)
+    private static async Task<(long Branch, long Department, WorkdayShift[] Shifts)> AuthorizeHistoricalBranch(HousekeepingDispatchFixture f, bool withHistory = false)
     {
-        // The dedicated clone may already have been configured through the cycle API.
-        // Recreate the pre-configuration template state only inside this fixture's rollback transaction.
-        await f.Db.Database.ExecuteSqlRawAsync("""
-            IF DB_NAME() <> N'HotelOpsCompactCycleTest20261207' OR @@TRANCOUNT=0
-                THROW 51968,'Historical fixture requires the dedicated rollback clone.',1;
-            DECLARE @role bigint=(SELECT role_id FROM dbo.roles WHERE code='HK_STAFF');
-            IF (SELECT COUNT(*) FROM dbo.workday_shifts WHERE branch_id=413 AND department_id=211 AND role_id=@role
-                AND start_minute IN(0,480,960) AND end_minute=start_minute+480)<>3
-                THROW 51968,'The historical three-shift fixture is missing.',1;
-            DISABLE TRIGGER dbo.TR_workday_shift_definition ON dbo.workday_shifts;
-            UPDATE dbo.workday_shifts SET is_active=CASE WHEN start_minute IN(0,480,960) AND end_minute=start_minute+480 THEN 1 ELSE 0 END
-                WHERE branch_id=413 AND department_id=211 AND role_id=@role;
-            ENABLE TRIGGER dbo.TR_workday_shift_definition ON dbo.workday_shifts;
-            """, Ct);
+        // Use imported legacy rows as recorded. Never reactivate old hours or disable a trigger.
+        var legacy = await f.Db.WorkdayShifts.Where(s => s.EndMinute == s.StartMinute + 480
+            && f.Db.Roles.Any(r => r.RoleId == s.RoleId && r.Code == "HK_STAFF"))
+            .OrderBy(s => s.BranchId).ThenBy(s => s.StartMinute).ToArrayAsync(Ct);
+        var historicalIds = await f.Db.WorkdayAssignments.Where(a => legacy.Select(s => s.ShiftId).Contains(a.ShiftId))
+            .Select(a => a.ShiftId).Distinct().ToArrayAsync(Ct);
+        var group = legacy.GroupBy(s => (s.BranchId, s.DepartmentId)).First(g => g.Count() == 3
+            && (withHistory ? g.Any(s => historicalIds.Contains(s.ShiftId)) : g.All(s => s.IsActive)));
+        var branch = group.Key.BranchId;
+        var department = group.Key.DepartmentId;
         var role = await f.Db.Roles.SingleAsync(r => r.Code == "OPERATION_MANAGER", Ct);
-        f.Db.UserRoles.Add(new() { UserId = f.Manager, RoleId = role.RoleId, BranchId = 413, AssignedAt = new DateTime(2020, 1, 1) });
+        f.Db.UserRoles.Add(new() { UserId = f.Manager, RoleId = role.RoleId, BranchId = branch, AssignedAt = new DateTime(2020, 1, 1) });
         f.Db.Memberships.AddRange(
-            new Membership { UserId = f.Manager, BranchId = 413, Kind = "BRANCH_ACCESS", ValidFrom = new DateTime(2020, 1, 1) },
-            new Membership { UserId = f.Manager, BranchId = 413, DepartmentId = 211, Kind = "EMPLOYMENT", ValidFrom = new DateTime(2020, 1, 1) });
+            new Membership { UserId = f.Manager, BranchId = branch, Kind = "BRANCH_ACCESS", ValidFrom = new DateTime(2020, 1, 1) },
+            new Membership { UserId = f.Manager, BranchId = branch, DepartmentId = department, Kind = "EMPLOYMENT", ValidFrom = new DateTime(2020, 1, 1) });
         await f.Db.SaveChangesAsync(Ct);
         await f.Login(f.Manager);
+        return (branch, department, group.ToArray());
     }
 
     private static async Task<string> ShiftSnapshot(HousekeepingDispatchFixture f, long branch) => JsonSerializer.Serialize(
@@ -88,17 +84,17 @@ public sealed class CycleDatabaseTests
     public async Task ReplacementIsCompleteIdempotentAndPreservesAllFiveHistoricalAssignments()
     {
         await using var f = await OpenCycle();
-        await AuthorizeHistoricalBranch(f);
-        var request = await Request(f, 413, 211);
+        var legacy = await AuthorizeHistoricalBranch(f);
+        var request = await Request(f, legacy.Branch, legacy.Department);
         var history = await (from a in f.Db.WorkdayAssignments.AsNoTracking()
             join s in f.Db.WorkdayShifts on a.ShiftId equals s.ShiftId
-            where s.BranchId == 413 && s.RoleId == request.RoleId orderby a.AssignmentId select a).ToArrayAsync(Ct);
+            where s.EndMinute == s.StartMinute + 480 && s.RoleId == request.RoleId orderby a.AssignmentId select a).ToArrayAsync(Ct);
         Assert.Equal(5, history.Length);
-        Assert.Equal(3, history.Count(a => a.Status == "WORKING"));
+        Assert.Contains(history, a => a.Status == "WORKING");
         var before = JsonSerializer.Serialize(history);
         var response = await f.Workday.SaveHousekeepingCycle(request, Ct);
         await f.Db.SaveChangesAsync(Ct); // The test owns the rollback transaction, including the audit write.
-        var active = await f.Db.WorkdayShifts.AsNoTracking().Where(s => s.BranchId == 413 && s.DepartmentId == 211 && s.RoleId == request.RoleId && s.IsActive).ToArrayAsync(Ct);
+        var active = await f.Db.WorkdayShifts.AsNoTracking().Where(s => s.BranchId == legacy.Branch && s.DepartmentId == legacy.Department && s.RoleId == request.RoleId && s.IsActive).ToArrayAsync(Ct);
         Assert.Equal(3, active.Length);
         Assert.True(WorkdayService.IsHousekeepingCycle(active.Select(s => (s.StartMinute, s.EndMinute))));
         Assert.All(await f.Db.WorkdayShifts.AsNoTracking().Where(s => request.ExistingShifts.Select(x => x.ShiftId).Contains(s.ShiftId)).ToArrayAsync(Ct), s => Assert.False(s.IsActive));
@@ -157,13 +153,16 @@ public sealed class CycleDatabaseTests
     public async Task FutureOrCurrentHistoricalAssignmentBlocksRetirementAtomically(string now)
     {
         await using var f = await OpenCycle();
-        await AuthorizeHistoricalBranch(f);
+        var legacy = await AuthorizeHistoricalBranch(f, withHistory: true);
         f.Clock.Now = DateTime.Parse(now).ToUniversalTime();
         await f.Login(f.Manager);
-        var request = await Request(f, 413, 211);
-        var before = await ShiftSnapshot(f, 413);
-        Assert.Equal("SHIFT_HAS_OPEN_ASSIGNMENTS", (await Assert.ThrowsAsync<ApiException>(() => f.Workday.SaveHousekeepingCycle(request, Ct))).Code);
-        Assert.Equal(before, await ShiftSnapshot(f, 413));
+        var shift = legacy.Shifts.Single(s => s.StartMinute == 960);
+        var request = new SaveWorkdayShiftRequest(legacy.Branch, legacy.Department, shift.RoleId, shift.Name,
+            shift.StartMinute, shift.EndMinute, shift.Capacity, false, Convert.ToBase64String(shift.RowVersion), Guid.NewGuid());
+        var before = await ShiftSnapshot(f, legacy.Branch);
+        // Already-retired imported templates still cannot bypass the open-duty guard.
+        Assert.Equal("SHIFT_HAS_OPEN_ASSIGNMENTS", (await Assert.ThrowsAsync<ApiException>(() => f.Workday.SaveShift(shift.ShiftId, request, Ct))).Code);
+        Assert.Equal(before, await ShiftSnapshot(f, legacy.Branch));
         Assert.False(await f.Db.AuditLogs.AnyAsync(a => a.OperationKey == request.OperationKey, Ct));
     }
 

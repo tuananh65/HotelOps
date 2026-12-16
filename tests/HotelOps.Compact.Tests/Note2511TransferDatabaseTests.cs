@@ -41,7 +41,7 @@ public sealed class Note2511TransferDatabaseTests
                       &&db.Memberships.Any(m=>m.UserId==user.UserId&&m.BranchId==branch&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidTo==null)
                     select s).FirstAsync(ct);
                 foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==user.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){
-                    old.Status="ENDED";old.EndedAt=now;
+                    old.Status="ENDED";old.EndedAt=old.StartedAt;
                 }
                 await db.SaveChangesAsync(ct);
                 db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user.UserId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=user.UserId});
@@ -71,7 +71,7 @@ public sealed class Note2511TransferDatabaseTests
         async Task<InventoryDocument> Derive(DocumentService service,InventoryDocument parent,string kind,decimal quantity){
             var line=await db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==parent.DocumentId,ct);
             var result=(ResourceDto)await service.Derive(parent.DocumentId,new(Convert.ToBase64String(parent.RowVersion),Guid.NewGuid(),kind,null,"Isolated transfer verification",[new(line.LineId,quantity)]),ct);
-            var id=Convert.ToInt64(result.Fields["documentId"]);return await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,ct);
+            var id=Convert.ToInt64(result.Fields["documentId"]);var draft=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,ct);draft.CreatedAt=now;await db.SaveChangesAsync(ct);return draft;
         }
         var shipment=await Derive(sender,root,"TRANSFER",4);
         Assert.Equal(403,(await Assert.ThrowsAsync<ApiException>(()=>receiver.Act(shipment.DocumentId,"post",Action(shipment),ct))).Status);

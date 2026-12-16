@@ -4902,3 +4902,3595 @@ INTEGRATION_READINESS = NOT_READY_FULL_CURRENT_RUNTIME_BLOCKED
 RELEASE_READINESS = NOT_READY
 OWNER_NEXT_ACTION = REVIEW_COMMIT_MERGE_MANUAL_DB_X9_PROVISION_FIXTURE_RETEST_PUSH_CI_DEPLOY_WHEN_ACCEPTED
 ```
+
+
+## Y. HOUSEKEEPING LINEN KIT, ROOM MATERIAL CHECKLIST AND ROOM DETAIL IMPROVEMENTS
+
+Ngày 15/12/2026. HEAD và branch: **a21626bfe2b4530a8de2de141d2c275d30acb006 / main**. Local cached origin/main=a21626bfe2b4530a8de2de141d2c275d30acb006; không fetch và không khẳng định remote hiện tại đã được truy vấn. Tiếp tục working tree theo yêu cầu owner; không thao tác index/commit/push/merge/branch/deploy. A–X được giữ nguyên byte; Y không thay kết quả lịch sử của các mục trước.
+
+**Implementation đang ở mức review có điều kiện; chưa nghiệm thu SQL/HTTP/E2E.** Build/backend regression và browser mock kiểm những phần ghi rõ dưới đây. Không dùng 188 backend SKIP hoặc lịch sử V3-only làm bằng chứng current lifecycle.
+
+### Y1. Quyết định và phạm vi source
+
+Owner phê duyệt (a) DEPT_MANAGER + ROOM_VIEW hợp lệ được đọc tài sản/bảo trì gắn đúng phòng trong branch, không mở API asset/maintenance chung; (b) LINEN IR liên kết MR, thủ kho duyệt/bàn giao theo ledger hiện có, sau đó STAFF_HOLDING → phòng. Giữ quyết định lý do không rỗng1–2000 đã được phê duyệt trước; lượt Y không sửa Output.Reason hoặc SQL constraint lý do.
+
+Đã rà controller/DTO/Compact DbContext/entities, DocumentService create/line/submit/issue/receipt, RequestWorkflowService kit/options/coordination, StaffSupply use/return, WorkService completion/continuation/evidence, RoomService và quyền DEPT_MANAGER/HKS. Không sửa generated entities, shared mappings, Access, schema, DI hoặc tạo project/service balance song song. Tác động liên module BE1 (HK/work/IR/room) và BE2 (inventory/custody/assets read) nằm trong scope owner đã phê duyệt.
+
+### Y2. Database thực tế và giới hạn
+
+SELECT: **57 business tables /237 FK /119 CHECK /44 table triggers**, invalid/disabled/untrusted counters0. Markers Compact3.0.0, Dispatch1.0.0, Cycle1.0.0, WarehouseV2=2.0-demo. LIN-SHEET/LIN-PILLOWCASE/DEMO-ITEM-3 có category LINEN, REUSABLE, P0-EACH ở hai branch; sáu linen catalog cũ được giữ. IDs đọc từ dữ liệu, không hardcode ID/branch.
+
+AuditLogs và WorkEvents có bảo vệ UPDATE/DELETE bất biến. Reusable movement dùng constraints quantity>0/kind/source/destination hiện có. **Cả4 định nghĩa mong muốn trong patch14/12 đã khớp database** sau chuẩn hóa CRLF và CREATE/ALTER: CK_supply_ledger_kind, TR_supply_manual_receipt, tr_warehouse_v2_authority, tr_warehouse_v2_movement. Không yêu cầu owner chạy lại patch này. Evidence: patch-definitions.json, patch-comparison.json, current-*.txt, db-final-contract.log, linen-contract.log trong %TEMP%/hotelops-hk15/. So **11 database files: 0 hash khác**; patch dispatch user-owned giữ nguyên. Không SQL DML/DDL, login application, mutation API hoặc host live trong lượt này.
+
+Không có isolated fixture current đủ dữ liệu/contract/authorization được xác minh để chạy mutation. Không sửa guard, không đổi marker, không dùng HotelOpsCompact thay fixture. Windows-auth SELECT cần escalation vì sandbox không lấy SSL credentials; chỉ SELECT đã chạy. Hai lần parse SQL JSON đầu thất bại vì quoting/wrapping, lần đối chiếu cuối thành công; không xóa evidence lỗi.
+
+Đối chiếu4định nghĩa patch14/12 không bao gồm toàn bộ constraints lý do. Quyết định owner cho lý do1–2000 và việc owner tự cập nhật SQL sau review từ lượt trước vẫn giữ; Y chưa kiểm mutation lý do1–9 hoặc xác nhận việc cập nhật riêng đó hoàn tất. Không gọi mọi database blocker lịch sử đã được giải quyết chỉ từ4matches.
+
+### Y3. HK01: bộ12, coordination và custody
+
+Chín target giữ1/3/4/10/10/10/10/10/5. Thêm ga5, vỏ gối10, khăn tắm10; không thêm chăn/gối/khăn mặt/vỏ chăn vào kit. Ba section UI: Dụng cụ vệ sinh (gồm găng), Vật tư tiêu hao phòng, Đồ vải sạch. Không tính từ số phòng/capacity/floor/A. Server resolve catalog/lifecycle/unit/kho, trừ usable và outstanding; version/pending/key giữ. Personal reusable chỉ TOOLS, không mở LINEN qua generic personal classifier.
+
+Initial/additional LINEN tạo INTERNAL_REQUEST → submit và MR liên kết trong một outer Atomic. Marker bất biến LinenSupplyRequest chứa IR workId, duty, lines; mỗi MR có PersonalMaterialRequest provenance. Outer PersonalMaterialSubmission giữ replay groups; có backward replay record cũ. MR **SourceWorkId=null** vì trường đó chọn fulfillment work-specific khác; liên kết IR dùng audit đúng nghĩa. Line/submit/fulfillment kiểm nguồn còn hoạt động, item/unit/quantity và duplicate lines. Response LINEN vẫn resource=work, thêm documentId của MR; không giả work ID thành document ID.
+
+Thủ kho dùng ConfirmPersonalIssue hiện có, label “Xác nhận bàn giao đồ vải sạch”; giữ full approved remainder baseline14/12 và independent approval. Không khôi phục HK receipt lần hai. Request/approval không tự credit holding. Custody chỉ công nhận RECEIPT có ISSUE→MR→duty lineage; luôn bị giới hạn bởi STAFF_HOLDING thật, trừ outflow/return/write-off reservations và loại overdue/missing custody. Đồ bẩn/hỏng/không có lineage không thành sạch. Vật tư của tôi hiển thị received/placed/returned/remaining và unverified; không dựng số dư từ IR lịch sử. Các outflow của vị trí gom chung trong ca chưa chứng minh attribution từng request; **pooled-return SQL vẫn BLOCKED**.
+
+Additional giữ item eligibility cũ và thêm nút combo1/2/2; chỉ chọn3món, vẫn sửa quantity từng món. Không tự replenishment khi0. **IR_TYPE đã cấu hình còn chặn shortcut LINEN**: chưa có selector loại LINEN phù hợp, không bypass ApplyInternalRequestType. Đây là thiếu chức năng cần giải quyết khi có contract/config route được xác định, không gọi là complete cho mọi branch. IR hoàn tất không phải physical handover; fulfillment sau nguồn terminal bị chặn, không giả bàn giao từ completion.
+
+### Y4. HK02: draft, completion và accounting
+
+GET work/{id}/material-checklist chỉ dùng actual active assigned CLEANING/REWORK IN_PROGRESS, room active/current turnover, RequireExistingCleaningExecution. Không dùng floor để cấp quyền. Preview gồm user/work/assignment/duty/execution/version, six amenities +3linen. Reference chỉ từ một configA active/current đúng item/baseunit; thiếu thì null, không tự đặt1/phòng. Initial kit không bị phụ thuộc A.
+
+Draft sessionStorage theo user/work/assignment/execution; actual0 và checked độc lập. Combo đặt1/2/2 không tick hộ. Thay draft không ghi ledger. Completion cần ảnh thực hợp lệ theo EvidenceService cũ và checklist đầy đủ; server recheck version/stock/quantity/checked. Sau network/5xx UI khóa payload, attachment IDs và key cho retry; 4xx cho sửa rõ ràng. Không claim key bền qua reload cho luồng request vật tư.
+
+Trong outer Atomic/locks hiện có: consumable ghi work-linked USE qua StaffSupplyService + batch accounting; LINEN MOVE STAFF_HOLDING → room IN_USE. Không trừ kho lần2, không consumable USE cho linen/tools, không tự tạo thu hồi đồ cũ hoặc laundry. Immutable COMPLETE snapshot reportVersion2 ghi preview/answers/ledgerIds/movementIds. Replay kiểm photo set và exact materials; báo cáo cũ không được bịa checklist. Generic/personal HK USE amenities bị chặn sau replay lookup; chemicals/gloves và maintenance work route giữ. Dữ liệu USE cũ không được tự gán lại phòng: cần đối soát, positive mới bị chặn trên item có recorded legacy usage.
+
+Continuation: giữ assignment lịch sử, chọn material duty HK đang hiệu lực nếu duy nhất; ngoài cửa sổ dùng original duty và continuation authority hiện có. Ca mới không được lấy số dư theo ca assignment cũ. SQL qua nhiều ca vẫn chưa chạy. RM-SLIPPER chưa được thêm checklist theo policy tùy chọn; không suy policy mới từ catalog.
+
+### Y5. Inspection, REWORK và kết ca
+
+Giám sát đọc CleaningReportHistory/RelatedCleaningReport qua API work có authority cũ; checklist chỉ đọc, gồm identity của execution và quantity thực, kể cả ảnh đã không còn khả dụng. Không mở Room Detail branch-wide cho HKS. FAIL không đảo physical USE; REWORK có execution/report riêng và chỉ ghi additional usage. Bản đồ parent/related-work giữ source hiện có; chưa current SQL chứng minh tất cả vòng inspection/rework.
+
+Manual shift-end/return baseline14/12 giữ nguyên: nhân viên chủ động xác nhận kết ca; CloseAllocation hoàn phần dư thực theo ledger/condition trong transaction kết ca, giữ USE và reconciliation guards. Không auto-return chỉ vì đồng hồ hết giờ, không tạo stock tăng giả từ số dư report, không bắt keeper xác nhận sau khi ca đã đóng. End/pooled returns/chuyển ca với custody lịch sử cần SQL lifecycle test trước nghiệm thu. Room placement chỉ thêm hàng sạch thực đặt vào IN_USE; không tự trừ đồ đang có hoặc giả thu đồ bẩn. Nghiệp vụ thay đồ cũ phải dùng quy trình thu hồi thực có chứng cứ.
+
+### Y6. RM01 và capability đọc
+
+GET rooms/{id}/operational-detail?page: DEPT_MANAGER + Access.Require ROOM_VIEW theo branch của phòng. Không giới hạn bằng room.DepartmentId/floor assignment. Owner-approved capability cho assets/maintenance gắn đúng phòng; INVENTORY_VIEW vẫn cần cho positions/movements. Projection whitelist report, không xuất raw audit snapshot hoặc dữ liệu guest/auth/admin. Không thêm mutation endpoint/grant. HKS-only bị role gate từ chối theo source; kiểm chứng HTTP negative còn BLOCKED.
+
+UI có6section, floor/type/status/search/paging và deep link. History work/report/movement/asset có total riêng; timeline giữ cap200 cũ. Report hiển thị turnover/current-vs-previous và reference tại lúc báo cáo; không suy tồn tiêu hao phòng. Không khẳng định asset/maintenance API chung đã mở quyền. Empty/error/loading dùng components hiện có. Đã xem ảnh mock390px của Room Detail/checklist; phát hiện và sửa fieldset min-width làm checklist tràn589px, sau sửa document width390px. Bảng cuộn nội bộ có accessible region/tabIndex và hướng dẫn; test kiểm nhập quantity ở390px. Nhãn NONE rỗng được đổi tiếng Việt. Chưa visual E2E toàn shell/thiết bị thực.
+
+### Y7. Kiểm chứng thực thi
+
+API prefix /api/v2: GET work/{id}/material-checklist → CleaningMaterialPreview; ActionRequest thêm MaterialReport optional theo DTO nhưng bắt buộc khi complete HK. GET supplies/linen-custody?branchId&assignmentId chỉ own duty HK; GET rooms/{id}/operational-detail?page là composite read-only. POST requests/materials giữ route, LINEN group thêm documentId nullable. Actor lấy từ session; không nhận userId làm quyền ghi. API/UI cần cùng phiên bản: client HK photo-only cũ nay bị validation từ chối. Chưa kiểm external consumers. 400 cho input/check thiếu,403 cho scope/role,409 cho current state/version/stock theo convention hiện có; chưa chạy HTTP status assertion mới.
+
+Evidence local **%TEMP%/hotelops-hk15/**, không commit logs/TRX/screenshots.
+
+| Kiểm tra | Kết quả | Evidence/phạm vi |
+|---|---|---|
+| Restore | PASS, up to date | restore-final.log |
+| Backend build cuối | PASS0warnings/0errors | backend-build-mobile-final.log; dotnet build HotelOps.slnx --no-restore, lượt build có restore trước cũng PASS |
+| Backend full cuối | 489 PASS /188 SKIP /0 FAIL,677total | backend-test-mobile-final.log; SQL env không bật |
+| Focused backend trước test target12 cuối | 153 PASS /55 SKIP /0 FAIL | backend-focused-final.log; không gán thêm test mới vào lượt này |
+| New policy tests |14 PASS trong backend full | CleaningMaterialPolicyTests: fixed12, zero/checked/overuse/legacy/replay/whitelist |
+| Browser HK15 |4 PASS trong Compact cuối | compact-mobile-final.log: checklist/actual0/combo/mobile, additional payload, room read-only, completion frozen retry. browser-reviewed.log là lượt trước:4 HK15pass nhưng command kèm reminder fail, không gọi toàn log đó PASS |
+| Reminder regression sau fixture fix |15 PASS /0FAIL | reminders-reviewed.log, scoped branch/duty và in-flight request sau end |
+| Frontend build cuối | PASS | frontend-build-mobile-final.log;2 SignalR annotation warnings cũ |
+| Compact cuối | 116 PASS / 0 FAIL / 0 SKIP | compact-mobile-final.log, sau source cuối |
+| Full frontend cuối | 3917 PASS / 0 FAIL / 1 SKIP | frontend-full-mobile-final.log, chạy sau Compact cùng pipeline tuần tự |
+| Visual mobile mock |2component, document width390px/viewport390px, page errors0 | visual-check-final.log, checklist-mobile.png/room-mobile.png đã được xem; trước sửa checklist589px. Không phải live E2E. |
+| Current SQL mutation/HTTP/E2E/race | BLOCKED | Chưa fixture đủ contract; không dùng live |
+| Database patch definitions |4/4match | patch-comparison.json, chỉ đọc |
+
+Full frontend có một SKIP legacy: `NOT_RUN_AUTHORIZATION_REQUIRED: target provider positive admission needs mounted browser effects`. Test AuthProvider này cần mounted revalidation; chuỗi lý do cũ không phải yêu cầu cấp phép đang chờ. Không tính SKIP thành PASS. Lượt full cuối chạy sau source cuối, kết thúc với 3.918 tests: 3.917 PASS /0 FAIL /1 SKIP, khoảng 1.281,8 giây.
+
+Lỗi đã ghi nhận: backend reflection Maintenance từng fail vì wrapper đổi signature, đã khôi phục wrapper và full cuối PASS. Fixture HK photo-only đã đổi đúng policy checklist; Maintenance expectations giữ. Compact cũ fail API mới supplies/linen-custody chưa được mock; fixture bổ sung scope theo duty đã được server giả lập trả, trả403 khi ca đã đóng. Assertion đầu dùng state.active tức thời sai với request in-flight, đã sửa và15/15PASS. compact-verified.log có113PASS/3FAIL (gồm parent failure): fixture lifecycle thiếu cùng endpoint và structural assertion hardcode whitespace của attachmentIds; đã bổ sung scoped mock và cập nhật assertion checklist/photo theo policy15/12. Lượt frontend cũ trước source cuối được dừng đúng cây process do task tạo (PID12804 đã đối chiếu command log riêng), không dừng host owner. Không dùng lượt bị hủy hay log trước source cuối làm final full PASS. Sandbox esbuild/access lỗi được chạy lại ngoài sandbox theo approval; không đổi execution policy/package.
+
+### Y8. Ma trận mới:52 feature +12 authorization
+
+Fixture clock reminder khi chạy Compact đồng thời bị pauseAt(initialTime) sau khi đồng hồ đã tiến qua initialTime (compact-final-verified.log:112PASS/4FAIL gồm parent). Đã đặt thời điểm install sớm hơn mục tiêu60giây rồi pause trước khi nạp ứng dụng; giữ nguyên thời gian nghiệp vụ được test. Không đổi clock ứng dụng hoặc bỏ test. compact-last-verified.log sau sửa116/116PASS, trước delta mobile cuối. Full đi kèm lượt đó đã dừng đúng cây task PID30224 để chạy lại sau sửa mobile. Lượt cuối dùng compact-mobile-final.log/frontend-full-mobile-final.log.
+
+PASS chỉ đúng phương pháp ở cột evidence, không phải full runtime. **64 =11 PASS +53 BLOCKED +0FAIL +0NOT_RUN**. Thiếu fixture và thiếu chức năng configured-IR được ghi BLOCKED; không biến SKIP thành PASS.
+
+| ID | Requirement | Status | Evidence/giới hạn |
+|---|---|---|---|
+| HK01-01 | Existing nine material targets remain unchanged. | PASS | UNIT: InitialKitPreservesNineTargetsAndAddsOnlyFiveLinenCombos, giữ9 targets. |
+| HK01-02 | Linen targets are exactly 5 sheets, 10 pillowcases and 10 bath towels. | PASS | UNIT cùng bài: LINEN5/10/10, REUSABLE/P0-EACH. |
+| HK01-03 | Initial kit does not include duvet covers, blankets, pillows or face towels. | PASS | UNIT cùng bài: đúng12 mã, chỉ3 mã LINEN. |
+| HK01-04 | Kit remains independent of assigned room count. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-05 | Actual eligible clean holding and outstanding pipeline reduce required quantities. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-06 | Opening the form does not issue materials. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-07 | Submitting the request does not create physical handover evidence. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-08 | Authorized Storekeeper handover creates exactly the actual clean custody. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-09 | Retry does not duplicate requests or handover. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-10 | Vật tư của tôi shows actual clean remaining. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-11 | Additional linen request remains available under existing eligibility. | BLOCKED | Combo/individual UI đã thực thi; nhánh có IR_TYPE vẫn chặn, chưa có selector loại LINEN phù hợp. |
+| HK01-12 | Dirty, damaged and unverified linen is excluded from clean capacity. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-13 | Old LINEN requests are not fabricated into historical received quantities. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK01-14 | Shift-end reconciliation preserves history and never returns fictitious stock. | BLOCKED | Giữ manual end/return baseline14/12; chưa chạy pooled return và closure SQL. |
+| HK02-01 | Checklist opens only for actual authorized started CLEANING/REWORK. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-02 | Legitimate cross-floor support work is eligible. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-03 | Arbitrary unrelated rooms are denied. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-04 | Checking a row does not itself deduct materials. | PASS | UI_MOCK: checkbox/combo không phát request ghi. |
+| HK02-05 | Zero actual usage is supported. | PASS | UNIT + UI_MOCK: actual0 độc lập checked, payload0 được gửi cùng ảnh. |
+| HK02-06 | Actual quantity cannot exceed current usable holding. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-07 | Linen combination convenience action sets 1/2/2 quantities. | PASS | UI_MOCK: combo checklist1/2/2 và không tự tick. |
+| HK02-08 | Individual linen quantities can be adjusted. | PASS | UI_MOCK: sửa lượng riêng sau combo; additional payload1/2/3. |
+| HK02-09 | Valid photo evidence remains required. | PASS | UNIT/UI_MOCK: photo-only HK bị chặn; completion cần ảnh và checklist. Không chứng nhận storage/SQL E2E mới. |
+| HK02-10 | Successful completion records actual consumable USE once. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-11 | Warehouse stock is not deducted twice. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-12 | Linen placement reduces clean custody without consumable USE. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-13 | Report persistence, accounting and work completion are atomic. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-14 | Failed completion does not leave partial deductions. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-15 | Same operation retry does not duplicate accounting. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-16 | Concurrent submissions cannot overdraw holdings. | BLOCKED | Locks/transaction source đã rà; không có fixture commit/concurrency được xác minh. |
+| HK02-17 | Old generic manual USE path cannot duplicate room checklist usage. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-18 | Existing chemical consumption remains supported. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-19 | Reusable cleaning tools cannot be consumed as amenities. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-20 | Inspection displays actual immutable checklist evidence. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-21 | REWORK records only additional actual usage. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-22 | Previous physical usage is not reversed merely due to failed inspection. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| HK02-23 | Existing Maintenance completion remains unaffected. | PASS | UNIT + maintenance-photo-report browser regression; không chứng nhận repair SQL E2E. |
+| HK02-24 | Existing after-shift work continuation remains compatible. | BLOCKED | Đã sửa chọn material duty mới cho continuation; unit cũ PASS, current SQL qua hai ca chưa chạy. |
+| RM01-01 | Authorized Department Head can open scoped Room Detail. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-02 | Actual fixed assets display correct identity and condition. | PASS | UI_MOCK: AS-03/Điều hòa/FAULTY được giữ, không gọi API asset chung. |
+| RM01-03 | Reusable items display actual room positions. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-04 | Linen displays verified replacement history. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-05 | Consumables display verified replenishment history. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-06 | No fabricated current room consumable inventory. | PASS | UNIT projection whitelist + UI_MOCK; không có trường tồn tiêu hao suy diễn. |
+| RM01-07 | Latest report and previous turnover are clearly distinguished. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-08 | Inspection and REWORK history remains traceable. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-09 | Wrong branch and unauthorized access are denied. | BLOCKED | Source role+ROOM_VIEW+branch đã rà; chưa thực thi positive/negative HTTP/SQL. |
+| RM01-10 | Restricted domain data is not leaked in API responses. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-11 | No new mutation authority is created. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-12 | Existing room list and deep links remain functional. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-13 | Loading, empty, unavailable and error states are accurate. | BLOCKED | Source đã triển khai/rà; cần current SQL/HTTP hoặc lifecycle evidence phù hợp. Unit/mock không thay thế kiểm chứng này. |
+| RM01-14 | Responsive layout is usable at supported viewport sizes. | BLOCKED | Đã xem screenshot component mock390px, không tràn trang; chưa xác minh toàn bộ viewport/shell/thiết bị thực. |
+| AUTH-01 | DEPT_MANAGER đọc mọi phòng trong branch được phép | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-02 | Không lọc Department Head theo floor/assignment | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-03 | Đọc đủ các phần Room Detail đã phê duyệt | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-04 | Từ chối branch ngoài quyền | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-05 | Room Detail không mở quyền ghi asset/stock | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-06 | Supervisor không vào API Room Detail của Department Head | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-07 | Supervisor đọc báo cáo của inspection hợp lệ | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-08 | Không sửa báo cáo vật tư đã commit | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-09 | Dispatch/cross-floor giữ hoạt động | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-10 | PASS/FAIL/REWORK giữ hoạt động | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-11 | API tự chặn độc lập UI | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+| AUTH-12 | Composite response không lộ dữ liệu bị hạn chế | BLOCKED | Source reviewed; regression unit/mock chỉ phạm vi riêng, chưa authority SQL/HTTP current. |
+
+### Y9. Reassessment AC01–AC120
+
+Giữ toàn bộ định danh lịch sử. HISTORICAL_UNCHANGED nghĩa không thay kết luận lịch sử, **không phải PASS mới**. REASSESSMENT_BLOCKED nghĩa không dùng evidence cũ cho policy/route/report mới; yêu cầu runtime tương ứng cần chạy lại. Không cộng120 vào64 case mới.
+
+| ID | Tiêu chí lịch sử | Đánh giá Y | Phạm vi |
+|---|---|---|---|
+| AC01 | Initial fixed9 zero holdings | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC02 | Start không issue | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC03 | Request không stock | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC04 | Keeper approve/post integrated | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC05 | Employee receipt | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC06 | Partial/no double stock | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC07 | Additional V3 | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC08 | Eligible 403 sửa đúng | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC09 | Unauthorized 403 | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC10 | Không loop | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC11 | Loading/error Việt | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC12 | Own workspace | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC13 | Other-user holdings deny | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC14 | Technician không HK form | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC15 | Maintenance có vật tư | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC16 | Maintenance không vật tư | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC17 | Personal/room tách | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC18 | Ordinary request no stock | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC19 | Supervisor/OM tạo room request và thủ kho physical issue | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC20 | Năm nhóm đúng | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC21 | Catalog unchanged | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC22 | Stock filters/paging | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC23 | Đăng ký tài sản không đổi inventory/stock | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC24 | Bulk identities UI | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC25 | Vietnamese labels | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC26 | Room data display | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC27 | End no-auto-return SQL | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC28 | Overnight runtime | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC29 | Inspection/REWORK E2E | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC30 | PMS/Booking E2E | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC31 | Branch/warehouse/department scope deny | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC32 | OM/keeper SQL disposal | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC33 | Không live mutation | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC34 | Không schema/patch changes | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC35 | Bỏ giải thích dư | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC36 | Không selector branch/kho | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC37 | Resolve kho authoritative | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC38 | Kho ambiguous/unavailable | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC39 | Initial tools + cleaning + six amenities | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC40 | Read-only initial UI | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC41 | Server validates initial fixed targets | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC42 | Zero holdings có thể request | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC43 | Usable holdings reduce kit | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC44 | Covered holdings không cấp thừa | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC45 | Outstanding không cộng trùng | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC46 | Initial no stock/holdings | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC47 | Năm category tabs | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC48 | Group/eligibility filters | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC49 | Table alignment | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC50 | Select-all current only | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC51 | Indeterminate | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC52 | Selections/qty qua tab | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC53 | Combined summary | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC54 | Only selected payload | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC55 | Invalid quantity/duplicates | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC56 | Submit lock/idempotency | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC57 | Terminal403 no loop | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC58 | Overnight original date | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC59 | Integrated manual lifecycle | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC60 | No DB/schema/patch/permission changes | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC61 | MOP/CLOTH lifecycle/UOM | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC62 | Glove lifecycle/UOM | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC63 | Sáu room consumables trong fixed kit | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC64 | Target khớp policy fixed9 | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC65 | Initial không phụ thuộc assignment/capacity/A | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC66 | Zero assignments vẫn tạo kit9 | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC67 | Initial vs actual use độc lập | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC68 | Không consume reusable | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC69 | Used gloves không returned usable | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC70 | Giữ 30/5 | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC71 | Nine codes/lifecycle/UOM resolve | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC72 | Không cần active Group A | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC73 | Đổi assignment không đổi KitVersion | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC74 | Missing/incompatible kit rõ lỗi | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC75 | 24 non-maintenance options | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC76 | Cả6 maintenance bị deny | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC77 | Chặn maintenance và generic personal bypass | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC78 | Linen6 gửi trực tiếp keeper qua INTERNAL_REQUEST | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC79 | Linen intent không tiêu hao | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC80 | Linen không tạo inventory/laundry giả | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC81 | RM-SLIPPER đúng consumable route | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC82 | HK own-work ROOM gồm 5 món tạo MR trực tiếp keeper | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC83 | ROOM không vào personal holdings | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC84 | HK room context theo assignment/duty/turnover | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC85 | HK không bypass generic/inherited/bulk/issue/history | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC86 | Mixed PERSONAL/LINEN/ROOM đúng workflow | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC87 | Mixed all-or-none, không false success | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC88 | Mixed replay không tạo duplicate | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC89 | Select-all loại maintenance/disabled | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC90 | Selections/quantity/room context giữ | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC91 | Expanded catalog không thay initial9 | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC92 | Manual lifecycle invariants | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC93 | Maintenance task-specific giữ | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC94 | Không live/schema/patch/grant/lifecycle mutation | REASSESSMENT_BLOCKED | Policy/route/report hoặc service dùng chung đã đổi; không dùng PASS lịch sử để xác nhận source mới. Xem HK01/HK02/RM01/AUTH. |
+| AC95 | Một primary registration action | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC96 | Một phòng/Nhiều phòng | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC97 | Active types authoritative | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC98 | Authorized Administrator can create a valid new asset type through the existing reference catalog workflow. | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC99 | Duplicate/invalid types denied | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC100 | Ngăn actor không đủ quyền tạo ASSET_TYPE, bao gồm OM thiếu global catalog authority | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC101 | New type selected, draft giữ | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC102 | Type alone không asset/item | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC103 | Default asset name | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC104 | Backend unique generated code | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC105 | Department authoritative | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC106 | Missing department không arbitrary | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC107 | GOOD default, condition choices giữ | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC108 | Không fabricate optional metadata | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC109 | Bulk add đúng quantity | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC110 | Target chỉ shortage | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC111 | Đủ/trên target không thêm | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC112 | Select-all/filter persistence | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC113 | Preview row/totals không mutation | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC114 | Individual identity/code | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC115 | Concurrent/repeated no duplicate | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC116 | Cross-branch/unauthorized registration | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC117 | Actual REGISTER/audit provenance | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC118 | Existing identity/condition/history giữ | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC119 | Dynamic type downstream maintenance | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+| AC120 | No inventory/stock/holdings/reusable mutation | HISTORICAL_UNCHANGED | Không thay implementation của tiêu chí; regression suite hiện tại không biến SQL lịch sử thành SQL mới. |
+
+### Y10. Cross-module BF01–BF20
+
+| BF | Scope Y và evidence |
+|---|---|
+| BF01 Workday/overnight | RequireExistingCleaningExecution/continuation giữ; material duty mới. Unit/full backend và reminder15PASS; SQL qua ca BLOCKED. |
+| BF02 Initial | Fixed12 unit; linked LINEN request/issue/receipt SQL BLOCKED. |
+| BF03 Additional | Combo/individual mock payload PASS; catalog existing24 intent không tự thành24 fully operational. |
+| BF04 LINEN | Mở rộng approved IR→MR→custody; configured IR route còn thiếu; SQL lifecycle BLOCKED. |
+| BF05–BF07 Room allocation | Existing direct keeper/capability không sửa; shared DocumentService thêm linen marker check, runtime regression fixture BLOCKED. |
+| BF08 Mixed | Outer transaction/replay groups giữ, MR provenance riêng; rollback/race SQL BLOCKED. |
+| BF09 Dispatch | Không sửa ownership/floor/assignment mutation; unit suite PASS, current cross-floor SQL BLOCKED. |
+| BF10–BF11 Inspection/REWORK | Report readonly, không đảo USE; backend/unit/mock regression, full chain BLOCKED. |
+| BF12–BF13 Maintenance | Wrapper photo replay và generic work-use giữ; unit/browser regression; full repair SQL BLOCKED. |
+| BF14 Ordinary IR | WorkService create/process giữ, LINEN không được giả handover; ordinary no-stock SQL mới chưa chạy. |
+| BF15 Write-off | Không đổi approval/confirm, custody trừ reserved; SQL interaction/race BLOCKED. |
+| BF16–BF19 Assets/history | Không sửa registration/catalog/grants; chỉ room-bound read projection; SQL relationship regression BLOCKED. |
+| BF20 PMS/Simulator | Không sửa integration/auth/config; full unit/mock regression không thay external sync E2E, còn BLOCKED. |
+
+### Y11. Exact implementation manifest
+
+**44 files** thuộc implementation/documentation lượt hiện tại, gồm source kế thừa cùng task đang làm. Không tick toàn bộ working tree. Không gồm database/patches/20261206_housekeeping_dispatch.sql, .impeccable/, docs/deployment/HotelOps_V3_Docker_Smoke_Fix.md, docs/verification/hotelops-v3/ hoặc artifacts.
+
+- docs/HotelOps_V3_Post_Integration_Summary.md
+- docs/SDS_HotelOps.md
+- docs/SRS_HotelOps.md
+- docs/srs/rooms-and-housekeeping.md
+- docs/ui/compact-ux.md
+- frontend/src/compact/api.ts
+- frontend/src/compact/clean-linen-custody.tsx
+- frontend/src/compact/cleaning-completion-report.tsx
+- frontend/src/compact/cleaning-material-checklist.tsx
+- frontend/src/compact/confirm-personal-issue.tsx
+- frontend/src/compact/documents.tsx
+- frontend/src/compact/personal-material-request.tsx
+- frontend/src/compact/personal-materials.tsx
+- frontend/src/compact/room-operational-detail.tsx
+- frontend/src/compact/rooms.tsx
+- frontend/src/compact/shift-supply-balances.tsx
+- frontend/src/compact/work.tsx
+- frontend/tests/compact-hk15-materials.test.mjs
+- frontend/tests/compact-material-verification.test.mjs
+- frontend/tests/compact-shift-material-lifecycle.test.mjs
+- frontend/tests/compact-shift-reminders.test.mjs
+- frontend/tests/maintenance-photo-report.test.mjs
+- src/HotelOps.Api/Compact/Contracts/CleaningMaterialContracts.cs
+- src/HotelOps.Api/Compact/Contracts/Common.cs
+- src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs
+- src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs
+- src/HotelOps.Api/Compact/Controllers/SuppliesController.cs
+- src/HotelOps.Api/Compact/Services/CleanLinenCustody.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.LinenSupply.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.InitialKit.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.MaterialCoordination.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs
+- src/HotelOps.Api/Compact/Services/RoomService.OperationalDetail.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.ChecklistUse.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.LinenCustody.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.PersonalUse.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.Receipt.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.WorkUse.cs
+- src/HotelOps.Api/Compact/Services/WorkService.CleaningReports.cs
+- src/HotelOps.Api/Compact/Services/WorkService.MaterialChecklist.cs
+- src/HotelOps.Api/Compact/Services/WorkService.cs
+- tests/HotelOps.Compact.Tests/CleaningMaterialPolicyTests.cs
+
+Không stage/commit/push. Suggested message: fix(hotelops): add linen custody and room completion material checklists. Owner cần review liên module; không có yêu cầu merge/deploy tự động.
+
+### Y12. Demo và owner actions
+
+Demo sau review trên fixture current đã được cấp phép, **chưa chạy live**:
+
+1. HK đúng ca mở initial:9món cũ +ga5/vỏgối10/khăn10; chọn keeper. Mở/gửi chưa có movement/holding. Thiếu lineage/config phải thấy lỗi, không dựng số liệu.
+2. Keeper duyệt MR liên kết, xác nhận bàn giao sạch theo14/12. Đối soát ISSUE/RECEIPT/holding; retry không nhân đôi. IR completion không thay physical step.
+3. HK mở Vật tư của tôi, kiểm received/placed/returned/remaining; số dư chưa xác minh không thành combo khả dụng. Additional combo1/2/2, sửa từng lượng và gửi tới keeper hợp lệ.
+4. Start actual CLEANING/REWORK đã được phân công. Mở checklist, nhập thực tế (kể cả0), tick từng dòng; combo không tick hộ. Không movement khi chỉ sửa draft.
+5. Gửi ảnh+checklist: kiểm USE consumable, linen MOVE vào phòng, snapshot/IDs và work transition cùng transaction; warehouse không trừ lần2. Thử stale/overuse/missing photo/unknown response/retry trên fixture an toàn.
+6. Inspector xem report readonly, PASS/FAIL/REWORK theo source hiện hành, FAIL không undo USE. REWORK chỉ additional actual.
+7. Trả phần chưa dùng và end thủ công, đối soát actual warehouse receipt/condition; không giả dirty collection hoặc laundry.
+8. DEPT_MANAGER mở mọi tầng trong branch được phép,6section/filters/history/turnover; HKS dùng drawer inspection, không API Room Detail. Kiểm wrong branch, roles thiếu quyền và direct HTTP denies.
+
+Owner không cần chạy lại patch14/12 vì4definitions đã match. Cần cung cấp fixture cô lập current-contract/data/role đủ để chạy lifecycle/HTTP/race, và xác định loại IR LINEN hợp lệ ở branch có cấu hình để nối selector theo existing contract. Không đề nghị cấp global grants hoặc sửa live cho test. Pooled custody attribution, current shift continuation, replacement/return history và source-IR terminal races vẫn cần bằng chứng trước nghiệm thu. Đã xem screenshot component mock390px; external PMS/Docker/live visual chưa chạy.
+
+### Y13. Trạng thái
+
+```text
+PROJECT = HotelOps
+BASELINE_HEAD = a21626bfe2b4530a8de2de141d2c275d30acb006
+REMOTE_HEAD = LOCAL_CACHED_ORIGIN_MAIN_ONLY_NOT_FETCHED
+SOURCE_AUDIT = COMPLETED_WITH_OPEN_LIMITS_Y3_Y6
+LATEST_14_DECISION_COMPATIBILITY = PRESERVED_NO_SECOND_HK_RECEIPT_FULL_APPROVED_REMAINDER_MANUAL_CLOSE
+LINEN_CATALOG_VERIFIED = SELECT_REUSABLE_LINEN_BASE_EACH_TWO_BRANCHES
+LINEN_CUSTODY_MODEL = EXISTING_REUSABLE_POSITION_WITH_IMMUTABLE_DUTY_REQUEST_LINEAGE
+LINEN_SOURCE_OF_TRUTH = EXISTING_POSITIONS_MOVEMENTS_AND_ISSUE_RECEIPT
+LINEN_WAREHOUSE_ACCOUNTING_IMPACT = EXISTING_PHYSICAL_ISSUE_AND_RETURN_ONLY_NO_PARALLEL_BALANCE
+LINEN_CLEAN_HANDOVER_IMPLEMENTED = SOURCE_IMPLEMENTED_CURRENT_SQL_BLOCKED
+LINEN_DIRTY_TRACKING_IMPLEMENTED = NO
+LAUNDRY_MODULE_IMPLEMENTED = NO
+INITIAL_KIT_TOTAL_ITEM_TYPES = 12
+INITIAL_LINEN_COMBINATIONS = 5
+INITIAL_LINEN_SHEETS = 5
+INITIAL_LINEN_PILLOWCASES = 10
+INITIAL_LINEN_BATH_TOWELS = 10
+DUVET_COVER_INCLUDED = NO
+MY_MATERIALS_LINEN_IMPLEMENTED = YES_CUSTODY_SQL_VERIFICATION_BLOCKED
+ROOM_CHECKLIST_IMPLEMENTED = YES_UNIT_MOCK_VERIFIED
+CHECKLIST_PHOTO_COMPLETION_IMPLEMENTED = YES_CURRENT_SQL_BLOCKED
+ACTUAL_CONSUMABLE_USE_IMPLEMENTED = YES_EXISTING_LEDGER_CURRENT_SQL_BLOCKED
+ACTUAL_LINEN_PLACEMENT_IMPLEMENTED = YES_EXISTING_MOVE_CURRENT_SQL_BLOCKED
+WAREHOUSE_DOUBLE_DEDUCTION_PREVENTED = SOURCE_EXISTING_USE_MOVE_NO_SECOND_WAREHOUSE_POST_SQL_BLOCKED
+MANUAL_USE_DOUBLE_DEDUCTION_PREVENTED = SOURCE_HK_AMENITY_GATES_SQL_ALTERNATE_PATHS_BLOCKED
+COMPLETION_TRANSACTION_ATOMIC = SOURCE_EXISTING_ATOMIC_CURRENT_SQL_ROLLBACK_BLOCKED
+CONCURRENCY_VERIFIED = BLOCKED_NO_AUTHORIZED_CURRENT_COMMIT_FIXTURE
+INSPECTION_CHECKLIST_VISIBILITY = EXISTING_AUTHORIZED_RELATED_REPORT_RENDERING_E2E_BLOCKED
+MATERIAL_ACCOUNTING_ATOMICITY = SOURCE_EXISTING_ATOMIC_LOCKS_SQL_ROLLBACK_BLOCKED
+IDEMPOTENCY_VERIFIED = PURE_COMPARISON_AND_UI_RETRY_NOT_SQL_RACE
+MANUAL_USE_DUPLICATION_PREVENTED = HK_AMENITY_GATES_SOURCE_SQL_ALTERNATE_PATHS_BLOCKED
+INSPECTION_MATERIAL_REPORT_VISIBILITY = EXISTING_AUTHORIZED_RELATED_REPORTS_MATERIAL_RENDERING_CURRENT_E2E_BLOCKED
+REWORK_ADDITIONAL_USAGE = IMPLEMENTED_CURRENT_SQL_BLOCKED
+SHIFT_END_RECONCILIATION = BASELINE_PRESERVED_POOLED_RETURN_SQL_BLOCKED
+ROOM_DETAIL_IMPLEMENTED = YES_DEPT_MANAGER_ROOM_SCOPED_READ
+DEPT_MANAGER_ROOM_SCOPE_VERIFIED = SOURCE_AND_MOCK_NOT_HTTP_SQL
+FIXED_ASSET_SECTION = MOCK_VERIFIED_REAL_SQL_BLOCKED
+REUSABLE_SECTION = SOURCE_ROOM_POSITIONS_SQL_BLOCKED
+LINEN_SECTION = SOURCE_REPORTS_AND_POSITIONS_SQL_BLOCKED
+CONSUMABLE_SECTION = REPORTS_ONLY_NO_FABRICATED_INVENTORY
+ROOM_HISTORY_SECTION = SOURCE_PAGED_WORK_REPORT_ASSET_MOVEMENT_TIMELINE
+FLOOR_OWNERSHIP_PRESERVED = SOURCE_NO_MUTATION_UNIT_REGRESSION
+CROSS_FLOOR_SUPPORT_PRESERVED = EXISTING_AUTHORITY_CURRENT_SQL_BLOCKED
+WORKDAY_PRESERVED = UNIT_REGRESSION_CURRENT_SQL_BLOCKED
+OVERNIGHT_CYCLE_PRESERVED = UNIT_REGRESSION_CURRENT_SQL_BLOCKED
+INSPECTION_REWORK_PRESERVED = SOURCE_AND_UNIT_CURRENT_SQL_BLOCKED
+MAINTENANCE_PRESERVED = UNIT_BROWSER_REGRESSION_CURRENT_SQL_BLOCKED
+WAREHOUSE_V3_PRESERVED = EXISTING_LEDGER_AND_CONTRACT_CURRENT_LIFECYCLE_BLOCKED
+PMS_PRESERVED = SOURCE_UNCHANGED_EXTERNAL_E2E_NOT_RUN
+VIETNAMESE_PRODUCT_STATUS_PRESERVED = AFFECTED_UI_LABELS
+VIETNAMESE_VALIDATION_PRESERVED = NEW_ERRORS_TRANSLATED
+DATABASE_20261214_PATCH_APPLIED = FOUR_DEFINITIONS_MATCH_SELECT_NO_EXECUTION_BY_CODEX
+DATABASE_UPDATE_REQUIRED = NO_NEW_SCHEMA_OR_GRANTS_FOR_THIS_IMPLEMENTATION
+DATABASE_UPDATE_OWNER_INSTRUCTIONS = DO_NOT_REAPPLY_MATCHED_PATCH_PROVISION_AUTHORIZED_FIXTURE
+DATABASE_CHANGED = NO
+DATABASE_PERMISSION_CHANGED = NO
+BACKEND_BUILD = PASS_0_WARNINGS_0_ERRORS
+BACKEND_TESTS = 489_PASS_188_SKIP_0_FAIL
+FRONTEND_BUILD = PASS_TWO_EXISTING_SIGNALR_WARNINGS
+FRONTEND_TESTS = 3917_PASS_/_0_FAIL_/_1_SKIP
+COMPACT_CI = 116_PASS_/_0_FAIL_/_0_SKIP
+NEW_VERIFICATION_PASS = 11
+NEW_VERIFICATION_FAIL = 0
+NEW_VERIFICATION_BLOCKED = 53
+NEW_VERIFICATION_NOT_RUN = 0
+ORIGINAL_ACCEPTANCE_REASSESSMENT = ALL_120_IDS_PRESERVED_NO_NEW_SQL_PASS
+P0_FINDINGS = NO_CONFIRMED_P0_DEFECT_CURRENT_SQL_AUTHORIZATION_ATOMICITY_VERIFICATION_BLOCKED
+P1_FINDINGS = CONFIGURED_LINEN_IR_ROUTE_NOT_COMPLETE_OTHER_LIFECYCLE_AND_VISUAL_E2E_GAPS_UNVERIFIED
+REMAINING_BLOCKERS = CURRENT_FIXTURE_LIFECYCLES_HTTP_RACE_CONFIGURED_LINEN_IR_AND_HISTORY_RECONCILIATION
+MODIFIED_FILE_COUNT = 44
+EXACT_IMPLEMENTATION_MANIFEST = Y11
+GIT_STAGE_PERFORMED = NO
+GIT_COMMIT_CREATED = NO
+GIT_PUSH_PERFORMED = NO
+IMPLEMENTATION_READINESS = CONDITIONAL_REVIEW_CONFIGURED_IR_NOT_COMPLETE
+INTEGRATION_READINESS = NOT_READY_CURRENT_RUNTIME_BLOCKED
+OWNER_NEXT_ACTION = REVIEW_AND_PROVISION_AUTHORIZED_CURRENT_FIXTURE_IDENTIFY_CONFIGURED_LINEN_ROUTE
+DEPT_MANAGER_BRANCH_WIDE_OPERATIONAL_VISIBILITY = IMPLEMENTED_WITHIN_AUTHORIZED_BRANCH_SQL_BLOCKED
+DEPT_MANAGER_ROOM_DETAIL_IMPLEMENTED = YES
+DEPT_MANAGER_FLOOR_RESTRICTION = NONE_WITHIN_AUTHORIZED_BRANCH
+DEPT_MANAGER_READ_AUTHORIZATION_VERIFIED = SOURCE_MOCK_ONLY_HTTP_SQL_BLOCKED
+DEPT_MANAGER_MUTATION_AUTHORITY_EXPANDED = NO
+HOUSEKEEPING_SUPERVISOR_STANDALONE_ROOM_DETAIL = NO
+HOUSEKEEPING_SUPERVISOR_INSPECTION_REPORT_VISIBILITY = EXISTING_AUTHORIZED_WORK_DRAWER_CURRENT_E2E_BLOCKED
+HOUSEKEEPING_SUPERVISOR_MATERIAL_REPORT_EDIT_ALLOWED = NO
+EXISTING_HOUSEKEEPING_DISPATCH_PRESERVED = SOURCE_UNIT_REGRESSION
+EXISTING_INSPECTION_REWORK_PRESERVED = SOURCE_UNIT_REGRESSION
+AUTHORIZATION_GAPS = OWNER_APPROVED_ROOM_CAPABILITY_IMPLEMENTED_RUNTIME_MATRIX_BLOCKED
+```
+
+
+## Z. FINAL HOUSEKEEPING MATERIAL INTEGRATION AND BLOCKER RESOLUTION
+
+Ngày 15/12/2026. Tiếp tục Round Y theo attachment Round Z, không khởi động lại implementation. A–Y được giữ nguyên byte bằng đối chiếu với bản đầu lượt. Các chỉ số/giới hạn trong A–Y là lịch sử. Z cập nhật cấu hình LINEN, thu hồi đồ vải và bằng chứng hiện tại; không đổi quyết định lifecycle14/12.
+
+### Z1. Executive summary
+
+Đã hoàn thiện source chọn loại LINEN có cấu hình, dùng lại ApplyInternalRequestType và liên kết IR→MR; bổ sung khai báo độc lập lượng sạch đặt mới, lượng cũ thu hồi DIRTY/DAMAGED. Đặt lần đầu, thay thế, bổ sung và chỉ thu hồi có validation riêng. Không tạo stock legacy, không suy lượng cũ bằng lượng mới, không ledger/laundry mới. Đã sửa tương thích replay payload Round Y, hiển thị report cũ không suy recovery=0, và kiểm giới hạn quantity trước phép cộng.
+
+Build backend cuối PASS0warning/error; full safe backend512PASS/188SKIP/0FAIL; focused37/37; frontend build PASS với2cảnh báo SignalR cũ; focused UI11/11; Compact123/123. Full frontend: 3924PASS/1SKIP/0FAIL. Các lượt UI dùng mock; không phải SQL/browser E2E.
+
+**Implementation sẵn sàng review có điều kiện; integration/release NOT_READY.** Không có fixture đúng guards, đủ dữ liệu và được phê duyệt CLASS B/C cho lượt này. Conservation persisted, full completion rollback/race, chuỗi100→90→97, quyền HTTP và end-of-shift chưa được chứng minh. Không lấy512unit PASS hay source Atomic để gọi các luồng đó PASS.
+
+### Z2. Actual Git baseline and working tree audit
+
+Branch main; HEAD a21626bfe2b4530a8de2de141d2c275d30acb006. Đây là baseline thực kế thừa tích hợp, không dùng HEAD2134595… của các lượt cũ. Index rỗng, không merge/rebase/stash/reset/clean/stage/commit/push/đổi nhánh/deploy. Tiếp tục trực tiếp working tree theo chỉ thị owner.
+
+Manifest Y44file được giữ; Z thêm7file vào phạm vi hợp nhất, tổng50:46source/test +5docs. Các file source chưa commit từ Y vẫn nằm trong cùng manifest. Không có subagent được spawn hoặc tính bằng chứng subagent trong Z.
+
+Owner-owned dispatch patch còn diff: thêm SQLCMD DatabaseName, USE [HotelOpsCompact], GO đầu file và khác newline cuối. Không chỉnh/discard hoặc đưa patch này vào manifest. Patch20261214_shift_material_lifecycle.sql không có diff so HEAD, hash giữ nguyên; không ghi đè “local fix” hoặc áp dụng lại. .impeccable/, docs/verification/hotelops-v3/ và deployment report cũ giữ nguyên.
+
+### Z3. FinalDB export audit and current live metadata
+
+Đọc trực tiếp D:\FinalDB.sql, UTF16,3290830bytes, mtime15/12/2026 12:44:32 (attachment ghi thời gian export12:44:29). SHA256 cf352ad68b171b0061de10d51a7d87550528654b0b7c6249a64a88d8f033a1de. D:\FinalDB.md chỉ là reference tùy chọn, không được coi là nguồn chỉ thị hoặc thực thi. Không chạy INSERT/export, không copy export vào repo, không xuất hash mật khẩu/tokens/PII.
+
+| Contract | Export và live đọc ở Z | Kết luận |
+|---|---|---|
+| Business tables / FK / CHECK / table triggers | 57/237/119/44 | Khớp; sysdiagrams không tính business table |
+| Views | **7/7** | Sửa thông tin5 trong attachment; không tạo view để ép count |
+| Export INSERT statements | 3039 | Thống kê tĩnh, không chạy |
+| Inventory / rooms / assets / branches | 31items,30active;96rooms;192assets;2branches | Live SELECT khớp thống kê chính |
+| Markers | Compact3.0.0, Dispatch1.0.0, Cycle1.0.0; WarehouseV2=2.0-demo | Marker không tự chứng minh lifecycle runtime |
+| Integrity | FK/CHECK disabled/untrusted0; disabled table triggers0 | Không disable guards |
+| Reusable positions | 28rows, tổng2360; tất cả warehouseREADY | Không có staff/room position tại lúc đọc; không suy đồ vật thực tế trong phòng |
+| IR configuration | 0 WORK_CATEGORY có code IR_TYPE_{branch}_… | Không có configured-branch positive dữ liệu để SELECT chứng minh |
+| Short reason | CK_request_event_rejection_reason: trimmed length>=1 cho fail/rework/reject | Đã khớp quyết định owner; blocker min10 lịch sử được gỡ ở metadata |
+
+Bảy view thực: v_warehouse_catalog_coverage, v_stock_balances, v_inventory_document_totals, v_work_duration, v_backlog_handovers, v_room_readiness, v_material_fulfillment. SchemaGate source có comment “six views”; gate không kiểm count view bằng6 mà compile mappings. Mục này báo đúng7 view thực, không sửa comment/mapping ngoài scope.
+
+Bốn postimage14/12 (CK_supply_ledger_kind, TR_supply_manual_receipt, tr_warehouse_v2_authority, tr_warehouse_v2_movement) đều khớp live và export. So trigger chỉ chuẩn hóa CRLF/CREATE/ALTER; CHECK export có đúng một cặp ngoặc ngoài của cú pháp CHECK(<definition>), bỏ wrapper đó cho so sánh, không bỏ toán tử/predicate. Parser ban đầu báo false do bắt WITH CHECK và wrapper; đã sửa parser audit, không sửa SQL/source guard. uses_ansi_nulls/uses_quoted_identifier của3trigger đều được đọc riêng.
+
+51991: patch hiện tại chấp nhận đúng preimage hoặc postimage, CHECK chỉ chuẩn hóa whitespace/brackets, predicate/literal vẫn phải khớp; contract trộn trước/sau bị chặn. Bốn live definitions khớp postimage hiện tại. Không tái hiện lỗi51991 lịch sử bằng cách chạy patch; không khẳng định biết nguyên nhân của lần lịch sử không có nguyên văn trước sửa. Không mở rộng guards.
+
+Đã chạy nguyên SELECT CASE của SchemaGate từ source, kết quả1. Đã đọc work_assignments.workday_assignment_id/is_cross_floor_support, work_events.snapshot_json, work/operation columns của ledger/movements và unique indexes thật. Gate xác nhận nullable configuration_id, filtered unique UX_supply_ledger_stock_once và các guards bắt buộc. Chưa chạy vòng EF compile TOP(0) toàn mappings hoặc app startup; không gọi đây là full host SchemaGate PASS.
+
+Role assignments còn hiệu lực tại lúc đọc: HK21, maintenance10, keeper2, supervisor8, OM4, DEPT_MANAGER0. Đây là số user có assignment role theo thời gian, không kết luận mọi account/membership/session/duty đều eligible. Không cấp grants để có Department Head test user.
+
+Evidence CLASS A: database-audit.json, export-audit.json, provision-readonly.json, backups.json trong %TEMP%\hotelops-round-z. SELECT không đóng băng database trước hoạt động owner/ứng dụng khác.
+
+### Z4. Configured LINEN IR_TYPE resolution
+
+Không có semantic LINEN identity trong cấu hình cũ: code IR_TYPE_* được sinh và tên có thể sửa. Đã thêm bool LinenSupply=false vào DTO và RequestTypeSettings JSON hiện có; OM dùng cùng màn/quyền cấu hình để đánh dấu loại phù hợp. Không tạo reference tự động, không suy tên “đồ vải” hay role keeper thành loại LINEN.
+
+LinenRequestRoutes lọc active+flag, thử từng keeper thực qua ApplyInternalRequestType với candidate WorkItem chưa lưu. Giữ sender role/department, membership, requireDescription và recipient role/user. Form nhận linenConfigured/linenTypes/recipientIds: một route chọn tự động, nhiều route cần selector, không route báo LINEN_REQUEST_TYPE_UNAVAILABLE. Người nhận phải phù hợp loại và đang đủ điều kiện keeper/IR_PROCESS. Tuyến chỉ recipient department không cho direct recipient theo validator cũ vẫn không được tự mở rộng; OM cần cấu hình tuyến direct phù hợp.
+
+POST requests/materials thêm LinenRequestTypeId nullable; validation tất cả groups trước mutation, Work.Create nhận CategoryId rồi kiểm ApplyInternalRequestType lần nữa. Unconfigured branch giữ tuyến cũ; gửi typeId không còn tồn tại/config thay đổi bị từ chối. Không quay về request chung để âm thầm bỏ selection hoặc báo initial thành công một phần. IR/MR/audit cùng outer Atomic.
+
+Frontend initial và additional được chạy0/1/2eligible types bằng mock. Unit kiểm flag active/explicit, replay optional fields. **Backend positive configured/ordinary IR SQL chưa chạy.** Configuration gap của branch đã cấu hình nhưng chưa đánh dấu LINEN được hiển thị, không ngầm chọn unrelated type. Bổ sung settings JSON không yêu cầu schema/grant.
+
+### Z5. Linen catalog and initial kit verification
+
+Giữ nguyên9targets: CL-MOP1, CL-CLOTH3, DEMO-ITEM-5=4đôi, DEMO-ITEM-2/P0-FILL-BODYWASH/P0-FILL-TOOTHBRUSH/P0-FILL-TOOTHPASTE/DEMO-ITEM-4=10 mỗi món, P0-FILL-TOILETPAPER5. Thêm đúng3target đã được duyệt ở Y: LIN-SHEET5, LIN-PILLOWCASE10, DEMO-ITEM-3=10. Tổng12loại/25món đồ vải, không duvet cover/chăn/gối/khăn mặt trong initial. Additional hợp lệ khác giữ.
+
+SELECT cả hai branch xác nhận3mã LINEN active, REUSABLE/P0-EACH, READY lần lượt150/160/200 mỗi branch. Numeric IDs230/232/213 chỉ là dữ kiện export, không hardcode vào application. Không đổi item codes/category/lifecycle hoặc tạo duplicate items.
+
+Policy unit InitialKitPreservesNineTargetsAndAddsOnlyFiveLinenCombos PASS trong focused/full. Holdings sạch và pipeline hợp lệ vẫn trừ shortage; không query số phòng/capacity/A để tính fixed kit, không auto issue/replenish. LINEN shortage/issued/placement/pipeline SQL chưa chạy trên current fixture; không lấy target policy unit làm “12loại đã cấp được”.
+
+### Z6. Linen handover and clean custody
+
+Architecture giữ IR→linked MR→keeper approve→physical issue/handover→STAFF_HOLDING→room. Request/approval không phải receipt. DocumentService.LinenSupply marker lưu duty/sourceIR; dòng ISSUE và RECEIPT movement cùng provenance. Có giữ transit/handover event nội bộ lịch sử không có nghĩa thêm bước user receive: keeper physical issue credit staff theo14/12, không xác nhận nhân viên lần2.
+
+Vật tư của tôi giữ consumables/tools/clean linen; clean custody chỉ lấy RECEIPT có ISSUE/MR/duty nguồn, trừ outflows/reservations, bound bởi position thật. Capacity=min(floor(sheet/1),floor(pillowcase/2),floor(towel/2)); không cộng DIRTY/DAMAGED/unverified. Đã sửa returned-clean chỉ lấy warehouseREADY destinations; trả hỏng/bẩn vẫn giảm phần còn giữ nhưng không gọi là đồ sạch đã trả.
+
+No parallel balance/ledger. Old IR không được backfill thành đã nhận. Pooled provenance, actual returned quantities khác0 và after-shift/current-duty joins vẫn cần SQL; live đang0staff positions không thể chứng minh đường này.
+
+### Z7. First placement, replacement and old linen recovery
+
+Preview trả RoomQuantity/Recoverable từ IN_USE, trừ incident-unavailable/write-off reservations. Payload có actual clean, RecoveredDirty, RecoveredDamaged và LinenAction; tất cả lượng nguyên, không âm, trong precision/max chuẩn. FIRST yêu cầu roomrecorded0, clean>0, recovery0. REPLACE yêu cầu cả clean và actual recovery>0; lượng không bằng nhau cần lý do. ADD cần lý do; RECOVER chỉ thu hồi, clean0. Không thay đổi0/0/null hợp lệ.
+
+Recovery thực hiện qua ReusableAccounting.RECOVERY: roomIN_USE→ownDIRTY/DAMAGED. Sau đó MOVE cleanSTAFF_HOLDING→roomIN_USE. Cả hai không có warehouse endpoint nên không stock delta. Tổng room sau=room trước+placed−dirty−damaged; không cố định tổng bằng mặc định combo. Thay lặp bằng nhau không tăng room liên tục. Không thu hồi vị trí không tồn tại hoặc vượt recoverable. Missing dùng incident/write-off guards hiện có, không biến missing thành dirty/damaged giả. LEGACY bị chặn để owner đối soát, không tạo LEGACY_OPENING tự động.
+
+Checkbox/combo chỉ draft; combo1/2/2 không tự điền recovery. Báo cáo version3 lưu actual và movement IDs; reportversion2 trả recovery=null, UI ghi “Báo cáo cũ chưa ghi thu hồi”. Unit kiểm FIRST/partial/REPLACE/RECOVER, legacy/reservations invalid, chênh lệch có lý do, consumable không nhận recovery và quantity cực lớn trả400 trước cộng. UI mock kiểm clean2/dirty1/damaged1 payload. **Chưa SQL conservation/movement trigger persisted**, six ZRC ở Z17 giữ BLOCKED.
+
+### Z8. Actual personal consumption
+
+Completion giữ CommitChecklistUse→ledger/batch accounting, bound bởi personal usable của material duty. Consumable USE có WorkId/actor/operation/audit, không stock warehouse lần2. LINEN không vào USE. Manual chemical usage giữ; amenities dành cho checklist bị chặn generic manual paths. History standalone USE không được retroactively gán phòng.
+
+Kịch bản bắt buộc100warehouse→issue10→warehouse90/holding10→roomA use2→holding8→roomB use1→holding7→REWORK0→end return7→warehouse97/holding0/USE3 **chưa chạy SQL**. Các con số là expected, không phải kết quả test. Cần assert từng stock movement, balance, ledger, batch entry, report và source IDs, không chỉ so tổng. Đồ vải được assert riêng với room/staff positions.
+
+### Z9. Transaction and rollback
+
+Source Work.Act giữ outer Atomic, work/StaffSupplies locks hiện có. CommitCleaningMaterials xác minh execution/branch/turnover/version/duty, chặn pending return, validate tất cả dòng trước ghi. Consumable USE, recovery/placement, report audit, completion transition và notifications nằm trong transaction caller. Không thêm nested commit hoặc catch để trả partial success.
+
+Chưa có injection runtime lỗi sauUSE/giữa recovery-placement/sau audit/completion/notification, nên **ROLLBACK_VERIFIED=BLOCKED**. Code Atomic là SOURCE_REVIEW, không SQL_ROLLBACK. Tests validation không chứng minh rollback của transaction nhiều bảng.
+
+### Z10. Idempotency and concurrency
+
+Request/report retry so typed DTO để payload Round Y thiếu optional LinenRequestTypeId hoặc recovery fields vẫn có nghĩa cũ. Đổi type/recovery/lines/photo IDs không được xem là replay giống. Backend completion key/audit và pending/version checks giữ; frontend khóa payload/key khi network outcome chưa rõ, không tự retry khi lỗi4xx. UI mock zero-use/photos/uncertain retry PASS.
+
+Movement con dùng key mới trong lần transaction đầu; replay thành công trả snapshot cũ trước tạo movement. Rollback/race cần SQL multi-session để chứng minh điều này. Chưa kiểm two-completions, complete-vs-end, complete-vs-return, recovery-vs-replacement, double issue hoặc initial/mixed key races. Không lưu request key bền qua reload; người dùng cần xem lịch sử khi outcome chưa rõ. Đây là giới hạn hiện hữu, không tuyên bố exactly-once transport.
+
+### Z11. Shift-end reconciliation
+
+Giữ HK explicit manual end; hết giờ không tự end HK. Role khác giữ auto-end hiện hữu. Explicit end trả remainder thực theo condition/custody, không dùng targets/requested/đã USE để suy số phải trả. Dirty/Damaged giữ trạng thái, không READY; clean return là READY. Pending/pooled return guards và continuation giữ.
+
+Recovery mới đưa đồ cũ vào userDIRTY/DAMAGED, nên end phải đi cùng existing reusable return accounting theo đúng condition. Source đã rà; chưa chạy SQL recovery→end, pooled return, end-vs-completion race hoặc nightly boundary. Không gọi baseline source “đã runtime bảo toàn sạch/bẩn”.
+
+### Z12. Department Head Room Detail
+
+Giữ capability DEPT_MANAGER + ROOM_VIEW theo branch đã được owner duyệt; không lọc floor/assignment riêng của Department Head. API operational-detail whitelist asset/maintenance gắn phòng, inventory còn kiểm INVENTORY_VIEW. Không mở asset/maintenance API tổng quát, không thêm mutation/grants.
+
+Sáu phần Room Detail và identity/condition được UI mock kiểm; room material projection không giả tồn tiêu hao hiện tại. Recovery fields mới có null cho report cũ. Live0role assignment DEPT_MANAGER còn hiệu lực làm dữ liệu primary không đủ positive user scenario; không cấp quyền trên live. Positive/negative scope, pagination/history/current turnover/HTTP response vẫn BLOCKED.
+
+### Z13. Supervisor inspection authorization
+
+Giữ supervisor xem report đúng inspection/work scope, không mở branch-wide Department Head Room Detail. Report vật tư đã commit không editable; FAIL không đảo physical usage; REWORK ghi lượng phát sinh mới hoặc0. Không đổi inspection readiness/incident/continuation/cross-floor rules.
+
+Unit/frontend regression có evidence từng phần; chưa SQL/HTTP negative supervisor→Room Detail, cross-branch, immutable report hoặc full FAIL→REWORK→reinspection. Không gộp scoped inspection permission thành general room permission.
+
+### Z14. Fixture assessment and authorization
+
+CLASS A=SELECT-only đã chạy. CLASS B=rollback-only cần exact isolated target được owner duyệt. CLASS C=committed/HTTP/worker/concurrency cần disposable target và permission riêng. CLASS D=destructive/primary mutation cấm agent. Không có CLASS B/C target đã được duyệt đủ cho Z; không mượn authorization của testclone cũ hay suy từ tên SimulationTest.
+
+| Candidate thực đã SELECT | Contract/dữ liệu | Admissibility Z |
+|---|---|---|
+| HotelOpsCompactSimulationTest_20261212224920 | 0tables/markers | Không Compact; không được mutate |
+| HotelOpsCompactSimulationTest_20261212231240 | 0tables/markers | Không Compact; không được mutate |
+| HotelOpsCompactSimulationTest_20261213103717 | 57/237/119/44,6views, Compact/Dispatch/Cycle;0items/positions | Không đủ fixture data/guard/authorization |
+| HotelOpsCompactSimulationTest | 57/237/119/44,6views, Compact/Dispatch; thiếuCycle,0items/positions | Không đủ current contract/guard/authorization |
+
+Các fixture lịch sử V3Test…5109 không xuất hiện trong discovery hiện tại; không lấy evidence cũ thay inventory database hôm nay. Không rename DB, thay marker/schema/guards để admit.
+
+Contract chung dưới đây (C0): current57/237/119/44+Dispatch/Cycle+postimage14/12+short reason1, trusted constraints/enabled triggers, full mapped columns; catalog12kit + maintenance/room/linen và batch/UOM/policy thật. Users U0: synthetic active HK, keeper độc lập, supervisor, OM, technician, Department Head ở branch đúng và actor branch khác; role/membership/session/duty hợp lệ, không admin bypass. Data D0: valid floor pair/support/turnover, CLEANING/REWORK/inspection/repair, inventory/batches READY/expiry/reservations, IR unconfigured và explicit LINEN0/1/2types, source IDs và photos synthetic. C0/U0/D0 là điều kiện cần chuẩn bị và kiểm, không khẳng định restore primary tự có đủ.
+
+| Actual test group/class | Exact env / guard | Required configuration/users/data | Class / actual skip / owner action |
+|---|---|---|---|
+| V3IntegrationTests, InternalRequestConfigurationDatabaseTests | HOTELOPS_V3_TEST; V3Test[0-9]+ hoặc HotelOpsCompactDispatchTest202612062008; IR config còn cho NormSql20261127 ở thân test | C0; IR sender/recipient/description thật; U0/D0. Fixture tự tạo test sessions/records trong transaction theo source | B; env chưa đặt, chưa target authorized; ưu tiên Dispatch…2008 dùng chung rollback |
+| MaintenanceExecutionDatabaseTests, MissingAssetClosureTests, MissingItemsDatabaseTests, SupervisorHandoverDatabaseTests, WorkdayCandidateTests | HOTELOPS_V3_TEST; một số class chỉ V3Test20261204 hoặc Dispatch…2008 | C0; maintenance assigned+assets, handover, actor roles/current roster và vật tư theo test | B; chọn Dispatch…2008 đáp ứng giao guards; kiểm fixture assumptions hiện tại trước chạy |
+| Note2511DatabaseTests, Note2511MaintenanceDatabaseTests, Note2511TransferDatabaseTests | Tests hiện dùng V3DatabaseFact→HOTELOPS_V3_TEST; method task supply dùng HOTELOPS_TASK_SUPPLY_TEST. NOTE2511_TEST chỉ fallback ở vài method/attribute chưa gắn | C0; source transfer/repair/room receipts; NormSql cho task-supply method | B; không chỉ đặt NOTE2511_TEST rồi tuyên bố suite enabled; filter theo actual attribute/method |
+| V3IntegrationTests với PersonalKitDatabaseFact (15SKIP) | HOTELOPS_V3_KIT_TEST phải đúng bằng HOTELOPS_V3_TEST; underlying V3 guard; Dispatch/Cycle contract | C0/U0/D0, HK own assigned room, mixed LINEN links, initial current state | B; source old focused cases chưa đủ Z recovery SQL harness; viết/port scenario được phép trước execute |
+| HousekeepingDispatchDatabaseTests/ReviewTests/SupportTests; CleaningPhotoCompletionTests; WorkdayTargetRoleDatabaseTests; HousekeepingRetiredTemplateRuntimeTests | HOTELOPS_DISPATCH_TEST; chính xác DispatchTest202612062008 hoặc CycleTest20261207; DataSource phải localhost, IntegratedSecurity | C0; fixture seed branch/roles/floor pairs/shifts/work/photos theo source; giữ constraints | B; named instance KienPC\SQL2022 không đáp ứng literal localhost. Owner cần xác minh local alias/instance trỏ đúng target; không sửa guard |
+| CycleDatabaseTests, CycleTimezoneDatabaseTests, HousekeepingRosterDatabaseTests | HOTELOPS_CYCLE_TEST=HOTELOPS_DISPATCH_TEST; exact HotelOpsCompactCycleTest20261207; localhost | C0; cycle schedules/overnight/timezones, real floor/duty joins | B; target hiện chưa có/authorized; có thể dùng cùng clone Cycle cho Dispatch và Cycle, V3 vẫn cần Dispatch clone riêng |
+| AutomaticShiftDatabaseTests, AcceptedRecoveryDatabaseTests, LegacyCleaningShiftDatabaseTests, AutomaticReturnDatabaseTests, AutomaticReusableReturnDatabaseTests | HOTELOPS_AUTO_SHIFT_TEST; WorkdayTest(Auto/Norm)+digits hoặc WorkdayTestNormSql20261127; return classes exact NormSql20261127 | C0; historical/active duties, buffers/returns/batches; port obsolete expectations nếu trái14/12 | B; thiếu backed-up exact clone; dùng NormSql dùng chung TaskSupply, không sửa source để quay lại auto-end HK |
+| TaskSupplyDatabaseTests, HistoricalRoomAssessmentDatabaseTests, MissingItemsWorkflowDatabaseTests, ReplenishmentReceiptDatabaseTests, task-supply method Note2511 | HOTELOPS_TASK_SUPPLY_TEST; exact HotelOpsCompactWorkdayTestNormSql20261127 | C0; owner-approved receipt fixture, actual balance/line/batch/source allocation, roster đúng | B; restore primary không tự cung cấp receipt setup; owner chuẩn bị fixture có contract hiện tại |
+| AccountManagementTests | HOTELOPS_ACCOUNT_TEST; HotelOpsCompactWorkdayTestAccount[0-9]+ | C0; synthetic accounts/role/membership/session, never real passwords | B; đề xuất …Account20261215; owner duyệt target/class |
+| ShiftAccessNoticeDatabaseTests | HOTELOPS_SHIFT_NOTICE_TEST; prefix HotelOpsCompactWorkdayTestAudit | C0; notice/audit data, isolated users/sessions/duty | B; đề xuất …Audit20261215, kiểm audit/cleanup source trước run |
+| V3IntegrationTests concurrency (7SKIP) | HOTELOPS_V3_CONCURRENCY_TEST; V3Test[0-9]+ hoặc DispatchTest20261206200802; cấm V3Test20261204/Dispatch…2008 | C0/U0/D0, nhiều connection độc lập; snapshot/reset do owner quản lý | C; …V3Test2026121501 chỉ là đề xuất, chưa tạo/duyệt. Không dùng rollback clone |
+| HousekeepingDispatchConcurrencyTests (4SKIP) | HOTELOPS_DISPATCH_CONCURRENCY_TEST; Dispatch…200802 hoặc CycleTest20261207; localhost | C0; unique tagged committed fixtures, parallel staff/slot/forecast | C; Cycle clone chỉ dùng sau khi dừng phaseB và owner duyệt chuyển disposable; không chạy B/C đồng thời |
+| WorkerIntegrationTests | HOTELOPS_COMPACT_WORKER_TEST; HotelOpsCompactApiTest[a-f0-9]{12}; scripts/database/compact-v2/Test-Worker.ps1 | C0, local host/evidence/storage, synthetic users; worker writes, no outbound destinations | C; script existing cần exact DB; chưa được chạy. Không dùng primary |
+| MaintenanceWorkerTests | HOTELOPS_COMPACT_MAINTENANCE_TEST; ApiTest12hex; Test-Backend.ps1 -MaintenanceLead | C0; repair workers/outbox/evidence isolated | C; Test-Backend tự tạo DB/seed/start host, không được dùng nguyên script trong lượt cấm provisioning. Owner provision/review harness trước |
+| Z-specific full SQL/HTTP recovery/conservation/100→97 | **Chưa có executable SQL/HTTP harness mới cho toàn bộ Z cases; không invent env/test name** | C0/U0/D0, registered room stock0 và>0, recovery+replay/race; DEPT_MANAGER fixture user | B cho transaction, C cho real transport/race; cần bổ sung harness đúng guard sau target authorization, không khẳng định chỉ đặt env là chạy đủ |
+
+Attribute WorkdayCandidateDatabaseFact còn nhắc WORKDAY_CANDIDATE_TEST nhưng method thực dùng [V3DatabaseFact]/V3_TEST; đây là dead/misaligned fixture metadata, không yêu cầu biến đó để mở method hiện tại. Giữ guards, ghi chính xác để tránh handoff sai.
+
+Tối thiểu thực dụng cho full group: rollback Dispatch…2008, Cycle…1207, NormSql…1127, Account…1215, Audit…1215; một V3 concurrency disposable; một ApiTest12hex HTTP/worker. Có thể tái sử dụng Cycle cho committed dispatch **tuần tự sau owner phê duyệt**, không coi cùng DB là đồng thời rollback-safe và race-safe. Không tự tạo7DB hoặc yêu cầu owner tạo hàng loạt nếu chỉ nghiệm thu scope Z trước.
+
+### Z15. Actual SQL/HTTP/browser verification
+
+| Evidence class | Lượt Z thực tế |
+|---|---|
+| SOURCE_REVIEW | Source routing, ApplyInternalRequestType, DTOs/controllers, transactions, ReusableAccounting, report projection, role scope và patch guards |
+| UNIT_TEST | Backend512PASS; focused37PASS; không SQL env |
+| UI_MOCK | Focused11PASS, Compact123PASS, full frontend ở Z18; Chromium mock không phải backend HTTP |
+| SQL_READ_ONLY | Primary và4candidates; schema/catalog/positions/config/guards/backup history/paths, scalar SchemaGate1 |
+| SQL_ROLLBACK | NOT_RUN/BLOCKED; không CLASS B authorized target |
+| SQL_COMMITTED | NOT_RUN/BLOCKED; không CLASS C authorized target |
+| HTTP_INTEGRATION | NOT_RUN; không host/password login/upload thật/worker startup |
+| BROWSER_E2E | NOT_RUN; không browser→real API→SQL chain |
+| Full business lifecycle / external PMS | BLOCKED; không mock thay cho persisted lifecycle |
+
+HTTP method/routes được kiểm source: GET requests/refill-options; POST requests/materials; GET work/{id}/material-checklist; POST work/{id}/actions/complete; GET rooms/{id}/operational-detail; settings dùng endpoints hiện có. DTO không trả EF entity. Validation400/403/409 và capability nguồn giữ. Chưa chứng nhận middleware/auth/HTTP serialization bằng request thật trong Z.
+
+### Z16. Original AC01–AC120 reassessment
+
+Giữ120identities; “Expected” là tên lịch sử để truy vết, diễn giải hiện hành ở Actual/Z5–Z13. AC05/06 không yêu cầu bước employee receive thứ2; AC27 theo explicit manual end trả remainder14/12. Fixed9 ở tên AC bao gồm việc bảo tồn9target trong kit12, không quay lại kit9-only.
+
+Previous ghi đúng Y flag và status X gần nhất. HISTORICAL_UNCHANGED giữ kết luận theo method lịch sử, không là SQL mới. Các row REASSESSMENT_BLOCKED của Y tiếp tục cần current runtime dù policy/mock có PASS. AC94 được gỡ reassessment bằng command/read-only/file audit thực, không bằng build. Tổng hiện tại **120=55PASS+65BLOCKED+0FAIL+0NOT_RUN**. AC18 từ NOT_RUN lịch sử đã được rà source nhưng runtime thiếu fixture nên BLOCKED. Không cộng120 vào64/70case sau.
+
+| ID | Expected hiện tại / định danh gốc | Trước Z | Actual / giới hạn | Evidence | Final | Blocker |
+|---|---|---|---|---|---|---|
+| AC01 | Initial fixed9 zero holdings | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC02 | Start không issue | REASSESSMENT_BLOCKED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC03 | Request không stock | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC04 | Keeper approve/post integrated | REASSESSMENT_BLOCKED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC05 | Employee receipt | REASSESSMENT_BLOCKED (X: BLOCKED) | Baseline14/12: keeper physical issue credit trực tiếp; không nhận lần hai. Chưa SQL delta/partial/replay hiện tại. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC06 | Partial/no double stock | REASSESSMENT_BLOCKED (X: BLOCKED) | Baseline14/12: keeper physical issue credit trực tiếp; không nhận lần hai. Chưa SQL delta/partial/replay hiện tại. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC07 | Additional V3 | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC08 | Eligible 403 sửa đúng | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC09 | Unauthorized 403 | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC10 | Không loop | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC11 | Loading/error Việt | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC12 | Own workspace | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC13 | Other-user holdings deny | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC14 | Technician không HK form | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC15 | Maintenance có vật tư | REASSESSMENT_BLOCKED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC16 | Maintenance không vật tư | REASSESSMENT_BLOCKED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC17 | Personal/room tách | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC18 | Ordinary request no stock | REASSESSMENT_BLOCKED (X: NOT_RUN) | Ordinary IR validator giữ; chưa SQL create/process/no-stock delta. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC19 | Supervisor/OM tạo room request và thủ kho physical issue | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC20 | Năm nhóm đúng | HISTORICAL_UNCHANGED (X: PASS) | Metadata/catalog/file integrity đối chiếu Z3/Z18; không primary mutation. | SQL_READ_ONLY; file/Git audit | PASS | — trong phạm vi đã ghi |
+| AC21 | Catalog unchanged | HISTORICAL_UNCHANGED (X: PASS) | Metadata/catalog/file integrity đối chiếu Z3/Z18; không primary mutation. | SQL_READ_ONLY; file/Git audit | PASS | — trong phạm vi đã ghi |
+| AC22 | Stock filters/paging | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC23 | Đăng ký tài sản không đổi inventory/stock | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC24 | Bulk identities UI | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC25 | Vietnamese labels | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC26 | Room data display | REASSESSMENT_BLOCKED (X: PASS) | UI_MOCK giữ identity; UNIT_TEST report cũ recovery=null; chưa SQL/HTTP quyền/history. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC27 | End no-auto-return SQL | REASSESSMENT_BLOCKED (X: BLOCKED) | Source giữ USE/placement riêng, manual end trả lượng thật theo condition; chưa SQL chuỗi cuối ca. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC28 | Overnight runtime | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC29 | Inspection/REWORK E2E | REASSESSMENT_BLOCKED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC30 | PMS/Booking E2E | HISTORICAL_UNCHANGED (X: BLOCKED) | PMS/disposal thiếu runtime/external/multi-session; unit/mock không thay full chain. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC31 | Branch/warehouse/department scope deny | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC32 | OM/keeper SQL disposal | HISTORICAL_UNCHANGED (X: BLOCKED) | PMS/disposal thiếu runtime/external/multi-session; unit/mock không thay full chain. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC33 | Không live mutation | HISTORICAL_UNCHANGED (X: PASS) | Metadata/catalog/file integrity đối chiếu Z3/Z18; không primary mutation. | SQL_READ_ONLY; file/Git audit | PASS | — trong phạm vi đã ghi |
+| AC34 | Không schema/patch changes | HISTORICAL_UNCHANGED (X: PASS) | Metadata/catalog/file integrity đối chiếu Z3/Z18; không primary mutation. | SQL_READ_ONLY; file/Git audit | PASS | — trong phạm vi đã ghi |
+| AC35 | Bỏ giải thích dư | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC36 | Không selector branch/kho | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC37 | Resolve kho authoritative | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC38 | Kho ambiguous/unavailable | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC39 | Initial tools + cleaning + six amenities | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC40 | Read-only initial UI | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC41 | Server validates initial fixed targets | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC42 | Zero holdings có thể request | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC43 | Usable holdings reduce kit | REASSESSMENT_BLOCKED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC44 | Covered holdings không cấp thừa | REASSESSMENT_BLOCKED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC45 | Outstanding không cộng trùng | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC46 | Initial no stock/holdings | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC47 | Năm category tabs | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC48 | Group/eligibility filters | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC49 | Table alignment | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC50 | Select-all current only | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC51 | Indeterminate | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC52 | Selections/qty qua tab | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC53 | Combined summary | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC54 | Only selected payload | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC55 | Invalid quantity/duplicates | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC56 | Submit lock/idempotency | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC57 | Terminal403 no loop | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC58 | Overnight original date | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC59 | Integrated manual lifecycle | REASSESSMENT_BLOCKED (X: BLOCKED) | Source giữ USE/placement riêng, manual end trả lượng thật theo condition; chưa SQL chuỗi cuối ca. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC60 | No DB/schema/patch/permission changes | HISTORICAL_UNCHANGED (X: PASS) | Metadata/catalog/file integrity đối chiếu Z3/Z18; không primary mutation. | SQL_READ_ONLY; file/Git audit | PASS | — trong phạm vi đã ghi |
+| AC61 | MOP/CLOTH lifecycle/UOM | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC62 | Glove lifecycle/UOM | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC63 | Sáu room consumables trong fixed kit | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC64 | Target khớp policy fixed9 | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC65 | Initial không phụ thuộc assignment/capacity/A | REASSESSMENT_BLOCKED (X: BLOCKED) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC66 | Zero assignments vẫn tạo kit9 | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC67 | Initial vs actual use độc lập | REASSESSMENT_BLOCKED (X: BLOCKED) | Source giữ USE/placement riêng, manual end trả lượng thật theo condition; chưa SQL chuỗi cuối ca. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC68 | Không consume reusable | REASSESSMENT_BLOCKED (X: BLOCKED) | Source giữ USE/placement riêng, manual end trả lượng thật theo condition; chưa SQL chuỗi cuối ca. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC69 | Used gloves không returned usable | REASSESSMENT_BLOCKED (X: BLOCKED) | Source giữ USE/placement riêng, manual end trả lượng thật theo condition; chưa SQL chuỗi cuối ca. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC70 | Giữ 30/5 | HISTORICAL_UNCHANGED (X: PASS) | Metadata/catalog/file integrity đối chiếu Z3/Z18; không primary mutation. | SQL_READ_ONLY; file/Git audit | PASS | — trong phạm vi đã ghi |
+| AC71 | Nine codes/lifecycle/UOM resolve | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC72 | Không cần active Group A | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC73 | Đổi assignment không đổi KitVersion | REASSESSMENT_BLOCKED (X: BLOCKED) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC74 | Missing/incompatible kit rõ lỗi | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC75 | 24 non-maintenance options | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC76 | Cả6 maintenance bị deny | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC77 | Chặn maintenance và generic personal bypass | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC78 | Linen6 gửi trực tiếp keeper qua INTERNAL_REQUEST | REASSESSMENT_BLOCKED (X: BLOCKED) | Đã nối configured LINEN và IR→MR; UNIT_TEST/UI_MOCK từng phần PASS, chưa SQL configured/mixed rollback. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC79 | Linen intent không tiêu hao | REASSESSMENT_BLOCKED (X: BLOCKED) | Đã nối configured LINEN và IR→MR; UNIT_TEST/UI_MOCK từng phần PASS, chưa SQL configured/mixed rollback. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC80 | Linen không tạo inventory/laundry giả | REASSESSMENT_BLOCKED (X: BLOCKED) | Đã nối configured LINEN và IR→MR; UNIT_TEST/UI_MOCK từng phần PASS, chưa SQL configured/mixed rollback. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC81 | RM-SLIPPER đúng consumable route | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC82 | HK own-work ROOM gồm 5 món tạo MR trực tiếp keeper | HISTORICAL_UNCHANGED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC83 | ROOM không vào personal holdings | REASSESSMENT_BLOCKED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC84 | HK room context theo assignment/duty/turnover | HISTORICAL_UNCHANGED (X: BLOCKED) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC85 | HK không bypass generic/inherited/bulk/issue/history | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC86 | Mixed PERSONAL/LINEN/ROOM đúng workflow | REASSESSMENT_BLOCKED (X: PASS) | Đã nối configured LINEN và IR→MR; UNIT_TEST/UI_MOCK từng phần PASS, chưa SQL configured/mixed rollback. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC87 | Mixed all-or-none, không false success | REASSESSMENT_BLOCKED (X: BLOCKED) | Đã nối configured LINEN và IR→MR; UNIT_TEST/UI_MOCK từng phần PASS, chưa SQL configured/mixed rollback. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC88 | Mixed replay không tạo duplicate | REASSESSMENT_BLOCKED (X: BLOCKED) | Đã nối configured LINEN và IR→MR; UNIT_TEST/UI_MOCK từng phần PASS, chưa SQL configured/mixed rollback. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC89 | Select-all loại maintenance/disabled | HISTORICAL_UNCHANGED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC90 | Selections/quantity/room context giữ | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC91 | Expanded catalog không thay initial9 | REASSESSMENT_BLOCKED (X: PASS) | Policy12 loại giữ9 cũ+LINEN5/10/10, unit/mock PASS; chưa SQL kit12/configured path. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC92 | Manual lifecycle invariants | REASSESSMENT_BLOCKED (X: BLOCKED) | Source giữ USE/placement riêng, manual end trả lượng thật theo condition; chưa SQL chuỗi cuối ca. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC93 | Maintenance task-specific giữ | REASSESSMENT_BLOCKED (X: PASS) | SOURCE_REVIEW + regression UNIT_TEST/UI_MOCK theo Z18; không có lượt SQL ghi/HTTP mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC94 | Không live/schema/patch/grant/lifecycle mutation | REASSESSMENT_BLOCKED (X: PASS) | Chỉ SELECT primary, hashes giữ; không grants/patch/seed/migration. | SQL_READ_ONLY; source/command/file audit | PASS | — |
+| AC95 | Một primary registration action | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC96 | Một phòng/Nhiều phòng | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC97 | Active types authoritative | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC98 | Authorized Administrator can create a valid new asset type through the existing reference catalog workflow. | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC99 | Duplicate/invalid types denied | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC100 | Ngăn actor không đủ quyền tạo ASSET_TYPE, bao gồm OM thiếu global catalog authority | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC101 | New type selected, draft giữ | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC102 | Type alone không asset/item | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC103 | Default asset name | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC104 | Backend unique generated code | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC105 | Department authoritative | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC106 | Missing department không arbitrary | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC107 | GOOD default, condition choices giữ | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC108 | Không fabricate optional metadata | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC109 | Bulk add đúng quantity | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC110 | Target chỉ shortage | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC111 | Đủ/trên target không thêm | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC112 | Select-all/filter persistence | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC113 | Preview row/totals không mutation | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC114 | Individual identity/code | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC115 | Concurrent/repeated no duplicate | HISTORICAL_UNCHANGED (X: BLOCKED) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC116 | Cross-branch/unauthorized registration | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC117 | Actual REGISTER/audit provenance | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC118 | Existing identity/condition/history giữ | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+| AC119 | Dynamic type downstream maintenance | HISTORICAL_UNCHANGED (X: BLOCKED) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK từng phần | BLOCKED | B1/B2: fixture/runtime; xem Z14 |
+| AC120 | No inventory/stock/holdings/reusable mutation | HISTORICAL_UNCHANGED (X: PASS) | Giữ kết luận asset X13/U; asset source không đổi ở Z; regression hiện tại không phải SQL mới. | SOURCE_REVIEW; UNIT_TEST/UI_MOCK; SQL_ROLLBACK chỉ lịch sử X13/U | PASS | — trong phạm vi đã ghi |
+
+### Z17. New acceptance matrix
+
+Giữ đủ64Y IDs: HK01-01…14, HK02-01…24, RM01-01…14, AUTH-01…12. Y=11PASS/53BLOCKED; Z giữ11PASS/53BLOCKED trong phạm vi tương ứng. Thêm6ZRC chỉ cho phần recovery/conservation mới, không cộng lại placement/consumable chung như yêu cầu mới. Tổng mới **70=11PASS+59BLOCKED+0FAIL+0NOT_RUN**. Test validation PASS không nâng persisted conservation thành PASS.
+
+| ID | Expected | Previous | Actual / evidence hiện tại | Final | Blocker |
+|---|---|---|---|---|---|
+| HK01-01 | Existing nine material targets remain unchanged. | PASS | UNIT_TEST: InitialKitPreservesNineTargetsAndAddsOnlyFiveLinenCombos, giữ9 targets. | PASS | — theo phương pháp ghi |
+| HK01-02 | Linen targets are exactly 5 sheets, 10 pillowcases and 10 bath towels. | PASS | UNIT_TEST cùng bài: LINEN5/10/10, REUSABLE/P0-EACH. | PASS | — theo phương pháp ghi |
+| HK01-03 | Initial kit does not include duvet covers, blankets, pillows or face towels. | PASS | UNIT_TEST cùng bài: đúng12 mã, chỉ3 mã LINEN. | PASS | — theo phương pháp ghi |
+| HK01-04 | Kit remains independent of assigned room count. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-05 | Actual eligible clean holding and outstanding pipeline reduce required quantities. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-06 | Opening the form does not issue materials. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-07 | Submitting the request does not create physical handover evidence. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-08 | Authorized Storekeeper handover creates exactly the actual clean custody. | BLOCKED | Physical ISSUE→STAFF_HOLDING trực tiếp theo14/12; chưa SQL line delta. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-09 | Retry does not duplicate requests or handover. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-10 | Vật tư của tôi shows actual clean remaining. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-11 | Additional linen request remains available under existing eligibility. | BLOCKED | UI_MOCK initial/additional có0/1/2types PASS; source dùng ApplyInternalRequestType; chưa SQL configured/link. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-12 | Dirty, damaged and unverified linen is excluded from clean capacity. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-13 | Old LINEN requests are not fabricated into historical received quantities. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK01-14 | Shift-end reconciliation preserves history and never returns fictitious stock. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-01 | Checklist opens only for actual authorized started CLEANING/REWORK. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-02 | Legitimate cross-floor support work is eligible. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-03 | Arbitrary unrelated rooms are denied. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-04 | Checking a row does not itself deduct materials. | PASS | UI_MOCK: checkbox/combo không phát request ghi. | PASS | — theo phương pháp ghi |
+| HK02-05 | Zero actual usage is supported. | PASS | UNIT_TEST + UI_MOCK: actual0 độc lập checked, payload0 được gửi cùng ảnh. | PASS | — theo phương pháp ghi |
+| HK02-06 | Actual quantity cannot exceed current usable holding. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-07 | Linen combination convenience action sets 1/2/2 quantities. | PASS | UI_MOCK: combo checklist1/2/2 và không tự tick. | PASS | — theo phương pháp ghi |
+| HK02-08 | Individual linen quantities can be adjusted. | PASS | UI_MOCK: sửa lượng riêng sau combo; additional payload1/2/3. | PASS | — theo phương pháp ghi |
+| HK02-09 | Valid photo evidence remains required. | PASS | UNIT_TEST/UI_MOCK: photo-only HK bị chặn; completion cần ảnh và checklist. Không chứng nhận storage/SQL E2E mới. | PASS | — theo phương pháp ghi |
+| HK02-10 | Successful completion records actual consumable USE once. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-11 | Warehouse stock is not deducted twice. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-12 | Linen placement reduces clean custody without consumable USE. | BLOCKED | Đã thêm actual recovery dirty/damaged + placement; policy UNIT_TEST/payload UI_MOCK PASS; chưa SQL quantity/history. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-13 | Report persistence, accounting and work completion are atomic. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-14 | Failed completion does not leave partial deductions. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-15 | Same operation retry does not duplicate accounting. | BLOCKED | UNIT_TEST replay DTO Round Y giữ optional defaults, đổi recovery bị từ chối; chưa SQL key/commit retry. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-16 | Concurrent submissions cannot overdraw holdings. | BLOCKED | Source lock/Atomic giữ; chưa multi-session completion/end race. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-17 | Old generic manual USE path cannot duplicate room checklist usage. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-18 | Existing chemical consumption remains supported. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-19 | Reusable cleaning tools cannot be consumed as amenities. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-20 | Inspection displays actual immutable checklist evidence. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-21 | REWORK records only additional actual usage. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-22 | Previous physical usage is not reversed merely due to failed inspection. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| HK02-23 | Existing Maintenance completion remains unaffected. | PASS | UNIT_TEST + maintenance-photo-report browser regression; không chứng nhận repair SQL E2E. | PASS | — theo phương pháp ghi |
+| HK02-24 | Existing after-shift work continuation remains compatible. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-01 | Authorized Department Head can open scoped Room Detail. | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-02 | Actual fixed assets display correct identity and condition. | PASS | UI_MOCK: AS-03/Điều hòa/FAULTY được giữ, không gọi API asset chung. | PASS | — theo phương pháp ghi |
+| RM01-03 | Reusable items display actual room positions. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-04 | Linen displays verified replacement history. | BLOCKED | Đã thêm actual recovery dirty/damaged + placement; policy UNIT_TEST/payload UI_MOCK PASS; chưa SQL quantity/history. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-05 | Consumables display verified replenishment history. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-06 | No fabricated current room consumable inventory. | PASS | UNIT_TEST projection whitelist + UI_MOCK; không có trường tồn tiêu hao suy diễn. | PASS | — theo phương pháp ghi |
+| RM01-07 | Latest report and previous turnover are clearly distinguished. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-08 | Inspection and REWORK history remains traceable. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-09 | Wrong branch and unauthorized access are denied. | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-10 | Restricted domain data is not leaked in API responses. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-11 | No new mutation authority is created. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-12 | Existing room list and deep links remain functional. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-13 | Loading, empty, unavailable and error states are accurate. | BLOCKED | Source giữ/triển khai; unit/mock chỉ từng phần; chưa persisted SQL/HTTP scenario yêu cầu. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| RM01-14 | Responsive layout is usable at supported viewport sizes. | BLOCKED | Không có screenshot Round Z đã kiểm; ảnh390px Y là trước recovery controls. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-01 | DEPT_MANAGER đọc mọi phòng trong branch được phép | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-02 | Không lọc Department Head theo floor/assignment | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-03 | Đọc đủ các phần Room Detail đã phê duyệt | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-04 | Từ chối branch ngoài quyền | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-05 | Room Detail không mở quyền ghi asset/stock | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-06 | Supervisor không vào API Room Detail của Department Head | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-07 | Supervisor đọc báo cáo của inspection hợp lệ | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-08 | Không sửa báo cáo vật tư đã commit | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-09 | Dispatch/cross-floor giữ hoạt động | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-10 | PASS/FAIL/REWORK giữ hoạt động | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-11 | API tự chặn độc lập UI | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| AUTH-12 | Composite response không lộ dữ liệu bị hạn chế | BLOCKED | Capability giữ; SELECT0 role assignment DEPT_MANAGER còn hiệu lực; chưa positive/negative SQL/HTTP. | BLOCKED | B1/B2/B3; thiếu runtime phù hợp |
+| ZRC-01 | FIRST room0 giảm clean staff/tăng room, không recovery giả. | NEW | SOURCE_REVIEW; UNIT_TEST validation/payload UI_MOCK nếu có, chưa SQL conservation | BLOCKED | B1/B2/B3 |
+| ZRC-02 | REPLACE lặp/một phần: room delta=placed−dirty−damaged, bảo toàn tổng. | NEW | SOURCE_REVIEW; UNIT_TEST validation/payload UI_MOCK nếu có, chưa SQL conservation | BLOCKED | B1/B2/B3 |
+| ZRC-03 | Dirty/damaged riêng, không vượt room sau reservations, không tăng clean capacity. | NEW | SOURCE_REVIEW; UNIT_TEST validation/payload UI_MOCK nếu có, chưa SQL conservation | BLOCKED | B1/B2/B3 |
+| ZRC-04 | Legacy/missing không tự opening/WRITE_OFF; discrepancy và incident giữ. | NEW | SOURCE_REVIEW; UNIT_TEST validation/payload UI_MOCK nếu có, chưa SQL conservation | BLOCKED | B1/B2/B3 |
+| ZRC-05 | Recovery+placement+USE+report+complete rollback toàn bộ khi lỗi. | NEW | SOURCE_REVIEW; UNIT_TEST validation/payload UI_MOCK nếu có, chưa SQL conservation | BLOCKED | B1/B2/B3 |
+| ZRC-06 | Recovery/replacement/end race không âm/double; trả dirty/damaged không READY. | NEW | SOURCE_REVIEW; UNIT_TEST validation/payload UI_MOCK nếu có, chưa SQL conservation | BLOCKED | B1/B2/B3 |
+
+### Z18. Full regression results
+
+Evidence local %TEMP%\hotelops-round-z, không commit logs/TRX/screenshots/temp/export.
+
+| Lệnh/lượt thực thi | Result cuối | Evidence |
+|---|---|---|
+| dotnet restore HotelOps.slnx | PASS/up-to-date | restore-final.log |
+| dotnet build HotelOps.slnx sau port SQL tests cuối | PASS0warnings/0errors | backend-build-complete.log |
+| dotnet test HotelOps.slnx --no-build --no-restore, không HOTELOPS_* | 700total:512PASS/188SKIP/0FAIL | backend-complete.log, backend-complete.trx |
+| Filter LinenIntegrationPolicyTests hoặc CleaningMaterialPolicyTests | 37PASS/0FAIL:23new-policy +14existing | backend-focused-final-boundary.log |
+| npm.cmd run build | PASS,2SignalR PURE annotation warnings có sẵn | frontend-build-final.log |
+| node --test tests/compact-hk15-materials.test.mjs | 11PASS/0FAIL | frontend-focused-recheck.log |
+| npm.cmd run test:compact:ci | 123PASS/0FAIL | compact-final.log |
+| npm.cmd test | 3924PASS/1SKIP/0FAIL | frontend-full-final.log |
+| git diff --check | Kiểm cuối sau report; không lỗi whitespace | final-integrity.json/diff-check-final.log |
+| File integrity | 11database files giữ hash đầuZ; export SQL giữ SHA; A–Y prefix byte-equal | database-start.json/final-integrity.json |
+
+Backend full đã chạy lại sau source C# và port SQL test cuối. Ba bài SQL legacy được port9→12, route/type/keeper hợp lệ và mixed3MR+1IR; thêm assertions sourceIR↔MR. Guard của initial test được siết sang PersonalKitDatabaseFact, không mở allowlist; cả ba vẫn SKIP, chưa SQL PASS. Frontend build/focused/Compact/full dùng frontend source cuối, hash không đổi trong lúc chạy; boundary fix sau đó chỉ C# +C#test nên không diễn giải frontend như vừa restart sau backend fix. Docs được viết sau tests, không đổi executable source. Không cộng37focused vào512full hoặc188skip thành pass.
+
+Các lượt cũ trong Z được giữ riêng: full510/188 trước typed replay fix; full511/188 trước boundary fix; focused33 trước bổ sung oldreport/replay/boundary. Không dùng chúng thay lượt cuối. Frontend focused đầu sandbox/esbuild access denied; lượt thực kế7PASS/4FAIL do label lookup của type selector; thêm aria-label rồi11/11. Build/frontend đã được auto-review cho phép chạy ngoài sandbox khi cần; không thay execution policy/dependency.
+
+Wrapper kiểm integrity PowerShell bị policy chặn file script và sau đó bắt Git CRLF warning như exception; đã dùng Node đọc/hash/git exit code, không thay execution policy. Audit ban đầu truy vấn fixture rỗng gặp missing table; thêm điều kiện metadata, không thay database. Export parser sai WITH CHECK/wrapper được sửa. SELECT SchemaGate lần đầu reader gặp tên cột CASE trống; sửa alias reader Column0 rồi result1. Các lỗi công cụ đọc đường dẫn/glob không được tính verification PASS. Không có approval auto-review rejection còn tồn đọng.
+
+Frontend có1legacy skip về AuthProvider positive admission cần mounted revalidation; không phải yêu cầu approval đang chờ. Z không suppress test hoặc sửa legacy skip để xanh. Backend188skip theo reason TRX thực:
+
+| Số SKIP | Lý do thực từ TRX | Actual test classes |
+|---:|---|---|
+| 96 | Requires isolated HotelOpsCompactV3Test database; never production. | InternalRequestConfigurationDatabaseTests, MaintenanceExecutionDatabaseTests, MissingAssetClosureTests, MissingItemsDatabaseTests, Note2511DatabaseTests, Note2511MaintenanceDatabaseTests, Note2511TransferDatabaseTests, SupervisorHandoverDatabaseTests, V3IntegrationTests, WorkdayCandidateTests |
+| 15 | Requires an explicitly isolated V3 + Dispatch + Cycle baseline; set both test connections to that fixture. No schema provisioning. | V3IntegrationTests |
+| 15 | Requires the authorized HotelOpsCompactCycleTest20261207 rollback clone. | CycleDatabaseTests, CycleTimezoneDatabaseTests, HousekeepingRosterDatabaseTests |
+| 35 | Requires the authorized FinalDB-derived dispatch rollback clone. | CleaningPhotoCompletionTests, HousekeepingDispatchDatabaseTests, HousekeepingDispatchReviewTests, HousekeepingDispatchSupportTests, HousekeepingRetiredTemplateRuntimeTests, WorkdayTargetRoleDatabaseTests |
+| 7 | Requires a dedicated, disposable isolated V3 SQL copy; these tests COMMIT for multi-session concurrency. | V3IntegrationTests |
+| 5 | Requires an isolated TaskSupplies clone with the owner-approved receipt fixture. | HistoricalRoomAssessmentDatabaseTests, MissingItemsWorkflowDatabaseTests, Note2511DatabaseTests, ReplenishmentReceiptDatabaseTests, TaskSupplyDatabaseTests |
+| 7 | Requires a backed-up, isolated HotelOpsCompactWorkdayTestAuto clone. | AcceptedRecoveryDatabaseTests, AutomaticReturnDatabaseTests, AutomaticReusableReturnDatabaseTests, AutomaticShiftDatabaseTests, LegacyCleaningShiftDatabaseTests |
+| 4 | Requires the dedicated dispatch concurrency clone; uniquely tagged fixtures are committed. | HousekeepingDispatchConcurrencyTests |
+| 1 | Run Test-Worker.ps1 against an isolated API fixture database. | WorkerIntegrationTests |
+| 1 | Requires a backed-up, isolated audit clone via HOTELOPS_SHIFT_NOTICE_TEST. | ShiftAccessNoticeDatabaseTests |
+| 1 | Requires an isolated HotelOpsCompactWorkdayTestAccount database. | AccountManagementTests |
+| 1 | Run Test-Backend.ps1 -MaintenanceLead against an isolated API fixture. | MaintenanceWorkerTests |
+
+Full/backend env được scrub process-local trước test, không thay user/machine config. 96+4+35+7+5+15+15+7+1+1+1+1=188; các partial V3 classes được report đúng tên runtime V3IntegrationTests, không giả là một class riêng. Không tuyên bố full external/PMS/Docker regression pass; chỉ các unit/mock hiện có đã chạy.
+
+### Z19. Remaining findings and blockers
+
+| ID / priority | Finding | Trạng thái / owner action |
+|---|---|---|
+| B1/P0 release gate | Chưa persisted kit12→IR/MR→issue→checklistUSE/recovery→completion→end; chưa100→97 | Owner provision/authorize exact rollback fixture; bổ sung SQL scenario, không primary mutation |
+| B2/P0 release gate | Chưa rollback fault injection/HTTP/concurrent protection và negative scope | Disposable CLASS C, isolated host/storage/outbound; run real race/transport after review |
+| B3/P1 data/config | Primary không có room/staff positions hoặc DEPT_MANAGER role assignment; configured IR types0 | Chuẩn bị synthetic fixture; legacy actual linen cần owner kiểm kê/đối soát. Không biến0database thành “phòng không có đồ thực tế” |
+| B4/P1 fixture tooling | Localhost guard vs named instance; NormSql/Api harness setup và old fixture assumptions | Owner kiểm alias/guards/current baseline; không đổi marker hoặc allowlist để ép pass |
+| B5/P1 coverage | Current Z SQL harness chưa bao phủ recovery/mixed/configured/pooled returns; auth full-shell, PMS/maintenance chains thiếu | Viết/port executable cases trong fixture được phép trước sign-off; demo hướng dẫn không là test evidence |
+| B6/P1 compatibility | API/UI version phải đồng bộ; report3/optional fields mới; initial uncertain key chưa bền qua reload | Review consumers và rollback plan; giữ history, không reissue để thử |
+| P1 historical | Lỗi SQL “Incorrect syntax near ')'” từ S chưa tái hiện/root cause chưa biết | Không quy nguyên nhân hoặc tuyên bố fix bằng unit/mock hiện tại |
+| Fixed Z01 | Configured LINEN bị block chung | Explicit flag + existing validator + single/multiple selector; unit/mockPASS, SQLblocked |
+| Fixed Z02 | Chỉ ghi clean placement dễ bỏ sót old linen | Explicit dirty/damaged recovery + reservations + mode/reason, source accounting; SQL conservationblocked |
+| Fixed Z03 | Report cũ dễ bị hiểu đã thu hồi0 / returned-clean gom condition khác | Projection null/version và warehouseREADY filter |
+| Fixed Z04 | Optional fields mới phá replay serialized JSON | Typed normalization giữ defaults cũ, thay nội dung vẫn mismatch; unitPASS |
+| Fixed Z05 | Recovery quantities quá lớn có thể overflow trước validation | Validate mỗi lượng trước cộng,400LINEN_RECOVERY_INVALID; boundary unitPASS |
+| Fixed UI | Type selector label lookup không accessible ổn định | aria-label cụ thể; focused11/11 |
+
+P0 trên là **thiếu bằng chứng release**, không phải kết luận đã quan sát corruption. Lượt port SQL tests đầu có warning xUnit2031 (Assert.Single sau Where); đã dùng overload predicate và chạy lại build/full, không suppress analyzer. Không có FAIL còn mở trong các suite đã execute; điều đó không chứng minh mọi integrated path hoạt động. Không schema/grant mới cần đề xuất cho implementation Z; dữ liệu/cấu hình/test infrastructure vẫn là owner action.
+
+### Z20. Exact consolidated modified-file manifest
+
+**51file =46source/test +5documentation**; Y44+7đường dẫn mới vào phạm vi Z. Bảy bổ sung là InternalRequestTypeRequest, RequestWorkflowsController, WorkService.InternalRequestConfig, ReusableInventoryService, internal-settings LinenIntegrationPolicyTests và V3PersonalMaterialTests. “Mới vào manifest” không đồng nghĩa tất cả đều untracked; đa số đã tracked ở baseline.
+
+- docs/HotelOps_V3_Post_Integration_Summary.md
+- docs/SDS_HotelOps.md
+- docs/SRS_HotelOps.md
+- docs/srs/rooms-and-housekeeping.md
+- docs/ui/compact-ux.md
+- frontend/src/compact/api.ts
+- frontend/src/compact/cleaning-completion-report.tsx
+- frontend/src/compact/confirm-personal-issue.tsx
+- frontend/src/compact/documents.tsx
+- frontend/src/compact/internal-settings.tsx
+- frontend/src/compact/personal-material-request.tsx
+- frontend/src/compact/personal-materials.tsx
+- frontend/src/compact/rooms.tsx
+- frontend/src/compact/shift-supply-balances.tsx
+- frontend/src/compact/work.tsx
+- frontend/tests/compact-material-verification.test.mjs
+- frontend/tests/compact-shift-material-lifecycle.test.mjs
+- frontend/tests/compact-shift-reminders.test.mjs
+- frontend/tests/maintenance-photo-report.test.mjs
+- src/HotelOps.Api/Compact/Contracts/Common.cs
+- src/HotelOps.Api/Compact/Contracts/InternalRequestTypeRequest.cs
+- src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs
+- src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs
+- src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs
+- src/HotelOps.Api/Compact/Controllers/SuppliesController.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.InitialKit.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.MaterialCoordination.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs
+- src/HotelOps.Api/Compact/Services/ReusableInventoryService.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.PersonalUse.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.Receipt.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.WorkUse.cs
+- src/HotelOps.Api/Compact/Services/WorkService.CleaningReports.cs
+- src/HotelOps.Api/Compact/Services/WorkService.InternalRequestConfig.cs
+- src/HotelOps.Api/Compact/Services/WorkService.cs
+- tests/HotelOps.Compact.Tests/V3PersonalMaterialTests.cs
+- frontend/src/compact/clean-linen-custody.tsx
+- frontend/src/compact/cleaning-material-checklist.tsx
+- frontend/src/compact/room-operational-detail.tsx
+- frontend/tests/compact-hk15-materials.test.mjs
+- src/HotelOps.Api/Compact/Contracts/CleaningMaterialContracts.cs
+- src/HotelOps.Api/Compact/Services/CleanLinenCustody.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.LinenSupply.cs
+- src/HotelOps.Api/Compact/Services/RoomService.OperationalDetail.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.ChecklistUse.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.LinenCustody.cs
+- src/HotelOps.Api/Compact/Services/WorkService.MaterialChecklist.cs
+- tests/HotelOps.Compact.Tests/CleaningMaterialPolicyTests.cs
+- tests/HotelOps.Compact.Tests/LinenIntegrationPolicyTests.cs
+
+Không tick database/patches/20261206_housekeeping_dispatch.sql; .impeccable/; docs/verification/hotelops-v3/; docs/deployment/HotelOps_V3_Docker_Smoke_Fix.md; database exports/backups/logs/TRX/screenshots/temp/secrets/build outputs. Không sửa HotelOpsDbContext, Compact mappings/generated entities, SchemaGate/shared auth/config hoặc lifecycle patch trong Z. Không chỉ commit UI bỏ service/DTO/tests. Suggested message sau review: fix(hotelops): complete configured linen routing and explicit room linen recovery. Chưa stage/commit.
+
+### Z21. Manual owner demo and database instructions
+
+Đây là handoff chuẩn bị, **chưa chạy demo/backup/restore**. msdb không trả full backup HotelOpsCompact tại lúc audit; không có “latest verified backup” để hứa restore. Owner cần tạo COPY_ONLY mới hoặc cung cấp backup được xác minh. Logical files đọc từ live: HotelOpsCompactDB và HotelOpsCompactDB_log. Primary physical files là FinalHotelOps.mdf / FinalHotelOps_log.ldf; tuyệt đối không dùng chúng làm destination clone.
+
+Default folders đã SELECT và các destination dưới đây đã Test-Path=false, không nằm trong sys.master_files lúc audit. Owner phải kiểm lại ngay trước chạy (kết quả không khóa filesystem). Kiểm dung lượng, SQL service ACL và đúng instance; những điều này chưa chứng nhận bởi Test-Path.
+
+~~~sql
+-- OWNER ONLY, SSMS đúng KienPC\SQL2022. Agent chưa chạy các lệnh này.
+USE master;
+SELECT SERVERPROPERTY('ServerName') AS ServerName;
+
+DECLARE @BackupExists int;
+EXEC master.dbo.xp_fileexist N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\Backup\HotelOpsCompact_RoundZ_20261215_copyonly.bak', @BackupExists OUTPUT;
+IF @BackupExists=1 THROW 51000, 'Backup path already exists; stop and select a new path.', 1;
+-- Chỉ chạy sau khi xác nhận file backup dưới đây chưa có.
+-- Không INIT/FORMAT/REPLACE; không dùng D:\FinalDB.sql làm backup.
+BACKUP DATABASE [HotelOpsCompact]
+TO DISK=N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\Backup\HotelOpsCompact_RoundZ_20261215_copyonly.bak'
+WITH COPY_ONLY, CHECKSUM, STATS=10;
+
+RESTORE HEADERONLY
+FROM DISK=N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\Backup\HotelOpsCompact_RoundZ_20261215_copyonly.bak';
+RESTORE VERIFYONLY
+FROM DISK=N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\Backup\HotelOpsCompact_RoundZ_20261215_copyonly.bak'
+WITH FILE=1, CHECKSUM;
+RESTORE FILELISTONLY
+FROM DISK=N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\Backup\HotelOpsCompact_RoundZ_20261215_copyonly.bak'
+WITH FILE=1;
+
+-- Dừng nếu header không đúng source/time hoặc logical names không đúng hai tên đã xác minh.
+-- Kiểm files dưới đây chưa tồn tại bằng filesystem và sys.master_files trước RESTORE.
+IF DB_ID(N'HotelOpsCompactDispatchTest202612062008') IS NOT NULL
+    THROW 51000, 'Target already exists; stop and review.', 1;
+IF EXISTS(SELECT 1 FROM sys.master_files WHERE physical_name IN(
+ N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\DATA\HotelOpsCompactDispatchTest202612062008.mdf',
+ N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\DATA\HotelOpsCompactDispatchTest202612062008_log.ldf'))
+    THROW 51000, 'Target file registered; stop and review.', 1;
+DECLARE @DataExists int, @LogExists int;
+EXEC master.dbo.xp_fileexist N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\DATA\HotelOpsCompactDispatchTest202612062008.mdf', @DataExists OUTPUT;
+EXEC master.dbo.xp_fileexist N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\DATA\HotelOpsCompactDispatchTest202612062008_log.ldf', @LogExists OUTPUT;
+IF @DataExists=1 OR @LogExists=1 THROW 51000, 'Physical clone files already exist; stop.', 1;
+RESTORE DATABASE [HotelOpsCompactDispatchTest202612062008]
+FROM DISK=N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\Backup\HotelOpsCompact_RoundZ_20261215_copyonly.bak'
+WITH FILE=1,
+MOVE N'HotelOpsCompactDB' TO N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\DATA\HotelOpsCompactDispatchTest202612062008.mdf',
+MOVE N'HotelOpsCompactDB_log' TO N'C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\DATA\HotelOpsCompactDispatchTest202612062008_log.ldf',
+RECOVERY, STATS=10;
+~~~
+
+Nếu file backup tồn tại, **dừng**, chọn tên mới và cập nhật toàn bộ commands sau review; không append vào file cũ rồi ngầm dùng FILE1. Nếu target/file clone đã có, không drop/overwrite; đọc contract và chốt target kế hoạch riêng. Các clone khác dùng cùng hai logical names và destination riêng trong DATA đã kiểm vắng: HotelOpsCompactCycleTest20261207(.mdf/_log.ldf), HotelOpsCompactWorkdayTestNormSql20261127, HotelOpsCompactWorkdayTestAccount20261215, HotelOpsCompactWorkdayTestAudit20261215, HotelOpsCompactV3Test2026121501. Không thay DB_NAME chỉ để vượt guard; mỗi target có purpose và contract Z14.
+
+Sau restore owner: kiểm SchemaGate/14/12/trust/index/catalog, chuẩn bị synthetic U0/D0; loại real sessions/tokens và isolate outbound endpoints qua quy trình owner đã duyệt. Không bật app/worker khi còn real integrations. Evidence directory riêng ngoài repository, local HTTP port không đụng owner host. Verify connection fail-closed nếu thiếu target env, không fallback primary. HOTELOPS_V3_TEST và V3_KIT_TEST phải cùng exact connection string. Với Dispatch/Cycle, xác minh “localhost” qua connection trả đúng instance/DB đã chuẩn bị trước khi đặt env; không sửa localhost check.
+
+**Một handoff authorization hợp nhất:** owner xác nhận exact instance/database và CLASS B rollback cho Dispatch…2008 (configured LINEN, kit12, checklist/conservation, room authorization), CLASS C disposable cho …V3Test2026121501 và ApiTest12hex được chọn để race/HTTP. Các nhóm còn lại mở dần theo Z14. Cần cho phép test data/session/transaction của đúng fixture, không permission changes trên primary. Chưa có sự xác nhận này; không coi đã restore/elapsed time là đồng ý execute.
+
+Demo sau fixture/review:
+
+1. HK đúng ca/floor/branch mở kit12, nhận9targets+LINEN5/10/10; 0/1/2configured LINEN routes, invalid sender/recipient bị chặn và không tạo partialMR.
+2. Keeper approve và physical issue; đối chiếu stock, line/sourceIR/sourceMR/duty và staff holdings; không employee receipt lần2.
+3. HK start assigned CLEANING, roomrecorded0 chọn FIRST; checked0 không dùng, combo chỉ gợi ý; ảnh đúng work/execution. Complete và kiểm USE/placement/report cùng transaction.
+4. Room có linen recorded: replace bằng nhau/lệch có reason, partial, dirty+damaged, recover-only; assert room delta và staff clean/dirty/damaged, tổng không mất/tăng giả. Legacy/missing đi đối soát/incident.
+5. Chạy actual consumable100→90→97 ở hai phòng và REWORK0. Fail inspection không đảo USE, child actual chỉ ghi phát sinh.
+6. Inject failure và retry cùng key; race completion/completion/end/return; đối chiếu snapshot mọi ledger/batch/position/audit/notification.
+7. DEPT_MANAGER xem mọi phòng branch và đúng6sections, không write; foreign branch deny. Supervisor chỉ inspection đúng scope, không operational-detail branch-wide.
+8. Manual end trả remainder thật theo condition; dirty/damaged không clean capacity; clock-expiry HK không tự kết. Test overnight/support/continuation, maintenance có/không vật tư, ordinaryIR, PMS isolated.
+
+Mỗi bước trên là expected cần ghi evidence, không được đánh dấu thực hiện bằng việc đọc hướng dẫn.
+
+### Z22. Final readiness and owner handoff
+
+Đã làm phần implementation và non-mutating verification được phép. Không còn approval auto-review rejection; điểm dừng SQL là điều kiện explicit fixture authorization trong attachment Round Z §§27–30 và actual contract/data/guard gaps tại Z14. Đề nghị owner review51file và cung cấp target/class chính xác theo Z21; không yêu cầu grant/sửa schema live hoặc reapply14/12.
+
+Các blocked IDs được liệt kê đầy đủ, không ẩn sau tổng:
+- Original: AC01, AC02, AC03, AC04, AC05, AC06, AC07, AC09, AC12, AC13, AC14, AC15, AC16, AC17, AC18, AC26, AC27, AC28, AC29, AC30, AC31, AC32, AC39, AC40, AC41, AC42, AC43, AC44, AC45, AC46, AC48, AC54, AC55, AC56, AC58, AC59, AC61, AC62, AC63, AC64, AC65, AC66, AC67, AC68, AC69, AC71, AC72, AC73, AC74, AC75, AC78, AC79, AC80, AC82, AC83, AC84, AC86, AC87, AC88, AC90, AC91, AC92, AC93, AC115, AC119.
+- New: HK01-04, HK01-05, HK01-06, HK01-07, HK01-08, HK01-09, HK01-10, HK01-11, HK01-12, HK01-13, HK01-14, HK02-01, HK02-02, HK02-03, HK02-06, HK02-10, HK02-11, HK02-12, HK02-13, HK02-14, HK02-15, HK02-16, HK02-17, HK02-18, HK02-19, HK02-20, HK02-21, HK02-22, HK02-24, RM01-01, RM01-03, RM01-04, RM01-05, RM01-07, RM01-08, RM01-09, RM01-10, RM01-11, RM01-12, RM01-13, RM01-14, AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, ZRC-01, ZRC-02, ZRC-03, ZRC-04, ZRC-05, ZRC-06.
+
+~~~text
+PROJECT = HotelOps
+ROUND = Z
+CURRENT_BRANCH = main
+BASELINE_HEAD = a21626bfe2b4530a8de2de141d2c275d30acb006
+LATEST_DATABASE_EXPORT_INSPECTED = D_FINALDB_SQL_UTF16_SHA256_CF352AD68B171B0061DE10D51A7D87550528654B0B7C6249A64A88D8F033A1DE
+DATABASE_SCHEMA_MARKERS_VERIFIED = YES_READ_ONLY_COMPACT3_DISPATCH1_CYCLE1
+DATABASE_20261214_PATCH_VERIFIED = YES_FOUR_POSTIMAGES_NOT_REAPPLIED
+SHORT_REASON_CONSTRAINT_VERIFIED = YES_MIN_TRIMMED_1
+DATABASE_SCHEMA_COMPATIBILITY = METADATA_SCHEMAGATE_SCALAR_PASS_FULL_MAPPING_HOST_NOT_RUN
+LINEN_CATALOG_VERIFIED = YES_THREE_CODES_TWO_BRANCHES_REUSABLE_EACH
+INITIAL_KIT_TYPES = 12
+INITIAL_LINEN_SHEETS = 5
+INITIAL_LINEN_PILLOWCASES = 10
+INITIAL_LINEN_BATH_TOWELS = 10
+DUVET_COVER_INCLUDED = NO
+CONFIGURED_LINEN_IR_ROUTE = IMPLEMENTED_UNIT_UI_MOCK_PASS_SQL_BLOCKED
+UNCONFIGURED_LINEN_IR_ROUTE = PRESERVED_SQL_CURRENT_BLOCKED
+LINEN_SOURCE_MATERIAL_REQUEST_LINK = IMPLEMENTED_SOURCE_REVIEW_SQL_BLOCKED
+LINEN_HANDOVER_VERIFIED = SOURCE_REVIEW_NO_SECOND_RECEIPT_SQL_BLOCKED
+MY_MATERIALS_CLEAN_LINEN = IMPLEMENTED_PERSISTED_SQL_BLOCKED
+FIRST_ROOM_LINEN_PLACEMENT = POLICY_PASS_SQL_BLOCKED
+REPEATED_LINEN_REPLACEMENT = POLICY_IMPLEMENTED_SQL_BLOCKED
+OLD_LINEN_RECOVERY = EXPLICIT_DIRTY_DAMAGED_IMPLEMENTED_SQL_BLOCKED
+LINEN_QUANTITY_CONSERVATION = SQL_BLOCKED
+DIRTY_LINEN_CLEAN_STOCK_PROTECTION = SOURCE_REVIEW_RUNTIME_BLOCKED
+INDEPENDENT_LINEN_LEDGER_CREATED = NO
+LAUNDRY_MODULE_CREATED = NO
+PERSONAL_CONSUMABLE_DEDUCTION = EXISTING_WORK_LINKED_USE_SQL_SCENARIO_BLOCKED
+WAREHOUSE_DOUBLE_DEDUCTION_PREVENTED = SOURCE_REVIEW_SQL_BLOCKED
+MANUAL_USE_DOUBLE_DEDUCTION_PREVENTED = SOURCE_REVIEW_SQL_BLOCKED
+LINEN_CONSUMABLE_USE_PREVENTED = UNIT_SOURCE_PASS_SQL_BLOCKED
+CHECKLIST_REPORT_PERSISTENCE = IMPLEMENTED_VERSION3_SQL_BLOCKED
+PHOTO_EVIDENCE_VERIFIED = UNIT_UI_MOCK_SCOPE_REAL_STORAGE_NOT_RUN
+COMPLETION_ATOMICITY = SOURCE_REVIEW_ONLY
+ROLLBACK_VERIFIED = BLOCKED
+IDEMPOTENCY_VERIFIED = UNIT_TYPED_REPLAY_UI_MOCK_PASS_SQL_BLOCKED
+CONCURRENCY_VERIFIED = BLOCKED
+INSPECTION_REWORK_VERIFIED = UNIT_UI_SCOPE_FULL_SQL_BLOCKED
+SHIFT_END_RECONCILIATION = SOURCE_PRESERVED_SQL_BLOCKED
+OVERNIGHT_CONTINUATION = UNIT_SCOPE_CURRENT_LIFECYCLE_BLOCKED
+DEPT_MANAGER_BRANCH_WIDE_ACCESS = IMPLEMENTED_AUTH_SQL_HTTP_BLOCKED
+DEPT_MANAGER_ROOM_DETAIL = MOCK_UI_PASS_SQL_HTTP_BLOCKED
+DEPT_MANAGER_MUTATION_EXPANDED = NO
+HOUSEKEEPING_SUPERVISOR_INSPECTION_ACCESS = SOURCE_PRESERVED_SQL_HTTP_BLOCKED
+HOUSEKEEPING_SUPERVISOR_BRANCH_WIDE_ROOM_DETAIL = NO
+CROSS_BRANCH_DENIAL_VERIFIED = SOURCE_UNIT_SCOPE_REAL_HTTP_BLOCKED
+EXISTING_DISPATCH_PRESERVED = SOURCE_UNIT_UI_PASS_SQL_BLOCKED
+EXISTING_MAINTENANCE_PRESERVED = SOURCE_UNIT_UI_PASS_SQL_BLOCKED
+EXISTING_WAREHOUSE_V3_PRESERVED = SOURCE_UNIT_UI_PASS_FULL_CHAIN_BLOCKED
+EXISTING_ASSET_FUNCTIONALITY_PRESERVED = SOURCE_UNCHANGED_REGRESSION_PASS_SQL_HISTORICAL_ONLY
+EXISTING_PMS_PRESERVED = SOURCE_UNCHANGED_UNIT_SCOPE_EXTERNAL_NOT_RUN
+VIETNAMESE_PRODUCT_STATUS_PRESERVED = YES_REGRESSION_SCOPE
+VIETNAMESE_VALIDATION_PRESERVED = YES_NEW_ERRORS_LOCALIZED
+EXISTING_FIXTURES_INSPECTED = FOUR_SIMULATION_CANDIDATES_READ_ONLY
+AUTHORIZED_ROLLBACK_FIXTURE = NONE_FOR_Z
+AUTHORIZED_HTTP_FIXTURE = NONE_FOR_Z
+AUTHORIZED_CONCURRENCY_FIXTURE = NONE_FOR_Z
+FIXTURE_CONTRACT_VERIFIED = CANDIDATES_INCOMPATIBLE_OR_EMPTY_NOT_ADMITTED
+FIXTURE_GUARDS_PRESERVED = YES
+FIXTURE_OWNER_ACTION_REQUIRED = EXACT_PROVISION_AND_CLASS_B_C_AUTHORIZATION_Z14_Z21
+SQL_READ_ONLY_RESULTS = PRIMARY_CANDIDATES_EXPORT_METADATA_PASS_WITH_DOCUMENTED_LIMITS
+SQL_ROLLBACK_RESULTS = NOT_RUN
+SQL_COMMITTED_RESULTS = NOT_RUN
+HTTP_INTEGRATION_RESULTS = NOT_RUN
+CONCURRENCY_RESULTS = NOT_RUN
+BROWSER_E2E_RESULTS = NOT_RUN_UI_MOCK_ONLY
+FULL_BUSINESS_LIFECYCLE_RESULTS = BLOCKED
+BACKEND_BUILD = PASS_0_WARNINGS_0_ERRORS
+BACKEND_TESTS_PASS = 512
+BACKEND_TESTS_SKIP = 188
+BACKEND_TESTS_FAIL = 0
+FRONTEND_BUILD = PASS_2_EXISTING_SIGNALR_WARNINGS
+FRONTEND_TESTS_PASS = 3924
+FRONTEND_TESTS_SKIP = 1
+FRONTEND_TESTS_FAIL = 0
+COMPACT_CI = 123_PASS_0_FAIL
+ORIGINAL_ACCEPTANCE_TOTAL = 120
+ORIGINAL_ACCEPTANCE_PASS = 55
+ORIGINAL_ACCEPTANCE_BLOCKED = 65
+ORIGINAL_ACCEPTANCE_FAIL = 0
+ORIGINAL_ACCEPTANCE_NOT_RUN = 0
+NEW_ACCEPTANCE_TOTAL = 70
+NEW_ACCEPTANCE_PASS = 11
+NEW_ACCEPTANCE_BLOCKED = 59
+NEW_ACCEPTANCE_FAIL = 0
+NEW_ACCEPTANCE_NOT_RUN = 0
+EXACT_REMAINING_BLOCKED_CASES = Z16_Z17_Z22_EXPLICIT_ID_LISTS
+P0_FINDINGS = B1_FULL_PERSISTED_LIFECYCLE_B2_ROLLBACK_RACE_HTTP_EVIDENCE
+P1_FINDINGS = B3_DATA_CONFIG_B4_FIXTURE_GUARDS_B5_COVERAGE_B6_COMPATIBILITY_HISTORICAL_SQL_ROOT_CAUSE
+VERIFIED_DEFECTS_FIXED = CONFIGURED_LINEN_ROUTE_EXPLICIT_RECOVERY_OLD_REPORT_NULL_CLEAN_RETURN_FILTER_TYPED_REPLAY_QUANTITY_OVERFLOW_ACCESSIBLE_TYPE_SELECTOR
+DATABASE_SCHEMA_CHANGE_REQUIRED = NO_FOR_Z_SOURCE
+DATABASE_OWNER_ACTION_REQUIRED = ISOLATED_FIXTURE_DATA_CONFIG_AUTHORIZATION_NO_PRIMARY_GRANTS_OR_PATCH
+PRIMARY_DATABASE_CHANGED = NO
+DATABASE_PERMISSION_CHANGED = NO
+SENSITIVE_DATABASE_EXPORTS_STAGED = NO
+GIT_STAGE_PERFORMED = NO
+GIT_COMMIT_CREATED = NO
+GIT_PUSH_PERFORMED = NO
+SUMMARY_Z_UPDATED = YES
+HISTORICAL_A_Y_PRESERVED = YES_BYTE_PREFIX
+EXACT_CONSOLIDATED_FILE_MANIFEST = 51_PATHS_Z20
+IMPLEMENTATION_READINESS = CONDITIONAL_REVIEW_SOURCE_COMPLETE_RUNTIME_GAPS_DISCLOSED
+INTEGRATION_READINESS = NOT_READY
+RELEASE_READINESS = NOT_READY
+OWNER_NEXT_ACTION = REVIEW_51_FILES_PROVISION_EXACT_ISOLATED_FIXTURES_AND_AUTHORIZE_CLASS_B_C_AS_Z21
+~~~
+
+
+## AA. AUTONOMOUS FIXTURE PROVISIONING AND FULL INTEGRATION VERIFICATION
+
+Ngày 15/12/2026. Tiếp tục Round Z trên **main / a21626bfe2b4530a8de2de141d2c275d30acb006**. Owner đã thay quyết định manual SSMS bằng ủy quyền provisioning/recovery và CLASS B/C cho đúng tám database trên KienPC\SQL2022. Không cần owner tạo lại từng fixture. A–Z giữ nguyên **709553 bytes**; các số liệu lịch sử không được gán thành lượt AA.
+
+### AA1. Kết quả chính và phạm vi bằng chứng
+
+Đã khôi phục bằng tái sử dụng fixture Dispatch rỗng do owner tạo, tạo bảy fixture còn lại và xác minh cả tám. Không DROP/recreate database nào. Đã thực thi **134/188 test identities gốc: 134 PASS, 0 FAIL; 54 BLOCKED/NOT_RUN** vì literal localhost trỏ sai SQL instance. Không đổi alias toàn máy hay bỏ guard để mở 54 test.
+
+Thêm **13 executable integration tests, 13 PASS**: sáu SQL rollback, sáu SQL committed/race và một authenticated HTTP lifecycle. Chuỗi consumable100→90→97, LINEN conservation, fault injection sáu bước completion, mixed-request rollback, same/different-key races và HTTP login/upload/inspection/end có bằng chứng thực. Browser vẫn dùng API mock; không có browser→API→SQL E2E.
+
+Backend build cuối0 warnings / 0 errors. Full suite không bật SQL env: **512 PASS / 201 SKIP / 0 FAIL**, total713. Kết hợp theo identity, thay kết quả SKIP bằng các lượt fixture thật: **659 PASS / 54 SKIP / BLOCKED / 0 FAIL**, total713. Đây là hợp nhất nhiều lượt trên cùng source cuối, **không phải một lệnh dotnet test đạt659PASS**. Baseline700 identities thành646PASS+54BLOCKED;13 bài mới tách riêng, không cộng reruns/focused lần hai.
+
+**Implementation: conditional review. Integration/release: NOT_READY cho chứng nhận toàn phạm vi.** Ngoài localhost còn gaps acceptance cụ thể tại AA12–13 và hai authority gaps của baseline: OM thiếu REPLENISHMENT_APPROVE; DEPT_MANAGER inactive. Primary không thay đổi để làm xanh test.
+
+### AA2. Authorization, baseline và bảo vệ dữ liệu
+
+Authoritative request: attachment 868c6870-024e-4707-aa3c-f04d9ac8c414, AUTONOMOUS FIXTURE PROVISIONING AND FULL INTEGRATION VERIFICATION. Nó thay yêu cầu owner chạy SSMS trước đó, không mở quyền lên HotelOpsCompact/SimulationTest. Provisioning/synthetic setup được commit trong tám target; business tests giữ CLASS B rollback hoặc CLASS C disposable theo danh sách.
+
+Không stage/commit/push/pull/merge/reset/stash/clean/đổi nhánh/deploy. Không sửa production source thêm trong AA: thay đổi AA nằm ở fixture/test harness và báo cáo; production changes Y/Z vẫn thuộc manifest hợp nhất. Không thay generated entities, DbContext/mappings, SchemaGate, global auth/config, package dependencies hoặc database patch. Owner dispatch patch và artifacts từ trước giữ nguyên.
+
+Không host/worker/login/mutation transaction lên primary; không chạy export hoặc reapply lifecycle14/12 lên primary. Không tác động bốn SimulationTest hoặc database ngoài allowlist. Không thay SQL listener/registry/firewall/client alias toàn máy. Không spawn subagent hoặc tính agent-review giả trong AA.
+
+### AA3. Provisioning defects, recovery và sanitization
+
+Gói chính: D:\HotelOps_RoundAA_Provisioning; mirror/evidence: %TEMP%\hotelops-round-aa\provisioning. Export D:\FinalDB.sql UTF16,3290830bytes, SHA256 cf352ad68b171b0061de10d51a7d87550528654b0b7c6249a64a88d8f033a1de. Không copy export vào repo.
+
+Lỗi Msg544 không chỉ thuộc asset_events: ON/INSERT/OFF đã tách qua nhiều sp_executesql scope. Sửa generator/package để mỗi identity table có ON/explicit INSERT/OFF trong **cùng batch**, chỉ một table ON mỗi session. Audit đủ54identity tables, computed/rowversion omissions, FK order, CHECK/unique/defaults, trigger ANSI_NULLS/QUOTED_IDENTIFIER, markers/indexes và error propagation. Không disable guards để import. Lỗi thứ hai sanitizer sinh work_no theo asset_id gây duplicate AA-WORK-2; sửa dùng primary key thật của work, audit379unique identities. Static ScriptDom parse trước đó không đủ phát hiện runtime scope/unique error; cả lỗi và lượt sửa được giữ evidence.
+
+Fresh dedicated probe kiểm exact instance/name, create provenance, logical/physical files, không business objects, active provisioning transaction/unrelated dependency trước reuse DispatchTest202612062008. Dedicated recovery entry point riêng, normal create vẫn từ chối database tồn tại. Fixture đã có được reuse, không force SINGLE_USER/ROLLBACK IMMEDIATE; bảy target mới chỉ tạo sau fixture đầu verify thành công.
+
+Giữ1903rows có quan hệ; bỏ1136rows:762sessions,1invitation,8attachments,271audit,94notifications. 58imported users trở thành synthetic với password/email/phone null và security stamps mới. Tên/codes/free text được làm sạch; catalog/UOM/lifecycle/status/quantities/IDs/FK cần thiết giữ. Không import real tokens/password hashes/outbound destinations. Snapshot lịch sử bị sanitize không được dùng làm chứng cứ report/handover mới. HTTP tests tạo credentials random riêng, không log secrets.
+
+Evidence: recovery-identity-readonly.json, recovery-empty-readonly.json, recovery-first.log/recovery-second.log, provision-*.log, identity-column-audit.json, package-static-checks.json, remaining-provision-results.json. provision-build.json có nhãn STATIC_GENERATED_NOT_EXECUTED của **giai đoạn generate**; trạng thái thực thi cuối nằm ở logs và inventory, không diễn giải nhãn cũ thành chưa provision.
+
+### AA4. Eight-fixture identity, schema và retention inventory
+
+Mọi target ở KienPC\SQL2022; file root chung C:\Program Files\Microsoft SQL Server\MSSQL16.SQL2022\MSSQL\DATA\. Tên logical là <database>_data và <database>_log; không dùng FinalHotelOps.mdf/FinalHotelOps_log.ldf của primary. Used/allocated là snapshot sau test, không dự báo dung lượng còn lại của ổ đĩa.
+
+| Exact database | CLASS | Files / allocated MB / used MB | Contract | Sessions khác / data transactions |
+| --- | --- | --- | --- | --- |
+| HotelOpsCompactDispatchTest202612062008 | B | HotelOpsCompactDispatchTest202612062008.mdf: 64 / 23.56; HotelOpsCompactDispatchTest202612062008_log.ldf: 32 / 2.47 | 57/237/119/44/7; guards enabled/trusted | 2 / 1 |
+| HotelOpsCompactCycleTest20261207 | B | HotelOpsCompactCycleTest20261207.mdf: 64 / 14.69; HotelOpsCompactCycleTest20261207_log.ldf: 32 / 5.34 | 57/237/119/44/7; guards enabled/trusted | 0 / 1 |
+| HotelOpsCompactWorkdayTestNormSql20261127 | B | HotelOpsCompactWorkdayTestNormSql20261127.mdf: 64 / 20; HotelOpsCompactWorkdayTestNormSql20261127_log.ldf: 32 / 7.95 | 57/237/119/44/7; guards enabled/trusted | 0 / 1 |
+| HotelOpsCompactWorkdayTestAccount20261215 | B | HotelOpsCompactWorkdayTestAccount20261215.mdf: 64 / 15.19; HotelOpsCompactWorkdayTestAccount20261215_log.ldf: 32 / 5.88 | 57/237/119/44/7; guards enabled/trusted | 0 / 1 |
+| HotelOpsCompactWorkdayTestAudit20261215 | B | HotelOpsCompactWorkdayTestAudit20261215.mdf: 64 / 15.38; HotelOpsCompactWorkdayTestAudit20261215_log.ldf: 32 / 6.57 | 57/237/119/44/7; guards enabled/trusted | 0 / 1 |
+| HotelOpsCompactV3Test2026121501 | C | HotelOpsCompactV3Test2026121501.mdf: 64 / 22.06; HotelOpsCompactV3Test2026121501_log.ldf: 32 / 3.86 | 57/237/119/44/7; guards enabled/trusted | 0 / 1 |
+| HotelOpsCompactDispatchTest20261206200802 | C | HotelOpsCompactDispatchTest20261206200802.mdf: 64 / 17.69; HotelOpsCompactDispatchTest20261206200802_log.ldf: 32 / 3.38 | 57/237/119/44/7; guards enabled/trusted | 0 / 1 |
+| HotelOpsCompactApiTest202612150001 | C | HotelOpsCompactApiTest202612150001.mdf: 64 / 18.69; HotelOpsCompactApiTest202612150001_log.ldf: 32 / 7.17 | 57/237/119/44/7; guards enabled/trusted | 0 / 1 |
+
+Cả tám contract:57business tables/237FK/119CHECK/44table triggers/7views; zero disabled/untrusted constraints/disabled triggers. Đối chiếu definitions/SET flags, Compact3.0.0/Dispatch1.0.0/Cycle1.0.0, bốn postimage14/12, short reason trimmed>=1, requiredcolumns/indexes và identity state. Actual Microsoft.Data.SqlClient6 FixtureProbe chạy SchemaGate cùng compile/read TOP(0) của tất cả mappings cho mỗi target trước test. Sau runtime, fixture có synthetic sessions/audit/attachments hợp lệ; không đòi sessions vẫn bằng0 như lúc import.
+
+fixture-final-inventory.json ghi full physical paths/allocated-used MB. mapping-*.log và runner probe ghi actual identity + SchemaGate. Hai session53/58 còn kết nối Dispatch là SSMS Query, sleeping, open_transaction_count0; không phải test host và không bị terminate. Owner cần đóng chúng trước cleanup. Không suy schema-compatible chỉ từ counts. Không gọi sanitization của baseline là đã audit mọi byte log do test sinh; không raw credentials xuất ra report.
+
+### AA5. Localhost blocker và executable group matrix
+
+Probe cuối bằng driver thực: **localhost→KIENPC**, database master; probe fail-closed trước mở fixture. **KienPC\SQL2022→KienPC\SQL2022**. Probe TCP và sys.dm_exec_connections xác nhận loopback127.0.0.1:60524 hiện tại; cần probe lại sau instance restart. CONNECTIONPROPERTY ban đầu biểu diễn port âm; không dùng giá trị đó làm kết luận endpoint. Không dùng localhost\SQL2022 hoặc localhost,60524 để lách literal DataSource guard. Chưa có giải pháp alias process-isolated an toàn được xác minh. §12 cho phép handoff blocker này và chạy toàn bộ nhóm độc lập.
+
+35Dispatch rollback +15Cycle +4Dispatch concurrency =54identities chưa SQL execute. Cycle clone đã provision/verified nhưng chưa chạy business mutation nhóm này. Original V3 concurrency chạy C DispatchTest20261206200802 để đáp ứng giao guards gốc; AA-C chạy C V3Test2026121501. Không rename DB hoặc mở allowlist.
+
+| Nhóm | CLASS / exact target | PASS | FAIL | BLOCKED/NOT_RUN |
+| --- | --- | --- | --- | --- |
+| v3 | B / HotelOpsCompactDispatchTest202612062008 | 96 | 0 | 0 |
+| kit | B / HotelOpsCompactDispatchTest202612062008 | 15 | 0 | 0 |
+| dispatch | B / HotelOpsCompactDispatchTest202612062008 | 0 | 0 | 35 |
+| cycle | B / HotelOpsCompactCycleTest20261207 | 0 | 0 | 15 |
+| auto | B / HotelOpsCompactWorkdayTestNormSql20261127 | 7 | 0 | 0 |
+| supply | B / HotelOpsCompactWorkdayTestNormSql20261127 | 5 | 0 | 0 |
+| account | B / HotelOpsCompactWorkdayTestAccount20261215 | 1 | 0 | 0 |
+| audit | B / HotelOpsCompactWorkdayTestAudit20261215 | 1 | 0 | 0 |
+| v3-race | C / HotelOpsCompactDispatchTest20261206200802 | 7 | 0 | 0 |
+| dispatch-race | C / HotelOpsCompactDispatchTest20261206200802 | 0 | 0 | 4 |
+| worker | C / HotelOpsCompactApiTest202612150001 | 1 | 0 | 0 |
+| maintenance-worker | C / HotelOpsCompactApiTest202612150001 | 1 | 0 | 0 |
+| round-aa | B / HotelOpsCompactDispatchTest202612062008 | 6 | 0 | 0 |
+| round-aa-committed | C / HotelOpsCompactV3Test2026121501 | 6 | 0 | 0 |
+| round-aa-http | C / HotelOpsCompactApiTest202612150001 | 1 | 0 | 0 |
+
+Runner dùng process-local env, exact target/class + driver probe, khôi phục trong finally. Đã bổ sung HOTELOPS_AA_HTTP_TEST vào danh sách restore để không để sót biến mới. Build hoàn tất trước fixture test dùng DLL; không dùng raw Test-Backend.ps1 cũ để tự tạo contract40tables/QA admin. Mỗi nhóm giữ original identity; không đổi failure thành SKIP.
+
+### AA6. All original188 outcomes — không đếm trùng
+
+Mọi hàng dưới dùng kết quả mới nhất sau source C# cuối. Prefix HotelOps.Compact.Tests. được bỏ ở nhãn để bảng gọn, identity đầy đủ trong original-188-outcomes.csv/json. Paths evidence tương đối với %TEMP%\hotelops-round-aa\runs, trừ driver-localhost-final.log ở root. SKIP trong safe suite không thay kết quả executedgroup; BLOCKED_NOT_RUN là chưa chạy do guard, không FAIL và không PASS.
+
+| # | Original test identity (prefix HotelOps.Compact.Tests.) | Group | Kết quả | Evidence |
+| --- | --- | --- | --- | --- |
+| 001 | Note2511TransferDatabaseTests.SourceManagerApprovesAndPartialReceiptKeepsShortageInTransit | v3 | PASS | v3-20261215145142578/results.trx |
+| 002 | V3IntegrationTests.WorkdayStartsWithoutAllocationAndRepeatedSynchronizationNeverMovesStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 003 | V3IntegrationTests.CleaningMaterialAcceptanceWithNoConfiguredNormDoesNotCreateInitialAllocation | v3 | PASS | v3-20261215145142578/results.trx |
+| 004 | V3IntegrationTests.PersonalUsageRejectsOtherOwnerAndEndedShift | v3 | PASS | v3-20261215145142578/results.trx |
+| 005 | V3IntegrationTests.PartialReusableReturnRequiresPhysicalStorekeeperConfirmationAndKeepsDirtySeparate | v3 | PASS | v3-20261215145142578/results.trx |
+| 006 | V3IntegrationTests.PersonalMaterialsOutstandingDoesNotDoubleCountPartialApprovalAndPostedIssue | v3 | PASS | v3-20261215145142578/results.trx |
+| 007 | MissingItemsDatabaseTests.WholeDirtyHandoverPreservesSourceButPartialTransferMakesRemainderUnreportable | v3 | PASS | v3-20261215145142578/results.trx |
+| 008 | Note2511DatabaseTests.SixOperationalRolesRequireActualCurrentBranchAttendance | v3 | PASS | v3-20261215145142578/results.trx |
+| 009 | V3IntegrationTests.RoomSupplyKeeperCannotSelfApproveAndExpiredSessionCannotUseCapability | v3 | PASS | v3-20261215145142578/results.trx |
+| 010 | V3IntegrationTests.BulkAssetRegistrationPreservesIdentitiesAndCreatesNoStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 011 | V3IntegrationTests.PersonalUsageRejectsExpiredBatchAndStaleBalance | v3 | PASS | v3-20261215145142578/results.trx |
+| 012 | V3IntegrationTests.DirectIssueAgainstPendingRequestCannotPostOrMoveStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 013 | V3IntegrationTests.PersonalMaterialsRejectRoleBranchAndInactiveAccountWithoutRelaxingAccess | v3 | PASS | v3-20261215145142578/results.trx |
+| 014 | V3IntegrationTests.AssetAutomaticSinglePreviewIdentityHistoryAndNoInventoryChanges | v3 | PASS | v3-20261215145142578/results.trx |
+| 015 | MaintenanceExecutionDatabaseTests.ShiftEligibilityIdleOrderAndSupervisorHandoverAreEnforcedInSql | v3 | PASS | v3-20261215145142578/results.trx |
+| 016 | V3IntegrationTests.QuarantinedHeldBatchCannotBeUsedForCleaning | v3 | PASS | v3-20261215145142578/results.trx |
+| 017 | V3IntegrationTests.PersonalMaterialsRequireCurrentDutyAndRejectRoomDestinationForOrdinaryStaff | v3 | PASS | v3-20261215145142578/results.trx |
+| 018 | Note2511DatabaseTests.ReceiptPostsOnceRejectsStaleVersionAndRollsBackFixture | v3 | PASS | v3-20261215145142578/results.trx |
+| 019 | V3IntegrationTests.BaselinePreservesFiveActiveCategoriesThirtyItemsAndSeparateAssets | v3 | PASS | v3-20261215145142578/results.trx |
+| 020 | V3IntegrationTests.WriteOffOmCannotApproveOwnProposal | v3 | PASS | v3-20261215145142578/results.trx |
+| 021 | V3IntegrationTests.RoomSupplyHkCannotGenericBulkInheritApproveOrIssueAndOnlyReadsOwn | v3 | PASS | v3-20261215145142578/results.trx |
+| 022 | Note2511MaintenanceDatabaseTests.MaintenanceHandoverBlocksAcceptanceAndAssignmentRechecksCurrentShift | v3 | PASS | v3-20261215145142578/results.trx |
+| 023 | V3IntegrationTests.WriteOffDecisionRequiresActiveSessionRoleMembershipAccountAndBranch | v3 | PASS | v3-20261215145142578/results.trx |
+| 024 | V3IntegrationTests.RoomSupplyCatalogSqlDiagnosticAndRepeatedOptions | v3 | PASS | v3-20261215145142578/results.trx |
+| 025 | V3IntegrationTests.ReceiptDraftDoesNotMoveStockUntilStorekeeperPosts | v3 | PASS | v3-20261215145142578/results.trx |
+| 026 | V3IntegrationTests.RoomSupplySupervisorScopeAndGenericLinesAreRevalidated | v3 | PASS | v3-20261215145142578/results.trx |
+| 027 | V3IntegrationTests.DirectIssueWithoutSourceCannotPostOrMoveStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 028 | V3IntegrationTests.ManualPartialReceiptCreditsOnlyAcceptedBatchesAndRetryDoesNotMoveStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 029 | V3IntegrationTests.AssetTypesDuplicateNormalizedInvalidImmutableAndInactive | v3 | PASS | v3-20261215145142578/results.trx |
+| 030 | V3IntegrationTests.BulkRoomTargetRequestsReuseDocumentsAndRetryWithoutMovement | v3 | PASS | v3-20261215145142578/results.trx |
+| 031 | V3IntegrationTests.FullApprovalRejectsOverIssueAndEmployeeCannotPost | v3 | PASS | v3-20261215145142578/results.trx |
+| 032 | V3IntegrationTests.WriteOffBranchOmApprovesWithoutConfigurationPermissionOrStockMovement | v3 | PASS | v3-20261215145142578/results.trx |
+| 033 | V3IntegrationTests.ManualPartialReturnRequiresStorekeeperAndPreservesRemainingHoldings | v3 | PASS | v3-20261215145142578/results.trx |
+| 034 | V3IntegrationTests.AssetAutomaticRejectsInvalidCrossBranchAndUnauthorizedBeforeMutation | v3 | PASS | v3-20261215145142578/results.trx |
+| 035 | V3IntegrationTests.RequestPartialApprovalAndPhysicalRoomIssueAreSeparateAndIdempotent | v3 | PASS | v3-20261215145142578/results.trx |
+| 036 | MaintenanceExecutionDatabaseTests.RealPhotosGateBothOutcomesAndFailureRoutesThroughLeadToManager | v3 | PASS | v3-20261215145142578/results.trx |
+| 037 | V3IntegrationTests.StartedReworkCanRecordActualUseAfterShiftAndBeIndependentlyInspected | v3 | PASS | v3-20261215145142578/results.trx |
+| 038 | V3IntegrationTests.CrossBranchRoomAllocationRejected | v3 | PASS | v3-20261215145142578/results.trx |
+| 039 | V3IntegrationTests.StartedCleaningCanConfirmZeroUseAfterShiftButCannotRequestNewMaterials | v3 | PASS | v3-20261215145142578/results.trx |
+| 040 | V3IntegrationTests.V3ManualReusableReturnsSegregateConditionsReservePendingDisposalAndKeepNewReceipts | v3 | PASS | v3-20261215145142578/results.trx |
+| 041 | WorkdayCandidateTests.RecoveredMaintenanceStaffCanJoinRemainingShiftWithoutBackdatingTheirRoles | v3 | PASS | v3-20261215145142578/results.trx |
+| 042 | Note2511MaintenanceDatabaseTests.FailedRepairStaysReadableAndManagerReplacementRequestsRoomInspection | v3 | PASS | v3-20261215145142578/results.trx |
+| 043 | V3IntegrationTests.PersonalMaterialsZeroHoldingsCanRequestAdditionalAndRetryWithoutIssuance | v3 | PASS | v3-20261215145142578/results.trx |
+| 044 | V3IntegrationTests.RoomHistoryReadsActualFixedAssetsAndReusablePositions | v3 | PASS | v3-20261215145142578/results.trx |
+| 045 | V3IntegrationTests.ReworkActualUseIsSeparateFromParentAndRetrySafe | v3 | PASS | v3-20261215145142578/results.trx |
+| 046 | V3IntegrationTests.WriteOffOmApprovalReservesQuantityAndOnlyKeeperPhysicallyPostsOnce | v3 | PASS | v3-20261215145142578/results.trx |
+| 047 | MissingAssetClosureTests.PurchaseRejectionDeliveryReinspectionAndClosureUseActualRegisteredAssets | v3 | PASS | v3-20261215145142578/results.trx |
+| 048 | V3IntegrationTests.WriteOffDecisionRejectsOtherRolesAndOtherBranchOm | v3 | PASS | v3-20261215145142578/results.trx |
+| 049 | V3IntegrationTests.TargetQuantityRecheckedAtPostingAfterAnotherRoomDelivery | v3 | PASS | v3-20261215145142578/results.trx |
+| 050 | V3IntegrationTests.LegacyNoAuditConsumptionUsesExistingInactiveSnapshotAndRejectsMissingUse | v3 | PASS | v3-20261215145142578/results.trx |
+| 051 | V3IntegrationTests.PersonalMaterialsRejectForeignWarehouseAndFractionalReusableAndPreserveCatalog | v3 | PASS | v3-20261215145142578/results.trx |
+| 052 | V3IntegrationTests.ReusableCustodyAppearsOnceAcrossTwoManuallyReceivedShiftAllocations | v3 | PASS | v3-20261215145142578/results.trx |
+| 053 | V3IntegrationTests.DirectIssueSplitLinesCannotExceedApprovalInAggregate | v3 | PASS | v3-20261215145142578/results.trx |
+| 054 | V3IntegrationTests.MaintenanceFailedIndependentInspectionReopensActualRepairAndAcceptsAdditionalUse | v3 | PASS | v3-20261215145142578/results.trx |
+| 055 | V3IntegrationTests.ShiftFilterHandoverUsesDocumentBranchDespiteCrossBranchWorkIdCollision | v3 | PASS | v3-20261215145142578/results.trx |
+| 056 | V3IntegrationTests.EmployeeCannotApproveAndStorekeeperCanRejectWithoutStockMovement | v3 | PASS | v3-20261215145142578/results.trx |
+| 057 | V3IntegrationTests.WriteOffOmRejectionReleasesReservationAndCannotBePhysicallyPosted | v3 | PASS | v3-20261215145142578/results.trx |
+| 058 | V3IntegrationTests.PersonalMaterialsGenericDocumentCannotBypassLifecycleRouting | v3 | PASS | v3-20261215145142578/results.trx |
+| 059 | V3IntegrationTests.ManualReusableReceiptKeepsOutstandingInTransit | v3 | PASS | v3-20261215145142578/results.trx |
+| 060 | V3IntegrationTests.OutOfShiftStorekeeperCannotConfirmManualReturn | v3 | PASS | v3-20261215145142578/results.trx |
+| 061 | MissingItemsDatabaseTests.PendingReportProtectsDirtyAndConfirmedCorrectionLeavesCleanAndOtherTaskUntouched | v3 | PASS | v3-20261215145142578/results.trx |
+| 062 | V3IntegrationTests.RoomReportsUseActualAssetsWithoutSupplyConfigurationAndReusableRoomPositions | v3 | PASS | v3-20261215145142578/results.trx |
+| 063 | V3IntegrationTests.ExpiredHeldBatchCannotBeConsumedAndPartialReturnRemainsExpired | v3 | PASS | v3-20261215145142578/results.trx |
+| 064 | V3IntegrationTests.RoomSupplyManagersCreateSingleAndMultipleWithoutGeneralGrants | v3 | PASS | v3-20261215145142578/results.trx |
+| 065 | V3IntegrationTests.IssueCannotExceedWarehouseStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 066 | V3IntegrationTests.ReusableReplacementRequiresApprovalAndPhysicalIssueBeforeRecoveryAndInspection | v3 | PASS | v3-20261215145142578/results.trx |
+| 067 | MissingAssetClosureTests.PassedAssetInspectionRetainsExplicitSafetyHold | v3 | PASS | v3-20261215145142578/results.trx |
+| 068 | V3IntegrationTests.WriteOffHistoricalDecisionMovementCannotBePostedAgain | v3 | PASS | v3-20261215145142578/results.trx |
+| 069 | V3IntegrationTests.ShiftFilterReturnUsesRequestedAuditBranchDespiteCrossBranchWorkIdCollision | v3 | PASS | v3-20261215145142578/results.trx |
+| 070 | V3IntegrationTests.PersonalMaterialsRoutingRejectsMaintenanceAndInvalidCoordinationWithoutDocuments | v3 | PASS | v3-20261215145142578/results.trx |
+| 071 | V3IntegrationTests.RetiredShiftTemplateStillAllowsOwnerToRecordPersonalUseAndReturnRemainderAtEnd | v3 | PASS | v3-20261215145142578/results.trx |
+| 072 | V3IntegrationTests.RoomSupplyKeeperFullPartialRejectPhysicalRoomAndHistory | v3 | PASS | v3-20261215145142578/results.trx |
+| 073 | V3IntegrationTests.BulkMultipleRoomsPartialDeliveryRetryAndRemainingIssuePreserveExactQuantities | v3 | PASS | v3-20261215145142578/results.trx |
+| 074 | V3IntegrationTests.GeneralRoomIssueBatchUsesExistingIncidentWorkflowWithoutObjectOrStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 075 | V3IntegrationTests.DirectWarehouseToRoomReusableMoveRequiresApprovedRequest | v3 | PASS | v3-20261215145142578/results.trx |
+| 076 | V3IntegrationTests.ExpiredWarehouseBatchesCannotBeIssuedDespitePositivePhysicalStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 077 | V3IntegrationTests.DifferentEmployeeCannotReceiveOrUseAnotherEmployeesMaterials | v3 | PASS | v3-20261215145142578/results.trx |
+| 078 | V3IntegrationTests.DirectIssueOverApprovedQuantityIsRejectedByDatabaseWithoutStockDelta | v3 | PASS | v3-20261215145142578/results.trx |
+| 079 | V3IntegrationTests.AssetTypesGlobalAuthorityDynamicTypeAndRegistrationNoInventory | v3 | PASS | v3-20261215145142578/results.trx |
+| 080 | V3IntegrationTests.ExecutionMaintenanceWithoutMaterialsRequiresPhotoAndMovesNoStock | v3 | PASS | v3-20261215145142578/results.trx |
+| 081 | V3IntegrationTests.AssetAutomaticHistoryStalePreviewAndImmutableCode | v3 | PASS | v3-20261215145142578/results.trx |
+| 082 | V3IntegrationTests.DamagedPartialReturnKeepsReadyWarehouseQuantityUnchanged | v3 | PASS | v3-20261215145142578/results.trx |
+| 083 | Note2511MaintenanceDatabaseTests.SuccessfulRepairQueuesHousekeepingInspectionWithoutReleasingRoom | v3 | PASS | v3-20261215145142578/results.trx |
+| 084 | V3IntegrationTests.PartialReturnAcrossTwoActualReceiptBatchesPreservesOriginAndLedger | v3 | PASS | v3-20261215145142578/results.trx |
+| 085 | V3IntegrationTests.V3ActualConsumptionHistorySurvivesRoomCapacityChangeAndRemainsReadOnly | v3 | PASS | v3-20261215145142578/results.trx |
+| 086 | V3IntegrationTests.PersonalUsageDeductsCustodyOnceWithoutWorkOrAnotherWarehouseIssue | v3 | PASS | v3-20261215145142578/results.trx |
+| 087 | InternalRequestConfigurationDatabaseTests.ConfigurationPersistsRoutingAndRejectsWrongDepartmentOrMissingDescription | v3 | PASS | v3-20261215145142578/results.trx |
+| 088 | SupervisorHandoverDatabaseTests.PendingSupervisorRequestBlocksAcceptanceStartAndLegacyHandoverWithoutConsumption | v3 | PASS | v3-20261215145142578/results.trx |
+| 089 | V3IntegrationTests.AssetAutomaticDepartmentsManualNameAndNonRoomLocation | v3 | PASS | v3-20261215145142578/results.trx |
+| 090 | V3IntegrationTests.AssetAutomaticBulkAddTargetCountsFaultyAndAboveTarget | v3 | PASS | v3-20261215145142578/results.trx |
+| 091 | V3IntegrationTests.ExecutionCleaningActualMaterialsPhotoAndIndependentInspection | v3 | PASS | v3-20261215145142578/results.trx |
+| 092 | V3IntegrationTests.ExecutionMaintenanceReceivedMaterialsUsedOnceAndRemainderReturned | v3 | PASS | v3-20261215145142578/results.trx |
+| 093 | V3IntegrationTests.ActualReceivedUseDeductsHoldingOnceWithoutWarehouseMovement | v3 | PASS | v3-20261215145142578/results.trx |
+| 094 | V3IntegrationTests.ManualShiftEndReturnsUnusedRemainderOnceAndClosesPendingReturns | v3 | PASS | v3-20261215145142578/results.trx |
+| 095 | V3IntegrationTests.V3MissingBatchUsesActualIssuedRoomCustodyAndIndependentVerification | v3 | PASS | v3-20261215145142578/results.trx |
+| 096 | V3IntegrationTests.V3PreviouslyStartedCleaningUsesActualCurrentHoldingsAndPreservesOtherWorkHistory | v3 | PASS | v3-20261215145142578/results.trx |
+| 097 | V3IntegrationTests.PersonalIssueInsufficientStockRollsBackChildDocumentAndHolding | kit | PASS | kit-20261215145407480/results.trx |
+| 098 | V3IntegrationTests.ShiftEndReturnsRemainingReusableCustodyWithoutRelocatingOrReservingExecutedWriteOff | kit | PASS | kit-20261215145407480/results.trx |
+| 099 | V3IntegrationTests.PersonalInitialKitConfirmationCreditsEveryApprovedLineInOneIssue | kit | PASS | kit-20261215145407480/results.trx |
+| 100 | V3IntegrationTests.PersonalIssueConfirmationCreditsBatchesImmediatelyAndReplaysWithoutAnotherMovement | kit | PASS | kit-20261215145407480/results.trx |
+| 101 | V3IntegrationTests.RoomSupplyAssignedHkCreatesSeparateRoomDocumentDirectKeeperAndReplays | kit | PASS | kit-20261215145407480/results.trx |
+| 102 | V3IntegrationTests.PersonalMaterialsMixedCoordinationPreservesInventoryAndReplaysAllGroups | kit | PASS | kit-20261215145407480/results.trx |
+| 103 | V3IntegrationTests.PersonalIssueCannotCreditRequestWhoseOriginalDutyHasEnded | kit | PASS | kit-20261215145407480/results.trx |
+| 104 | V3IntegrationTests.PersonalIssueAdditionalConfirmationAddsToSameShiftHolding | kit | PASS | kit-20261215145407480/results.trx |
+| 105 | V3IntegrationTests.PersonalIssueReusableMovesDirectlyIntoEmployeeHoldingWithKeeperAudit | kit | PASS | kit-20261215145407480/results.trx |
+| 106 | V3IntegrationTests.PersonalIssueGenericPostCreditsImmediatelyAndRejectsOverIssue | kit | PASS | kit-20261215145407480/results.trx |
+| 107 | V3IntegrationTests.PersonalIssueQuarantinedStockCannotCreditHoldingsAndRollsBackPosting | kit | PASS | kit-20261215145407480/results.trx |
+| 108 | V3IntegrationTests.PersonalKitFixedTwelveTargetsWithoutNormsOrAssignmentsValidateAndReplay | kit | PASS | kit-20261215145407480/results.trx |
+| 109 | V3IntegrationTests.PersonalKitAuthoritativePreviewRejectsTamperingAndReplaysWithoutStock | kit | PASS | kit-20261215145407480/results.trx |
+| 110 | V3IntegrationTests.ManualShiftEndReturnsAllUnusedReusableCustodyToWarehouse | kit | PASS | kit-20261215145407480/results.trx |
+| 111 | V3IntegrationTests.PersonalIssueRequiresKeeperAndRejectsStaleRequestWithoutPosting | kit | PASS | kit-20261215145407480/results.trx |
+| 112 | HousekeepingDispatchReviewTests.ReassignmentSupportIsAllowedDuringOverlapOnReadAndWrite | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 113 | HousekeepingDispatchReviewTests.SupportReassignmentUsesHypotheticalTargetAndPersistsNewProvenance | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 114 | HousekeepingDispatchSupportTests.CancellationAndReassignmentAwayReleaseSupportCapacity | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 115 | HousekeepingDispatchDatabaseTests.RevokedRoleExpiredMembershipAndInactiveAccountAreExcludedFromSqlCandidates | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 116 | HousekeepingDispatchReviewTests.ReassignmentForecastUsesSelectedDurationAndCountsTargetExactlyOnce | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 117 | WorkdayTargetRoleDatabaseTests.ManagerGrantDoesNotPreventAssignmentThroughEmployeeRole | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 118 | WorkdayTargetRoleDatabaseTests.ManagerMayConfigureStaffButCannotCreateOrReactivateManagerTemplate | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 119 | HousekeepingDispatchSupportTests.StaleCandidateCannotReassignSecondSupportAndReportsSelectedEmployeesBlocker | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 120 | HousekeepingDispatchReviewTests.PersonalBoardKeepsOvertimeCurrentAndAcceptedNextWithOnlyRecordedFloorScope | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 121 | HousekeepingDispatchDatabaseTests.ReassignmentAndCancellationReleaseSlotsUsingPersistedAssignments | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 122 | HousekeepingDispatchReviewTests.OvertimeSupportWorkKeepsOriginalDutyPairRatherThanSupportedRoomFloor | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 123 | HousekeepingDispatchSupportTests.HeldLocalJobAndUnresolvedOtherFloorJobCannotQualifyAsRunningLocalWork | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 124 | HousekeepingDispatchDatabaseTests.WorkdayRequiresCanonicalBranchFloorPairBeforeSavingDuty | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 125 | CleaningPhotoCompletionTests.GenuineWorkChangeAfterUploadStillRejectsStaleCompletion | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 126 | HousekeepingDispatchDatabaseTests.DispatchPersistsScheduleAndShiftProvenanceAndRejectsDuplicateTurnover | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 127 | HousekeepingRetiredTemplateRuntimeTests.RetiredExpiredDutyAllowsExistingWorkToPauseAndResumeButNeverNewDispatch | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 128 | HousekeepingDispatchReviewTests.LegacyPersonalWorkKeepsIdsWithoutInventingFloorProvenance | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 129 | HousekeepingDispatchDatabaseTests.AcceptedNextWorkBlocksThirdButForecastStillProjectsSequentialQueue | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 130 | CleaningPhotoCompletionTests.UploadPreservesWorkVersionAndCompletionRetryCreatesOneReport | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 131 | HousekeepingDispatchDatabaseTests.WrongFloorAndForeignRoomAreRejectedAndPersonalBoardContainsOnlyOwnPairAndStaff | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 132 | HousekeepingDispatchDatabaseTests.OverdueWorkBlocksNewAssignmentWithoutMovingItsDeadline | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 133 | HousekeepingDispatchSupportTests.SupportFromPreviousDutyStillBlocksAfterCurrentFloorPairChanges | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 134 | HousekeepingDispatchReviewTests.ReassignmentRetainsQueueArrivalAndDoesNotRequeueOtherAssignments | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 135 | HousekeepingDispatchDatabaseTests.PendingInspectionDoesNotConsumeCleaningSlotAndHistoricalDeadlineIsUnchanged | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 136 | HousekeepingDispatchDatabaseTests.FutureShiftDoesNotDispatchUntilStartedAndSameEmployeeCannotOverlap | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 137 | HousekeepingDispatchDatabaseTests.SqlSnapshotAt0020UsesCurrentFinish0030AndOvernightCutoff0050 | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 138 | HousekeepingDispatchDatabaseTests.SixtyMinuteOverlapAllowsManualSupportWithEligibleHelper | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 139 | WorkdayTargetRoleDatabaseTests.LegacyManagerTemplateRejectsSingleAndBatchAssignmentsButRetainsHistoryAndCancellation | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 140 | HousekeepingDispatchSupportTests.EveryUnfinishedSupportStateBlocksAnotherAndCompletionReleasesIt | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 141 | HousekeepingDispatchSupportTests.PendingSupportReworkBlocksAnotherButRunningLocalReworkQualifies | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 142 | HousekeepingDispatchSupportTests.LocalUnstartedAndAcceptedWorkMustStartBeforeSupportAndOnlyOneSupportFits | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 143 | HousekeepingDispatchDatabaseTests.ManualAssistanceAllowsAvailableLocalPairAndPersistsOriginalDuty | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 144 | CleaningPhotoCompletionTests.CompletionWithoutPhotoRejectsWithoutClosingExecution | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 145 | CleaningPhotoCompletionTests.UploadedPhotoCompletesWithoutMaterialRequestOrUsageConfirmation | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 146 | HousekeepingDispatchReviewTests.ManualSupportReassignmentRemainsAllowedAfterOriginalPairBecomesAvailable | dispatch | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 147 | CycleTimezoneDatabaseTests.SqlGuardResolvesSupportedNamesAndStillDetectsOvernightConflicts | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 148 | CycleDatabaseTests.ChangedSnapshotAndStaffPermissionCannotReplaceCycle | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 149 | CycleDatabaseTests.OvernightCollisionIsExcludedByCandidatesAndRejectedByAssignInBothDirections | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 150 | CycleDatabaseTests.HousekeepingFifthNineHourDutyStillRequiresWeeklyAcknowledgement | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 151 | HousekeepingRosterDatabaseTests.PersonnelRosterRetainsPreviousDateForOvernightDuty | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 152 | CycleDatabaseTests.InvalidHandoverOrCountCannotPartiallyChangeConfiguration | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 153 | CycleDatabaseTests.PreviousDayDutyAt0030CanExecuteAndDispatchAndStopsAtOne | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 154 | CycleDatabaseTests.FutureOrCurrentHistoricalAssignmentBlocksRetirementAtomically | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 155 | CycleDatabaseTests.SqlTriggerRejectsOvernightCollisionInBothDirections | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 156 | CycleDatabaseTests.HousekeepingSupervisorRetainsDailyWarning | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 157 | CycleDatabaseTests.NineHourHousekeepingDutyNeedsNoDailyAcknowledgementAndCountsStartDay | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 158 | CycleDatabaseTests.ReplacementIsCompleteIdempotentAndPreservesAllFiveHistoricalAssignments | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 159 | CycleDatabaseTests.CancelledOvernightDutyDoesNotBlockNextMorningAndCannotBeReactivatedOverIt | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 160 | CycleDatabaseTests.ExpiredInactiveTemplateStillAllowsExplicitAttendanceClosure | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 161 | CycleDatabaseTests.CapacityFailureOnLaterShiftLeavesWholeCycleUnchanged | cycle | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 162 | AutomaticShiftDatabaseTests.ScheduledStaffWaitForOldCustodyBeforeNewShiftAndOperateWithoutCheckIn | auto | PASS | auto-20261215145445939/results.trx |
+| 163 | AcceptedRecoveryDatabaseTests.RecoveryIsAtomicPreservesHistoryAndReturnsOnlyUnusedCurrentCustody | auto | PASS | auto-20261215145445939/results.trx |
+| 164 | AutomaticReturnDatabaseTests.EndedShiftReturnsCanonicalRemainderAndRetryPostsNothing | auto | PASS | auto-20261215145445939/results.trx |
+| 165 | AutomaticShiftDatabaseTests.StaleInitialKitUnitDoesNotAbortShiftSynchronizationOrIssuePartialStock | auto | PASS | auto-20261215145445939/results.trx |
+| 166 | LegacyCleaningShiftDatabaseTests.CurrentShiftConsumesFullNormForPreviouslyStartedCleaningAndPreservesHistory | auto | PASS | auto-20261215145445939/results.trx |
+| 167 | AutomaticReusableReturnDatabaseTests.ReturnsCleanDirtyDamagedAndPendingApprovalWithoutSweepingNewerCustody | auto | PASS | auto-20261215145445939/results.trx |
+| 168 | AutomaticShiftDatabaseTests.InitialKitShortageIssuesNothingAndKeepsSnapshotForRefill | auto | PASS | auto-20261215145445939/results.trx |
+| 169 | HistoricalRoomAssessmentDatabaseTests.HistoricalConsumptionWithoutAuditUsesOriginalNormAfterLiveConfigurationChanges | supply | PASS | supply-20261215145517031/results.trx |
+| 170 | ReplenishmentReceiptDatabaseTests.ApprovedMixedReplenishmentReceivesOnceWithoutClassifyingAssetsAsConsumables | supply | PASS | supply-20261215145517031/results.trx |
+| 171 | MissingItemsWorkflowDatabaseTests.ActualServicesPlaceOnceBatchAtomicallyVerifyAndRouteMissingAssets | supply | PASS | supply-20261215145517031/results.trx |
+| 172 | Note2511DatabaseTests.ConsumableRefillRejectsPartialIssueAndRecordsFullIssueOnce | supply | PASS | supply-20261215145517031/results.trx |
+| 173 | TaskSupplyDatabaseTests.AcceptanceConsumesFullNormOnceAndCompletionAfterShiftDoesNotChargeAgain | supply | PASS | supply-20261215145517031/results.trx |
+| 174 | AccountManagementTests.ManagementAndResetPreserveSecurityAndRollbackOnEmailFailure | account | PASS | account-20261215145550942/results.trx |
+| 175 | ShiftAccessNoticeDatabaseTests.OldShiftAndPendingReturnAreExplainedWithoutChangingCommandAuthorization | audit | PASS | audit-20261215145609353/results.trx |
+| 176 | V3IntegrationTests.ConcurrentApprovedIssuesCannotOversellWarehouse | v3-race | PASS | v3-race-20261215145621045/results.trx |
+| 177 | V3IntegrationTests.ConcurrentRoomTargetPhysicalIssuesCannotExceedTarget | v3-race | PASS | v3-race-20261215145621045/results.trx |
+| 178 | V3IntegrationTests.ConcurrentDistinctIssuesCannotSpendSameApprovedQuantityTwice | v3-race | PASS | v3-race-20261215145621045/results.trx |
+| 179 | V3IntegrationTests.ConcurrentEmployeeReceiptWithSameKeyCreditsHoldingExactlyOnce | v3-race | PASS | v3-race-20261215145621045/results.trx |
+| 180 | V3IntegrationTests.ConcurrentRoomTargetRequestsCreateOnlyOnePendingAllocation | v3-race | PASS | v3-race-20261215145621045/results.trx |
+| 181 | V3IntegrationTests.ConcurrentDuplicateReceiptPostsCreditWarehouseExactlyOnce | v3-race | PASS | v3-race-20261215145621045/results.trx |
+| 182 | V3IntegrationTests.ConcurrentDuplicateIssuePostsCannotExceedApprovedQuantity | v3-race | PASS | v3-race-20261215145621045/results.trx |
+| 183 | HousekeepingDispatchConcurrencyTests.SimultaneousSupervisorsCannotAssignSameRoomTurnoverTwice | dispatch-race | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 184 | HousekeepingDispatchConcurrencyTests.SimultaneousSupportAssignmentsCannotSpendSingleSupportSlotTwice | dispatch-race | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 185 | HousekeepingDispatchConcurrencyTests.SimultaneousSupportReassignmentsCannotSpendSingleSupportSlotTwice | dispatch-race | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 186 | HousekeepingDispatchConcurrencyTests.SimultaneousAssignmentsCannotSpendSameStaffNextSlotAndRemainingTimeTwice | dispatch-race | BLOCKED_NOT_RUN | driver-localhost-final.log |
+| 187 | WorkerIntegrationTests.RecurrenceAndLowStockAreCommittedOnceAcrossRepeatedTicks | worker | PASS | worker-20261215145638808/results.trx |
+| 188 | MaintenanceWorkerTests.LeadPlanCreatesOneMaintenanceOccurrenceAcrossRepeatedTicks | maintenance-worker | PASS | maintenance-worker-20261215145703796/results.trx |
+
+### AA7. New integration evidence và test compatibility
+
+| Evidence alias | New executable test | Method / result | TRX |
+| --- | --- | --- | --- |
+| AA-S1 | RoundAACurrentContractCompilesEveryEntityAndViewMapping | SQL_ROLLBACK / PASS | round-aa-20261215145720767/results.trx |
+| AA-S2 | RoundAAConfiguredLinenZeroOneAndTwoRoutesUseActualTypeAndPreserveStock | SQL_ROLLBACK / PASS | round-aa-20261215145720767/results.trx |
+| AA-S3 | RoundAALinenIrMrPhysicalIssueCreditsActualCleanCustodyOnce | SQL_ROLLBACK / PASS | round-aa-20261215145720767/results.trx |
+| AA-S4 | RoundAADepartmentHeadReadsAllBranchRoomsWithoutAssignmentsButCannotReadForeignBranch | SQL_ROLLBACK / PASS | round-aa-20261215145720767/results.trx |
+| AA-S5 | RoundAAConsumable100Issue10TwoRoomsUse3ReworkZeroEndReturns7 | SQL_ROLLBACK / PASS | round-aa-20261215145720767/results.trx |
+| AA-S6 | RoundAALinenFirstRepeatedPartialAdditionalRecoveryAndConditionReturnsConserveQuantity | SQL_ROLLBACK / PASS | round-aa-20261215145720767/results.trx |
+| AA-C1 | RoundAACompletionFaultsRollbackEveryMappedTableAndReplayCommitsOnce | SQL_COMMITTED / PASS | round-aa-committed-20261215145814166/results.trx |
+| AA-C2 | RoundAAConcurrentCompletionAndManualUseCannotDoubleChargeOrPlaceLinen | SQL_COMMITTED / PASS | round-aa-committed-20261215145814166/results.trx |
+| AA-C3 | RoundAACompletionVersusShiftEndReturnsOnlyPersistedUnusedQuantity | SQL_COMMITTED / PASS | round-aa-committed-20261215145814166/results.trx |
+| AA-C4 | RoundAAHandoverVersusShiftEndCannotLeaveUnownedCustody | SQL_COMMITTED / PASS | round-aa-committed-20261215145814166/results.trx |
+| AA-C5 | RoundAAMixedPersonalLinenFailureRollsBackAllGroupsAndRetryCommitsOnce | SQL_COMMITTED / PASS | round-aa-committed-20261215145814166/results.trx |
+| AA-C6 | RoundAADistinctCompletionKeysCannotApplyLinenReplacementTwice | SQL_COMMITTED / PASS | round-aa-committed-20261215145814166/results.trx |
+| AA-H1 | RoundAAHttpLoginRequestIssuePhotoCompletionAndScopedRoomDetail | HTTP_INTEGRATION / PASS | round-aa-http-20261215145937123/results.trx |
+
+SQL-KIT=kit15, SQL-V3=v3:96, SQL-AUTO=auto7, SQL-SUPPLY=supply5; lookup exact testnames/TRX ở AA6. AA-S1 là SchemaGate/catalog read assertion chạy cùng nhóm B, không tự nó ghi nghiệp vụ. Các bài B khác mutate chỉ trong caller rollback. AA-C dùng nhiều kết nối mới độc lập, services sở hữu transaction; AA-H dùng real host/API/SQL. Ba mức này không hoán đổi cho nhau.
+
+Các test cũ được port khỏi qa_admin/QA/MAIN/SOAP/LEAD-PM-TEST, ca8–16 và assumptions auto-kit/acceptance-use. Dùng role/catalog/membership/shift/floor pair thực của fixture, tạo synthetic work và photos đúng provenance. Không quay application về auto issue/employee receive lần2. Tên test lịch sử giữ để truy vết188; tên có chữ auto/norm/acceptance không có nghĩa assertion cũ trái quyết định14/12 vẫn là requirement hiện hành.
+
+| Legacy family | Assertion hiện hành giữ hoặc thay thế theo owner |
+| --- | --- |
+| Initial shortage / stale norm | Kit12 vẫn request khi kho rỗng; approval không movement, physical issue thiếu hàng bị từ chối. Inactive synthetic config revision không sửa revision immutable; fixed kit không lệ thuộc normA/UOM legacy |
+| Scheduled staff / auto shift | Start/sync một lần, không allocation/issue; HK quá giờ không tự end, keeper giữ auto-end hiện có |
+| Acceptance recovery / task supply | Accept/start không invent USE; actual checklist completion dùng2, retry/sync giữ lịch sử; explicit end trả3; after-shift continuation được kiểm |
+| End/return / reusable | Explicit manual end returns actual remainder một lần; DIRTY/DAMAGED không READY; pending disposal/reservations/new receipts giữ |
+| Historical/missing | Legacy snapshot/provenance assertions được giữ trong helpers; real room issue + independent missing verification |
+| Refill / replenishment | Legacy direct-issue bypass bị chặn; current approved MR partial physical issue/replay đúng. Replenishment partial/full receipt và identity/no-asset-mutation; authority qualification tại AA11 |
+| Worker | Synthetic branch/users/template; recurrence/dedupe/low-stock episodes/read state, retired OPERATIONAL template không tạo work; không real outbound delivery |
+| Direct bypass | Service SOURCE_QUANTITY_EXCEEDED và direct EF/SQL51211 đều bị chặn; không che DB protection bằng service-only assertion |
+
+### AA8. Actual consumable100→90→97 và LINEN conservation
+
+AA-S5 nhận opening100 qua real RECEIPT/post/batch verification, MR10→approve→keeper physical issue. Assert stock100 trướcpost,90saupost; holding10. Hai CLEANING dùng2rồi1:holding8rồi7,warehouse90. InspectionFAIL không đảoUSE; REWORK0 không thêmUSE; independent reinspectionPASS. Explicit end/retry trả7:warehouse97,holding/staffbatch0,Used3/Returned7. Stock movements đúng [100,-10,+7]; warehouse batch97; STAFF_USE batchentries tổng−3; USE gắn đúng WorkIds, reportaudit mỗi work một lần. Đây là SQL_ROLLBACK thực, không bảng số liệu mô phỏng.
+
+AA-S3 verify IR→linkedMR→physical issue, request/approve không movement/credit; keeper issue5sheet/10pillowcase/10towel tạo STAFF_HOLDING đúng lượng, keeper/sourceLine/duty có provenance, retry không creditlặp và không cần employee receive lần2.
+
+AA-S6 opening100mỗi LINEN, issue5/10/10; chạy FIRST1/2/2, REPLACE bằng nhau trảDIRTY, partial sheetREPLACE trảDAMAGED1, ADDsheet1, rồi RECOVER roomremainder. Mỗi bước assert room=previous+placed−dirty−damaged, tổng warehouse+staff+room=100 từngitem; warehouse movement không tăng khi placement/recovery, LINEN không USE. Reportmovement IDs match actual WorkId/Actor, replay không duplicate. LEGACY và recovery room0 bị chặn.
+
+Sau explicit end: mỗi item tổngwarehouse100,READY96; sheetDIRTY3/DAMAGED1, pillow/towelDIRTY4; staff0. Actual clean remaining trướcend là sheet1, pillow/towel6; những linen loại không được issue có remaining0. Không chuyển DIRTY/DAMAGED thành READY. Không laundry/parallel ledger/opening legacy giả. Incident/write-off reserved linen recovery và unverifiedkhác 0 combinations còn giới hạn tại ZRC03/HK01.
+
+### AA9. Transaction ownership, replay và races
+
+AA-C1 bắt đầu mỗi operation không outer testtransaction, inject SaveChanges lỗi ở USE, RECOVERY, PLACEMENT, REPORT, TRANSITION, NOTIFICATION. Sau từng exception, fresh connection hash toàn bộ **mapped table row values gồm RowVersion/IDs** giống trước; interceptor xác nhận đã hit đúng stage. Hash không bao gồm identity counter/system metadata vốn có thể tăng dù rollback. Không xuất raw row JSON/secrets. Validation insufficientholding/recovery cũng không để lại rows.
+
+Commit thành công rồi retry cùng payload/key bằng fresh context mô phỏng response lost: không thêm row/movement; changedpayload409 giữ state. AA-C5 inject tại LINEN link và final PersonalMaterialSubmission sau PERSONAL đã tạo: tất cả groups rollback; retry thành công tạo2groupsPERSONAL/LINEN có IR↔MR; tiếp tục replay không duplicate. Nó không phải test fault ở mọi stage của groupROOM.
+
+AA-C2 ba SQL sessions độc lập: hai completes cùngkey và forbiddenmanualUSE; chỉ mộtUSE2/report/recovery+placement, staffbatch8. AA-C6 hai completes kháckey: một applied, một STALE_ROW_VERSION; đúng2reusablemoves và1report, không position âm. AA-C3 completion-vs-end: end áp dụng saucomplete hoặc SHIFT_WORK_OPEN; retry chốtUsed2/Returned8/warehouse98. AA-C4 handover-vs-end: thêm3được issue trướcend hoặc bị shiftguard từ chối; cuốiremaining/staffbatch0 vàwarehouse100, không unownedcustody.
+
+Original v3-race7 PASS trên Ctargetriêng: stockoversell/sourceapproval double-spend, duplicate receipt/issue, legacy employee receipt replay và roomtarget request/post races. Không coi các race đó là asset-registration race hoặc initial-kit race mọi tổ hợp. ConcurrencyPASS chỉ trong scenarios nêu, không chứng minh exactly-once transport/phân tán tổng quát. recovery-vs-end/return cụ thể còn ZRC06.
+
+### AA10. HTTP, authorization và frontend
+
+AA-H1 tạo synthetic HK/keeper/supervisor/DepartmentHead, actual covering shift bằng timezone/ngày thật, floor pair hợp lệ. Mở API trên random loopbackport với contentRoot/evidence/keys riêng, worker/autoend/email tắt, PMSkeyrandom, bootstrapblank. Actual connection probe/SchemaGate trước startup. Không SQL session giả thay cho bước password login trong scenario HTTP; sessions setup cho fixture chỉ phục vụ chuẩn bị data.
+
+Real sequence: anonymousRoomDetail401; loginHK; options24; POSTpersonalMR10/replay/no-stock; loginkeeper approve/confirmissue→warehouse90; HKaccept/start/checklist; no-photo complete400; multipartPNG upload; completeUSE2/replay; supervisoroperationaldetail403, workdetail200 và inspectionPASS; head khôngworkassignments đọc ownbranch200, foreignbranch403, generalassets403; HKend/retry→warehouse98. Response ResourceDto tải ảnh có fields.attachmentId; test lần đầu đọc rootattachmentId đã được sửa theo contract, không sửa production API.
+
+checks.json/api.log nằm dưới http-auth-*; host killed/waited trong finally. Đây là authenticated HTTP integration, không browser E2E. HTTP hiện chủ yếu PERSONALconsumable; LINEN accounting/config được SQL service kiểm, chưa browser/HTTP trọnlinen12. Headroom-detail status/scopedread được kiểm; đầy đủ projectionhistory/leakage/paging/visual còn AA13. Primary DEPT_MANAGER inactive được xử lý **chỉ trong fixture**.
+
+Frontend buildPASS,2existingSignalR PURE annotationwarnings; focused11PASS, Compact123PASS, full3924PASS/1SKIP/0FAIL. Browser uses mockAPI. Một skip AuthProvider legacy cần mounted positive admission; không phải approval đang chờ. Không suppress tests hoặc claim screenshot review. AA không đổi frontend source; full frontend bắt đầu ngay trước lần ghi cuối hai C#testfiles chỉ đổi việc giữ ảnh evidence (~1giây), hash frontend không thay đổi. Backend full và fixturegroups đã chạy lại sau C#delta; không diễn giải frontend như lượt khởi động sau mọi C#filewrite.
+
+### AA11. Baseline authority findings và lỗi thực thi đã giữ
+
+**Imported replenishment authority mismatch:** OM có REPLENISHMENT_VIEW/TRANSFER_REQUEST_APPROVE, thiếu REPLENISHMENT_APPROVE; keeper có permission nhưng service HandlerAuthority đòi OM. SRS/compact-ux vẫn quy định OMduyệt. NormReplenishment assert baseline403/no-stock, rồi thêm đúng existingpermission BRANCH vào OM **trong rollbackfixture** để kiểm positivecontract. Không broadadmin, không code/grantprimary change. PositivePASS không gỡ mismatch baseline; owner cần quyết định/cập nhật dữ liệu primary bằng quy trình riêng.
+
+**Imported DEPT_MANAGER inactive:** AA-S4 activate existingrole trong rollback; AA-H1 activate trong CApi fixture để kiểm capability đã duyệt, grants giữ nguyên. Primary không activeuserrole được tạo/cấp. PositivePASS chứng minh implementedcapability với role hợp lệ, không tuyên bố userlive hiện dùng được.
+
+**CLASS B account exception cần giữ rõ:** lượt legacy AccountManagementTests đầu thiếu outerrollback và đã commit synthetic account/password/sessionchanges vào đúng Accountclone trước khi fail. Không primary/unrelatedDB, nhưng vượt rollback-only business execution của nhómB. Đã báo trong phiên, không xóa evidence hoặc đổi nhãn thành provisioning hợp lệ. Test cuối có Serializableouterrollback, savepoints/ChangeTracker.Clear, syntheticemail và SaveChanges đúng. Email-failure rollback trong test này do caller/savepoint, **không là bằng chứng service-owned email transaction rollback**. Successfulfixture giữ cho owner review, không drop để che lịch sử.
+
+Các lượt lỗi vẫn ở runs/TRX/logs:134eligible đầu66PASS/68FAIL; v3race1/6→6/1→7/0; newaccounting4/2→5/1→6/0; Normauto6/1→7/0, supply3/2→4/1→5/0 với qualificationauthority; committed1/2→3/0, rồi4/2 do chọn room ngoài duty khi đã dùng hết cặp tầng, sửa tạo new syntheticroom trên tầng hợp lệ→6/0. HTTProotattachmentId fail→pass. Compile nullablequantity/localname/missingusing đã sửa; một build cũ có2MSB3026 copyretry do overlappingtest, finalbuild sạch. Không che các lượtfailed hoặc dùng lượt cũ thay latest.
+
+Helper ExecutionEvidence trước đây dọn ảnh khi Dispose; lượt AA SQL cuối giữ ảnh synthetic dưới sql-evidence để review với IDs trong TRX. Các ảnh đã dọn ở lượt cũ không được gọi là vẫn tồn tại; authenticatedHTTP artifacts giữ riêng. Lỗi SQL lịch sử “Incorrect syntax near ')'” từ S không tái hiện trong runs hiện tại; rootcause vẫn chưa xác nhận, không tuyên bố fix bằng fixture ports. Lỗi audittool/path/glob/duplicateoperationapplypatch được ghi trong transcript, không tính là testPASS.
+
+### AA12. Original AC01–AC120 reassessment
+
+**120 = 107 PASS + 13 BLOCKED + 0 FAIL + 0 NOT_RUN.** PASS chỉ theo method/scenario ghi, không mở rộng sang mọi role/branch/race/HTTPpath. Tên fixed9 giữ định danh nhưng policyhiệnlà12với9targetscũ+3LINEN; employee-receive/end semantics theo14/12. Reassessment không thay A–Z hoặc cộng AC vào test counts.
+
+| ID | Requirement giữ định danh | Z | AA | Evidence / giới hạn |
+| --- | --- | --- | --- | --- |
+| AC01 | Initial fixed9 zero holdings | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC02 | Start không issue | BLOCKED | PASS | SQL-V3 WorkdayStartsWithoutAllocation…; SQL-AUTO NormScheduledStaff/NormInitialShortage: start/sync không movement/allocation. |
+| AC03 | Request không stock | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC04 | Keeper approve/post integrated | BLOCKED | PASS | SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC05 | Employee receipt | BLOCKED | PASS | SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC06 | Partial/no double stock | BLOCKED | PASS | SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC07 | Additional V3 | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC08 | Eligible 403 sửa đúng | PASS | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC09 | Unauthorized 403 | BLOCKED | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC10 | Không loop | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC11 | Loading/error Việt | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC12 | Own workspace | BLOCKED | PASS | SQL-V3 own history/other-user denial + UI_MOCK workspace; receipt UI theo lifecycle14/12. |
+| AC13 | Other-user holdings deny | BLOCKED | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC14 | Technician không HK form | BLOCKED | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC15 | Maintenance có vật tư | BLOCKED | PASS | SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC16 | Maintenance không vật tư | BLOCKED | PASS | SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC17 | Personal/room tách | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC18 | Ordinary request no stock | BLOCKED | BLOCKED | Ordinary IR routing SQL PASS nhưng chưa assertion stock delta riêng xuyên create/submit/process/complete. Không dùng LINEN IR liên kết MR thay criterion này. |
+| AC19 | Supervisor/OM tạo room request và thủ kho physical issue | PASS | PASS | SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC20 | Năm nhóm đúng | PASS | PASS | SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC21 | Catalog unchanged | PASS | PASS | SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC22 | Stock filters/paging | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC23 | Đăng ký tài sản không đổi inventory/stock | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC24 | Bulk identities UI | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC25 | Vietnamese labels | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC26 | Room data display | BLOCKED | PASS | SQL-V3 RoomHistoryReadsActualFixedAssetsAndReusablePositions + AA-S4 room asset counts + UI_MOCK identity/condition; giới hạn projection history tại RM01. |
+| AC27 | End no-auto-return SQL | BLOCKED | PASS | AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC28 | Overnight runtime | BLOCKED | BLOCKED | Overnight runtime unit PASS; 15 Cycle SQL và các Dispatch boundary cases chưa execute vì literal localhost trỏ sai instance. |
+| AC29 | Inspection/REWORK E2E | BLOCKED | BLOCKED | AA-S5 và SQL-V3 inspection/REWORK service PASS; full dispatch scheduler→inspection integration không được chứng nhận khi 54 Dispatch/Cycle tests chưa chạy. |
+| AC30 | PMS/Booking E2E | BLOCKED | BLOCKED | PMS auth/readiness unit hiện có PASS; external PMS/Booking Simulator sync chưa chạy. |
+| AC31 | Branch/warehouse/department scope deny | BLOCKED | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC32 | OM/keeper SQL disposal | BLOCKED | PASS | SQL-V3 WriteOff* authority/reject/reservation/physical once PASS. Không thêm quyền configuration hoặc giả approval=physical. |
+| AC33 | Không live mutation | PASS | PASS | SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC34 | Không schema/patch changes | PASS | PASS | SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC35 | Bỏ giải thích dư | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC36 | Không selector branch/kho | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC37 | Resolve kho authoritative | PASS | PASS | SQL-V3 warehouse/policy options + unit authoritative resolver ambiguity; không hardcode warehouse fallback. |
+| AC38 | Kho ambiguous/unavailable | PASS | PASS | SQL-V3 warehouse/policy options + unit authoritative resolver ambiguity; không hardcode warehouse fallback. |
+| AC39 | Initial tools + cleaning + six amenities | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC40 | Read-only initial UI | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC41 | Server validates initial fixed targets | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC42 | Zero holdings có thể request | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC43 | Usable holdings reduce kit | BLOCKED | BLOCKED | Formula/unit và actual custody PASS; chưa SQL initial12 với đầy đủ clean/dirty/damaged/unverified holdings và covered-kit combinations. |
+| AC44 | Covered holdings không cấp thừa | BLOCKED | BLOCKED | Formula/unit và actual custody PASS; chưa SQL initial12 với đầy đủ clean/dirty/damaged/unverified holdings và covered-kit combinations. |
+| AC45 | Outstanding không cộng trùng | BLOCKED | PASS | SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC46 | Initial no stock/holdings | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC47 | Năm category tabs | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC48 | Group/eligibility filters | BLOCKED | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC49 | Table alignment | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC50 | Select-all current only | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC51 | Indeterminate | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC52 | Selections/qty qua tab | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC53 | Combined summary | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC54 | Only selected payload | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC55 | Invalid quantity/duplicates | BLOCKED | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC56 | Submit lock/idempotency | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC57 | Terminal403 no loop | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC58 | Overnight original date | BLOCKED | BLOCKED | Overnight runtime unit PASS; 15 Cycle SQL và các Dispatch boundary cases chưa execute vì literal localhost trỏ sai instance. |
+| AC59 | Integrated manual lifecycle | BLOCKED | PASS | AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC60 | No DB/schema/patch/permission changes | PASS | PASS | SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC61 | MOP/CLOTH lifecycle/UOM | BLOCKED | PASS | SQL catalog/lifecycle/UOM và actual issue CL-MOP/DEMO-ITEM-5; không thay lifecycle/catalog. |
+| AC62 | Glove lifecycle/UOM | BLOCKED | PASS | SQL catalog/lifecycle/UOM và actual issue CL-MOP/DEMO-ITEM-5; không thay lifecycle/catalog. |
+| AC63 | Sáu room consumables trong fixed kit | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC64 | Target khớp policy fixed9 | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC65 | Initial không phụ thuộc assignment/capacity/A | BLOCKED | BLOCKED | SQL fixed12 với zero assignments/norms PASS; chưa scenario thay assignment/capacity rồi đối chiếu KitVersion trên cùng duty. |
+| AC66 | Zero assignments vẫn tạo kit9 | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC67 | Initial vs actual use độc lập | BLOCKED | PASS | AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC68 | Không consume reusable | BLOCKED | PASS | AA-S6 LINEN placements/recovery không USE; SQL-V3 reusable receipt/return giữ custody; policy checklist loại tools khỏi consumable route. |
+| AC69 | Used gloves không returned usable | BLOCKED | BLOCKED | Actual consumable USE/return SQL PASS với shampoo; chưa scenario riêng găng đã USED bị reject khi cố trả thành usable. |
+| AC70 | Giữ 30/5 | PASS | PASS | SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC71 | Nine codes/lifecycle/UOM resolve | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC72 | Không cần active Group A | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC73 | Đổi assignment không đổi KitVersion | BLOCKED | BLOCKED | SQL fixed12 với zero assignments/norms PASS; chưa scenario thay assignment/capacity rồi đối chiếu KitVersion trên cùng duty. |
+| AC74 | Missing/incompatible kit rõ lỗi | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC75 | 24 non-maintenance options | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC76 | Cả6 maintenance bị deny | PASS | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC77 | Chặn maintenance và generic personal bypass | PASS | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC78 | Linen6 gửi trực tiếp keeper qua INTERNAL_REQUEST | BLOCKED | PASS | AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC79 | Linen intent không tiêu hao | BLOCKED | PASS | AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC80 | Linen không tạo inventory/laundry giả | BLOCKED | PASS | AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC81 | RM-SLIPPER đúng consumable route | PASS | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC82 | HK own-work ROOM gồm 5 món tạo MR trực tiếp keeper | BLOCKED | PASS | SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC83 | ROOM không vào personal holdings | BLOCKED | BLOCKED | Manager-origin room physical post không tăng staff balance đã PASS. HK-origin assigned-room test mới tới keeper approve, chưa physical post trên chính HK-origin document; không suy toàn tiêu chí từ manager. |
+| AC84 | HK room context theo assignment/duty/turnover | BLOCKED | PASS | SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC85 | HK không bypass generic/inherited/bulk/issue/history | PASS | PASS | SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC86 | Mixed PERSONAL/LINEN/ROOM đúng workflow | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC87 | Mixed all-or-none, không false success | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC88 | Mixed replay không tạo duplicate | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC89 | Select-all loại maintenance/disabled | PASS | PASS | UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC90 | Selections/quantity/room context giữ | BLOCKED | PASS | SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC91 | Expanded catalog không thay initial9 | BLOCKED | PASS | SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC92 | Manual lifecycle invariants | BLOCKED | PASS | AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC93 | Maintenance task-specific giữ | BLOCKED | PASS | SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC94 | Không live/schema/patch/grant/lifecycle mutation | PASS | PASS | SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC95 | Một primary registration action | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC96 | Một phòng/Nhiều phòng | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC97 | Active types authoritative | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC98 | Authorized Administrator can create a valid new asset type through the existing reference catalog workflow. | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC99 | Duplicate/invalid types denied | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC100 | Ngăn actor không đủ quyền tạo ASSET_TYPE, bao gồm OM thiếu global catalog authority | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC101 | New type selected, draft giữ | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC102 | Type alone không asset/item | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC103 | Default asset name | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC104 | Backend unique generated code | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC105 | Department authoritative | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC106 | Missing department không arbitrary | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC107 | GOOD default, condition choices giữ | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC108 | Không fabricate optional metadata | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC109 | Bulk add đúng quantity | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC110 | Target chỉ shortage | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC111 | Đủ/trên target không thêm | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC112 | Select-all/filter persistence | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC113 | Preview row/totals không mutation | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC114 | Individual identity/code | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC115 | Concurrent/repeated no duplicate | BLOCKED | BLOCKED | SQL asset replay/target guards PASS; chưa multi-session asset registration identity race. Room-target race không thay asset race. |
+| AC116 | Cross-branch/unauthorized registration | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC117 | Actual REGISTER/audit provenance | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC118 | Existing identity/condition/history giữ | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC119 | Dynamic type downstream maintenance | BLOCKED | BLOCKED | Dynamic type creation/registration SQL PASS; chưa chuỗi maintenance hoàn chỉnh với loại vừa tạo. |
+| AC120 | No inventory/stock/holdings/reusable mutation | PASS | PASS | SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+
+### AA13. All70 Round Z cases reassessment
+
+**70 = 47 PASS + 23 BLOCKED + 0 FAIL + 0 NOT_RUN.** Những hàng BLOCKED do coverage gap dù fixture nay có sẵn được ghi đúng thiếu testcase/assertion; không còn đổ mọi gap cho “owner chưa cấp quyền fixture”. 54localhost là infrastructureblocker riêng. Không lấy HTTP200 hoặc ledger totals thay field-level projection/auth/visual assertions.
+
+| ID | Requirement giữ định danh | Z | AA | Evidence / giới hạn |
+| --- | --- | --- | --- | --- |
+| HK01-01 | Existing nine material targets remain unchanged. | PASS | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-02 | Linen targets are exactly 5 sheets, 10 pillowcases and 10 bath towels. | PASS | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-03 | Initial kit does not include duvet covers, blankets, pillows or face towels. | PASS | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-04 | Kit remains independent of assigned room count. | BLOCKED | BLOCKED | Kit12 zero-assignment SQL PASS; chưa đổi assigned-room count trong cùng duty rồi đối chiếu version/targets. |
+| HK01-05 | Actual eligible clean holding and outstanding pipeline reduce required quantities. | BLOCKED | BLOCKED | Actual issue/custody/pipeline SQL PASS; chưa đủ ma trận initial shortage với clean/dirty/damaged/unverified/covered holdings. |
+| HK01-06 | Opening the form does not issue materials. | BLOCKED | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-07 | Submitting the request does not create physical handover evidence. | BLOCKED | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-08 | Authorized Storekeeper handover creates exactly the actual clean custody. | BLOCKED | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-09 | Retry does not duplicate requests or handover. | BLOCKED | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-10 | Vật tư của tôi shows actual clean remaining. | BLOCKED | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-11 | Additional linen request remains available under existing eligibility. | BLOCKED | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-12 | Dirty, damaged and unverified linen is excluded from clean capacity. | BLOCKED | BLOCKED | AA-S6 xác nhận DIRTY/DAMAGED không Remaining sạch; chưa synthetic unverified linen khác0 để kiểm capacity. |
+| HK01-13 | Old LINEN requests are not fabricated into historical received quantities. | BLOCKED | BLOCKED | Không backfill old IR trong source; chưa tạo legacy LINEN IR độc lập không linked-MR và assert custody/history không tăng. |
+| HK01-14 | Shift-end reconciliation preserves history and never returns fictitious stock. | BLOCKED | PASS | SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK02-01 | Checklist opens only for actual authorized started CLEANING/REWORK. | BLOCKED | BLOCKED | AA-H1 actual assigned started CLEANING checklist/complete PASS; chưa negative checklist trước start/unassigned đầy đủ. Không suy chữ only từ happy path. |
+| HK02-02 | Legitimate cross-floor support work is eligible. | BLOCKED | BLOCKED | 54 Dispatch/Cycle tests gồm support/floor paths chưa execute vì literal localhost trỏ default instance. |
+| HK02-03 | Arbitrary unrelated rooms are denied. | BLOCKED | BLOCKED | Generic room-request/foreign-branch denial đã SQL/HTTP PASS; chưa direct checklist GET/complete trên unrelated assigned work bằng HTTP. |
+| HK02-04 | Checking a row does not itself deduct materials. | PASS | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-05 | Zero actual usage is supported. | PASS | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-06 | Actual quantity cannot exceed current usable holding. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-07 | Linen combination convenience action sets 1/2/2 quantities. | PASS | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-08 | Individual linen quantities can be adjusted. | PASS | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-09 | Valid photo evidence remains required. | PASS | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-10 | Successful completion records actual consumable USE once. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-11 | Warehouse stock is not deducted twice. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-12 | Linen placement reduces clean custody without consumable USE. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-13 | Report persistence, accounting and work completion are atomic. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-14 | Failed completion does not leave partial deductions. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-15 | Same operation retry does not duplicate accounting. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-16 | Concurrent submissions cannot overdraw holdings. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-17 | Old generic manual USE path cannot duplicate room checklist usage. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-18 | Existing chemical consumption remains supported. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-19 | Reusable cleaning tools cannot be consumed as amenities. | BLOCKED | BLOCKED | Policy loại tools; chưa thử consume CL-MOP/CL-CLOTH trên mọi manual/checklist path bằng current SQL. |
+| HK02-20 | Inspection displays actual immutable checklist evidence. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-21 | REWORK records only additional actual usage. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-22 | Previous physical usage is not reversed merely due to failed inspection. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-23 | Existing Maintenance completion remains unaffected. | PASS | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-24 | Existing after-shift work continuation remains compatible. | BLOCKED | PASS | AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| RM01-01 | Authorized Department Head can open scoped Room Detail. | BLOCKED | PASS | AA-S4 đọc mọi phòng branch, actual asset counts/no fabricated consumable stock; AA-H1 head200/foreign403/general assets403; UI6sections. Role chỉ active trong fixture. |
+| RM01-02 | Actual fixed assets display correct identity and condition. | PASS | PASS | AA-S4 đọc mọi phòng branch, actual asset counts/no fabricated consumable stock; AA-H1 head200/foreign403/general assets403; UI6sections. Role chỉ active trong fixture. |
+| RM01-03 | Reusable items display actual room positions. | BLOCKED | BLOCKED | RoomHistory actual position SQL PASS; chưa assert khác 0 positions qua operational-detail composite endpoint. |
+| RM01-04 | Linen displays verified replacement history. | BLOCKED | BLOCKED | AA-S6 lưu actual movement/report đúng; chưa assert endpoint operational-detail trả lịch sử LINEN/recovery cũ/mới đầy đủ. |
+| RM01-05 | Consumables display verified replenishment history. | BLOCKED | BLOCKED | AA-S5 actual USE/report PASS; chưa assert composite API trả đúng consumable replenishment history theo report. |
+| RM01-06 | No fabricated current room consumable inventory. | PASS | PASS | AA-S4 đọc mọi phòng branch, actual asset counts/no fabricated consumable stock; AA-H1 head200/foreign403/general assets403; UI6sections. Role chỉ active trong fixture. |
+| RM01-07 | Latest report and previous turnover are clearly distinguished. | BLOCKED | BLOCKED | Chưa scenario nhiều turnover + paging để đối chiếu current/latest/previous report. |
+| RM01-08 | Inspection and REWORK history remains traceable. | BLOCKED | BLOCKED | Inspection/REWORK SQL PASS; chưa assert toàn chuỗi đó qua workHistory/reports của composite endpoint. |
+| RM01-09 | Wrong branch and unauthorized access are denied. | BLOCKED | PASS | AA-S4 đọc mọi phòng branch, actual asset counts/no fabricated consumable stock; AA-H1 head200/foreign403/general assets403; UI6sections. Role chỉ active trong fixture. |
+| RM01-10 | Restricted domain data is not leaked in API responses. | BLOCKED | BLOCKED | General assets403 và explicit DTO/source whitelist có; chưa assertion field-level leakage với đủ restricted domain records. |
+| RM01-11 | No new mutation authority is created. | BLOCKED | PASS | AA-S4 đọc mọi phòng branch, actual asset counts/no fabricated consumable stock; AA-H1 head200/foreign403/general assets403; UI6sections. Role chỉ active trong fixture. |
+| RM01-12 | Existing room list and deep links remain functional. | BLOCKED | BLOCKED | UI/mock regression PASS từng phần; chưa full-shell deep-link/room-list admission với phiên Department Head thật. |
+| RM01-13 | Loading, empty, unavailable and error states are accurate. | BLOCKED | BLOCKED | Happy path/401/403 HTTP PASS; chưa đủ empty/unavailable/loading/error states của composite UI. |
+| RM01-14 | Responsive layout is usable at supported viewport sizes. | BLOCKED | BLOCKED | Không chụp và review screenshot Round AA; DOM/mock không chứng nhận mọi viewport của recovery controls. |
+| AUTH-01 | DEPT_MANAGER đọc mọi phòng trong branch được phép | BLOCKED | PASS | AA-S4/AA-H1 branch-wide head không assignment, deny foreign/supervisor; AA-C1/C6 immutable report; AA-S5 FAIL/REWORK/reinspection. Không primary role/grant mutation. |
+| AUTH-02 | Không lọc Department Head theo floor/assignment | BLOCKED | PASS | AA-S4/AA-H1 branch-wide head không assignment, deny foreign/supervisor; AA-C1/C6 immutable report; AA-S5 FAIL/REWORK/reinspection. Không primary role/grant mutation. |
+| AUTH-03 | Đọc đủ các phần Room Detail đã phê duyệt | BLOCKED | BLOCKED | SQL head đọc mọi phòng và UI6sections PASS; chưa đầy đủ actual khác 0 inventory/maintenance/report dữ liệu cho sáu phần composite. |
+| AUTH-04 | Từ chối branch ngoài quyền | BLOCKED | PASS | AA-S4/AA-H1 branch-wide head không assignment, deny foreign/supervisor; AA-C1/C6 immutable report; AA-S5 FAIL/REWORK/reinspection. Không primary role/grant mutation. |
+| AUTH-05 | Room Detail không mở quyền ghi asset/stock | BLOCKED | PASS | AA-S4/AA-H1 branch-wide head không assignment, deny foreign/supervisor; AA-C1/C6 immutable report; AA-S5 FAIL/REWORK/reinspection. Không primary role/grant mutation. |
+| AUTH-06 | Supervisor không vào API Room Detail của Department Head | BLOCKED | PASS | AA-S4/AA-H1 branch-wide head không assignment, deny foreign/supervisor; AA-C1/C6 immutable report; AA-S5 FAIL/REWORK/reinspection. Không primary role/grant mutation. |
+| AUTH-07 | Supervisor đọc báo cáo của inspection hợp lệ | BLOCKED | BLOCKED | Supervisor HTTP đọc work và inspect PASS; chưa negative scoped-report suite đủ current/foreign/expired inspection assignment. |
+| AUTH-08 | Không sửa báo cáo vật tư đã commit | BLOCKED | PASS | AA-S4/AA-H1 branch-wide head không assignment, deny foreign/supervisor; AA-C1/C6 immutable report; AA-S5 FAIL/REWORK/reinspection. Không primary role/grant mutation. |
+| AUTH-09 | Dispatch/cross-floor giữ hoạt động | BLOCKED | BLOCKED | Giữ guards; 35 Dispatch +15 Cycle +4 Dispatch concurrency bị localhost blocker. |
+| AUTH-10 | PASS/FAIL/REWORK giữ hoạt động | BLOCKED | PASS | AA-S4/AA-H1 branch-wide head không assignment, deny foreign/supervisor; AA-C1/C6 immutable report; AA-S5 FAIL/REWORK/reinspection. Không primary role/grant mutation. |
+| AUTH-11 | API tự chặn độc lập UI | BLOCKED | PASS | AA-S4/AA-H1 branch-wide head không assignment, deny foreign/supervisor; AA-C1/C6 immutable report; AA-S5 FAIL/REWORK/reinspection. Không primary role/grant mutation. |
+| AUTH-12 | Composite response không lộ dữ liệu bị hạn chế | BLOCKED | BLOCKED | DTO whitelist/source và một số denial có; composite leakage assertions đầy đủ còn thiếu. |
+| ZRC-01 | FIRST room0 giảm clean staff/tăng room, không recovery giả. | BLOCKED | PASS | AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-02 | REPLACE lặp/một phần: room delta=placed−dirty−damaged, bảo toàn tổng. | BLOCKED | PASS | AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-03 | Dirty/damaged riêng, không vượt room sau reservations, không tăng clean capacity. | BLOCKED | BLOCKED | DIRTY/DAMAGED riêng và excess recovery PASS; chưa recovery trên linen có incident-unavailable/write-off reservations khác0. |
+| ZRC-04 | Legacy/missing không tự opening/WRITE_OFF; discrepancy và incident giữ. | BLOCKED | PASS | AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-05 | Recovery+placement+USE+report+complete rollback toàn bộ khi lỗi. | BLOCKED | PASS | AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-06 | Recovery/replacement/end race không âm/double; trả dirty/damaged không READY. | BLOCKED | BLOCKED | Distinct-key linen replacement race, consumable complete-vs-end và condition returns PASS riêng; chưa linen recovery-vs-end/return race riêng. |
+
+### AA14. Regression evidence cuối và reproduction
+
+Evidence local %TEMP%\hotelops-round-aa; package/run/TRX/logs/CSV không đưa repo.
+
+| Verification | Kết quả cuối | Evidence |
+| --- | --- | --- |
+| Restore / build | PASS,0 warnings / 0 errors | restore-source-final.log; build-source-final.log |
+| Full backend, envscrub | 512PASS/201SKIP/0FAIL,713total | backend-source-final.log/.trx |
+| Original188 eligible | 134PASS,54BLOCKED_NOT_RUN,0FAIL | original-188-outcomes.csv/json; AA6TRX |
+| NewAA13 | 13PASS/0FAIL | new-integration-outcomes.json; AA7TRX |
+| Backend identity union | 659PASS/54BLOCKED/0FAIL,713total | test-identity-audit.json |
+| Frontendbuild | PASS;2SignalRwarnings | frontend-build-complete.log |
+| Focused / Compact | 11PASS / 123PASS | frontend-focused-complete.log; compact-complete.log |
+| Frontendfull | 3924PASS/1SKIP/0FAIL | frontend-full-complete.log; frontend-complete-results.json |
+| Fixturecontract/identity | 8/8PASS; primaryonlyreadonly | mapping/provision/probe logs; fixture-final-inventory.json |
+| Git/fileintegrity | diff--checkPASS;11databasefiles/exporthash/A–Zprefixunchanged | final-integrity-aa.json; diff-check-aa.log |
+
+~~~powershell
+dotnet restore HotelOps.slnx
+dotnet build HotelOps.slnx --no-restore
+# Full safe suite: scrub HOTELOPS_* only in this process.
+dotnet test HotelOps.slnx --no-build --no-restore
+# Exact group/target/class from test-groups.json or new-integration-tests.json:
+# Run-Group.ps1 -Group v3 -Execute -OwnerApproval 'B:HotelOpsCompactDispatchTest202612062008'
+# Run-Group.ps1 -Group round-aa-committed -Execute -OwnerApproval 'C:HotelOpsCompactV3Test2026121501'
+# Run-Group.ps1 -Group round-aa-http -Execute -OwnerApproval 'C:HotelOpsCompactApiTest202612150001'
+# From frontend:
+npm.cmd run build
+node --test tests/compact-hk15-materials.test.mjs
+npm.cmd run test:compact:ci
+npm.cmd test
+# Root:
+git diff --check
+~~~
+
+Giữ .NETtestgroupenvrestore, không chỉnh user/machineenv hoặc sharedconnectionstring. Full safe suite 201 SKIP gồm188gốc+13mới; trong đó147được chạy riêngPASS,54cònblocked. Không ghi “all201skip đã pass” hoặc “713PASS”. Audit hash và commands của primary không chứng minh database ngừng hoạt động trước tác vụ owner/ứng dụng khác.
+
+### AA15. Exact consolidated implementation manifest
+
+**92 paths = 87 source/test + 5 docs**, gồm toàn bộ Y/Z chưa commit và AA ports/harness; Z51không còn là số files commit cuối. Đây là danh sách review/tickGitHubDesktop, không phải đã stage. AA không sửa production logic thêm; production source trong danh sách là thay đổi kế thừa.
+
+- docs/HotelOps_V3_Post_Integration_Summary.md
+- docs/SDS_HotelOps.md
+- docs/SRS_HotelOps.md
+- docs/srs/rooms-and-housekeeping.md
+- docs/ui/compact-ux.md
+- frontend/src/compact/api.ts
+- frontend/src/compact/clean-linen-custody.tsx
+- frontend/src/compact/cleaning-completion-report.tsx
+- frontend/src/compact/cleaning-material-checklist.tsx
+- frontend/src/compact/confirm-personal-issue.tsx
+- frontend/src/compact/documents.tsx
+- frontend/src/compact/internal-settings.tsx
+- frontend/src/compact/personal-material-request.tsx
+- frontend/src/compact/personal-materials.tsx
+- frontend/src/compact/room-operational-detail.tsx
+- frontend/src/compact/rooms.tsx
+- frontend/src/compact/shift-supply-balances.tsx
+- frontend/src/compact/work.tsx
+- frontend/tests/compact-hk15-materials.test.mjs
+- frontend/tests/compact-material-verification.test.mjs
+- frontend/tests/compact-shift-material-lifecycle.test.mjs
+- frontend/tests/compact-shift-reminders.test.mjs
+- frontend/tests/maintenance-photo-report.test.mjs
+- src/HotelOps.Api/Compact/Contracts/CleaningMaterialContracts.cs
+- src/HotelOps.Api/Compact/Contracts/Common.cs
+- src/HotelOps.Api/Compact/Contracts/InternalRequestTypeRequest.cs
+- src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs
+- src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs
+- src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs
+- src/HotelOps.Api/Compact/Controllers/SuppliesController.cs
+- src/HotelOps.Api/Compact/Services/CleanLinenCustody.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.LinenSupply.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.InitialKit.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.MaterialCoordination.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs
+- src/HotelOps.Api/Compact/Services/ReusableInventoryService.cs
+- src/HotelOps.Api/Compact/Services/RoomService.OperationalDetail.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.ChecklistUse.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.LinenCustody.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.PersonalUse.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.Receipt.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.WorkUse.cs
+- src/HotelOps.Api/Compact/Services/WorkService.CleaningReports.cs
+- src/HotelOps.Api/Compact/Services/WorkService.InternalRequestConfig.cs
+- src/HotelOps.Api/Compact/Services/WorkService.MaterialChecklist.cs
+- src/HotelOps.Api/Compact/Services/WorkService.cs
+- tests/HotelOps.Compact.Tests/AcceptedRecoveryDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/AccountManagementTests.cs
+- tests/HotelOps.Compact.Tests/AutomaticReturnDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/AutomaticReusableReturnDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/AutomaticShiftDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/CleaningMaterialPolicyTests.cs
+- tests/HotelOps.Compact.Tests/DispatchRegressionFixture.cs
+- tests/HotelOps.Compact.Tests/HistoricalRoomAssessmentDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/InternalRequestConfigurationDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/LegacyCleaningShiftDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/LinenIntegrationPolicyTests.cs
+- tests/HotelOps.Compact.Tests/MaintenanceExecutionDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/MaintenanceWorkerTests.cs
+- tests/HotelOps.Compact.Tests/MissingAssetClosureTests.cs
+- tests/HotelOps.Compact.Tests/MissingItemsDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/MissingItemsWorkflowDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs
+- tests/HotelOps.Compact.Tests/Note2511MaintenanceDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/Note2511TransferDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/ReplenishmentReceiptDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/RoundAAWorkerFixture.cs
+- tests/HotelOps.Compact.Tests/ShiftAccessNoticeDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/SupervisorHandoverDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/TaskSupplyDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/V3ConcurrencyTests.cs
+- tests/HotelOps.Compact.Tests/V3DirectBypassTests.cs
+- tests/HotelOps.Compact.Tests/V3ExecutionFlowTests.cs
+- tests/HotelOps.Compact.Tests/V3HoldingsTests.cs
+- tests/HotelOps.Compact.Tests/V3IntegrationTests.cs
+- tests/HotelOps.Compact.Tests/V3MaintenanceResumedTests.cs
+- tests/HotelOps.Compact.Tests/V3PersonalIssueTests.cs
+- tests/HotelOps.Compact.Tests/V3PersonalMaterialTests.cs
+- tests/HotelOps.Compact.Tests/V3ReceiptBatchIntegrityTests.cs
+- tests/HotelOps.Compact.Tests/V3ReusableReplacementTests.cs
+- tests/HotelOps.Compact.Tests/V3ReworkMaterialTests.cs
+- tests/HotelOps.Compact.Tests/V3RoomSupplyAuthorizationTests.cs
+- tests/HotelOps.Compact.Tests/V3RoomTargetRaceTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAAAccountingTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAACommittedTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAAHttpTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAAIntegrationTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAANormFixture.cs
+- tests/HotelOps.Compact.Tests/V3WriteOffTests.cs
+- tests/HotelOps.Compact.Tests/WorkerIntegrationTests.cs
+
+Không tick owner-owned database/patches/20261206_housekeeping_dispatch.sql, .impeccable/, docs/verification/hotelops-v3/, docs/deployment/HotelOps_V3_Docker_Smoke_Fix.md; không tick exports/backups/credentials/TEMP/provisioning/logs/TRX/screenshots/build. Không discard/xóa các thay đổi owner. Không chỉ commit testsUI bỏ DTO/serviceproduction kế thừa. Suggested message sau review: test(hotelops): verify isolated material lifecycle and port current-contract fixtures.
+
+### AA16. Remaining blockers, retention và owner handoff
+
+| Finding | Evidence / next action |
+| --- | --- |
+| P0full regression:54localhostcases | Owner review kết nối an toàn arrangement cho driver thực, re-probe đúnginstance; agent không được tự đổi alias toàn máy. Fixture đã sẵn, không yêu cầu tạo lại8 database |
+| P1baseline authority | OMreplenishmentpermission mismatch và inactiveDEPT_MANAGER; owner quyết định dữ liệu primary. Positive syntheticfixture không tự đổi policy/grants |
+| P1coverage | Originalblocked:AC18, AC28, AC29, AC30, AC43, AC44, AC58, AC65, AC69, AC73, AC83, AC115, AC119. Newblocked:HK01-04, HK01-05, HK01-12, HK01-13, HK02-01, HK02-02, HK02-03, HK02-19, RM01-03, RM01-04, RM01-05, RM01-07, RM01-08, RM01-10, RM01-12, RM01-13, RM01-14, AUTH-03, AUTH-07, AUTH-09, AUTH-12, ZRC-03, ZRC-06. Chi tiết từngscenario ở AA12–13; pooled-return material-history với lượng khác0 chưa được chứng nhận đủ |
+| P1external/visual | ExternalPMS/BookingSimulator, browserE2E/Docker và currentvisualreview chưa chạy; không dùng mock thay |
+| P1history | SQLsyntaxerror lịch sử không tái hiện/rootcausechưabiết; accountCLASSBexception và caller-savepoint caveat giữ |
+| Compatibility | API/UI Y/Z deploy cùngversion; requestkey chưa bền qua reload; primarylifecyclepatch không reapply |
+
+Giữ cả8 fixtures sau test; không tựdelete vì owner chưa review. Inventoryfiles/storage tại AA4; localhostblockedfixtures cũng giữ. Testhost/worker đã dừng, không gửi ra hệ thống thật. Cleanup **owner-only** qua D:\HotelOps_RoundAA_Provisioning\90-owner-cleanup.sql: mặc định @Execute=0 preview, exactinstance/eightnames/physicalpaths, từchốisessions/locks. Chỉowner đổi@Execute=1 sau khi chấp nhận evidence, dừngmọihost/worker/SSMSconnection và xácminhfixturechưađược dùng cho mụcđíchkhác. Không dùng wildcard hoặc xóa primary/SimulationTest, không dùng WITH REPLACE, SINGLE_USER hoặc ROLLBACK IMMEDIATE. Agent khôngexecute cleanup.
+
+Không còn chờ permission cho provisioning hoặc CLASS B/C tám targets: authorization đã dùng. Owner next action là reviewmanifest/report, giải quyết localhost bênngoài phạmvihiệntại và hai baseline authoritydecisions; không yêu cầu lại manual provisioning. Integration/releaseNOT_READY không đồng nghĩa đã quan sát corruption; các luồng đã execute có delta/provenance/rollback như ghi.
+
+~~~text
+AUTONOMOUS_FIXTURE_AUTHORIZATION = APPROVED
+IDENTITY_INSERT_DEFECTS_FIXED = YES_ONE_BATCH_PER_IDENTITY_TABLE_AND_SANITIZED_WORK_ID_FIX
+PROVISIONING_PACKAGE_REVALIDATED = YES_STATIC_ENGINE_CONTRACT_AND_FINAL_HASHES
+FAILED_FIXTURE_RECOVERED = YES_REUSED_VERIFIED_EMPTY_DISPATCH
+FIXTURES_CREATED = 7_NEW_PLUS_1_OWNER_CREATED_RECOVERED
+FIXTURES_VERIFIED = 8
+FIXTURES_RECREATED = 0
+FIXTURE_CONTRACTS_VERIFIED = 8_SCHEMAGATE_ALL_MAPPINGS_57_237_119_44_7
+PRIMARY_DATABASE_CHANGED = NO
+PRIMARY_DATABASE_PERMISSION_CHANGED = NO
+UNRELATED_DATABASES_CHANGED = NO
+FIXTURE_GUARDS_PRESERVED = YES
+LOCALHOST_CONNECTION_VERIFIED = WRONG_INSTANCE_KIENPC_DEFAULT_FAIL_CLOSED_54_BLOCKED
+ORIGINAL_188_TESTS_EXECUTED = 134
+ORIGINAL_188_TESTS_PASS = 134
+ORIGINAL_188_TESTS_FAIL = 0
+ORIGINAL_188_TESTS_SKIP = 54_BLOCKED_NOT_RUN
+NEW_INTEGRATION_TESTS_ADDED = 13_ALL_PASS
+TOTAL_BACKEND_PASS = 659_UNIQUE_COMBINED_SAFE_AND_ENABLED_GROUPS
+TOTAL_BACKEND_FAIL = 0
+TOTAL_BACKEND_SKIP = 54_BLOCKED
+BACKEND_SAFE_SUITE = 512_PASS_201_SKIP_0_FAIL
+FRONTEND_BUILD = PASS_2_EXISTING_SIGNALR_WARNINGS
+FRONTEND_TESTS = 3924_PASS_1_SKIP_0_FAIL
+COMPACT_CI = 123_PASS_0_FAIL
+CONSUMABLE_100_90_97_VERIFIED = PASS_SQL_ROLLBACK_ACTUAL_LEDGER_BATCH_REPORT_IDS
+LINEN_CONSERVATION_VERIFIED = PASS_FIRST_REPLACE_PARTIAL_ADD_RECOVER_CONDITIONED_END
+COMPLETION_ATOMICITY_VERIFIED = PASS_SERVICE_OWNED_CLASS_C_SIX_FAULT_STAGES
+ROLLBACK_VERIFIED = COMPLETION_SIX_STAGES_AND_MIXED_PERSONAL_LINEN_TWO_STAGES
+IDEMPOTENCY_VERIFIED = SQL_HTTP_REPLAY_CHANGED_PAYLOAD_AND_RESPONSE_LOST_SCENARIOS
+CONCURRENCY_VERIFIED = 7_ORIGINAL_PLUS_4_AA_RACES_SPECIFIED_SCOPE_4_DISPATCH_RACES_BLOCKED
+HTTP_VERIFIED = AUTHENTICATED_PERSONAL_PHOTO_INSPECTION_END_AND_SCOPE_PASS
+BROWSER_E2E_VERIFIED = NO_UI_MOCK_ONLY
+DEPT_MANAGER_AUTHORIZATION_VERIFIED = SQL_HTTP_PASS_SYNTHETIC_ACTIVE_ROLE_PRIMARY_ROLE_INACTIVE
+SUPERVISOR_SCOPE_VERIFIED = ROOM_DETAIL_HTTP_403_INSPECTION_PASS_FULL_NEGATIVE_MATRIX_INCOMPLETE
+ORIGINAL_ACCEPTANCE_REASSESSMENT = 107_PASS_13_BLOCKED_0_FAIL
+NEW_ACCEPTANCE_REASSESSMENT = 47_PASS_23_BLOCKED_0_FAIL
+VERIFIED_DEFECTS_FIXED = PROVISIONING_IDENTITY_SCOPE_SANITIZER_UNIQUE_ID_FIXTURE_CONTRACT_PORTS_HTTP_RESPONSE_PARSER_EVIDENCE_RETENTION_ENV_RESTORE
+PRODUCTION_LOGIC_CHANGED_IN_AA = NO
+REMAINING_BLOCKERS = LOCALHOST54_BASELINE_REPLENISHMENT_AUTHORITY_RETIRED_DEPT_ROLE_EXACT_ACCEPTANCE_GAPS_EXTERNAL_VISUAL_HISTORICAL_SQL_ROOT_CAUSE
+SUMMARY_AA_UPDATED = YES
+HISTORICAL_A_Z_PRESERVED = YES_709553_BYTES
+EXACT_CONSOLIDATED_MANIFEST = 92_PATHS_AA15
+IMPLEMENTATION_READINESS = CONDITIONAL_REVIEW
+INTEGRATION_READINESS = NOT_READY_FOR_FULL_SCOPE_SIGNOFF
+RELEASE_READINESS = NOT_READY
+FIXTURE_RETENTION_STATUS = ALL_8_RETAINED_HOSTS_STOPPED_OWNER_ONLY_CLEANUP
+GIT_STAGE_PERFORMED = NO
+GIT_COMMIT_CREATED = NO
+GIT_PUSH_PERFORMED = NO
+OWNER_NEXT_ACTION = REVIEW_MANIFEST_EVIDENCE_RESOLVE_LOCALHOST_AND_BASELINE_AUTHORITY_NO_MANUAL_REPROVISION_REQUIRED
+~~~
+
+
+## AB. OPERATIONS MANAGER ROLE CONSOLIDATION, SQL2022 TARGET ALIGNMENT AND FINAL INTEGRATION VERIFICATION
+
+Tiếp tục Round AA theo attachment Round AB và hai quyết định AB-D01/AB-D02 ngày 15/12/2026. Mốc thời gian thực của các lượt kiểm thử ghi trong TRX/log UTC; không đổi thời điểm bằng chứng lịch sử. A–AA được giữ nguyên 819.312 byte, SHA-256 bản đầu lượt `6c7eb0b5a0562b3d32f8e30d16ab93221a1ecc01475ed000ac82256c02524440`.
+
+### AB1. Quyết định và phạm vi thực hiện
+
+OPERATION_MANAGER là vai trò quản lý vận hành hiện tại, tiếp nhận workspace Room Detail trước đây gắn Department Head. DEPT_MANAGER không được kích hoạt lại; mã, grants và liên kết lịch sử được bảo tồn. Không hợp nhất toàn bộ permission của role cũ vào OM. Những quyền tài sản/vận hành OM đã có vẫn được kiểm riêng.
+
+Test infrastructure chấp nhận đúng `KienPC\SQL2022`, xác minh instance/database thực và CLASS B/C trước ghi. Không alias, registry, listener, service hoặc firewall change. Tám fixture AA được tái sử dụng; không DROP/recreate, không đụng SimulationTest. `HotelOpsCompact` chỉ SELECT; không host/worker/login/mutation primary.
+
+Main/HEAD vẫn `a21626bfe2b4530a8de2de141d2c275d30acb006`; không branch switch, stage, commit, push, deploy, reset hoặc clean. Không sử dụng subagent trong AB. Evidence ngoài repo tại `%TEMP%\hotelops-round-ab`; package owner tại `D:\HotelOps_RoundAA_Provisioning`.
+
+### AB2. Role audit A/B/C
+
+Audit hiện tại có 1.017 occurrences trong source/tests/docs/scripts đã quét, không tính báo cáo A–AA hoặc SQL/JSON exports: A=4, B=987, C=26. Danh sách từng file/line/text và phân loại nằm ở `role-classification.json`. Source runtime hiện dùng Compact controllers và Compact frontend; V1 không được mặc định coi là endpoint Compact đang hoạt động.
+
+| Loại | Vị trí và quyết định |
+|---|---|
+| A — chức năng hiện hành | `RoomService.OperationalDetail`, `rooms.tsx`, error Việt và positive actors chuyển OM; SRS/SDS/rooms-and-housekeeping ghi AB-D01. Không còn DEPT_MANAGER dependency trong source Compact hiện tại. |
+| B — compatibility/lịch sử | Generated entities, non-Compact services/security/notification/task assignment, requirement drafts và handoff cũ giữ nguyên. Không đổi persisted actor identity. AA method name chứa DepartmentHead được giữ để truy vết 13 identities, nhưng positive actor là OM. |
+| B — negative compatibility | OM có liên kết DEPT_MANAGER inactive lịch sử vẫn đọc được. Khi thu hồi OM, liên kết role retired riêng không mở quyền. Không tạo positive actor active DEPT_MANAGER. |
+| C — scripts UI cũ | Các standalone `compact-department-head`, `compact-head-requests`, `compact-internal-settings`, `compact-room-remediation` và scripts cũ liên quan là mock/historical harness, không phải current runtime navigation hoặc evidence AB. Không chạy chúng để chứng minh role retired hoạt động. |
+
+Điều hướng/dashboard/tasks/internal settings/notifications/asset authority hiện hành đã theo các role/capability Compact; không tìm thấy dependency DEPT_MANAGER khác cần chuyển trong production Compact. Ghi chú UX cũ về Department Head được đánh dấu superseded ở đầu `compact-ux.md`. Không sửa lịch sử A–AA hoặc seed/database role records.
+
+### AB3. OM Room Detail và supervisor
+
+OM → Phòng → chọn phòng dùng lại composite Room Detail, kiểm OPERATION_MANAGER + ROOM_VIEW cùng session/account/membership/branch. Không lọc theo floor pair, department hoặc own assignment. Giữ nút **Thao tác phòng** mở drawer cũ theo quyền riêng; đổi branch reset drawer/selection. API không phát sinh quyền ghi mới.
+
+Sáu phần: tổng quan/readiness/blocks/incidents; tài sản thật và lịch sử bảo trì/sự cố theo asset/work; reusable positions; LINEN actual placement/recovery; consumable checklist/history; room/work/inspection/REWORK/asset/movement history. Report/work/movement/asset events có totals riêng và page20; timeline phòng giữ giới hạn200 hiện có. Phân biệt turnover hiện tại/trước, tham chiếu null với chưa có định mức, report cũ không có recovery với số0. Không suy current room consumable inventory.
+
+Đã thêm vùng cuộn bảng trên màn nhỏ, trạng thái trống/chưa có quyền và liên kết lịch sử tài sản trên trang đang xem. Nhãn MOVE/RECOVERY được xử lý theo domain đồ dùng, không dùng nhãn chuyển khách. Work kinds trong lịch sử có nhãn Việt. Không đổi stored item/asset codes hoặc condition.
+
+Supervisor giữ branch/work inspection authority hiện có, dispatch/floor/cross-floor/overnight và independent inspection. Có thể đọc submitted report/photos/checklist/actual quantities trong work drawer; không được mở composite OM Room Detail. Test HTTP kiểm đọc report, không sửa bằng complete, foreign branch và role hết hiệu lực bị từ chối. Không tự thêm điều kiện own inspection assignment khi grant branch hiện có cho phép đọc; scope được kiểm theo contract thật. FAIL không đảo USE, inspection không tiêu hao; REWORK ghi riêng, kể cả0.
+
+### AB4. REPLENISHMENT_APPROVE — gap riêng, không đổi direct Storekeeper
+
+SELECT grants thấy OM active có REPLENISHMENT_VIEW nhưng thiếu REPLENISHMENT_APPROVE; Storekeeper có grant đó nhưng không thỏa role OM của bước duyệt. Đây là gap cấu hình cho **warehouse replenishment** hiện hành, không phải quyền cần thêm vào personal MR.
+
+| Evidence | Ý nghĩa |
+|---|---|
+| `DocumentService.ReplenishmentWorkflow.cs:27` | RequireRolePermission(OPERATION_MANAGER, REPLENISHMENT_APPROVE). |
+| `RequestWorkflowService.Actions.cs:78` | Handler OM của replenishment cần permission này; keeper dùng RECEIVE/FULFILL theo request type. |
+| `InsightService.ActionCenter.cs:53` | Action center chỉ hiện quyết định khi permission hợp lệ. |
+| `docs/srs/inventory-and-requests.md:197` | Keeper create/receive, OM approve theo stage. |
+| Norm replenishment SQL fixture | Kiểm deny baseline, positive chỉ với grant tối thiểu trong transaction rollback; không chứng minh primary đã được sửa. |
+
+Đã chuẩn bị `D:\HotelOps_RoundAA_Provisioning\OWNER_ONLY_replenishment_permission_proposal.sql`, chưa execute. Mặc định @Apply=0 chỉ preview; owner review mới đổi1. Proposal chỉ thêm grant hiện có REPLENISHMENT_APPROVE/BRANCH cho OPERATION_MANAGER nếu thiếu, không overwrite scope lạ, không thu hồi keeper, không thêm permission code. Role/grants chính vẫn nguyên trạng. Personal initial/additional và room supply tiếp tục keeper approve → physical issue; không OM intermediary.
+
+### AB5. Named-instance guards và fixture encoding
+
+`IsolatedFixtureTarget` chỉ chấp nhận đúng8 tên/class, IntegratedSecurity, đúng SQL2022; từ chối primary, sai instance, sai class, SQL credential, attach/failover. Verify đọc SERVERPROPERTY(ServerName/InstanceName), DB_NAME,7views rồi SchemaGate và toàn EF mappings trước mutation. Các tests invalid-target dùng configuration/identity values, không thử ghi database sai. Dispatch/Cycle/concurrency dùng guard này; runner xác minh exact target/class độc lập JSON và probe bằng Microsoft.Data.SqlClient. Không broad prefix-only bypass.
+
+Cycle fixture tests được port theo active legacy branch thật và lịch sử đã import, không disable trigger hoặc kích hoạt lại ca8giờ cũ. Photo/support completion dùng checklist actual0 + ảnh như contract15/12, không quay lại photo-only. Cách tổng hợp runner sửa cho theory: nhiều parameter cases của cùng method chỉ PASS khi mọi case PASS; giữ15Cycle identities và số case thực riêng.
+
+Browser thật phát hiện tên danh mục fixture bị mojibake trong khi `D:\FinalDB.sql` và sanitized SQL UTF-8 đúng. Repair có exact server/database guard, exact id+code, chỉ chấp nhận preimage `Windows1252(UTF8(expected))`, parameterized update trong transaction. Mỗi fixture:66 tên sửa,7 đúng giữ,0 thiếu; chỉ name của inventory_items/reference_values/roles, không codes/status/grants. Đây là **provisioning repair đã được owner ủy quyền và có commit**, không gọi là rollback test. Giữ hash trước sửa, lấy `class-b-repaired-before.json` làm baseline riêng cho lượt test sau. Không reprovision8DB.
+
+Package revision9 bổ sung UTF-8 BOM cho SQL và hướng dẫn sqlcmd `-f 65001`; chưa chạy lại import. Lỗi lịch sử import codepage chưa có command nguyên văn để kết luận nguyên nhân tuyệt đối; repair dựa trên preimage được xác minh. Runner/maps/README/proposal ở D được cập nhật; package, SQL exports và credentials không nằm trong manifest Git.
+
+### AB6. Lỗi và giới hạn bằng chứng phải giữ
+
+- Các lượt đầu Dispatch thiếu material checklist/lifecycle synthetic; Cycle assumptions về legacy branch/assignment không khớp contract. Đã sửa fixture, giữ guards và các log đầu; không đổi thành SKIP.
+- Browser đầu locator chọn sai accessible name/heading, sau đó REWORK payload thiếu roomId. Đã sửa harness theo API/UI thật; screenshot hậu encoding và browser final phải được đọc cùng kết quả cuối, không lấy mock làm E2E.
+- Initial covered test ban đầu kỳ vọng pool unverified vẫn còn usable5; contract thật fail-closed remaining0/held0 và cảnh báo khi có unverified1. Test sửa theo rule nguồn, không tăng usable để xanh.
+- History fixture ban đầu dùng CLOSED cho CLEANING và tăng turnover khi còn currentCleaningWorkId cũ; FK/check chặn đúng. Đã dùng COMPLETED và tách current pointer trong dữ liệu lịch sử synthetic; không sửa constraint.
+- Một build bị file-lock MSB3021/MSB3027 khi test process đọc DLL; giữ `build-file-lock-failed.log`. Lượt cuối build/safe/SQL chạy tuần tự và kiểm exit code trước bước phụ thuộc.
+- Full V3 lượt đầu có timeout SQL tại WorkdayCandidateTests khi full frontend/Compact cùng chạy. Log95PASS/1FAIL giữ nguyên; không đổi query/timeout để che lỗi. Diagnostic sau lỗi không thấy blocked session; không đủ dữ kiện khẳng định nguyên nhân của timeout chỉ từ tải máy.
+- Lượt AB-C1 bắt đầu 00:00:04 và lỗi lúc 00:00:15 ngày16/12: helper PersonalDuty đặt started_at=00:01 ngày16/12, nên trigger authority từ chối đúng khi kết ca trước thời điểm đó. Bản ghi fixture assignment175 và TRX xác nhận chênh lệch này; SELECT diagnostic sau00:04 không còn future nhưng không thay thời điểm lỗi. Đã sửa helper dùng SYSUTCDATETIME và lùi ngày khi boundary+1phút chưa tới; không sửa trigger/production permission hoặc bắt lỗi SQL làm kết quả hợp lệ. Chạy lại backend và mọi nhóm sau delta; log trước sửa nằm riêng ở before-midnight-fix và runs.
+- SQL “Incorrect syntax near ')'” lịch sử S chưa tái hiện; diagnostic ToQueryString/COUNT/options và pipeline được chạy lại. ROOT_CAUSE_UNCONFIRMED, không đánh đồng với timeout mới.
+- Primary audit lần đầu đọc một chunk FOR JSON bằng ExecuteScalar bị JSON thiếu; sửa reader ghép đủ chunks, không sửa query nghiệp vụ/database.
+- Backend safe SKIP là các tests cần fixture; kết quả enabled được ghi riêng và hợp nhất bằng danh tính. Một frontend skip legacy về mounted AuthProvider revalidation vẫn được công bố, không phải approval đang chờ.
+
+
+### AB7. Kết quả cuối và danh tính kiểm thử
+
+Lượt cuối bắt đầu sau sửa PersonalDuty, chạy tuần tự trên DLL mới. Restore/build PASS, **0 warning/0 error**. Safe suite không SQL env: **531 PASS / 209 SKIP / 0 FAIL**, 740 entries. Mọi identity SKIP được đối chiếu một lần với enabled groups, không cộng mù số suite.
+
+**188/188 original method identities đã execute và PASS; 0 FAIL/0 BLOCKED.** Trong54 từng bị localhost chặn:35 Dispatch +15 Cycle +4 Dispatch concurrency đều PASS. Cycle có theory nên số executed cases lớn hơn số method identities. Thêm13 AA và8 AB integration method identities PASS. Guard regression có19 theory/fact cases trong safe suite.
+
+Hợp nhất theo case identity: **752 PASS / 0 FAIL / 0 SKIP**, 418 method identities. Đây là tổng test cases hiện thực thi, không gọi 740 entries của safe suite là số unique methods. Safe SKIP chỉ biểu thị chế độ không env; không còn test fixture nào SKIP sau union. Chi tiết từng case/method ở test-identity-audit.json, combined-case-outcomes.json, enabled-method-outcomes.json và original-188-outcomes.json.
+
+| Group | CLASS / exact target trên SQL2022 | Methods | Cases | PASS/FAIL/SKIP | Evidence dưới runs/ |
+|---|---|---:|---:|---|---|
+| v3 | B / HotelOpsCompactDispatchTest202612062008 | 96 | 96 | 96/0/0 | v3-20261215170437441/results.trx |
+| kit | B / HotelOpsCompactDispatchTest202612062008 | 15 | 15 | 15/0/0 | kit-20261215170615340/results.trx |
+| dispatch | B / HotelOpsCompactDispatchTest202612062008 | 35 | 35 | 35/0/0 | dispatch-20261215170637235/results.trx |
+| cycle | B / HotelOpsCompactCycleTest20261207 | 15 | 27 | 27/0/0 | cycle-20261215170705142/results.trx |
+| auto | B / HotelOpsCompactWorkdayTestNormSql20261127 | 7 | 7 | 7/0/0 | auto-20261215170720115/results.trx |
+| supply | B / HotelOpsCompactWorkdayTestNormSql20261127 | 5 | 5 | 5/0/0 | supply-20261215170735192/results.trx |
+| account | B / HotelOpsCompactWorkdayTestAccount20261215 | 1 | 1 | 1/0/0 | account-20261215170750305/results.trx |
+| audit | B / HotelOpsCompactWorkdayTestAudit20261215 | 1 | 1 | 1/0/0 | audit-20261215170758858/results.trx |
+| v3-race | C / HotelOpsCompactDispatchTest20261206200802 | 7 | 7 | 7/0/0 | v3-race-20261215170805660/results.trx |
+| dispatch-race | C / HotelOpsCompactDispatchTest20261206200802 | 4 | 4 | 4/0/0 | dispatch-race-20261215170817351/results.trx |
+| worker | C / HotelOpsCompactApiTest202612150001 | 1 | 1 | 1/0/0 | worker-20261215170827558/results.trx |
+| maintenance-worker | C / HotelOpsCompactApiTest202612150001 | 1 | 1 | 1/0/0 | maintenance-worker-20261215170839469/results.trx |
+| round-aa | B / HotelOpsCompactDispatchTest202612062008 | 6 | 6 | 6/0/0 | round-aa-20261215170848525/results.trx |
+| round-aa-committed | C / HotelOpsCompactV3Test2026121501 | 6 | 6 | 6/0/0 | round-aa-committed-20261215170915239/results.trx |
+| round-aa-http | C / HotelOpsCompactApiTest202612150001 | 1 | 1 | 1/0/0 | round-aa-http-20261215170947420/results.trx |
+| round-ab | B / HotelOpsCompactDispatchTest202612062008 | 5 | 5 | 5/0/0 | round-ab-20261215171015844/results.trx |
+| round-ab-committed | C / HotelOpsCompactV3Test2026121501 | 2 | 2 | 2/0/0 | round-ab-committed-20261215171040721/results.trx |
+| round-ab-browser | C / HotelOpsCompactApiTest202612150001 | 1 | 1 | 1/0/0 | round-ab-browser-20261215171059353/results.trx |
+
+Các nhãn bằng chứng dùng ở matrix dưới:
+
+| Nhãn | Test identity trong V3IntegrationTests / nội dung |
+|---|---|
+| AA-S1…S6 | Sáu method trong group round-aa: mapping; configured LINEN0/1/2; IR→MR→issue/custody; OM branch-wide (giữ tên method DepartmentHead lịch sử);100→90→97; linen FIRST/REPLACE/ADD/RECOVER/condition returns |
+| AA-C1…C6 | Sáu method group round-aa-committed: fault injection sáu bước; completion/manual-use race; completion/end; handover/end; mixed failure; distinct replacement keys |
+| AA-H1 | RoundAAHttpLoginRequestIssuePhotoCompletionAndScopedRoomDetail, positive actor OM; role scopes, photo upload, idempotency, manual end và isolated PMS protocol |
+| AB-S1 | RoundABInitialKitCoveredCustodyAndAssignmentIndependence |
+| AB-S2 | RoundABOrdinaryRequestCompletesWithoutAnyInventoryMutation |
+| AB-S3 | RoundABChecklistDeniesUnstartedOtherActorAndReusableUseAndUsedGloveReturn |
+| AB-S4 | RoundABLegacyLinenIntentDoesNotCreditCustodyAndIncidentReservationBlocksRecovery |
+| AB-S5 | RoundABCompositeHistoryPagesTurnoversAndExcludesUnrelatedPayloads |
+| AB-C1 | RoundABLinenRecoveryVersusShiftEndPreservesConditionAndConservation |
+| AB-C2 | RoundABConcurrentAssetTargetRegistrationPreservesIndividualIdentities |
+| AB-E2E | RoundABRealBrowserInitialKitCleaningReworkOmDetailAndManualEnd |
+| SQL-V3/KIT/DISPATCH/CYCLE/AUTO/SUPPLY | Các group v3/kit/dispatch/cycle/auto/supply tại bảng trên; mapping188 giữ identity gốc |
+
+### AB8. CLASS B rollback và Account deviation
+
+SELECT hash57 business tables của từng fixture CLASS B trước và sau: **5 databases ×57 tables, 0 bảng thay hash** so baseline sau repair encoding. Lượt trước sửa midnight cũng0diff (class-b-first-final.json), lượt cuối class-b-final.json. Hash gồm rows/rowversions/source IDs; không tuyên bố IDENTITY seed, database rowversion counter hay toàn file MDF không thay sau rollback. Không có host/worker chạy trên nhómB.
+
+Lỗi Account lịch sử AA thiếu outer transaction và đã commit synthetic account/password/session được giữ nguyên trong AA11 và log; không xóa những rows đó để che deviation, không gọi nó provisioning. Account test hiện dùng Serializable outer rollback, savepoint cho negative cases và ChangeTracker.Clear; lần cuối PASS, toàn57bảng Accountclone hash không đổi. **Email-failure rollback ở test Account là caller/savepoint, không chứng minh service tự sở hữu transaction email.** Không gửi email thật.
+
+Các mutation commit hợp lệ ở CLASS C gồm synthetic scenario setup, HTTP/browser và multi-session race. Các repair66names/fixture là provisioning repair riêng, nằm trước baseline rollback. Không nhập nhằng chúng với CLASS B business tests. Tám fixture được giữ để review, không tự DROP.
+
+### AB9. SQL/HTTP/browser thực và giới hạn
+
+AA-S5 xác minh warehouse100→issue10→90, hai phòng USE2+1, REWORK0, end trả7→97; kiểm balance/batch/ledger/report/source. AA-S6 và AB-C1 kiểm actual linen conservation, clean/dirty/damaged và recovery/end. Fault injection USE, RECOVERY, PLACEMENT, REPORT, TRANSITION, NOTIFICATION rollback toàn bộ mapped-table snapshots, retry từ connection mới chỉ apply một lần. Các race chạy hai SQL SPID độc lập và giữ kết quả loser; không gọi mọi interleaving đã exhaustively proven.
+
+AB-E2E dùng Chromium/Edge headless→API thật→SQL ApiTest, synthetic login bốn role, evidence storage riêng. Có **29 explicit checks và0pageerrors**; browser-checks.json ghi status kỳ vọng/thực. Initial kit12, submit, keeper approve/physical issue, holdings, accept/start, checklist+ảnh upload, FIRST, FAIL→REWORK→REPLACE→PASS, OM six sections và manual end đều đi qua API thật. Không route.fulfill/mock API. Login, initial, checklist/photo/complete, OM detail và end dùng UI; một số keeper/dispatch/inspection commands dùng authenticated fetch trong browser. Duty/actors/opening stock chuẩn bị bằng synthetic fixture, không tuyên bố đã thao tác lập lịch qua UI.
+
+Browser scenario cuối USE2 nên warehouse98; đây là scenario khác AA-S5 USE3→97. Không thay số liệu scenario này cho scenario kia. Desktop1440×1000/mobile390×844 được chụp và xem: bảng có cuộn nội bộ, recovery controls đọc/nhập được, không overflow toàn trang. Không chứng nhận mọi thiết bị. Evidence cuối: C:\Users\Admin\AppData\Local\Temp\hotelops-round-ab\browser-82122604f1234271a05f4de4d6ed406e. Chỉ file synthetic-session chứa credential của lần đó được xóa sau test; ảnh/log/audit giữ ngoài Git.
+
+AA-H1 kiểm401 không session,403 actor/supervisor/foreign/expired role, thiếu ảnh400, successful/replay200 và actual SQL deltas. PMS dùng khóa riêng trên host test, không bearer business scope: GET rooms và reserve/cancel/reserve/check-in/check-out, turnover+1/DIRTY, audit và stock unchanged. **Không chạy sản phẩm Booking Simulator riêng**; repo/database/config của sản phẩm đó nằm ngoài tám fixture. Không gọi script integrated có thể trỏ primary/AWS. AC30 toàn external integration vẫn BLOCKED; local PMS protocol đã PASS.
+
+### AB10. Frontend và regression các module
+
+| Kiểm chứng | Kết quả cuối | Evidence |
+|---|---|---|
+| Backend restore/build | PASS0warnings/0errors | restore-verified.log / build-verified.log |
+| Backend case union | 752PASS /0FAIL /0SKIP | test-identity-audit.json và TRX từng group |
+| Frontend build | PASS,2SignalR PURE annotation warnings có sẵn | frontend-build-final.log |
+| Focused UI states/checklist | 12PASS /0FAIL, API mock | ui-states.log |
+| Compact CI | 124PASS /0FAIL | compact-final.log |
+| Full frontend | 3926total: 3925PASS /1SKIP /0FAIL;1.662,7giây | frontend-full-final.log |
+| Real HTTP/browser | PASS trong scope AB9, không mock | AA-H1 / AB-E2E TRX và evidence |
+| Git diff/check/file integrity | PASS sau report; A–AA byte prefix giữ | final-integrity-ab.json / diff-check-ab.log |
+
+Frontend full/build/Compact chạy trên cùng frontend hashes cuối; delta muộn chỉ test C# PersonalDuty. Backend build/safe/toàn bộ enabled groups đã chạy lại sau delta. Không cần diễn giải frontend như vừa restart sau thay đổi C#test; frontend source không đổi. Một skip frontend là AuthProvider legacy cần mounted authorization revalidation, không phải approval đang chờ; không biến thành PASS.
+
+| Module | Regression thực / giới hạn |
+|---|---|
+| Warehouse V3 / personal / room / LINEN | SQL-V3/KIT/SUPPLY/AA/AB, actual issue/use/return/provenance/mixed rollback và race; direct keeper giữ |
+| Workday / dispatch / cycle |35Dispatch+15Cycle identities và4races; ownership/support/floor/overnight/manager eligibility; actual0checklist+ảnh trong fixture |
+| Inspection / REWORK | AA-S5, SQL-V3 và AB-E2E; report readonly, FAIL không đảo USE, child phát sinh riêng |
+| Maintenance / dynamic asset | SQL-V3 tạo type mới→OM register→incident→repair→failed independent inspection→reassign→repair→PASS; material usage/batch và OM history được assert |
+| Asset register/bulk/types | SQL-V3 tests hiện có; AB-C2 target race không duplicate identity; Administrator global catalog authority giữ |
+| Notifications / audit | Service SQL assertions, actual isolated host notifications/workflow; không gửi email/PMS bên ngoài |
+| Reusable disposal | SQL-V3 OM decision/keeper physical/race giữ; không thêm permission configure kho |
+| Internal requests | AB-S2 ordinary no-stock; configured LINEN0/1/2 và linkedMR thực AA-S2/S3 |
+| PMS / Booking | Unit + real isolated PMS HTTP PASS; external Booking product E2E chưa chạy |
+| Vietnamese UX | Unit/mock/fullfrontend và real screenshots; tên synthetic chuẩn bị riêng, không sửa catalog primary |
+
+### AB11. Reassessment120original và70new AC
+
+Giữ120+70identities. AB-D01 thay Department Head bằng OM ở current requirement; A–AA giữ nguyên. Các row được ghi method cụ thể, PASS không có nghĩa mọi branch/device/concurrency schedule được thử. Các row đã PASS ở AA có suite tương ứng chạy lại tại AB7; nguồn evidence hẹp/UI được giữ, không nâng thành SQL chỉ bởi union xanh.
+
+**Original: 119PASS +1BLOCKED =120;0FAIL. New: 70PASS +0BLOCKED =70;0FAIL.** Blocked duy nhất trong190criteria: AC30, Booking Simulator product integration; isolated PMS đã PASS. Không cộng AC vào tổng tests.
+
+| AC | Requirement hiện tại | AA | AB | Evidence / phạm vi |
+|---|---|---|---|---|
+| AC01 | Initial fixed9 zero holdings | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC02 | Start không issue | PASS | PASS | Chạy lại current AB: SQL-V3 WorkdayStartsWithoutAllocation…; SQL-AUTO NormScheduledStaff/NormInitialShortage: start/sync không movement/allocation. |
+| AC03 | Request không stock | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC04 | Keeper approve/post integrated | PASS | PASS | Chạy lại current AB: SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC05 | Employee receipt | PASS | PASS | Chạy lại current AB: SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC06 | Partial/no double stock | PASS | PASS | Chạy lại current AB: SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC07 | Additional V3 | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC08 | Eligible 403 sửa đúng | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC09 | Unauthorized 403 | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC10 | Không loop | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC11 | Loading/error Việt | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC12 | Own workspace | PASS | PASS | Chạy lại current AB: SQL-V3 own history/other-user denial + UI_MOCK workspace; receipt UI theo lifecycle14/12. |
+| AC13 | Other-user holdings deny | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC14 | Technician không HK form | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC15 | Maintenance có vật tư | PASS | PASS | Chạy lại current AB: SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC16 | Maintenance không vật tư | PASS | PASS | Chạy lại current AB: SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC17 | Personal/room tách | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC18 | Ordinary request no stock | BLOCKED | PASS | AB-S2: ordinary IR create/submit/accept/start/complete/verify; toàn bộ AssetInventorySnapshot giữ, không MR hoặc LinenSupplyRequest. |
+| AC19 | Supervisor/OM tạo room request và thủ kho physical issue | PASS | PASS | Chạy lại current AB: SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC20 | Năm nhóm đúng | PASS | PASS | Chạy lại current AB: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC21 | Catalog unchanged | PASS | PASS | Chạy lại current AB: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC22 | Stock filters/paging | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC23 | Đăng ký tài sản không đổi inventory/stock | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC24 | Bulk identities UI | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC25 | Vietnamese labels | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC26 | Room data display | PASS | PASS | Chạy lại current AB: SQL-V3 RoomHistoryReadsActualFixedAssetsAndReusablePositions + AA-S4 room asset counts + UI_MOCK identity/condition; giới hạn projection history tại RM01. |
+| AC27 | End no-auto-return SQL | PASS | PASS | Chạy lại current AB: AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC28 | Overnight runtime | BLOCKED | PASS | SQL-CYCLE và SQL-DISPATCH: ca qua ngày, ngày bắt đầu, week/year boundary và roster trên fixture SQL2022. |
+| AC29 | Inspection/REWORK E2E | BLOCKED | PASS | SQL-DISPATCH + AA-S5 + AB-E2E: dispatch guards, CLEANING→FAIL→REWORK→PASS, photos/material report; không đảo USE cha. |
+| AC30 | PMS/Booking E2E | BLOCKED | BLOCKED | AA-H1 chạy PMS API-key thật và reserve/cancel/reserve/check-in/check-out trên API fixture, turnover/stock/audit được assert. Booking Simulator là repository/database riêng, chưa chạy chuỗi sản phẩm đó; còn BLOCKED cho toàn tiêu chí. |
+| AC31 | Branch/warehouse/department scope deny | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC32 | OM/keeper SQL disposal | PASS | PASS | Chạy lại current AB: SQL-V3 WriteOff* authority/reject/reservation/physical once PASS. Không thêm quyền configuration hoặc giả approval=physical. |
+| AC33 | Không live mutation | PASS | PASS | Chạy lại current AB: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC34 | Không schema/patch changes | PASS | PASS | Chạy lại current AB: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC35 | Bỏ giải thích dư | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC36 | Không selector branch/kho | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC37 | Resolve kho authoritative | PASS | PASS | Chạy lại current AB: SQL-V3 warehouse/policy options + unit authoritative resolver ambiguity; không hardcode warehouse fallback. |
+| AC38 | Kho ambiguous/unavailable | PASS | PASS | Chạy lại current AB: SQL-V3 warehouse/policy options + unit authoritative resolver ambiguity; không hardcode warehouse fallback. |
+| AC39 | Initial tools + cleaning + six amenities | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC40 | Read-only initial UI | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC41 | Server validates initial fixed targets | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC42 | Zero holdings có thể request | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC43 | Usable holdings reduce kit | BLOCKED | PASS | AB-S1 + SQL-KIT + AA-S6: nhận đủ kit12→shortage0; dirty/damaged/unverified không được tính clean; unverified khiến custody fail-closed. |
+| AC44 | Covered holdings không cấp thừa | BLOCKED | PASS | AB-S1: từng line held=target, outstanding=0, quantity=0 sau physical issue; khi pool có unverified không tăng usable giả. |
+| AC45 | Outstanding không cộng trùng | PASS | PASS | Chạy lại current AB: SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC46 | Initial no stock/holdings | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC47 | Năm category tabs | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC48 | Group/eligibility filters | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC49 | Table alignment | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC50 | Select-all current only | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC51 | Indeterminate | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC52 | Selections/qty qua tab | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC53 | Combined summary | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC54 | Only selected payload | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC55 | Invalid quantity/duplicates | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC56 | Submit lock/idempotency | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC57 | Terminal403 no loop | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC58 | Overnight original date | BLOCKED | PASS | SQL-CYCLE/SQL-DISPATCH xác minh ngày gốc/ca qua đêm; runtime unit và UI format giữ. |
+| AC59 | Integrated manual lifecycle | PASS | PASS | Chạy lại current AB: AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC60 | No DB/schema/patch/permission changes | PASS | PASS | Chạy lại current AB: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC61 | MOP/CLOTH lifecycle/UOM | PASS | PASS | Chạy lại current AB: SQL catalog/lifecycle/UOM và actual issue CL-MOP/DEMO-ITEM-5; không thay lifecycle/catalog. |
+| AC62 | Glove lifecycle/UOM | PASS | PASS | Chạy lại current AB: SQL catalog/lifecycle/UOM và actual issue CL-MOP/DEMO-ITEM-5; không thay lifecycle/catalog. |
+| AC63 | Sáu room consumables trong fixed kit | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC64 | Target khớp policy fixed9 | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC65 | Initial không phụ thuộc assignment/capacity/A | BLOCKED | PASS | AB-S1: thêm assigned work, đổi capacity, KitVersion giữ; SQL-KIT zero assignments/norms vẫn đủ12 targets. |
+| AC66 | Zero assignments vẫn tạo kit9 | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC67 | Initial vs actual use độc lập | PASS | PASS | Chạy lại current AB: AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC68 | Không consume reusable | PASS | PASS | Chạy lại current AB: AA-S6 LINEN placements/recovery không USE; SQL-V3 reusable receipt/return giữ custody; policy checklist loại tools khỏi consumable route. |
+| AC69 | Used gloves không returned usable | BLOCKED | PASS | AB-S3: glove issue4/use2, trả3 bị từ chối, remaining2/returned0; USE không được trả thành usable. |
+| AC70 | Giữ 30/5 | PASS | PASS | Chạy lại current AB: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC71 | Nine codes/lifecycle/UOM resolve | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC72 | Không cần active Group A | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC73 | Đổi assignment không đổi KitVersion | BLOCKED | PASS | AB-S1: cùng duty, thêm assignment và đổi room capacity không thay KitVersion. |
+| AC74 | Missing/incompatible kit rõ lỗi | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC75 | 24 non-maintenance options | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC76 | Cả6 maintenance bị deny | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC77 | Chặn maintenance và generic personal bypass | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC78 | Linen6 gửi trực tiếp keeper qua INTERNAL_REQUEST | PASS | PASS | Chạy lại current AB: AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC79 | Linen intent không tiêu hao | PASS | PASS | Chạy lại current AB: AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC80 | Linen không tạo inventory/laundry giả | PASS | PASS | Chạy lại current AB: AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC81 | RM-SLIPPER đúng consumable route | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC82 | HK own-work ROOM gồm 5 món tạo MR trực tiếp keeper | PASS | PASS | Chạy lại current AB: SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC83 | ROOM không vào personal holdings | BLOCKED | PASS | SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocumentDirectKeeperAndReplays: keeper approve/derive/post chính HK room MR; roomIN_USE+2, không staff balance. |
+| AC84 | HK room context theo assignment/duty/turnover | PASS | PASS | Chạy lại current AB: SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC85 | HK không bypass generic/inherited/bulk/issue/history | PASS | PASS | Chạy lại current AB: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC86 | Mixed PERSONAL/LINEN/ROOM đúng workflow | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC87 | Mixed all-or-none, không false success | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC88 | Mixed replay không tạo duplicate | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC89 | Select-all loại maintenance/disabled | PASS | PASS | Chạy lại current AB: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC90 | Selections/quantity/room context giữ | PASS | PASS | Chạy lại current AB: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC91 | Expanded catalog không thay initial9 | PASS | PASS | Chạy lại current AB: SQL-KIT: fixed12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC92 | Manual lifecycle invariants | PASS | PASS | Chạy lại current AB: AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC93 | Maintenance task-specific giữ | PASS | PASS | Chạy lại current AB: SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC94 | Không live/schema/patch/grant/lifecycle mutation | PASS | PASS | Chạy lại current AB: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC95 | Một primary registration action | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC96 | Một phòng/Nhiều phòng | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC97 | Active types authoritative | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC98 | Authorized Administrator can create a valid new asset type through the existing reference catalog workflow. | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC99 | Duplicate/invalid types denied | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC100 | Ngăn actor không đủ quyền tạo ASSET_TYPE, bao gồm OM thiếu global catalog authority | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC101 | New type selected, draft giữ | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC102 | Type alone không asset/item | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC103 | Default asset name | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC104 | Backend unique generated code | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC105 | Department authoritative | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC106 | Missing department không arbitrary | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC107 | GOOD default, condition choices giữ | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC108 | Không fabricate optional metadata | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC109 | Bulk add đúng quantity | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC110 | Target chỉ shortage | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC111 | Đủ/trên target không thêm | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC112 | Select-all/filter persistence | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC113 | Preview row/totals không mutation | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC114 | Individual identity/code | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC115 | Concurrent/repeated no duplicate | BLOCKED | PASS | AB-C2: hai connection/SPID distinct cùng preview/target; một APPLIED, một ASSET_PREVIEW_CHANGED; đúng2asset IDs/codes và2REGISTER. |
+| AC116 | Cross-branch/unauthorized registration | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC117 | Actual REGISTER/audit provenance | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC118 | Existing identity/condition/history giữ | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC119 | Dynamic type downstream maintenance | BLOCKED | PASS | SQL-V3 MaintenanceFailedIndependentInspectionReopensActualRepairAndAcceptsAdditionalUse: tạo type mới qua catalog admin, OM đăng ký, incident→repair→FAIL→reassign→repair→PASS; type/asset/history giữ. |
+| AC120 | No inventory/stock/holdings/reusable mutation | PASS | PASS | Chạy lại current AB: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+
+| ID | Requirement hiện tại (OM supersedes Department Head) | AA | AB | Evidence / phạm vi |
+|---|---|---|---|---|
+| HK01-01 | Existing nine material targets remain unchanged. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-02 | Linen targets are exactly 5 sheets, 10 pillowcases and 10 bath towels. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-03 | Initial kit does not include duvet covers, blankets, pillows or face towels. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-04 | Kit remains independent of assigned room count. | BLOCKED | PASS | AB-S1: thêm assigned work, đổi capacity, KitVersion giữ; SQL-KIT zero assignments/norms vẫn đủ12 targets. |
+| HK01-05 | Actual eligible clean holding and outstanding pipeline reduce required quantities. | BLOCKED | PASS | AB-S1 + SQL-KIT + AA-S6: nhận đủ kit12→shortage0; dirty/damaged/unverified không được tính clean; unverified khiến custody fail-closed. |
+| HK01-06 | Opening the form does not issue materials. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-07 | Submitting the request does not create physical handover evidence. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-08 | Authorized Storekeeper handover creates exactly the actual clean custody. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-09 | Retry does not duplicate requests or handover. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-10 | Vật tư của tôi shows actual clean remaining. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-11 | Additional linen request remains available under existing eligibility. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-12 | Dirty, damaged and unverified linen is excluded from clean capacity. | BLOCKED | PASS | AB-S1 + SQL-KIT + AA-S6: nhận đủ kit12→shortage0; dirty/damaged/unverified không được tính clean; unverified khiến custody fail-closed. |
+| HK01-13 | Old LINEN requests are not fabricated into historical received quantities. | BLOCKED | PASS | AB-S4: legacy LINEN IR không linked MR; custody trước/sau giống, không tạo document/backfill receipt. |
+| HK01-14 | Shift-end reconciliation preserves history and never returns fictitious stock. | PASS | PASS | Chạy lại current AB: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK02-01 | Checklist opens only for actual authorized started CLEANING/REWORK. | BLOCKED | PASS | AB-S3 + AA-H1/AB-E2E: pending/unstarted deny; other actor checklist/complete403; own started CLEANING/REWORK thực hiện được. |
+| HK02-02 | Legitimate cross-floor support work is eligible. | BLOCKED | PASS | SQL-DISPATCH support/photo-completion cases chạy trên current checklist+photo contract; floor/cross-floor guards không bị bỏ. |
+| HK02-03 | Arbitrary unrelated rooms are denied. | BLOCKED | PASS | AA-H1: keeper gọi trực tiếp checklist GET/complete của HK bị403; SQL-KIT own current room/duty/turnover guards; unrelated scope denial. |
+| HK02-04 | Checking a row does not itself deduct materials. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-05 | Zero actual usage is supported. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-06 | Actual quantity cannot exceed current usable holding. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-07 | Linen combination convenience action sets 1/2/2 quantities. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-08 | Individual linen quantities can be adjusted. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-09 | Valid photo evidence remains required. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-10 | Successful completion records actual consumable USE once. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-11 | Warehouse stock is not deducted twice. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-12 | Linen placement reduces clean custody without consumable USE. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-13 | Report persistence, accounting and work completion are atomic. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-14 | Failed completion does not leave partial deductions. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-15 | Same operation retry does not duplicate accounting. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-16 | Concurrent submissions cannot overdraw holdings. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-17 | Old generic manual USE path cannot duplicate room checklist usage. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-18 | Existing chemical consumption remains supported. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-19 | Reusable cleaning tools cannot be consumed as amenities. | BLOCKED | PASS | AB-S3: CL-MOP/CL-CLOTH work-material request bị CONSUMABLE_CLASSIFICATION_REQUIRED; checklist thêm mop bị chặn. UNIT/lifecycle guards giữ reusable custody. |
+| HK02-20 | Inspection displays actual immutable checklist evidence. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-21 | REWORK records only additional actual usage. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-22 | Previous physical usage is not reversed merely due to failed inspection. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-23 | Existing Maintenance completion remains unaffected. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-24 | Existing after-shift work continuation remains compatible. | PASS | PASS | Chạy lại current AB: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| RM01-01 | Authorized Operations Manager can open scoped Room Detail. | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| RM01-02 | Actual fixed assets display correct identity and condition. | PASS | PASS | SQL-V3 dynamic type/asset/repair: OM composite giữ assetId/name/code/type/condition và linked work; UI mock asset FAULTY giữ đúng identity. Không đổi persisted names primary. |
+| RM01-03 | Reusable items display actual room positions. | BLOCKED | PASS | AA-S5/S6 + SQL-KIT HK room issue: composite positions đối chiếu exact positionId/quantity khác0 với persisted rows; AB-E2E linen positions thật. |
+| RM01-04 | Linen displays verified replacement history. | BLOCKED | PASS | AA-S6 gọi ABAssertRecordedRoomReport cho FIRST/REPLACE/ADD/RECOVER, đối chiếu actual/dirty/damaged/turnover từng line; AB-E2E đọc report CLEANING/REWORK. |
+| RM01-05 | Consumables display verified replenishment history. | BLOCKED | PASS | AA-S5: composite reports đối chiếu actual consumable ở hai phòng/REWORK0; không field tồn tiêu hao suy diễn; AB-E2E UI. |
+| RM01-06 | No fabricated current room consumable inventory. | PASS | PASS | AA-S4/S5/S6 + AB-E2E: roomConsumableInventoryAvailable=false; reference và actual checklist riêng, không suy tồn tiêu hao hiện tại. |
+| RM01-07 | Latest report and previous turnover are clearly distinguished. | BLOCKED | PASS | AB-S5:25 report rows/hai turnover, page20, trang không trùng eventId; UI current/previous turn rõ. Historical rows synthetic chỉ kiểm projection/paging. |
+| RM01-08 | Inspection and REWORK history remains traceable. | BLOCKED | PASS | AA-S5/S6 + AB-E2E: actual report/work IDs CLEANING/REWORK và inspection; SQL-V3 maintenance reopened giữ incident/asset/work history. |
+| RM01-09 | Wrong branch and unauthorized access are denied. | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| RM01-10 | Restricted domain data is not leaked in API responses. | BLOCKED | PASS | AB-S5 + AA-S5/S6: sentinel description và snapshotJson không xuất; các field passwordHash/tokenHash/securityStamp/guestName/guestPhone không có trong composite. Explicit DTO whitelist; không chứng nhận mọi payload tùy ý. |
+| RM01-11 | No new mutation authority is created. | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| RM01-12 | Existing room list and deep links remain functional. | BLOCKED | PASS | AB-E2E đăng nhập OM thật→#rooms?room=ID, sáu section và dữ liệu API/SQL; giữ room action drawer theo quyền riêng. |
+| RM01-13 | Loading, empty, unavailable and error states are accurate. | BLOCKED | PASS | UI12: loading/403/retry/empty/unavailable clear stale content; HTTP401/403 thật AA-H1. Mock chỉ chứng minh trạng thái trình bày. |
+| RM01-14 | Responsive layout is usable at supported viewport sizes. | BLOCKED | PASS | AB-E2E screenshot desktop1440×1000/mobile390×844: room/checklist/recovery, bảng cuộn nội bộ, không page horizontal overflow; đã xem ảnh. Không chứng nhận mọi thiết bị. |
+| AUTH-01 | OPERATION_MANAGER đọc mọi phòng trong branch được phép | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-02 | Không lọc Operations Manager theo floor/assignment | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-03 | Đọc đủ các phần Room Detail đã phê duyệt | BLOCKED | PASS | OM composite: AA-S4 đọc toàn branch; AA-S5/S6 actual consumable/linen/recovery; SQL-V3 dynamic asset repair và SQL-KIT room positions; AB-E2E sáu section. |
+| AUTH-04 | Từ chối branch ngoài quyền | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-05 | Room Detail không mở quyền ghi asset/stock | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-06 | Supervisor không vào API Room Detail của Operations Manager | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-07 | Supervisor đọc báo cáo của inspection hợp lệ | BLOCKED | PASS | AA-H1: supervisor đọc submitted materialSubmission; foreign branch/role hết hạn bị403; không complete/sửa report; inspection branch permission hiện có giữ. |
+| AUTH-08 | Không sửa báo cáo vật tư đã commit | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-09 | Dispatch/cross-floor giữ hoạt động | BLOCKED | PASS | 35 Dispatch +15 Cycle method identities +4 Dispatch races đều execute trên đúng named instance; support/photo completion/ownership guards giữ. |
+| AUTH-10 | PASS/FAIL/REWORK giữ hoạt động | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-11 | API tự chặn độc lập UI | PASS | PASS | AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-12 | Composite response không lộ dữ liệu bị hạn chế | BLOCKED | PASS | AB-S5 và ABAssertRecordedRoomReport whitelist/sentinel; AA-H1 thiếu session/foreign/supervisor Room Detail deny. Không trả EF entity/raw snapshots. |
+| ZRC-01 | FIRST room0 giảm clean staff/tăng room, không recovery giả. | PASS | PASS | Chạy lại current AB: AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-02 | REPLACE lặp/một phần: room delta=placed−dirty−damaged, bảo toàn tổng. | PASS | PASS | Chạy lại current AB: AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-03 | Dirty/damaged riêng, không vượt room sau reservations, không tăng clean capacity. | BLOCKED | PASS | AB-S4: IN_USE2 có incident-unavailable1; recovery2 bị LINEN_RECOVERY_EXCEEDED, inventory snapshot giữ. AA-S6 dirty/damaged và condition returns; AB-S1 unverified fail-closed. |
+| ZRC-04 | Legacy/missing không tự opening/WRITE_OFF; discrepancy và incident giữ. | PASS | PASS | Chạy lại current AB: AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-05 | Recovery+placement+USE+report+complete rollback toàn bộ khi lỗi. | PASS | PASS | Chạy lại current AB: AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-06 | Recovery/replacement/end race không âm/double; trả dirty/damaged không READY. | BLOCKED | PASS | AB-C1: linen recovery-vs-manual-end hai sessions, conservation và condition; AA-C6 distinct replacement keys, AA-C3/C4 end/use/handover và AA-S6 dirty/damaged returns. |
+
+### AB12. Database và exact consolidated manifest
+
+Primary SELECT cuối:57business tables/237FK/119CHECK/44table triggers/7views, disabled/untrusted0;30activeitems/5categories. Compact3/Dispatch1/Cycle1 markers giữ; bốn14/12postimages và short-reason constraint khớp baseline Z. OPERATION_MANAGER active, DEPT_MANAGER inactive; không role/permission/catalog/primary mutation. SELECT không đóng băng dữ liệu trước tác vụ owner khác.
+
+8/8fixtures đúng tên/class/server/files, cùng57/237/119/44/7 và guards enabled/trusted. Runner dùng exact-driver probe SchemaGate+mọi mappings trước mỗi nhóm. File integrity:11databasefiles giữ hash, D:/FinalDB.sql giữ SHA256cf352ad68b171b0061de10d51a7d87550528654b0b7c6249a64a88d8f033a1de. Không reapply14/12.
+
+**GitHub Desktop tick đúng 103 files = 98source/test +5docs.** AA92 được giữ, AB thêm11đường dẫn vào phạm vi (không đồng nghĩa11fileuntracked). Không chỉ commit UI.
+
+- docs/HotelOps_V3_Post_Integration_Summary.md
+- docs/SDS_HotelOps.md
+- docs/SRS_HotelOps.md
+- docs/srs/rooms-and-housekeeping.md
+- docs/ui/compact-ux.md
+- frontend/src/compact/api.ts
+- frontend/src/compact/clean-linen-custody.tsx
+- frontend/src/compact/cleaning-completion-report.tsx
+- frontend/src/compact/cleaning-material-checklist.tsx
+- frontend/src/compact/confirm-personal-issue.tsx
+- frontend/src/compact/documents.tsx
+- frontend/src/compact/internal-settings.tsx
+- frontend/src/compact/personal-material-request.tsx
+- frontend/src/compact/personal-materials.tsx
+- frontend/src/compact/room-operational-detail.tsx
+- frontend/src/compact/rooms.tsx
+- frontend/src/compact/shift-supply-balances.tsx
+- frontend/src/compact/work.tsx
+- frontend/tests/compact-hk15-materials.test.mjs
+- frontend/tests/compact-material-verification.test.mjs
+- frontend/tests/compact-shift-material-lifecycle.test.mjs
+- frontend/tests/compact-shift-reminders.test.mjs
+- frontend/tests/maintenance-photo-report.test.mjs
+- frontend/tests/round-ab-browser.mjs
+- src/HotelOps.Api/Compact/Contracts/CleaningMaterialContracts.cs
+- src/HotelOps.Api/Compact/Contracts/Common.cs
+- src/HotelOps.Api/Compact/Contracts/InternalRequestTypeRequest.cs
+- src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs
+- src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs
+- src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs
+- src/HotelOps.Api/Compact/Controllers/SuppliesController.cs
+- src/HotelOps.Api/Compact/Services/CleanLinenCustody.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.LinenSupply.cs
+- src/HotelOps.Api/Compact/Services/DocumentService.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.InitialKit.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.MaterialCoordination.cs
+- src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs
+- src/HotelOps.Api/Compact/Services/ReusableInventoryService.cs
+- src/HotelOps.Api/Compact/Services/RoomService.OperationalDetail.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.ChecklistUse.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.LinenCustody.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.PersonalUse.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.Receipt.cs
+- src/HotelOps.Api/Compact/Services/StaffSupplyService.WorkUse.cs
+- src/HotelOps.Api/Compact/Services/WorkService.CleaningReports.cs
+- src/HotelOps.Api/Compact/Services/WorkService.InternalRequestConfig.cs
+- src/HotelOps.Api/Compact/Services/WorkService.MaterialChecklist.cs
+- src/HotelOps.Api/Compact/Services/WorkService.cs
+- tests/HotelOps.Compact.Tests/AcceptedRecoveryDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/AccountManagementTests.cs
+- tests/HotelOps.Compact.Tests/AutomaticReturnDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/AutomaticReusableReturnDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/AutomaticShiftDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/CleaningMaterialPolicyTests.cs
+- tests/HotelOps.Compact.Tests/CleaningPhotoCompletionTests.cs
+- tests/HotelOps.Compact.Tests/CycleDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/DispatchRegressionFixture.cs
+- tests/HotelOps.Compact.Tests/HistoricalRoomAssessmentDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/HousekeepingDispatchConcurrencyTests.cs
+- tests/HotelOps.Compact.Tests/HousekeepingDispatchFixture.cs
+- tests/HotelOps.Compact.Tests/HousekeepingDispatchSupportTests.cs
+- tests/HotelOps.Compact.Tests/InternalRequestConfigurationDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/IsolatedFixtureTarget.cs
+- tests/HotelOps.Compact.Tests/IsolatedFixtureTargetTests.cs
+- tests/HotelOps.Compact.Tests/LegacyCleaningShiftDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/LinenIntegrationPolicyTests.cs
+- tests/HotelOps.Compact.Tests/MaintenanceExecutionDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/MaintenanceWorkerTests.cs
+- tests/HotelOps.Compact.Tests/MissingAssetClosureTests.cs
+- tests/HotelOps.Compact.Tests/MissingItemsDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/MissingItemsWorkflowDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs
+- tests/HotelOps.Compact.Tests/Note2511MaintenanceDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/Note2511TransferDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/ReplenishmentReceiptDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/RoundAAWorkerFixture.cs
+- tests/HotelOps.Compact.Tests/ShiftAccessNoticeDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/SupervisorHandoverDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/TaskSupplyDatabaseTests.cs
+- tests/HotelOps.Compact.Tests/V3ConcurrencyTests.cs
+- tests/HotelOps.Compact.Tests/V3DirectBypassTests.cs
+- tests/HotelOps.Compact.Tests/V3ExecutionFlowTests.cs
+- tests/HotelOps.Compact.Tests/V3HoldingsTests.cs
+- tests/HotelOps.Compact.Tests/V3IntegrationTests.cs
+- tests/HotelOps.Compact.Tests/V3MaintenanceResumedTests.cs
+- tests/HotelOps.Compact.Tests/V3PersonalIssueTests.cs
+- tests/HotelOps.Compact.Tests/V3PersonalMaterialTests.cs
+- tests/HotelOps.Compact.Tests/V3ReceiptBatchIntegrityTests.cs
+- tests/HotelOps.Compact.Tests/V3ReusableReplacementTests.cs
+- tests/HotelOps.Compact.Tests/V3ReworkMaterialTests.cs
+- tests/HotelOps.Compact.Tests/V3RoomSupplyAuthorizationTests.cs
+- tests/HotelOps.Compact.Tests/V3RoomTargetRaceTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAAAccountingTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAACommittedTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAAHttpTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAAIntegrationTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundAANormFixture.cs
+- tests/HotelOps.Compact.Tests/V3RoundABAssetRaceTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundABBrowserTests.cs
+- tests/HotelOps.Compact.Tests/V3RoundABIntegrationTests.cs
+- tests/HotelOps.Compact.Tests/V3WriteOffTests.cs
+- tests/HotelOps.Compact.Tests/WorkerIntegrationTests.cs
+
+Không tick owner-owned database/patches/20261206_housekeeping_dispatch.sql, .impeccable/, docs/verification/hotelops-v3/, docs/deployment/HotelOps_V3_Docker_Smoke_Fix.md. Không tick TEMP, provisioning package, backup/export, credentials, logs/TRX/screenshots/build. Không sửa generated entities/HotelOpsDbContext/shared mappings/auth host. Không stage/commit/push/deploy.
+
+### AB13. Readiness và owner action
+
+Implementation OM role consolidation và named-instance test support đã hoàn tất trong phạm vi source hiện tại; real SQL/HTTP/browser và toàn188tests đã execute. Không còn localhost, fixture authorization hoặc active Department Head blocker.
+
+**Chưa release vô điều kiện.** Hai việc còn lại: owner review proposal REPLENISHMENT_APPROVE cho workflow warehouse riêng và nghiệm thu Booking Simulator với isolated configuration của sản phẩm đó. Không mở OM approval cho personal MR; không yêu cầu owner provision lại8fixtures hay activeDEPT_MANAGER. Timeout WorkdayCandidate đã chạy lại PASS nhưng root cause chưa xác nhận; SQL syntax error lịch sử cũng ROOT_CAUSE_UNCONFIRMED. Giữ log lỗi, Account CLASS B deviation lịch sử và giới hạn caller/savepoint.
+
+Owner review103files, proposal tại D:/HotelOps_RoundAA_Provisioning/OWNER_ONLY_replenishment_permission_proposal.sql (mặc định preview; agent chưa execute), và evidence scope trước quyết định release. Suggested commit sau review: fix(hotelops): consolidate operations manager room detail and verify isolated SQL2022 workflows.
+
+~~~text
+OPERATION_MANAGER_REPLACES_DEPT_MANAGER = IMPLEMENTED_CURRENT_COMPACT_OPERATIONAL_SCOPE
+DEPT_MANAGER_REACTIVATED = NO
+DEPT_MANAGER_HISTORICAL_DATA_PRESERVED = YES
+OM_BRANCH_WIDE_ROOM_DETAIL = SQL_HTTP_BROWSER_PASS
+OM_ROOM_DETAIL_AUTHORIZATION_VERIFIED = YES_WITH_DOCUMENTED_SCOPE
+OM_EXISTING_AUTHORITY_PRESERVED = SQL_ASSET_AND_OPERATIONAL_REGRESSION_PASS
+HOUSEKEEPING_SUPERVISOR_SCOPE_PRESERVED = SQL_HTTP_BROWSER_PASS
+REPLENISHMENT_APPROVE_ROOT_CAUSE = SEPARATE_WAREHOUSE_WORKFLOW_OM_GRANT_GAP
+REPLENISHMENT_APPROVE_OWNER_ACTION = REVIEW_OWNER_ONLY_MINIMAL_PROPOSAL_NOT_EXECUTED
+SQL_SERVER_TARGET = KienPC\SQL2022
+NAMED_INSTANCE_TEST_SUPPORT = PASS
+LOCALHOST_BLOCKER_RESOLVED = YES_NO_MACHINE_CONFIGURATION_CHANGE
+FIXTURE_TARGET_GUARDS_PRESERVED_OR_STRENGTHENED = YES_EXACT_NAME_CLASS_RESOLVED_IDENTITY_AND_CONTRACT
+UNAUTHORIZED_TARGET_REJECTION_VERIFIED = 19_GUARD_TEST_CASES_IN_SAFE_SUITE
+FIXTURES_REUSED = 8_OF_8
+ORIGINAL_188_TESTS_EXECUTED = 188_METHOD_IDENTITIES
+ORIGINAL_188_TESTS_PASS = 188
+ORIGINAL_188_TESTS_FAIL = 0
+ORIGINAL_188_TESTS_BLOCKED = 0
+TOTAL_BACKEND_PASS = 752_EXECUTED_CASES_418_METHOD_IDENTITIES
+TOTAL_BACKEND_FAIL = 0_FINAL_RUN_PRIOR_FAILURES_RETAINED
+TOTAL_BACKEND_SKIP = 0_AFTER_ENABLED_UNION_SAFE_SUITE_209_SKIPS_ACCOUNTED
+FRONTEND_BUILD = PASS_2_EXISTING_SIGNALR_WARNINGS
+FRONTEND_TESTS = 3925_PASS_1_SKIP_0_FAIL
+COMPACT_CI = 124_PASS_0_FAIL
+CONSUMABLE_ACCOUNTING_VERIFIED = SQL_100_90_97_AND_REAL_TRANSPORT_SCENARIOS
+LINEN_CONSERVATION_VERIFIED = SQL_PLACEMENT_RECOVERY_CONDITION_RETURN_AND_RACE
+REAL_BROWSER_E2E = PASS_ISOLATED_REAL_API_SQL_HYBRID_UI_AND_BROWSER_FETCH
+HTTP_AUTHORIZATION_VERIFIED = PASS_DOCUMENTED_OM_HK_KEEPER_SUPERVISOR_SCOPES
+CONCURRENCY_VERIFIED = ORIGINAL_AND_AA_AB_SPECIFIED_RACES_PASS
+CLASS_B_ROLLBACK_VERIFIED = 5_DATABASES_57_TABLES_EACH_0_HASH_DIFF_POST_REPAIR_BASELINE
+ORIGINAL_ACCEPTANCE_PASS = 119
+ORIGINAL_ACCEPTANCE_BLOCKED = 1_AC30_EXTERNAL_BOOKING_PRODUCT
+NEW_ACCEPTANCE_PASS = 70
+NEW_ACCEPTANCE_BLOCKED = 0
+PRIMARY_DATABASE_CHANGED = NO
+PRIMARY_DATABASE_PERMISSION_CHANGED = NO
+UNRELATED_DATABASES_CHANGED = NO
+MACHINE_WIDE_SQL_CONFIGURATION_CHANGED = NO
+EXACT_FINAL_MANIFEST = 103_PATHS_AB12
+OWNER_DATABASE_ACTIONS = OPTIONAL_REVIEWED_REPLENISHMENT_GRANT_PROPOSAL_ONLY
+SUMMARY_AB_UPDATED = YES
+HISTORICAL_A_AA_PRESERVED = YES_819312_BYTES
+IMPLEMENTATION_READINESS = READY_FOR_REVIEW
+INTEGRATION_READINESS = VERIFIED_ISOLATED_SCOPE_EXTERNAL_BOOKING_PENDING
+RELEASE_READINESS = NOT_READY_FOR_UNCONDITIONAL_RELEASE
+GIT_STAGE_PERFORMED = NO
+GIT_COMMIT_CREATED = NO
+GIT_PUSH_PERFORMED = NO
+OWNER_NEXT_ACTION = REVIEW_MANIFEST_AND_REPLENISHMENT_PROPOSAL_COMPLETE_ISOLATED_BOOKING_ACCEPTANCE
+~~~
+
+
+## AC. BF-04 REPLENISHMENT BUSINESS ALIGNMENT AND SUPPLIER DELIVERY INTEGRATION
+
+Ngày 16/12/2026, Asia/Saigon. **AC-D01: APPROVE OPTION B.** Tiếp tục main / a21626bfe2b4530a8de2de141d2c275d30acb006 theo yêu cầu owner. Giữ nguyên A–AB 901533bytes; SHA-256 prefix 4E79D42660F4175C9D3187B7D6F72B18F8E36FF9AFC5E96763C2A279F82909F7. Kết quả AB là lịch sử, không gán lại thành BF-04 mới. Không stage/commit/push/deploy.
+
+**Đã triển khai và kiểm chứng BF-04 trong môi trường cô lập: Storekeeper/System, không OM approval cho yêu cầu mới. Primary chưa áp dụng SQL contract; chưa sẵn sàng release production.** Proposal grant OM của AB bị AC-D01 thay thế và không thực thi. AC30 external Booking Simulator vẫn BLOCKED.
+
+### AC1. Mâu thuẫn và quyết định nghiệp vụ
+
+Compact cũ tạo PENDING_OPERATIONS_MANAGER, đòi REPLENISHMENT_APPROVE theo role OM nhưng primary không có grant đó; TR_request_receipt_approved buộc source ApprovedBy. Source-derived SRS/SDS mô tả đúng source cũ nhưng trái BF-04 mới. AC sửa typed Compact flow và contract SQL theo owner, không thêm grant hay fake ApprovedBy; không lấy legacy Services/Replenishments, frontend/dev2 hoặc old integration runner làm bằng chứng.
+
+~~~mermaid
+flowchart LR
+ A[Thủ kho xem tồn khả dụng và cảnh báo thiếu] --> B[Tạo hoặc liên kết nhu cầu rõ ràng]
+ B --> C[PENDING_STOREKEEPER: chờ lập kế hoạch]
+ C --> D[Supplier, expected date và quantities]
+ D --> E[PENDING_RECEIPT: chờ giao]
+ E --> F[Kiểm actual item, quantity và condition]
+ F --> G[Từ chối: lưu discrepancy, không stock]
+ F --> H[Chấp nhận: RECEIPT và accounting atomic]
+ H --> I{Còn thiếu?}
+ I -->|Có| E
+ I -->|Không| J[FULFILLED / work CLOSED]
+~~~
+
+LowStockService/stock available/minimum được tái dùng. Create/plan không tăng kho. Requested gốc bất biến; received từ movements; remaining=max(0,requested−received). Có thể sửa plan trước/giữa chuyến, không dùng expected hoặc old approved quantity để cắt bỏ nhu cầu. Không thêm arbitrary close-remainder/cancel/waiver. Fixed12, five linen combinations, checklist+ảnh, manual shift-end và các quyết định trước AC giữ nguyên.
+
+### AC2. Authority và version compatibility
+
+| Đường nghiệp vụ | Authority/phạm vi |
+|---|---|
+| Create/plan/link BF04 | STOREKEEPER+REPLENISHMENT_CREATE cùng role path; account/session/branch/membership/warehouse/current duty/queue/handler/RowVersion |
+| Receive BF04 | STOREKEEPER+REPLENISHMENT_RECEIVE+STOCK_RECEIPT_POST; cùng guards; actor từ session |
+| OM | Quyền đọc hiện có; không create/plan/approve/receive new version, không queue approval mới |
+| Historical typed replenishment | Giữ pending OM/approval/approved remainder/partial/full; không marker BF04 |
+| Historical refill pending OM | Giữ authority cũ; thiếu grant thật thì403, không cấp để test xanh |
+| Current personal refill | Vẫn PENDING_STOREKEEPER; không biến thành supplier replenishment |
+| Generic legacy document | Không workflow linkage thì giữ generic derive/receipt/read, S12 SQL riêng |
+
+BF04_CREATED lưu Version=BF04/1 và WorkId trong document_events hiện có; không suy từ ApprovedBy NULL. New sources giữ ApprovedBy/ApprovedAt NULL. Không rewrite approver/quantities/receipts/audit cũ, không tự migrate pending. L1 dựng aggregate lịch sử trong transaction rollback, kiểm pending OM thiếu quyền bị403, rồi mô hình hóa hồ sơ đã duyệt để nhận tiếp; không thêm grant. S10 kiểm historical refill read/deny và current keeper route; không claim positive OM approval mới.
+
+### AC3. Supplier, delivery plan, similar demand và identity
+
+Supplier/source bắt buộc, max200 ở UI/backend; reuse supplier_name/expected_on. BF04_PLAN lưu expected quantities/actor/time/revisions. UI hiện supplier/date, requested/received/remaining và lịch kiểm hàng; nhãn Chờ lập kế hoạch giao/Chờ giao hàng/Đã nhận đủ, không gọi nhập kho là cấp phát.
+
+Candidates dựa branch/kho/item/open lifecycle/remaining; hồ sơ legacy có thể được cảnh báo nhưng không link bằng cách tự đổi version. Keeper chọn link BF04 có đủ remaining hoặc nêu IndependentReason tạo demand độc lập. Link truy vết cùng nhu cầu, không cộng quantity hay âm thầm merge. Manual RequirementKey được giữ trong draft; optional SourceDemandDocumentId phải là MATERIAL_REQUEST thật đã duyệt cùng branch/kho và item/quantity nằm trong thiếu chưa cấp. BF04_REQUIREMENT+unique identity chống relink source với key mới; không tạo demand record giả.
+
+Physical identity = branch + destination warehouse + normalized supplier/source + supplier delivery reference(max100). Service normalize NFC/trim/gom whitespace/uppercase trước hash. Cùng identity/cùng decision trả kết quả cũ, không phụ thuộc actor/HTTP key; khác payload hoặc khác request conflict. Một reference không được chia sang nhiều work để né uniqueness. Nếu supplier dùng lại reference, cần reference phân biệt chuyến thực; HTTP operationKey không thay mã giao hàng.
+
+HTTP replay dùng actor/key/hash hiện có. UI khóa submit đồng bộ, giữ payload/key khi mạng/5xx; terminal4xx cho sửa chủ động. Key không bền qua reload, kết quả chưa rõ cần kiểm history. Unique indexes/transaction locks kiểm concurrent create/link/receive; không claim mọi interleaving.
+
+### AC4. Actual delivery và accounting
+
+Decision lưu requested/delivered item IDs, delivered/accepted/rejected quantities, condition, excess flag/reason, supplier reference, receiver/time, payload hash và receiptId. Delivered=accepted+rejected theo base UOM. Chỉ matching item và GOOD đã kiểm được accepted; reusable nguyên đơn vị. Wrong/DAMAGED/EXPIRED/DIRTY/UNVERIFIED accepted0+reason tạo durable event receiptId NULL/stock0. Invalid attempt nhận hàng hỏng bị chặn; để lưu discrepancy phải nộp quyết định từ chối hợp lệ.
+
+Giao12/nhu cầu10: nhận10/từ chối2 tăng10; nhận12 cần explicit excess+reason tăng12, requested10 giữ, remainder0. S1 đối chiếu từng đợt3/4/3 bằng3receipt headers/lines/movements/batches. Consumable vào QUARANTINED, VerifyBatch cũ mới usable; reusable GOOD mới READY. Không tự Asset registration, không sửa balance trực tiếp.
+
+Accepted decision/header/lines/Post/movements/batch/reusable/workflow/work/source/audit/notifications chung Atomic Serializable+StaffSupplies lock. Rejected-only commit evidence không receipt. C1 inject LINES, DECISION, MOVEMENT, BATCH, BATCH_ENTRY, REUSABLE, AUDIT, NOTIFICATION; fresh connection toàn mapped-table hashes giống trước, retry thành công. Đây là8 điểm đã thử, không mọi câu lệnh. Notification persistence/rollback đã kiểm, không chứng nhận delivery SignalR đến mọi client.
+
+### AC5. SQL patch và fixture evidence
+
+Patch: database/patches/20261216_bf04_replenishment.sql. SHA-256 **9555E79FAFBC91CBE4BC9BF4DC4003EAAD8E486B7438E20538A72197B397D2ED**. Không sửa patch14/12/owner-owned dispatch. Không thêm bảng/cột/generated entities/mapping/grant/marker. 57 business tables / 237 FK / 119 CHECK giữ;44 → 45 triggers; 2 filtered unique indexes mới.
+
+| Object | Delta |
+|---|---|
+| CK_request_workflow_status | Mở PENDING_STOREKEEPER đúng loại replenishment |
+| TR_request_workflow_provenance | Version/plan/queue, không OM/waive cho new version, đủ received mới fulfill |
+| TR_inventory_lines_posted | Giữ immutability cũ; original BF04 lines bất biến sau CREATED |
+| TR_request_receipt_approved | Legacy vẫn approval; BF04 cần source/version/plan/decision/actor/matching item-condition-excess |
+| TR_bf04_document_events | Mới: active branch keeper authority, version/physical identity/decision/matching draft receipt |
+| UX_bf04_delivery_identity, UX_bf04_requirement_identity | Unique operation_key filtered by event type chống race |
+| SchemaGate | 5 exact postimage hashes / 45 triggers / 2 indexes; không bỏ guard cũ |
+
+Giữ definitions CK_inventory_documents_approval, CK_request_line_quantities, CK_warehouse_v2_approved_quantity, TR_request_lines_provenance, TR_stock_movements_quantity, tr_warehouse_v2_authority/movement. Recognized primary/fixture preimages và postimages, unknown/missing fail-closed. Mặc định preflight-only, exact server/database allowlist; transactional apply, WITH CHECK trusted/enabled, ANSI/QUOTED_IDENTIFIER, postimage verification, idempotent reapply. Không drop/disable guards để post; thay CHECK status trong cùng transaction.
+
+| Class | Exact fixtures |
+|---|---|
+| B | HotelOpsCompactDispatchTest202612062008; HotelOpsCompactCycleTest20261207; HotelOpsCompactWorkdayTestNormSql20261127; HotelOpsCompactWorkdayTestAccount20261215; HotelOpsCompactWorkdayTestAudit20261215 |
+| C | HotelOpsCompactV3Test2026121501; HotelOpsCompactDispatchTest20261206200802; HotelOpsCompactApiTest202612150001 |
+
+Evidence patch-*.log/contracts-before.json/contracts-final.json/patch-safety-final.json:8 fixtures preflight và 2 lần reapply PASS; wrong target/unknown postimage/missing prerequisite bị51624. Downgrade assessment chặn nơi đã có BF04records, không xóa history. CLASS B: 5 × 57 bảng, 0 hash khác; không suy IDENTITY seed/rowversion counter/MDF bất biến. CLASS C giữ synthetic committed setup/HTTP/race data đúng scope. Tám fixture không bị DROP.
+
+Primary KienPC\SQL2022/HotelOpsCompact chỉ SELECT: primary-readonly-final.json ghi57/237/119/44,0disabled/untrusted,0OM approval grants,0active DEPT_MANAGER,0replenishment/0BF04events tại lúc đọc. Không DDL/DML/patch/login nghiệp vụ/host primary, không chạy D:\FinalDB.sql/proposalAB. SELECT không có nghĩa database bị đóng băng trước hoạt động khác.
+
+### AC6. UI/API và SRS/SDS
+
+Giữ create/list/detail/actions/receive routes; thêm GET requests/replenishments/similar và POST requests/{id}/delivery-plan. Create thêm supplierName/requirementKey/optional demand-link-review context. Receive new version dùng deliveryReference/deliveryLines; detail thêm replenishment {version,plan,deliveries}, legacy contextNULL. Generic inventory UI dùng workflowLinked để bỏ derive/post/edit sai đường. OM action-center giữ hàng lịch sử được quyền, không nhận new approval queue.
+
+Storekeeper reuse current workspace/alerts/create/plan/inspection/history. Supplier maxLength250→200. UI có actual item/condition/accepted/rejected/excess/reason và explicit similar link/independent demand. SRS_HotelOps, srs inventory/permissions/traceability, sds modules/sequences/lifecycles/API và compact-ux chỉnh đúng AC-D01; old OM approval chỉ còn compatibility. Không thêm PO/payment/invoice/debt/budget/module kho riêng.
+
+E1 chụp desktop1440×1000/mobile390×844; desktop history xem trực tiếp, mobile kiểm không overflow toàn trang. Fullpage mobile dài do underlying table, không chứng nhận mọi thiết bị. Evidence browser-096e434221b040feb4504b4d1df1d468 ngoài Git; không lưu synthetic credential trong repo.
+
+### AC7. BF04 verification matrix
+
+Evidence root %TEMP%/hotelops-round-ac. S1–S11/C1–C5/L1: bf04-coverage-final.trx = 17 PASS (16 method BF04 mới + 1 legacy). S12=bf04-generic-verified.trx; E1=bf04-browser-confirmed.trx, mỗi file 1 PASS. Tổng 18 method BF04 mới và 1 legacy có liên quan; 40 verification cases dưới đây dùng chung tests, không phải 40 test độc lập.
+
+| Alias | Method |
+|---|---|
+| S1 | Bf04CreatePlanAndThreeDeliveriesPreserveRequestedAndEveryReceipt |
+| S2 | Bf04ExcessRequiresDecisionAndPostsOnlyAcceptedQuantity |
+| S3 | Bf04WrongDamagedExpiredAndUnverifiedDeliveriesPersistWithoutStock |
+| S4 | Bf04SimilarDemandExplicitLinkAndIndependentDemandRemainDistinct |
+| S5 | Bf04OmCanReadButCannotCreatePlanApproveOrReceive |
+| S6 | Bf04ReusableReceiptHasReadyCustodyOnlyForInspectedGoodQuantity |
+| S7 | Bf04MissingPermissionExpiredSessionDutyAndForeignBranchAreDenied |
+| S8 | Bf04PlanUpdatesStaleVersionsAndChangedReplayDoNotMoveStock |
+| S9 | Bf04ReceiptRequiresBothKeeperPermissionsAndActiveAccount |
+| S10 | Bf04HistoricalRefillPendingOmKeepsAuthorityAndNewRefillUsesKeeper |
+| S11 | Bf04ApprovedDemandUsesRealSourceAndCannotRelinkWithNewManualKey |
+| S12 | Bf04GenericLegacyReplenishmentKeepsReceiptAndReadCompatibility |
+| C1 | Bf04ReceiptFaultsRollbackAllTablesBeforeSuccessfulRetry |
+| C2 | Bf04PhysicalDeliveryRaceAndChangedActorCannotPostTwice |
+| C3 | Bf04ConcurrentDemandCreationAndLinkingRecordOneRequirement |
+| C4 | Bf04ConcurrentPlanAndReceiptUseVersionAndKeepOutstanding |
+| C5 | Bf04SqlCannotRewriteRequestsForgeApprovalOrPostWithoutInspection |
+| E1 | Bf04RealBrowserAndHttpSupplierDeliveryLifecycle |
+| L1 | ReplenishmentReceiptDatabaseTests.ApprovedMixedReplenishmentReceivesOnceWithoutClassifyingAssetsAsConsumables |
+
+| Case | Requirement | Evidence | Actual / phạm vi | Status |
+|---|---|---|---|---|
+| BF04-01 | Keeper tạo không OM | S1/E1 | PENDING_STOREKEEPER, BF04/1, ApprovedBy/Quantity NULL | PASS |
+| BF04-02 | Role không được tạo | S5/E1 | OM/HK HTTP403; không thêm grants | PASS |
+| BF04-03 | Cross-branch denial | S7 | Service SQL403 trước tạo | PASS |
+| BF04-04 | Missing permission | S7/S9 | Bỏ tạm từng CREATE/RECEIVE/STOCK_RECEIPT_POST trong rollback, đều403 | PASS |
+| BF04-05 | Session/duty invalid | S7/E1 | Revoked session/ended duty service403; missing token HTTP401 | PASS |
+| BF04-06 | Create zero stock | S1 | Movements giữ trước/sau create/plan | PASS |
+| BF04-07 | Supplier/source persistence | S1/S8/S11 | Header/plan supplier, approved MR thật được tham chiếu | PASS |
+| BF04-08 | Expected delivery plan | S1/S8/E1 | Ngày/quantity lưu, PENDING_RECEIPT | PASS |
+| BF04-09 | Plan zero stock | S8 | Sửa nguồn/ngày/quantity không movement | PASS |
+| BF04-10 | Similar open requests | S4/E1 | Cùng branch/kho/item còn thiếu; UI buộc review | PASS |
+| BF04-11 | Explicit requirement link | S4/S11 | Actual source/manual key và audit; không tăng requested | PASS |
+| BF04-12 | Independent genuine demand | S4 | IndependentReason tạo work khác, không tự merge | PASS |
+| BF04-13 | Concurrent create | C3 | Hai connection, một tạo, một duplicate requirement conflict | PASS |
+| BF04-14 | Correct complete delivery | S1/E1 | POSTED/movement/accounting đúng accepted | PASS |
+| BF04-15 | Partial delivery | S1 | Nhận3/10, còn7, giữ mở | PASS |
+| BF04-16 | Multiple deliveries | S1/E1 | 3/4/3; còn7/3/0;3receipt/line/movement/batch riêng | PASS |
+| BF04-17 | Reject excess | S2/S6 | Giao12/nhận10/từ chối2; requested10 giữ | PASS |
+| BF04-18 | Accept excess | S2 | Nhận12 cần explicit flag/reason, remaining0 | PASS |
+| BF04-19 | Excess without decision | S2 | BF04_EXCESS_DECISION_REQUIRED | PASS |
+| BF04-20 | Requested immutable | S1/S2/C5 | Giữ10; direct SQL original-line edit bị chặn | PASS |
+| BF04-21 | Wrong-material discrepancy | S3 | Durable BF04_DELIVERY actual item khác, receiptId NULL | PASS |
+| BF04-22 | Wrong material zero stock | S3 | Movement count giữ, received0 | PASS |
+| BF04-23 | Damaged/expired rejection | S3/E1 | DAMAGED/EXPIRED/DIRTY/UNVERIFIED không được nhận | PASS |
+| BF04-24 | Reusable lifecycle | S6 | GOOD đã kiểm vào READY; rejected2 không credit custody | PASS |
+| BF04-25 | Consumable lifecycle | S1 | Mỗi receipt có batch QUARANTINED, không tự usable | PASS |
+| BF04-26 | Operation-key replay | S1/S8 | Same payload không double movement; đổi payload409 | PASS |
+| BF04-27 | Physical replay key/actor | S1/C2/E1 | Một decision/receipt; changed payload conflict | PASS |
+| BF04-28 | Concurrent receipt | C2 | Hai connection, một receipt/movement3 | PASS |
+| BF04-29 | Atomic receipt rollback | C1 | 8 fault stages, fresh connection all-table hashes giữ | PASS |
+| BF04-30 | Workflow completion | S1/E1 | FULFILLED/work CLOSED/source FULLY_RECEIVED; no fake approval | PASS |
+| BF04-31 | Outstanding remains open | S1/S3/C4/C5 | Không close-remainder; premature complete SQL deny | PASS |
+| BF04-32 | Audit/notifications | S8/C1/E1 | Events/actor/time và notification persistence/rollback; không mọi SignalR client | PASS |
+| BF04-33 | Historical approved replenishment | L1/S12 | Pending read/deny, old approved partial/full/replay; generic derive/post/read | PASS |
+| BF04-34 | Historical refill compatibility | S10 | Old pending OM giữ authority; current refill keeper; không new positive OM grant | PASS |
+| BF04-35 | Material request/issue regression | V3/KIT/SUPPLY/AA/AB | Direct keeper approve/issue, holdings/linen/accounting current | PASS |
+| BF04-36 | OM authorized visibility | S5/E1 | Detail200/actions rỗng, mutations403 | PASS |
+| BF04-37 | No intermediary OM | S1/E1 | Keeper tạo→plan→receive hoàn chỉnh | PASS |
+| BF04-38 | SQL bypass protection | C5 | Sửa line/fake approval/premature complete/route OM/delete marker/post without decision deny | PASS |
+| BF04-39 | Real browser API SQL | E1 | UI login/create/plan/reject/3receipts; browser fetch negatives/replay; SQL+screenshots | PASS |
+| BF04-40 | Patch compatibility/idempotency | PATCH | 8 fixtures; preflight/reapply, wrong target/unknown/missing reject, downgrade blocked with records | PASS |
+
+**40 PASS / 0 FAIL / 0 BLOCKED trong phương pháp đã ghi.** E1 dùng actual headless browser→isolated API→SQL. Login/create/plan/reject/three receipts bằng UI; negative OM/HK, read visibility và physical retry dùng authenticated fetch trong browser, không mock response. Actors/duties/stock là synthetic fixture, không claim đã lập lịch qua UI. SQL hậu kiểm3POSTEDreceipts,4delivery events(1rejected),stock+10,assets unchanged,0pageerrors.
+
+### AC8. Full regression và identity accounting
+
+| Run | PASS/FAIL/SKIP cases | Evidence |
+|---|---|---|
+| account-20261215184417356/results.trx | 1/0/0 | runs/account-20261215184417356/results.trx |
+| audit-20261215184438828/results.trx | 1/0/0 | runs/audit-20261215184438828/results.trx |
+| auto-20261215184307590/results.trx | 7/0/0 | runs/auto-20261215184307590/results.trx |
+| cycle-20261215184235451/results.trx | 27/0/0 | runs/cycle-20261215184235451/results.trx |
+| dispatch-20261215184155524/results.trx | 35/0/0 | runs/dispatch-20261215184155524/results.trx |
+| dispatch-race-20261215184535206/results.trx | 4/0/0 | runs/dispatch-race-20261215184535206/results.trx |
+| kit-20261215184132680/results.trx | 15/0/0 | runs/kit-20261215184132680/results.trx |
+| maintenance-worker-20261215184636199/results.trx | 1/0/0 | runs/maintenance-worker-20261215184636199/results.trx |
+| round-aa-20261215184701581/results.trx | 6/0/0 | runs/round-aa-20261215184701581/results.trx |
+| round-aa-committed-20261215184813303/results.trx | 6/0/0 | runs/round-aa-committed-20261215184813303/results.trx |
+| round-aa-http-20261215185416920/results.trx | 1/0/0 | runs/round-aa-http-20261215185416920/results.trx |
+| round-ab-20261215185557936/results.trx | 5/0/0 | runs/round-ab-20261215185557936/results.trx |
+| round-ab-browser-20261215185811058/results.trx | 1/0/0 | runs/round-ab-browser-20261215185811058/results.trx |
+| round-ab-committed-20261215185705229/results.trx | 2/0/0 | runs/round-ab-committed-20261215185705229/results.trx |
+| supply-20261215184344992/results.trx | 5/0/0 | runs/supply-20261215184344992/results.trx |
+| v3-20261215183715446/results.trx | 96/0/0 | runs/v3-20261215183715446/results.trx |
+| v3-race-20261215184503845/results.trx | 7/0/0 | runs/v3-race-20261215184503845/results.trx |
+| worker-20261215184603889/results.trx | 1/0/0 | runs/worker-20261215184603889/results.trx |
+| hotelops-round-ac/safe-source-final.trx | 531/0/227 | safe-source-final.trx |
+| hotelops-round-ac/bf04-coverage-final.trx | 17/0/0 | bf04-coverage-final.trx |
+| hotelops-round-ac/bf04-browser-confirmed.trx | 1/0/0 | bf04-browser-confirmed.trx |
+| hotelops-round-ac/bf04-generic-verified.trx | 1/0/0 | bf04-generic-verified.trx |
+
+Unique union **770 PASS / 0 FAIL / 0 SKIP, 436 method identities**, gồm parameterized cases thật. Lượt toàn solution không cấu hình fixture: 531 PASS / 227 SKIP / 0 FAIL (tổng 758);227 skip do environment được chạy riêng đúng fixture, không tự đổi thành PASS. Đủ 188 method gốc PASS. Join bằng method+TRX testId; hai parameterized cases trùng display name vẫn có testId riêng. Không cộng repeated runs. regression-summary.json và verified-case-identities.json giữ từng identity/evidence.
+
+Production source/SQL ổn định trước fullgroups. Cuối lượt chỉ bổ sung S12 và chỉnh fixture clock/duplicate using của test; build mặc định lại và fullsafe+S12 trên DLL cuối. Không gán timestamp mới cho188tests không đổi. Build-last.log0warnings/0errors; restore-verified.logPASS. Build riêng ban đầu thiếu project.assets.json, đã restore đúng output và giữ log lỗi.
+
+| Check | Final result |
+|---|---|
+| Frontend build | PASS;2SignalR PURE annotation warnings cũ; frontend-build-last.log |
+| Full frontend | 3.926 total: 3.925 PASS / 0 FAIL / 1 SKIP; frontend-full-verified.log |
+| Compact CI | 124 PASS / 0 FAIL / 0 SKIP; compact-verified.log |
+| BF04 actual browser | E1PASS, screenshots/results/API logs trong TEMP |
+| AA HTTP / AB browser | Current18groups trên fixture/production build cùng contract |
+| Diff / report integrity | git diff --check sau report; A–AB byte prefix giữ |
+
+Compact chạy node --test --test-concurrency=2 tests/compact-*.test.mjs: cùng tất cảfiles/assertions của npm script, giới hạn song song tránh Chromium/esbuild quá tải. Full frontend chạy npm.cmd test sau UI cuối.1SKIP legacy AuthProvider cần mounted authorization revalidation giữ nguyên; không phải approval đang chờ, không tínhPASS.
+
+Giữ lịch sử lỗi: build-first/second/fifth/eighth có wrong entity/property, inaccessible helper và SQL string literal, đã sửa. Historical test gọi create mới thiếu supplier đã chuyển sang explicit legacy fixture, không thêm OM grant. DirectSQL negative trả547 do CK_inventory_documents_approval: assertion kiểm đúng constraint, không nới guard. Race khác actor từng visibility-denied đã sửa queue read đúng; stale-plan test phân biệt replay với key mới. Browser từng timeout labels/actions/startup readiness; sau sửa E1PASS. Patch preflight/postimage diagnostics giữ nguyên trong TEMP.
+
+Full/Compact chạy sớm có log không đến summary, không tínhPASS; dùng verified logs ở bảng. Probe cũ đòi44triggers từng chặn groups trước test, đã build probe với SchemaGate45 không bỏ target check. S12 lần đầu fail CK_inventory_documents_posting do generic header SQLclock sau fixed fixtureclock; chỉnh synthetic CreatedAt trước post, giữ CHECK/accounting, lưu bf04-generic-first.*. Duplicate using warning đã sửa, build cuối0warning. Không tắt NuGet audit, không auto-review rejection còn chờ. Script tạo report lần đầu vượt giới hạn Windows command length, chưa ghi report; chuyển sang file script.
+
+Full frontend cacao-shell.test.mjs tự ghi lại ảnh .impeccable/review/cacao; một số hash ảnh khác baseline. Không tuyên bố toàn artifacts owner-owned byte-unchanged, không discard hoặc đưa ảnh vào manifest. Database files cũ được hash riêng; chỉ patchBF04 mới thuộc AC.
+
+Đối chiếu CLASS B cuối sau toàn bộ lượt kiểm thử: năm database × 57 bảng, 0 hash khác baseline (class-b-final-differences.json). Lệnh gọi script trực tiếp ban đầu bị execution policy chặn, sau đó kết nối sandbox bị SSPI; chạy process PowerShell riêng và SELECT ngoài sandbox đã được duyệt, không đổi execution policy hệ thống. Không có rejection phê duyệt còn chờ.
+
+### AC9. Đối chiếu 120 tiêu chí gốc và 70 tiêu chí cải tiến
+
+Bộ tiêu chí gốc: 119/120 PASS, AC30 BLOCKED; bộ cải tiến: 70/70 PASS theo requirement/method chi tiết tại AB11 đã chạy lại trong AC8. Không nâng AC30 bằng local PMS. Các nhãn lịch sử fixed 9/manual-return được hiểu theo owner decisions fixed 12/checklist/shift-end ghi trongAB, không phục hồi hành vi superseded. AC về bảo vệ DB/patch được đối chiếu theo scope hiện tại: primary/patch cũ không đổi trái phép, AC-D01 cho phép patchBF04 mới và fixture contract update. Không khẳng định AC không có schema delta.
+
+| Original ID | Requirement giữ định danh | AB | AC | Phạm vi kiểm chứng |
+|---|---|---|---|---|
+| AC01 | Initial fixed 9 zero holdings | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC02 | Start không issue | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 WorkdayStartsWithoutAllocation…; SQL-AUTO NormScheduledStaff/NormInitialShortage: start/sync không movement/allocation. |
+| AC03 | Request không stock | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC04 | Keeper approve/post integrated | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC05 | Employee receipt | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC06 | Partial/no double stock | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC07 | Additional V3 | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC08 | Eligible 403 sửa đúng | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC09 | Unauthorized 403 | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC10 | Không loop | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC11 | Loading/error Việt | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC12 | Own workspace | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 own history/other-user denial + UI_MOCK workspace; receipt UI theo lifecycle14/12. |
+| AC13 | Other-user holdings deny | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC14 | Technician không HK form | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC15 | Maintenance có vật tư | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC16 | Maintenance không vật tư | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC17 | Personal/room tách | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC18 | Ordinary request no stock | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S2: ordinary IR create/submit/accept/start/complete/verify; toàn bộ AssetInventorySnapshot giữ, không MR hoặc LinenSupplyRequest. |
+| AC19 | Supervisor/OM tạo room request và thủ kho physical issue | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC20 | Năm nhóm đúng | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC21 | Catalog unchanged | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC22 | Stock filters/paging | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC23 | Đăng ký tài sản không đổi inventory/stock | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC24 | Bulk identities UI | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC25 | Vietnamese labels | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC26 | Room data display | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 RoomHistoryReadsActualFixedAssetsAndReusablePositions + AA-S4 room asset counts + UI_MOCK identity/condition; giới hạn projection history tại RM01. |
+| AC27 | End no-auto-return SQL | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC28 | Overnight runtime | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-CYCLE và SQL-DISPATCH: ca qua ngày, ngày bắt đầu, week/year boundary và roster trên fixture SQL2022. |
+| AC29 | Inspection/REWORK E2E | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-DISPATCH + AA-S5 + AB-E2E: dispatch guards, CLEANING→FAIL→REWORK→PASS, photos/material report; không đảo USE cha. |
+| AC30 | PMS/Booking E2E | BLOCKED | BLOCKED | External Booking Simulator chưa chạy; local PMS không thay thế |
+| AC31 | Branch/warehouse/department scope deny | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC32 | OM/keeper SQL disposal | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 WriteOff* authority/reject/reservation/physical once PASS. Không thêm quyền configuration hoặc giả approval=physical. |
+| AC33 | Không live mutation | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC34 | Không schema/patch changes | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC35 | Bỏ giải thích dư | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC36 | Không selector branch/kho | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC37 | Resolve kho authoritative | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 warehouse/policy options + unit authoritative resolver ambiguity; không hardcode warehouse fallback. |
+| AC38 | Kho ambiguous/unavailable | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 warehouse/policy options + unit authoritative resolver ambiguity; không hardcode warehouse fallback. |
+| AC39 | Initial tools + cleaning + six amenities | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC40 | Read-only initial UI | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC41 | Server validates initial fixed targets | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC42 | Zero holdings có thể request | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC43 | Usable holdings reduce kit | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S1 + SQL-KIT + AA-S6: nhận đủ kit12→shortage0; dirty/damaged/unverified không được tính clean; unverified khiến custody fail-closed. |
+| AC44 | Covered holdings không cấp thừa | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S1: từng line held=target, outstanding=0, quantity=0 sau physical issue; khi pool có unverified không tăng usable giả. |
+| AC45 | Outstanding không cộng trùng | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT PersonalIssueConfirmation…/GenericPost… + SQL-V3 partial pipeline; AA-S3/S5. Credit khi keeper issue theo14/12, không employee receive lần2. |
+| AC46 | Initial no stock/holdings | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC47 | Năm category tabs | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC48 | Group/eligibility filters | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC49 | Table alignment | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC50 | Select-all current only | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC51 | Indeterminate | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC52 | Selections/qty qua tab | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC53 | Combined summary | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC54 | Only selected payload | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC55 | Invalid quantity/duplicates | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC56 | Submit lock/idempotency | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC57 | Terminal403 no loop | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC58 | Overnight original date | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-CYCLE/SQL-DISPATCH xác minh ngày gốc/ca qua đêm; runtime unit và UI format giữ. |
+| AC59 | Integrated manual lifecycle | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC60 | No DB/schema/patch/permission changes | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC61 | MOP/CLOTH lifecycle/UOM | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL catalog/lifecycle/UOM và actual issue CL-MOP/DEMO-ITEM-5; không thay lifecycle/catalog. |
+| AC62 | Glove lifecycle/UOM | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL catalog/lifecycle/UOM và actual issue CL-MOP/DEMO-ITEM-5; không thay lifecycle/catalog. |
+| AC63 | Sáu room consumables trong fixed kit | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC64 | Target khớp policy fixed 9 | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC65 | Initial không phụ thuộc assignment/capacity/A | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S1: thêm assigned work, đổi capacity, KitVersion giữ; SQL-KIT zero assignments/norms vẫn đủ12 targets. |
+| AC66 | Zero assignments vẫn tạo kit9 | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC67 | Initial vs actual use độc lập | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC68 | Không consume reusable | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S6 LINEN placements/recovery không USE; SQL-V3 reusable receipt/return giữ custody; policy checklist loại tools khỏi consumable route. |
+| AC69 | Used gloves không returned usable | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S3: glove issue4/use2, trả3 bị từ chối, remaining2/returned0; USE không được trả thành usable. |
+| AC70 | Giữ 30/5 | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC71 | Nine codes/lifecycle/UOM resolve | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC72 | Không cần active Group A | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC73 | Đổi assignment không đổi KitVersion | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S1: cùng duty, thêm assignment và đổi room capacity không thay KitVersion. |
+| AC74 | Missing/incompatible kit rõ lỗi | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC75 | 24 non-maintenance options | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC76 | Cả6 maintenance bị deny | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC77 | Chặn maintenance và generic personal bypass | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC78 | Linen6 gửi trực tiếp keeper qua INTERNAL_REQUEST | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC79 | Linen intent không tiêu hao | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC80 | Linen không tạo inventory/laundry giả | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S2/S3/S6: configured0/1/2 LINEN, IR→MR, physical issue/custody/placement; không laundry/consumable USE; intent không tự nhập/xuất kho. |
+| AC81 | RM-SLIPPER đúng consumable route | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC82 | HK own-work ROOM gồm 5 món tạo MR trực tiếp keeper | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC83 | ROOM không vào personal holdings | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocumentDirectKeeperAndReplays: keeper approve/derive/post chính HK room MR; roomIN_USE+2, không staff balance. |
+| AC84 | HK room context theo assignment/duty/turnover | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT RoomSupplyAssignedHkCreatesSeparateRoomDocument…; SQL-V3 manager scope/full-partial/reject/post/history. HK positive đã tới keeper approve; physical post được kiểm ở manager-origin room MR. |
+| AC85 | HK không bypass generic/inherited/bulk/issue/history | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 negative role/account/branch/warehouse, generic lifecycle/room bypass; actual SQL51211 từ chối direct EF overissue. |
+| AC86 | Mixed PERSONAL/LINEN/ROOM đúng workflow | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC87 | Mixed all-or-none, không false success | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC88 | Mixed replay không tạo duplicate | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC89 | Select-all loại maintenance/disabled | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI_MOCK/Compact/full frontend trên source frontend cuối; giữ giới hạn DOM/mock, không browser→real API. |
+| AC90 | Selections/quantity/room context giữ | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3/SQL-KIT personal + mixed 3MR/1IR, no-stock/replay; AA-C5 fault ở LINEN link/submission rollback toàn bảng; UI mock payload/key. |
+| AC91 | Expanded catalog không thay initial9 | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT: fixed 12, zero assignments/norms, tamper/version/pending/replay; initial UI mock. Không suy mọi tổ hợp holdings. |
+| AC92 | Manual lifecycle invariants | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5:100→90→97, USE2+1, REWORK0, end RETURN7; AA-S6 condition returns; AA-C1/C3/C4 atomic/replay/race. Explicit end theo14/12. |
+| AC93 | Maintenance task-specific giữ | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 ExecutionMaintenanceReceivedMaterials…/WithoutMaterials… + maintenance execution/photo/inspection; worker regression. Không external PMS. |
+| AC94 | Không live/schema/patch/grant/lifecycle mutation | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL_READ_ONLY metadata/catalog; file/export hashes; SQL-V3 actual5categories/30activeitems. Primary và patch không bị task ghi. |
+| AC95 | Một primary registration action | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC96 | Một phòng/Nhiều phòng | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC97 | Active types authoritative | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC98 | Authorized Administrator can create a valid new asset type through the existing reference catalog workflow. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC99 | Duplicate/invalid types denied | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC100 | Ngăn actor không đủ quyền tạo ASSET_TYPE, bao gồm OM thiếu global catalog authority | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC101 | New type selected, draft giữ | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC102 | Type alone không asset/item | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC103 | Default asset name | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC104 | Backend unique generated code | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC105 | Department authoritative | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC106 | Missing department không arbitrary | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC107 | GOOD default, condition choices giữ | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC108 | Không fabricate optional metadata | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC109 | Bulk add đúng quantity | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC110 | Target chỉ shortage | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC111 | Đủ/trên target không thêm | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC112 | Select-all/filter persistence | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC113 | Preview row/totals không mutation | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC114 | Individual identity/code | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC115 | Concurrent/repeated no duplicate | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-C2: hai connection/SPID distinct cùng preview/target; một APPLIED, một ASSET_PREVIEW_CHANGED; đúng2asset IDs/codes và2REGISTER. |
+| AC116 | Cross-branch/unauthorized registration | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC117 | Actual REGISTER/audit provenance | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC118 | Existing identity/condition/history giữ | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+| AC119 | Dynamic type downstream maintenance | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 MaintenanceFailedIndependentInspectionReopensActualRepairAndAcceptsAdditionalUse: tạo type mới qua catalog admin, OM đăng ký, incident→repair→FAIL→reassign→repair→PASS; type/asset/history giữ. |
+| AC120 | No inventory/stock/holdings/reusable mutation | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 AssetAutomatic*/AssetTypes*/BulkAssetRegistration* và UI_MOCK asset/bulk; identity/history/no-stock được assert. Catalog write chỉ SYS_ADMIN hợp lệ trong rollback. |
+
+| Improvement ID | Requirement giữ định danh | AB | AC | Phạm vi kiểm chứng |
+|---|---|---|---|---|
+| HK01-01 | Existing nine material targets remain unchanged. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-02 | Linen targets are exactly 5 sheets, 10 pillowcases and 10 bath towels. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-03 | Initial kit does not include duvet covers, blankets, pillows or face towels. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-04 | Kit remains independent of assigned room count. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S1: thêm assigned work, đổi capacity, KitVersion giữ; SQL-KIT zero assignments/norms vẫn đủ12 targets. |
+| HK01-05 | Actual eligible clean holding and outstanding pipeline reduce required quantities. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S1 + SQL-KIT + AA-S6: nhận đủ kit12→shortage0; dirty/damaged/unverified không được tính clean; unverified khiến custody fail-closed. |
+| HK01-06 | Opening the form does not issue materials. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-07 | Submitting the request does not create physical handover evidence. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-08 | Authorized Storekeeper handover creates exactly the actual clean custody. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-09 | Retry does not duplicate requests or handover. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-10 | Vật tư của tôi shows actual clean remaining. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-11 | Additional linen request remains available under existing eligibility. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK01-12 | Dirty, damaged and unverified linen is excluded from clean capacity. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S1 + SQL-KIT + AA-S6: nhận đủ kit12→shortage0; dirty/damaged/unverified không được tính clean; unverified khiến custody fail-closed. |
+| HK01-13 | Old LINEN requests are not fabricated into historical received quantities. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S4: legacy LINEN IR không linked MR; custody trước/sau giống, không tạo document/backfill receipt. |
+| HK01-14 | Shift-end reconciliation preserves history and never returns fictitious stock. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-KIT + AA-S2/S3/S6: kit12 và3LINEN targets; configured route/link/issue/custody/replay/condition return. UI dùng mock, không browser E2E. |
+| HK02-01 | Checklist opens only for actual authorized started CLEANING/REWORK. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S3 + AA-H1/AB-E2E: pending/unstarted deny; other actor checklist/complete403; own started CLEANING/REWORK thực hiện được. |
+| HK02-02 | Legitimate cross-floor support work is eligible. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-DISPATCH support/photo-completion cases chạy trên current checklist+photo contract; floor/cross-floor guards không bị bỏ. |
+| HK02-03 | Arbitrary unrelated rooms are denied. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-H1: keeper gọi trực tiếp checklist GET/complete của HK bị403; SQL-KIT own current room/duty/turnover guards; unrelated scope denial. |
+| HK02-04 | Checking a row does not itself deduct materials. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-05 | Zero actual usage is supported. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-06 | Actual quantity cannot exceed current usable holding. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-07 | Linen combination convenience action sets 1/2/2 quantities. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-08 | Individual linen quantities can be adjusted. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-09 | Valid photo evidence remains required. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-10 | Successful completion records actual consumable USE once. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-11 | Warehouse stock is not deducted twice. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-12 | Linen placement reduces clean custody without consumable USE. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-13 | Report persistence, accounting and work completion are atomic. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-14 | Failed completion does not leave partial deductions. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-15 | Same operation retry does not duplicate accounting. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-16 | Concurrent submissions cannot overdraw holdings. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-17 | Old generic manual USE path cannot duplicate room checklist usage. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-18 | Existing chemical consumption remains supported. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-19 | Reusable cleaning tools cannot be consumed as amenities. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S3: CL-MOP/CL-CLOTH work-material request bị CONSUMABLE_CLASSIFICATION_REQUIRED; checklist thêm mop bị chặn. UNIT/lifecycle guards giữ reusable custody. |
+| HK02-20 | Inspection displays actual immutable checklist evidence. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-21 | REWORK records only additional actual usage. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-22 | Previous physical usage is not reversed merely due to failed inspection. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-23 | Existing Maintenance completion remains unaffected. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| HK02-24 | Existing after-shift work continuation remains compatible. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6, AA-C1/C2/C3/C6, AA-H1 và SQL-V3 execution/REWORK/maintenance; UI combo/check/quantity là draft. Evidence cụ thể theo AA7–AA10. |
+| RM01-01 | Authorized Operations Manager can open scoped Room Detail. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| RM01-02 | Actual fixed assets display correct identity and condition. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: SQL-V3 dynamic type/asset/repair: OM composite giữ assetId/name/code/type/condition và linked work; UI mock asset FAULTY giữ đúng identity. Không đổi persisted names primary. |
+| RM01-03 | Reusable items display actual room positions. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6 + SQL-KIT HK room issue: composite positions đối chiếu exact positionId/quantity khác0 với persisted rows; AB-E2E linen positions thật. |
+| RM01-04 | Linen displays verified replacement history. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S6 gọi ABAssertRecordedRoomReport cho FIRST/REPLACE/ADD/RECOVER, đối chiếu actual/dirty/damaged/turnover từng line; AB-E2E đọc report CLEANING/REWORK. |
+| RM01-05 | Consumables display verified replenishment history. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5: composite reports đối chiếu actual consumable ở hai phòng/REWORK0; không field tồn tiêu hao suy diễn; AB-E2E UI. |
+| RM01-06 | No fabricated current room consumable inventory. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S4/S5/S6 + AB-E2E: roomConsumableInventoryAvailable=false; reference và actual checklist riêng, không suy tồn tiêu hao hiện tại. |
+| RM01-07 | Latest report and previous turnover are clearly distinguished. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S5:25 report rows/hai turnover, page20, trang không trùng eventId; UI current/previous turn rõ. Historical rows synthetic chỉ kiểm projection/paging. |
+| RM01-08 | Inspection and REWORK history remains traceable. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S5/S6 + AB-E2E: actual report/work IDs CLEANING/REWORK và inspection; SQL-V3 maintenance reopened giữ incident/asset/work history. |
+| RM01-09 | Wrong branch and unauthorized access are denied. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| RM01-10 | Restricted domain data is not leaked in API responses. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S5 + AA-S5/S6: sentinel description và snapshotJson không xuất; các field passwordHash/tokenHash/securityStamp/guestName/guestPhone không có trong composite. Explicit DTO whitelist; không chứng nhận mọi payload tùy ý. |
+| RM01-11 | No new mutation authority is created. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| RM01-12 | Existing room list and deep links remain functional. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-E2E đăng nhập OM thật→#rooms?room=ID, sáu section và dữ liệu API/SQL; giữ room action drawer theo quyền riêng. |
+| RM01-13 | Loading, empty, unavailable and error states are accurate. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: UI12: loading/403/retry/empty/unavailable clear stale content; HTTP401/403 thật AA-H1. Mock chỉ chứng minh trạng thái trình bày. |
+| RM01-14 | Responsive layout is usable at supported viewport sizes. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-E2E screenshot desktop1440×1000/mobile390×844: room/checklist/recovery, bảng cuộn nội bộ, không page horizontal overflow; đã xem ảnh. Không chứng nhận mọi thiết bị. |
+| AUTH-01 | OPERATION_MANAGER đọc mọi phòng trong branch được phép | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-02 | Không lọc Operations Manager theo floor/assignment | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-03 | Đọc đủ các phần Room Detail đã phê duyệt | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: OM composite: AA-S4 đọc toàn branch; AA-S5/S6 actual consumable/linen/recovery; SQL-V3 dynamic asset repair và SQL-KIT room positions; AB-E2E sáu section. |
+| AUTH-04 | Từ chối branch ngoài quyền | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-05 | Room Detail không mở quyền ghi asset/stock | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-06 | Supervisor không vào API Room Detail của Operations Manager | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-07 | Supervisor đọc báo cáo của inspection hợp lệ | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-H1: supervisor đọc submitted materialSubmission; foreign branch/role hết hạn bị403; không complete/sửa report; inspection branch permission hiện có giữ. |
+| AUTH-08 | Không sửa báo cáo vật tư đã commit | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-09 | Dispatch/cross-floor giữ hoạt động | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: 35 Dispatch +15 Cycle method identities +4 Dispatch races đều execute trên đúng named instance; support/photo completion/ownership guards giữ. |
+| AUTH-10 | PASS/FAIL/REWORK giữ hoạt động | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-11 | API tự chặn độc lập UI | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-D01 thay actor bằng OPERATION_MANAGER. AA-S4 đọc mọi phòng branch không duty/assignment, historical inactive DEPT_MANAGER không chặn OM nhưng không tự cấp quyền sau revoke OM; foreign/supervisor403. AA-H1 HTTP thật và AB-E2E, quyền ASSET_MANAGE riêng giữ, STOCK_ISSUE_POST không được mở. |
+| AUTH-12 | Composite response không lộ dữ liệu bị hạn chế | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S5 và ABAssertRecordedRoomReport whitelist/sentinel; AA-H1 thiếu session/foreign/supervisor Room Detail deny. Không trả EF entity/raw snapshots. |
+| ZRC-01 | FIRST room0 giảm clean staff/tăng room, không recovery giả. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-02 | REPLACE lặp/một phần: room delta=placed−dirty−damaged, bảo toàn tổng. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-03 | Dirty/damaged riêng, không vượt room sau reservations, không tăng clean capacity. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-S4: IN_USE2 có incident-unavailable1; recovery2 bị LINEN_RECOVERY_EXCEEDED, inventory snapshot giữ. AA-S6 dirty/damaged và condition returns; AB-S1 unverified fail-closed. |
+| ZRC-04 | Legacy/missing không tự opening/WRITE_OFF; discrepancy và incident giữ. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-05 | Recovery+placement+USE+report+complete rollback toàn bộ khi lỗi. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AA-S6 persisted FIRST/REPLACE/partial/ADD/RECOVER, legacy/excess deny và conservation; AA-C1 fault injection sáu bước rollback mọi mapped table. Missing workflow SQL-V3 giữ. |
+| ZRC-06 | Recovery/replacement/end race không âm/double; trả dirty/damaged không READY. | PASS | PASS | Các nhóm hiện tại tại AC8; giữ phương pháp và giới hạn AB11: AB-C1: linen recovery-vs-manual-end hai sessions, conservation và condition; AA-C6 distinct replacement keys, AA-C3/C4 end/use/handover và AA-S6 dirty/damaged returns. |
+
+### AC10. Exact consolidated implementation manifest
+
+**127 đường dẫn**, kế thừa 103 đường dẫn AB và thêm 24 đường dẫn chưa có trong manifestAB. AC trực tiếp thay 34 file: 9 mới + 25 sửa (kể cả report). Untracked từ AA/AB là inherited, không tính mới lần nữa. Tick chính xác dưới đây; không bỏ SQL/API/tests khi chọn UI:
+
+~~~text
+database/patches/20261216_bf04_replenishment.sql
+docs/HotelOps_V3_Post_Integration_Summary.md
+docs/SDS_HotelOps.md
+docs/SRS_HotelOps.md
+docs/sds/api-contracts-2.md
+docs/sds/api-inventory.md
+docs/sds/lifecycles.md
+docs/sds/modules.md
+docs/sds/sequences.md
+docs/srs/inventory-and-requests.md
+docs/srs/permissions.md
+docs/srs/rooms-and-housekeeping.md
+docs/srs/traceability.md
+docs/ui/compact-ux.md
+frontend/src/compact/api.ts
+frontend/src/compact/bf04-replenishment.tsx
+frontend/src/compact/clean-linen-custody.tsx
+frontend/src/compact/cleaning-completion-report.tsx
+frontend/src/compact/cleaning-material-checklist.tsx
+frontend/src/compact/confirm-personal-issue.tsx
+frontend/src/compact/documents.tsx
+frontend/src/compact/internal-settings.tsx
+frontend/src/compact/inventory-documents.tsx
+frontend/src/compact/p0-error-messages.ts
+frontend/src/compact/personal-material-request.tsx
+frontend/src/compact/personal-materials.tsx
+frontend/src/compact/requests.tsx
+frontend/src/compact/room-operational-detail.tsx
+frontend/src/compact/rooms.tsx
+frontend/src/compact/shift-supply-balances.tsx
+frontend/src/compact/work.tsx
+frontend/tests/compact-hk15-materials.test.mjs
+frontend/tests/compact-material-verification.test.mjs
+frontend/tests/compact-shift-material-lifecycle.test.mjs
+frontend/tests/compact-shift-reminders.test.mjs
+frontend/tests/maintenance-photo-report.test.mjs
+frontend/tests/round-ab-browser.mjs
+frontend/tests/round-ac-browser.mjs
+src/HotelOps.Api/Compact/Contracts/CleaningMaterialContracts.cs
+src/HotelOps.Api/Compact/Contracts/Common.cs
+src/HotelOps.Api/Compact/Contracts/InternalRequestTypeRequest.cs
+src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs
+src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs
+src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs
+src/HotelOps.Api/Compact/Controllers/SuppliesController.cs
+src/HotelOps.Api/Compact/Infrastructure/SchemaGate.cs
+src/HotelOps.Api/Compact/Services/Bf04Replenishment.cs
+src/HotelOps.Api/Compact/Services/CleanLinenCustody.cs
+src/HotelOps.Api/Compact/Services/DocumentService.Bf04.cs
+src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs
+src/HotelOps.Api/Compact/Services/DocumentService.LinenSupply.cs
+src/HotelOps.Api/Compact/Services/DocumentService.cs
+src/HotelOps.Api/Compact/Services/InsightService.ActionCenter.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.InitialKit.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.MaterialCoordination.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.Replenishment.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.cs
+src/HotelOps.Api/Compact/Services/ReusableInventoryService.cs
+src/HotelOps.Api/Compact/Services/RoomService.OperationalDetail.cs
+src/HotelOps.Api/Compact/Services/StaffSupplyService.ChecklistUse.cs
+src/HotelOps.Api/Compact/Services/StaffSupplyService.LinenCustody.cs
+src/HotelOps.Api/Compact/Services/StaffSupplyService.PersonalUse.cs
+src/HotelOps.Api/Compact/Services/StaffSupplyService.Receipt.cs
+src/HotelOps.Api/Compact/Services/StaffSupplyService.WorkUse.cs
+src/HotelOps.Api/Compact/Services/WorkService.CleaningReports.cs
+src/HotelOps.Api/Compact/Services/WorkService.InternalRequestConfig.cs
+src/HotelOps.Api/Compact/Services/WorkService.MaterialChecklist.cs
+src/HotelOps.Api/Compact/Services/WorkService.cs
+tests/HotelOps.Compact.Tests/AcceptedRecoveryDatabaseTests.cs
+tests/HotelOps.Compact.Tests/AccountManagementTests.cs
+tests/HotelOps.Compact.Tests/AutomaticReturnDatabaseTests.cs
+tests/HotelOps.Compact.Tests/AutomaticReusableReturnDatabaseTests.cs
+tests/HotelOps.Compact.Tests/AutomaticShiftDatabaseTests.cs
+tests/HotelOps.Compact.Tests/Bf04ReplenishmentBrowserTests.cs
+tests/HotelOps.Compact.Tests/Bf04ReplenishmentConcurrencyTests.cs
+tests/HotelOps.Compact.Tests/Bf04ReplenishmentTests.cs
+tests/HotelOps.Compact.Tests/CleaningMaterialPolicyTests.cs
+tests/HotelOps.Compact.Tests/CleaningPhotoCompletionTests.cs
+tests/HotelOps.Compact.Tests/CycleDatabaseTests.cs
+tests/HotelOps.Compact.Tests/DispatchRegressionFixture.cs
+tests/HotelOps.Compact.Tests/HistoricalRoomAssessmentDatabaseTests.cs
+tests/HotelOps.Compact.Tests/HousekeepingDispatchConcurrencyTests.cs
+tests/HotelOps.Compact.Tests/HousekeepingDispatchFixture.cs
+tests/HotelOps.Compact.Tests/HousekeepingDispatchSupportTests.cs
+tests/HotelOps.Compact.Tests/InternalRequestConfigurationDatabaseTests.cs
+tests/HotelOps.Compact.Tests/IsolatedFixtureTarget.cs
+tests/HotelOps.Compact.Tests/IsolatedFixtureTargetTests.cs
+tests/HotelOps.Compact.Tests/LegacyCleaningShiftDatabaseTests.cs
+tests/HotelOps.Compact.Tests/LinenIntegrationPolicyTests.cs
+tests/HotelOps.Compact.Tests/MaintenanceExecutionDatabaseTests.cs
+tests/HotelOps.Compact.Tests/MaintenanceWorkerTests.cs
+tests/HotelOps.Compact.Tests/MissingAssetClosureTests.cs
+tests/HotelOps.Compact.Tests/MissingItemsDatabaseTests.cs
+tests/HotelOps.Compact.Tests/MissingItemsWorkflowDatabaseTests.cs
+tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs
+tests/HotelOps.Compact.Tests/Note2511MaintenanceDatabaseTests.cs
+tests/HotelOps.Compact.Tests/Note2511TransferDatabaseTests.cs
+tests/HotelOps.Compact.Tests/ReplenishmentReceiptDatabaseTests.cs
+tests/HotelOps.Compact.Tests/RoundAAWorkerFixture.cs
+tests/HotelOps.Compact.Tests/ShiftAccessNoticeDatabaseTests.cs
+tests/HotelOps.Compact.Tests/SupervisorHandoverDatabaseTests.cs
+tests/HotelOps.Compact.Tests/TaskSupplyDatabaseTests.cs
+tests/HotelOps.Compact.Tests/V3ConcurrencyTests.cs
+tests/HotelOps.Compact.Tests/V3DirectBypassTests.cs
+tests/HotelOps.Compact.Tests/V3ExecutionFlowTests.cs
+tests/HotelOps.Compact.Tests/V3HoldingsTests.cs
+tests/HotelOps.Compact.Tests/V3IntegrationTests.cs
+tests/HotelOps.Compact.Tests/V3MaintenanceResumedTests.cs
+tests/HotelOps.Compact.Tests/V3PersonalIssueTests.cs
+tests/HotelOps.Compact.Tests/V3PersonalMaterialTests.cs
+tests/HotelOps.Compact.Tests/V3ReceiptBatchIntegrityTests.cs
+tests/HotelOps.Compact.Tests/V3ReusableReplacementTests.cs
+tests/HotelOps.Compact.Tests/V3ReworkMaterialTests.cs
+tests/HotelOps.Compact.Tests/V3RoomSupplyAuthorizationTests.cs
+tests/HotelOps.Compact.Tests/V3RoomTargetRaceTests.cs
+tests/HotelOps.Compact.Tests/V3RoundAAAccountingTests.cs
+tests/HotelOps.Compact.Tests/V3RoundAACommittedTests.cs
+tests/HotelOps.Compact.Tests/V3RoundAAHttpTests.cs
+tests/HotelOps.Compact.Tests/V3RoundAAIntegrationTests.cs
+tests/HotelOps.Compact.Tests/V3RoundAANormFixture.cs
+tests/HotelOps.Compact.Tests/V3RoundABAssetRaceTests.cs
+tests/HotelOps.Compact.Tests/V3RoundABBrowserTests.cs
+tests/HotelOps.Compact.Tests/V3RoundABIntegrationTests.cs
+tests/HotelOps.Compact.Tests/V3WriteOffTests.cs
+tests/HotelOps.Compact.Tests/WorkerIntegrationTests.cs
+~~~
+
+Delta riêng AC để review:
+
+~~~text
+database/patches/20261216_bf04_replenishment.sql
+docs/HotelOps_V3_Post_Integration_Summary.md
+docs/SRS_HotelOps.md
+docs/sds/api-contracts-2.md
+docs/sds/api-inventory.md
+docs/sds/lifecycles.md
+docs/sds/modules.md
+docs/sds/sequences.md
+docs/srs/inventory-and-requests.md
+docs/srs/permissions.md
+docs/srs/traceability.md
+docs/ui/compact-ux.md
+frontend/src/compact/bf04-replenishment.tsx
+frontend/src/compact/documents.tsx
+frontend/src/compact/internal-settings.tsx
+frontend/src/compact/inventory-documents.tsx
+frontend/src/compact/p0-error-messages.ts
+frontend/src/compact/requests.tsx
+frontend/tests/round-ac-browser.mjs
+src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs
+src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs
+src/HotelOps.Api/Compact/Infrastructure/SchemaGate.cs
+src/HotelOps.Api/Compact/Services/Bf04Replenishment.cs
+src/HotelOps.Api/Compact/Services/DocumentService.Bf04.cs
+src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs
+src/HotelOps.Api/Compact/Services/DocumentService.cs
+src/HotelOps.Api/Compact/Services/InsightService.ActionCenter.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.Replenishment.cs
+src/HotelOps.Api/Compact/Services/RequestWorkflowService.cs
+tests/HotelOps.Compact.Tests/Bf04ReplenishmentBrowserTests.cs
+tests/HotelOps.Compact.Tests/Bf04ReplenishmentConcurrencyTests.cs
+tests/HotelOps.Compact.Tests/Bf04ReplenishmentTests.cs
+tests/HotelOps.Compact.Tests/V3RoundAANormFixture.cs
+~~~
+
+Không tick owner-owned database/patches/20261206_housekeeping_dispatch.sql, .impeccable/, docs/verification/hotelops-v3/, docs/deployment/HotelOps_V3_Docker_Smoke_Fix.md; không tick TEMP/logs/TRX/screenshots/build/snapshots/secrets. Không discard/stage/commit/push/pull/reset/switch branch. Commit message gợi ý: fix(hotelops): align BF-04 replenishment and supplier delivery without OM approval.
+
+### AC11. Owner-only SSMS và coordinated release
+
+Package [README](</C:/Users/Admin/AppData/Local/Temp/hotelops-round-ac/owner-ssms/README.md>) gồm 01_OWNER_PREFLIGHT.sql,02_OWNER_APPLY.sql,03_OWNER_VERIFY.sql,04_OWNER_ROLLBACK_COMPATIBILITY_ONLY.sql; patchcopy cùng SHA256, expected-contract.json before/after, manifest.json. Agent không chạy APPLY primary. 03 bắt exact postimages/45triggers/2indexes/trustedflags, không chấp nhận chỉ preimage; verifier đã SELECT thử trên patchedfixture.
+
+1. Owner review manifest/patch/tests, backup theo quy trình và dừng API/worker cũ trước đổi SQL.
+2. SSMS đúng KienPC\SQL2022/HotelOpsCompact, SQLCMD Mode; chạy 01 preflight. Unknown definition/identity phải dừng, không sửa hash để vượt guard.
+3. Owner tự chạy 02 apply nguyên batch đã review; không chạy grantproposalAB hoặc D:\FinalDB.sql.
+4. Chạy 03 verify: 57 bảng nghiệp vụ / 237 FK / 119 CHECK / 45 trigger và 2 index mới; 0 disabled/untrusted; hash đúng postimage.
+5. Deploy UI/API cùng revision rồi start; SchemaGate mới bắt buộc. Backend mới không dùng SQL cũ, backend cũ không xử lý hồ sơ BF04 mới; owner cần smoke target triển khai.
+6. File 04 chỉ đánh giá khả năng rollback. Có bằng chứng BF04 thì không downgrade CHECK/trigger cũ; giữ records và forward recovery đã review, không xóa history.
+
+Primary còn preimage nên RELEASE_READINESS=NOT_READY. Owner không phải tự quản lý test databases:8 fixtures đã giữ sẵn. External Booking Simulator cần sản phẩm/môi trường riêng để chốt AC30; không redirect tests sang primary/AWS. Không cấp thêm quyền, không kích hoạt DEPT_MANAGER, không mở close-remainder ngoài quyết định.
+
+Đối chiếu cuối lưu tại %TEMP%/hotelops-round-ac/integrity-final.json: 34 file thay đổi trực tiếp thuộc AC (9 mới, 25 sửa), manifest hợp nhất 127 đường dẫn tồn tại; không có source ngoài phạm vi. Hai ảnh cacao do full frontend sinh lại được giữ ngoài manifest. Các file database cũ không đổi; patch source và bản trong gói SSMS cùng SHA-256. A–AB giữ nguyên 901.533 byte; branch/HEAD và index không đổi; git diff --check PASS.
+
+### AC12. Final status
+
+~~~text
+PROJECT = HotelOps
+OWNER_DECISION = AC-D01_OPTION_B
+BF04_OPTION_B_IMPLEMENTED = YES_CURRENT_COMPACT_VERIFIED_ISOLATED
+BF04_ACTORS = STOREKEEPER_SYSTEM
+NEW_REPLENISHMENT_OM_APPROVAL_REQUIRED = NO
+OM_REPLENISHMENT_APPROVE_GRANTED = NO
+LEGACY_APPROVAL_COMPATIBILITY = PASS_APPROVED_PENDING_READ_DENY_COMPLETED_GENERIC_AND_REFILL
+STOREKEEPER_AUTHORIZATION_VERIFIED = SQL_SERVICE_AND_REAL_HTTP_DOCUMENTED_SCOPES
+SUPPLIER_SOURCE_PERSISTENCE = PASS
+DELIVERY_PLANNING_VERIFIED = PASS
+SIMILAR_REQUEST_DETECTION_VERIFIED = PASS
+REQUIREMENT_LINKING_VERIFIED = PASS
+PARTIAL_DELIVERY_VERIFIED = PASS
+MULTIPLE_DELIVERY_VERIFIED = PASS_3_4_3_REMAINDER_7_3_0
+EXCESS_ACCEPTANCE_VERIFIED = PASS_ACCEPT10_REJECT2_AND_ACCEPT12_EXPLICIT
+WRONG_MATERIAL_DISCREPANCY_PERSISTED = PASS
+DAMAGED_DELIVERY_HANDLING_VERIFIED = PASS_REJECTED_NO_STOCK
+ACTUAL_ACCEPTED_STOCK_ACCOUNTING = PASS
+PHYSICAL_DELIVERY_DUPLICATION_PREVENTED = PASS_CHANGED_KEY_ACTOR_AND_RACE
+RECEIPT_ATOMICITY_VERIFIED = PASS_EIGHT_FAULT_STAGES
+ROLLBACK_VERIFIED = PASS_FRESH_CONNECTION_AND_CLASS_B_HASHES
+CONCURRENCY_VERIFIED = PASS_CREATE_LINK_RECEIVE_PLAN_RACES
+HTTP_AUTHORIZATION_VERIFIED = PASS_DOCUMENTED_SCOPES_NOT_EVERY_MATRIX_COMBINATION
+REAL_BROWSER_E2E_VERIFIED = PASS_UI_AND_BROWSER_FETCH_REAL_API_SQL
+HISTORICAL_WORKFLOWS_PRESERVED = PASS_DOCUMENTED_COMPATIBILITY
+PERSONAL_MATERIAL_WORKFLOW_PRESERVED = PASS_CURRENT_REGRESSION
+EXISTING_WAREHOUSE_V3_PRESERVED = PASS_CURRENT_REGRESSION
+SQL_PATCH_CREATED = database/patches/20261216_bf04_replenishment.sql
+SQL_PATCH_FIXTURE_VERIFICATION = EIGHT_ALLOWLISTED_FIXTURES_PASS
+SQL_SCHEMA_CHANGE_DETAILS = ONE_CHECK_THREE_TRIGGERS_UPDATED_ONE_TRIGGER_TWO_INDEXES_ADDED_NO_TABLE_COLUMN_MAPPING_CHANGE
+PRIMARY_DATABASE_OWNER_ACTION = REVIEW_PREFLIGHT_APPLY_VERIFY_COORDINATED_RELEASE
+PRIMARY_DATABASE_CHANGED = NO
+PRIMARY_DATABASE_PERMISSION_CHANGED = NO
+DEPT_MANAGER_REACTIVATED = NO
+SRS_SDS_ALIGNED = YES_NEW_VERSION_LEGACY_DISTINGUISHED
+BACKEND_BUILD = PASS_0_WARNING_0_ERROR
+BACKEND_TEST_PASS = 770
+BACKEND_TEST_FAIL = 0
+BACKEND_TEST_SKIP = 0_UNION_SAFE_ONLY_RUN_HAS_227_ENV_SKIPS
+BACKEND_UNIQUE_METHODS = 436
+ORIGINAL_188_REGRESSION = 188_PASS
+FRONTEND_BUILD = PASS_TWO_EXISTING_SIGNALR_WARNINGS
+FRONTEND_TESTS = 3925_PASS_1_SKIP_0_FAIL
+COMPACT_CI = 124_PASS_0_FAIL
+ORIGINAL_ACCEPTANCE_REASSESSMENT = 119_PASS_1_BLOCKED_AC30_OF_120
+PREVIOUS_NEW_ACCEPTANCE_REASSESSMENT = 70_PASS_OF_70
+BF04_ACCEPTANCE_TOTAL = 40
+BF04_ACCEPTANCE_PASS = 40
+BF04_ACCEPTANCE_FAIL = 0
+BF04_ACCEPTANCE_BLOCKED = 0
+AC30_BOOKING_SIMULATOR_STATUS = BLOCKED_EXTERNAL_PRODUCT_NOT_EXECUTED
+VERIFIED_DEFECTS_FIXED = OM_NEW_FLOW_DELIVERY_GAPS_DUPLICATE_IDENTITY_EXCESS_DISCREPANCY_UI_LABELS
+EXACT_CONSOLIDATED_MANIFEST = 127_PATHS_AC10
+SUMMARY_AC_UPDATED = YES
+HISTORICAL_A_AB_PRESERVED = YES_901533_BYTES
+REMAINING_BLOCKERS = PRIMARY_OWNER_SQL_APPLICATION_COORDINATED_DEPLOYMENT_AND_AC30_EXTERNAL_BOOKING
+IMPLEMENTATION_READINESS = READY_FOR_REVIEW
+INTEGRATION_READINESS = VERIFIED_ISOLATED_SCOPE_EXTERNAL_BOOKING_PENDING
+RELEASE_READINESS = NOT_READY_PRIMARY_CONTRACT_UNAPPLIED
+GIT_STAGE_PERFORMED = NO
+GIT_COMMIT_CREATED = NO
+GIT_PUSH_PERFORMED = NO
+OWNER_NEXT_ACTION = REVIEW_AC_MANIFEST_OWNER_SSMS_PACKAGE_AND_COMPLETE_BOOKING_ACCEPTANCE
+~~~
+
+
+### AC13. FINAL COMMIT MANIFEST AND PRIMARY DATABASE HANDOFF AUDIT — 16/12/2026
+
+**Primary đã được owner áp dụng BF04/1; Codex xác minh chỉ đọc thành công. Checklist cuối là 127 file cần commit, không tự thêm các file owner hoặc artifact.** Phần này bổ sung trạng thái bàn giao sau AC12; giữ nguyên A–AB và toàn bộ AC1–AC12, không sửa lại bằng chứng hoặc số PASS lịch sử. Kết luận cũ “primary chưa áp dụng” chỉ đúng tại thời điểm AC12, nay được thay bằng kết quả AC13 này. Không reapply patch, không khởi động host trên primary, không cấp quyền OM, không kích hoạt DEPT_MANAGER.
+
+Nguồn owner: attachment FINAL COMMIT MANIFEST AND PRIMARY DATABASE HANDOFF AUDIT, xác nhận đã tự chạy SSMS khoảng 11:32–11:33 ngày 16/12/2026 giờ Việt Nam và nhận PREFLIGHT_PASS_NO_CHANGE, BF04_APPLIED_VERIFIED, BF04_POSTIMAGE_VERIFIED. Đây là xác nhận của owner; Codex không chứng kiến thao tác APPLY và không nhận file script SSMS đã lưu tại thời điểm đó. Kiểm độc lập lúc **11:46:27–11:46:29 ngày 16/12/2026 (UTC+07)** đã đọc actual definitions và thực thi SchemaGate hiện hành trên đúng primary.
+
+| Hạng mục | Kết quả kiểm chứng hiện tại |
+| --- | --- |
+| Identity | KienPC\SQL2022 / HotelOpsCompact; kiểm trước truy vấn nghiệp vụ/metadata |
+| Objects | 57 business tables / 237 FK / 119 CHECK / 45 table triggers / 7 views |
+| BF04 postimages | 5/5 exact normalized SHA-256 khớp patch và SchemaGate; ANSI_NULLS/QUOTED_IDENTIFIER của các trigger = ON |
+| Integrity | 0 FK/CHECK disabled hoặc untrusted; 0 disabled table triggers |
+| Indexes | UX_bf04_delivery_identity và UX_bf04_requirement_identity: unique, enabled, filtered, đúng key operation_key |
+| SchemaGate | PASS thật, không chỉ đọc source: metadata + SELECT TOP(0) trên 63 EF entity mappings (57 bảng và 6 view mapped); SQL có 7 view |
+| Lifecycle 14/12 | 4/4 postimages khớp repository theo đúng normalization của patch; không sửa guards |
+| Other guards | 159 CHECK/trigger ngoài 5 object BF04 giữ definition so snapshot primary trước AC |
+| Permissions | 157 grant rows được đọc; 16 dòng thuộc scope audit BF04 trước vẫn khớp, không thêm/bớt trong phạm vi so sánh; không suy toàn lịch sử 157 dòng bất biến |
+| OM / retired role | OM REPLENISHMENT_APPROVE = 0; DEPT_MANAGER active = 0 |
+| Schema markers | Compact 3.0.0; Dispatch 1.0.0; Cycle 1.0.0; WarehouseV2 2.0-demo, không đổi marker |
+
+| BF04 object | SHA-256 postimage thực tế (SQL nvarchar, bỏ CR và trim) |
+| --- | --- |
+| CK_request_workflow_status | D905E87FFA0046067FCDB0511E7BD0DF6B4E75E10E0355628ECFD4141961B8B9 |
+| TR_request_workflow_provenance | B250EFF5A0251DC889C47C7AB96ADFFAF721DE8DAEDED9F658DC42A1A60D7762 |
+| TR_inventory_lines_posted | CF27EC483D1180D1328CF07314ECAC04FE2F449DF271CA188EB3FB9F93AD8E1D |
+| TR_request_receipt_approved | A66369D7DDBC43A5D979C2A9F3263ADC786C16856A08D8A0E5B601A1E5D29E95 |
+| TR_bf04_document_events | E5C72958B8F100186A5B9171872601400C3726A3B9D1EDCD49A9B08A5F6C949D |
+
+| Index | Key | Filter | State |
+| --- | --- | --- | --- |
+| UX_bf04_delivery_identity | operation_key #1 | ([event_type]='BF04_DELIVERY') | UNIQUE / FILTERED / ENABLED |
+| UX_bf04_requirement_identity | operation_key #1 | ([event_type]='BF04_REQUIREMENT') | UNIQUE / FILTERED / ENABLED |
+
+Evidence riêng, không commit: %TEMP%/hotelops-final-handoff/primary-readonly.json, schema-gate-result.json, contract-comparison.json, primary-probe.log. Probe độc lập chỉ mở kết nối và SELECT; không dùng application host/worker. Build probe tạm PASS, 0 error và 2 NU1900 do endpoint NuGet audit không truy cập được; không tắt audit. Các cảnh báo này không thay đổi kết quả build AC đã lưu. Remote ls-remote lần sandbox không kết nối được; lần đọc ngoài sandbox thành công. Không có auto-review rejection còn chờ.
+
+### AC14. Reconciliation các SQL patch
+
+| Path | Git / nội dung so primary | Kết luận |
+| --- | --- | --- |
+| database/patches/20261216_bf04_replenishment.sql | Untracked mới; SHA-256 9555E79FAFBC91CBE4BC9BF4DC4003EAAD8E486B7438E20538A72197B397D2ED | Khớp byte bản owner-ssms đã bàn giao; toàn bộ BF04 postimages/indexes đúng. COMMIT_REQUIRED, không apply lại |
+| database/patches/20261214_shift_material_lifecycle.sql | Tracked clean, đã commit e3433ab8 ngày 14/12/2026; 4/4 installed postimages khớp | ALREADY_COMMITTED. Không có postimage drift cần sửa; giới hạn preimage lịch sử nêu dưới |
+| database/patches/20261207_housekeeping_cycle.sql | Tracked clean, commit 411b148d; 3 trigger definitions khớp sau normalization CREATE/ALTER, marker 1.0.0 | ALREADY_COMMITTED; giữ chain Dispatch → Cycle, không chạy lại trên contract mới |
+| database/patches/20261205_compact_v3_manual_materials.sql | Tracked clean, commit ca94944d; dependency V3 đã có trong HEAD | ALREADY_COMMITTED; các guards đã được patch sau thay hợp lệ, không dùng file cũ để downgrade |
+| database/patches/20261206_housekeeping_dispatch.sql | Owner diff thêm :setvar DatabaseName "HotelOpsCompact", USE [HotelOpsCompact], GO và đổi newline cuối | OWNER_REVIEW_REQUIRED; không đưa vào batch 127, không overwrite/discard |
+
+| Object của patch 14/12 | Installed postimage bằng repository | SHA-256 sau normalization của chính patch |
+| --- | --- | --- |
+| CK_supply_ledger_kind | YES | ACA28F3C17480EE8C42388CFB4DF792A2EF93619D0808D3DC0C35A8A084E9559 |
+| TR_supply_manual_receipt | YES | 27A045DD0F1A04F91EA3BA3302730842A735380642575693B5CF8CE8699DC776 |
+| tr_warehouse_v2_authority | YES | 0AE8CA30347E505C484CECD558BB9ED91F7F64F5DC79233C7A9170FB768A95E6 |
+| tr_warehouse_v2_movement | YES | 8CEF39694D349794DBD93EF4244813ED0E62E71B183A7FF3DACA11A3A336340A |
+
+**Phạm vi “đồng bộ patch 14/12”: postimages đang cài khớp đủ 4 object; file repo sạch và đã commit.** Owner cho biết từng sửa phần preimage matching trực tiếp trong SSMS. Database hiện tại chỉ lưu definitions sau áp dụng, không lưu nguyên script đã chạy; không có bản SSMS sửa đó để chứng minh phần before_definition/preflight/rollback trong repo đã từng khớp chính xác tại lần apply lịch sử. Vì vậy không tuyên bố byte-for-byte toàn bộ script SSMS lịch sử đã đồng bộ. Nếu cần tái hiện apply trên một preimage khác hoặc rollback, phải đối chiếu bản sửa/preimage thật trước; không nới guard hoặc suy rollback an toàn chỉ vì postimage hiện tại khớp. Audit này không tạo thay đổi SQL.
+
+BF04 cũng có cùng giới hạn truy xuất script lịch sử: hash file repo bằng hash package đã review (**9555E79FAFBC91CBE4BC9BF4DC4003EAAD8E486B7438E20538A72197B397D2ED**), owner xác nhận đã áp dụng package, actual postimages/indexes được kiểm độc lập. SQL Server không cung cấp SHA-256 của nguyên file SSMS đã thực thi để xác minh phần comment/wrapper. Không gọi việc khớp postimages là bằng chứng về mọi byte của execution script.
+
+Dispatch/Cycle: TR_work_assignment_dispatch_scope khớp Dispatch; TR_workday_shift_definition và TR_workday_floor_scope khớp successor Cycle, thay đổi hợp lệ. Wrapper owner trong Dispatch hardcode primary có thể ghi đè ý định chọn target khác; cần review riêng trước khi phát hành script đó. File Dispatch còn kiểm count/definition của thời điểm trước Cycle/BF04, nên không reapply trên primary BF04/1 để “sửa đồng bộ”. Đây là vấn đề wrapper/replay của patch lịch sử, không phải primary bị thiếu guard.
+
+### AC15. Exact GitHub Desktop checklist
+
+Audit đọc Git: branch **main**, HEAD **a21626bfe2b4530a8de2de141d2c275d30acb006**; index không có staged paths. Local origin/main bằng HEAD, ahead/behind **0/0**. Read-only git ls-remote origin refs/heads/main cũng trả đúng SHA trên; không fetch/pull và không sửa remote refs. Remote có thể thay đổi sau lần đọc, owner cần kiểm lại trước push.
+
+| Nhóm | Số path | Cách dùng |
+| --- | --- | --- |
+| A. COMMIT_REQUIRED | 127 | Tick đúng 93 modified tracked + 34 new untracked. Cả 127 đường dẫn AC vẫn có diff/chưa commit |
+| B. ALREADY_COMMITTED | 3 | 3 dependency SQL sạch ngoài danh sách AC127; không có checkbox cần tick |
+| C. OWNER_REVIEW_REQUIRED | 2 | Owner patch và deployment report cũ; để ngoài commit này |
+| D. DO_NOT_COMMIT | 171 | 6 ảnh .impeccable + 165 path evidence V3 đang Git-visible; không tick |
+
+Bốn nhóm không trùng path: 300 đường dẫn đang thay đổi/untracked = 127 + 2 + 171; cộng 3 SQL dependencies sạch thành 303 path được phân loại. **Không có path nào trong AC127 đã được commit riêng** ở HEAD hiện tại. Số B=3 không có nghĩa trừ 3 khỏi 127. Các file ignored như bin/obj/node_modules/dist và TEMP ngoài repo không được tính vào 171; vẫn tuyệt đối không thêm vào commit.
+
+Round trong từng dòng là nguồn delta hiện tại xác định từ manifest Y/Z, AA, AB và delta AC; không phải tác giả hoặc ngày tạo file lần đầu. Các nhóm dependency là nhãn checklist: BF04_SQL_API_UI phải đi cùng SQL/API/UI/SchemaGate; MATERIALS_UI_API/ROOM_OM giữ phần tích hợp trước; REGRESSION_FIXTURES và BF04_REGRESSION giữ bằng chứng executable; DOC đồng bộ đặc tả. Tất cả A được đề xuất thành một commit hợp nhất, không chọn UI riêng rồi bỏ API/tests/patch.
+
+#### A. COMMIT_REQUIRED — 127 paths
+
+| Đường dẫn chính xác | Change type | Lý do / hành động | Round xuất phát | Dependency group |
+| --- | --- | --- | --- | --- |
+| `database/patches/20261216_bf04_replenishment.sql` | NEW_UNTRACKED | Contract BF04/1 đã áp dụng: CHECK, provenance/receipt triggers và unique indexes | AC | BF04_SQL_API_UI |
+| `docs/HotelOps_V3_Post_Integration_Summary.md` | MODIFIED_TRACKED | Báo cáo hợp nhất, evidence AC và xác nhận owner APPLY/manifest cuối | Y/Z → AA → AB → AC; final handoff | DOC + BF04 + MATERIALS + REGRESSION |
+| `docs/SDS_HotelOps.md` | MODIFIED_TRACKED | Đồng bộ SDS/API/UX và compatibility | Y/Z | DOC |
+| `docs/SRS_HotelOps.md` | MODIFIED_TRACKED | Đồng bộ SRS theo hành vi đã được owner duyệt | Y/Z → AC | DOC |
+| `docs/sds/api-contracts-2.md` | MODIFIED_TRACKED | Đồng bộ SDS/API/UX và compatibility | AC | DOC |
+| `docs/sds/api-inventory.md` | MODIFIED_TRACKED | Đồng bộ SDS/API/UX và compatibility | AC | DOC |
+| `docs/sds/lifecycles.md` | MODIFIED_TRACKED | Đồng bộ SDS/API/UX và compatibility | AC | DOC |
+| `docs/sds/modules.md` | MODIFIED_TRACKED | Đồng bộ SDS/API/UX và compatibility | AC | DOC |
+| `docs/sds/sequences.md` | MODIFIED_TRACKED | Đồng bộ SDS/API/UX và compatibility | AC | DOC |
+| `docs/srs/inventory-and-requests.md` | MODIFIED_TRACKED | Đồng bộ SRS theo hành vi đã được owner duyệt | AC | DOC |
+| `docs/srs/permissions.md` | MODIFIED_TRACKED | Đồng bộ SRS theo hành vi đã được owner duyệt | AC | DOC |
+| `docs/srs/rooms-and-housekeeping.md` | MODIFIED_TRACKED | Đồng bộ SRS theo hành vi đã được owner duyệt | Y/Z | DOC |
+| `docs/srs/traceability.md` | MODIFIED_TRACKED | Đồng bộ SRS theo hành vi đã được owner duyệt | AC | DOC |
+| `docs/ui/compact-ux.md` | MODIFIED_TRACKED | Đồng bộ SDS/API/UX và compatibility | Y/Z → AC | DOC |
+| `frontend/src/compact/api.ts` | MODIFIED_TRACKED | Nhãn lỗi và thông điệp vật tư tiếng Việt | Y/Z | MATERIALS_UI_API |
+| `frontend/src/compact/bf04-replenishment.tsx` | NEW_UNTRACKED | Triển khai BF04 supplier-plan, kiểm nhận và identity giao hàng | AC | BF04_SQL_API_UI |
+| `frontend/src/compact/clean-linen-custody.tsx` | NEW_UNTRACKED | Custody/đổi và thu hồi đồ vải theo năm tổ hợp hiện hành | Y/Z | MATERIALS_UI_API |
+| `frontend/src/compact/cleaning-completion-report.tsx` | MODIFIED_TRACKED | Báo cáo hoàn tất và evidence ảnh theo checklist | Y/Z | MATERIALS_UI_API |
+| `frontend/src/compact/cleaning-material-checklist.tsx` | NEW_UNTRACKED | Checklist vật tư dọn phòng, lượng thực dùng và DTO/UI tương ứng | Y/Z | MATERIALS_UI_API |
+| `frontend/src/compact/confirm-personal-issue.tsx` | MODIFIED_TRACKED | Xác nhận cấp phát cá nhân và số dư cuối ca | Y/Z | MATERIALS_UI_API |
+| `frontend/src/compact/documents.tsx` | MODIFIED_TRACKED | Thao tác chứng từ và guard workflow-linked | Y/Z → AC | BF04_SQL_API_UI |
+| `frontend/src/compact/internal-settings.tsx` | MODIFIED_TRACKED | Cấu hình yêu cầu theo authority OM, giữ role retired | Y/Z → AC | BF04_SQL_API_UI |
+| `frontend/src/compact/inventory-documents.tsx` | MODIFIED_TRACKED | Không mở generic mutation cho replenishment thuộc workflow | AC | BF04_SQL_API_UI |
+| `frontend/src/compact/p0-error-messages.ts` | MODIFIED_TRACKED | Thông báo validation/idempotency/kiểm hàng BF04 | AC | BF04_SQL_API_UI |
+| `frontend/src/compact/personal-material-request.tsx` | MODIFIED_TRACKED | Kit/nhóm linen và routing vật tư theo quyết định mới | Y/Z | MATERIALS_UI_API |
+| `frontend/src/compact/personal-materials.tsx` | MODIFIED_TRACKED | Workspace Vật tư của tôi/custody đã tích hợp | Y/Z | MATERIALS_UI_API |
+| `frontend/src/compact/requests.tsx` | MODIFIED_TRACKED | Workspace yêu cầu tích hợp form BF04 mới và giữ luồng vật tư | AC | BF04_SQL_API_UI |
+| `frontend/src/compact/room-operational-detail.tsx` | NEW_UNTRACKED | Chi tiết phòng theo dữ liệu thực và scope OM | Y/Z | ROOM_OM |
+| `frontend/src/compact/rooms.tsx` | MODIFIED_TRACKED | Chi tiết phòng nghiệp vụ và khả năng xem của OM | Y/Z | ROOM_OM |
+| `frontend/src/compact/shift-supply-balances.tsx` | MODIFIED_TRACKED | Hiển thị tồn cá nhân/checklist/đối soát cuối ca | Y/Z | MATERIALS_UI_API |
+| `frontend/src/compact/work.tsx` | MODIFIED_TRACKED | Gắn checklist/báo cáo ảnh vào công việc | Y/Z | MATERIALS_UI_API |
+| `frontend/tests/compact-hk15-materials.test.mjs` | NEW_UNTRACKED | Regression UI compact-hk15-materials theo hành vi hiện hành | Y/Z | REGRESSION_FIXTURES |
+| `frontend/tests/compact-material-verification.test.mjs` | MODIFIED_TRACKED | Regression UI compact-material-verification theo hành vi hiện hành | Y/Z | REGRESSION_FIXTURES |
+| `frontend/tests/compact-shift-material-lifecycle.test.mjs` | MODIFIED_TRACKED | Regression UI compact-shift-material-lifecycle theo hành vi hiện hành | Y/Z | REGRESSION_FIXTURES |
+| `frontend/tests/compact-shift-reminders.test.mjs` | MODIFIED_TRACKED | Regression UI compact-shift-reminders theo hành vi hiện hành | Y/Z | REGRESSION_FIXTURES |
+| `frontend/tests/maintenance-photo-report.test.mjs` | MODIFIED_TRACKED | Regression UI maintenance-photo-report theo hành vi hiện hành | Y/Z | REGRESSION_FIXTURES |
+| `frontend/tests/round-ab-browser.mjs` | NEW_UNTRACKED | Regression AB: OM, assets, API/browser và concurrency trên fixture | AB | REGRESSION_FIXTURES |
+| `frontend/tests/round-ac-browser.mjs` | NEW_UNTRACKED | Kiểm BF04 SQL/HTTP/browser/rollback/concurrency và lịch sử | AC | BF04_REGRESSION |
+| `src/HotelOps.Api/Compact/Contracts/CleaningMaterialContracts.cs` | NEW_UNTRACKED | Checklist vật tư dọn phòng, lượng thực dùng và DTO/UI tương ứng | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Contracts/Common.cs` | MODIFIED_TRACKED | DTO checklist/báo cáo và điều kiện vật tư dùng chung | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Contracts/InternalRequestTypeRequest.cs` | MODIFIED_TRACKED | DTO thêm cờ LinenSupply cho loại yêu cầu đồ vải | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Contracts/RequestWorkflowContracts.cs` | MODIFIED_TRACKED | DTO kit/linen/room và supplier-plan/delivery BF04 | Y/Z → AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs` | MODIFIED_TRACKED | HTTP routes material-checklist và operational-detail của phòng | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Controllers/RequestWorkflowsController.cs` | MODIFIED_TRACKED | HTTP routes yêu cầu, similar và delivery-plan BF04 | Y/Z → AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Controllers/SuppliesController.cs` | MODIFIED_TRACKED | HTTP route linen-custody theo branch/assignment | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Infrastructure/SchemaGate.cs` | MODIFIED_TRACKED | Bắt postimage BF04/1, 45 triggers và indexes trước khi mở host | AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/Bf04Replenishment.cs` | NEW_UNTRACKED | Triển khai BF04 supplier-plan, kiểm nhận và identity giao hàng | AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/CleanLinenCustody.cs` | NEW_UNTRACKED | Custody/đổi và thu hồi đồ vải theo năm tổ hợp hiện hành | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/DocumentService.Bf04.cs` | NEW_UNTRACKED | Thành phần DocumentService.Bf04.cs trong luồng vật tư tích hợp đã kiểm chứng | AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/DocumentService.Inventory.cs` | MODIFIED_TRACKED | Projection chứng từ workflow-linked và vật tư | Y/Z → AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/DocumentService.LinenSupply.cs` | NEW_UNTRACKED | Custody/đổi và thu hồi đồ vải theo năm tổ hợp hiện hành | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/DocumentService.cs` | MODIFIED_TRACKED | Giữ receipt/issue provenance và nối BF04 theo version | Y/Z → AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/InsightService.ActionCenter.cs` | MODIFIED_TRACKED | Không đưa BF04 mới vào hàng đợi OM duyệt | AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs` | MODIFIED_TRACKED | Tạo/nhận BF04 qua keeper; giữ approval lịch sử | AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/RequestWorkflowService.InitialKit.cs` | MODIFIED_TRACKED | Kit đầu ca theo policy hiện hành và coverage | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/RequestWorkflowService.MaterialCoordination.cs` | MODIFIED_TRACKED | Routing cá nhân/linen/đồ phòng đúng lifecycle | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs` | MODIFIED_TRACKED | Catalog/eligibility/history cho vật tư cá nhân | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/RequestWorkflowService.Replenishment.cs` | NEW_UNTRACKED | Thành phần RequestWorkflowService.Replenishment.cs trong luồng vật tư tích hợp đã kiểm chứng | AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/RequestWorkflowService.cs` | MODIFIED_TRACKED | Projection/history/actions theo version BF04 | AC | BF04_SQL_API_UI |
+| `src/HotelOps.Api/Compact/Services/ReusableInventoryService.cs` | MODIFIED_TRACKED | Scope OM và accounting đồ tái sử dụng | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/RoomService.OperationalDetail.cs` | NEW_UNTRACKED | Chi tiết phòng theo dữ liệu thực và scope OM | Y/Z | ROOM_OM |
+| `src/HotelOps.Api/Compact/Services/StaffSupplyService.ChecklistUse.cs` | NEW_UNTRACKED | Checklist vật tư dọn phòng, lượng thực dùng và DTO/UI tương ứng | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/StaffSupplyService.LinenCustody.cs` | NEW_UNTRACKED | Custody/đổi và thu hồi đồ vải theo năm tổ hợp hiện hành | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/StaffSupplyService.PersonalUse.cs` | MODIFIED_TRACKED | Ghi dùng cá nhân có authority và provenance | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/StaffSupplyService.Receipt.cs` | MODIFIED_TRACKED | Nhận vật tư thực tế/credit holdings đúng lượng | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/StaffSupplyService.WorkUse.cs` | MODIFIED_TRACKED | Checklist USE đúng công việc/lifecycle/số dư | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/WorkService.CleaningReports.cs` | MODIFIED_TRACKED | Báo cáo dọn phòng, ảnh và lượng thực dùng | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/WorkService.InternalRequestConfig.cs` | MODIFIED_TRACKED | Cấu hình IR và loại đã thống nhất, không phục hồi DEPT_MANAGER | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/WorkService.MaterialChecklist.cs` | NEW_UNTRACKED | Checklist vật tư dọn phòng, lượng thực dùng và DTO/UI tương ứng | Y/Z | MATERIALS_UI_API |
+| `src/HotelOps.Api/Compact/Services/WorkService.cs` | MODIFIED_TRACKED | Gắn workflow checklist/cấu hình trong work hiện có | Y/Z | MATERIALS_UI_API |
+| `tests/HotelOps.Compact.Tests/AcceptedRecoveryDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression AcceptedRecovery với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/AccountManagementTests.cs` | MODIFIED_TRACKED | Port/giữ regression AccountManagement với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/AutomaticReturnDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression AutomaticReturn với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/AutomaticReusableReturnDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression AutomaticReusableReturn với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/AutomaticShiftDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression AutomaticShift với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/Bf04ReplenishmentBrowserTests.cs` | NEW_UNTRACKED | Kiểm BF04 SQL/HTTP/browser/rollback/concurrency và lịch sử | AC | BF04_REGRESSION |
+| `tests/HotelOps.Compact.Tests/Bf04ReplenishmentConcurrencyTests.cs` | NEW_UNTRACKED | Kiểm BF04 SQL/HTTP/browser/rollback/concurrency và lịch sử | AC | BF04_REGRESSION |
+| `tests/HotelOps.Compact.Tests/Bf04ReplenishmentTests.cs` | NEW_UNTRACKED | Kiểm BF04 SQL/HTTP/browser/rollback/concurrency và lịch sử | AC | BF04_REGRESSION |
+| `tests/HotelOps.Compact.Tests/CleaningMaterialPolicyTests.cs` | NEW_UNTRACKED | Port/giữ regression CleaningMaterialPolicy với contract/target hiện hành | Y/Z | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/CleaningPhotoCompletionTests.cs` | MODIFIED_TRACKED | Port/giữ regression CleaningPhotoCompletion với contract/target hiện hành | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/CycleDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression Cycle với contract/target hiện hành | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/DispatchRegressionFixture.cs` | MODIFIED_TRACKED | Port/giữ regression DispatchRegression với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/HistoricalRoomAssessmentDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression HistoricalRoomAssessment với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/HousekeepingDispatchConcurrencyTests.cs` | MODIFIED_TRACKED | Port/giữ regression HousekeepingDispatchConcurrency với contract/target hiện hành | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/HousekeepingDispatchFixture.cs` | MODIFIED_TRACKED | Port/giữ regression HousekeepingDispatch với contract/target hiện hành | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/HousekeepingDispatchSupportTests.cs` | MODIFIED_TRACKED | Port/giữ regression HousekeepingDispatchSupport với contract/target hiện hành | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/InternalRequestConfigurationDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression InternalRequestConfiguration với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/IsolatedFixtureTarget.cs` | NEW_UNTRACKED | Guard target SQL2022 chính xác cho fixture, bảo vệ primary | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/IsolatedFixtureTargetTests.cs` | NEW_UNTRACKED | Regression cho allowlist và target isolation | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/LegacyCleaningShiftDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression LegacyCleaningShift với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/LinenIntegrationPolicyTests.cs` | NEW_UNTRACKED | Port/giữ regression LinenIntegrationPolicy với contract/target hiện hành | Y/Z | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/MaintenanceExecutionDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression MaintenanceExecution với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/MaintenanceWorkerTests.cs` | MODIFIED_TRACKED | Port/giữ regression MaintenanceWorker với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/MissingAssetClosureTests.cs` | MODIFIED_TRACKED | Port/giữ regression MissingAssetClosure với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/MissingItemsDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression MissingItems với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/MissingItemsWorkflowDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression MissingItemsWorkflow với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/Note2511DatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression Note2511 với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/Note2511MaintenanceDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression Note2511Maintenance với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/Note2511TransferDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression Note2511Transfer với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/ReplenishmentReceiptDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression ReplenishmentReceipt với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/RoundAAWorkerFixture.cs` | NEW_UNTRACKED | Harness API/worker cô lập và target guards | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/ShiftAccessNoticeDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression ShiftAccessNotice với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/SupervisorHandoverDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression SupervisorHandover với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/TaskSupplyDatabaseTests.cs` | MODIFIED_TRACKED | Port/giữ regression TaskSupply với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3ConcurrencyTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3Concurrency với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3DirectBypassTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3DirectBypass với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3ExecutionFlowTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3ExecutionFlow với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3HoldingsTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3Holdings với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3IntegrationTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3Integration với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3MaintenanceResumedTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3MaintenanceResumed với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3PersonalIssueTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3PersonalIssue với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3PersonalMaterialTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3PersonalMaterial với contract/target hiện hành | Y/Z | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3ReceiptBatchIntegrityTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3ReceiptBatchIntegrity với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3ReusableReplacementTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3ReusableReplacement với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3ReworkMaterialTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3ReworkMaterial với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoomSupplyAuthorizationTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3RoomSupplyAuthorization với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoomTargetRaceTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3RoomTargetRace với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoundAAAccountingTests.cs` | NEW_UNTRACKED | Regression AA: integration/accounting/HTTP/transaction trên fixture | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoundAACommittedTests.cs` | NEW_UNTRACKED | Regression AA: integration/accounting/HTTP/transaction trên fixture | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoundAAHttpTests.cs` | NEW_UNTRACKED | Regression AA: integration/accounting/HTTP/transaction trên fixture | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoundAAIntegrationTests.cs` | NEW_UNTRACKED | Regression AA: integration/accounting/HTTP/transaction trên fixture | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoundAANormFixture.cs` | NEW_UNTRACKED | Fixture/service scenarios hiện hành và compatibility replenishment cũ | AA → AC | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoundABAssetRaceTests.cs` | NEW_UNTRACKED | Regression AB: OM, assets, API/browser và concurrency trên fixture | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoundABBrowserTests.cs` | NEW_UNTRACKED | Regression AB: OM, assets, API/browser và concurrency trên fixture | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3RoundABIntegrationTests.cs` | NEW_UNTRACKED | Regression AB: OM, assets, API/browser và concurrency trên fixture | AB | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/V3WriteOffTests.cs` | MODIFIED_TRACKED | Port/giữ regression V3WriteOff với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+| `tests/HotelOps.Compact.Tests/WorkerIntegrationTests.cs` | MODIFIED_TRACKED | Port/giữ regression WorkerIntegration với contract/target hiện hành | AA | REGRESSION_FIXTURES |
+
+#### B. ALREADY_COMMITTED — 3 paths
+
+| Đường dẫn chính xác | Change type | Lý do / hành động | Round xuất phát | Dependency group |
+| --- | --- | --- | --- | --- |
+| `database/patches/20261205_compact_v3_manual_materials.sql` | TRACKED_CLEAN | Dependency đã commit; giữ lịch sử, không apply lại | Trước AC: ca94944d 2026-12-05 | BASE_V3_DISPATCH_CYCLE |
+| `database/patches/20261207_housekeeping_cycle.sql` | TRACKED_CLEAN | Dependency đã commit; giữ lịch sử, không apply lại | Trước AC: 411b148d 2026-12-08 | BASE_V3_DISPATCH_CYCLE |
+| `database/patches/20261214_shift_material_lifecycle.sql` | TRACKED_CLEAN | Đã commit; cả 4 postimage khớp primary; không có diff để tick. Sửa preimage SSMS lịch sử chưa có bản lưu để chứng minh | Trước AC: e3433ab8 2026-12-14 | MATERIAL_LIFECYCLE_SQL |
+
+#### C. OWNER_REVIEW_REQUIRED — 2 paths
+
+| Đường dẫn chính xác | Change type | Lý do / hành động | Round xuất phát | Dependency group |
+| --- | --- | --- | --- | --- |
+| `database/patches/20261206_housekeeping_dispatch.sql` | MODIFIED_TRACKED_OWNER | Owner thêm :setvar và USE primary hardcoded; review wrapper riêng, không tick cùng batch AC | Dispatch 06/12; owner edit có trước AC | OWNER_PATCH_REVIEW |
+| `docs/deployment/HotelOps_V3_Docker_Smoke_Fix.md` | NEW_UNTRACKED_OWNER | Báo cáo deployment cũ của owner ngoài manifest; review riêng, chưa chọn vào commit hiện tại | Trước AC; owner-owned | OWNER_DOCUMENT_REVIEW |
+
+#### D. DO_NOT_COMMIT — 171 paths
+
+Danh sách dưới đây chỉ ghi tên path, không nhúng contents/logs/credentials/session data. Không xóa hoặc discard chúng.
+
+| Đường dẫn chính xác | Change type | Lý do / hành động | Round xuất phát | Dependency group |
+| --- | --- | --- | --- | --- |
+| `.impeccable/review/cacao/home-1440.png` | NEW_UNTRACKED_ARTIFACT | Ảnh kiểm giao diện sinh cục bộ, không phải source release | Artifact cục bộ; có ảnh sinh lại tại AC | LOCAL_EVIDENCE_EXCLUDED |
+| `.impeccable/review/cacao/home-390.png` | NEW_UNTRACKED_ARTIFACT | Ảnh kiểm giao diện sinh cục bộ, không phải source release | Artifact cục bộ; có ảnh sinh lại tại AC | LOCAL_EVIDENCE_EXCLUDED |
+| `.impeccable/review/cacao/home-fixed-1440.png` | NEW_UNTRACKED_ARTIFACT | Ảnh kiểm giao diện sinh cục bộ, không phải source release | Artifact cục bộ; có ảnh sinh lại tại AC | LOCAL_EVIDENCE_EXCLUDED |
+| `.impeccable/review/cacao/home-fixed-390.png` | NEW_UNTRACKED_ARTIFACT | Ảnh kiểm giao diện sinh cục bộ, không phải source release | Artifact cục bộ; có ảnh sinh lại tại AC | LOCAL_EVIDENCE_EXCLUDED |
+| `.impeccable/review/cacao/room-directory-layout-1440.png` | NEW_UNTRACKED_ARTIFACT | Ảnh kiểm giao diện sinh cục bộ, không phải source release | Artifact cục bộ; có ảnh sinh lại tại AC | LOCAL_EVIDENCE_EXCLUDED |
+| `.impeccable/review/cacao/room-directory-layout-390.png` | NEW_UNTRACKED_ARTIFACT | Ảnh kiểm giao diện sinh cục bộ, không phải source release | Artifact cục bộ; có ảnh sinh lại tại AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/backend-final.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/baseline-audit.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/change-audit.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02-reusable-replacement.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02-start.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/acceptance-matrix-final.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/acceptance-matrix.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/audit-closure-second.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/backend-before-legacy-enablement.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/backend-completion-final.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/backend-final-solution.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/backend-holdings-final.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/change-audit-final.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/completion-report-validation.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/concurrency-clone.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/concurrency-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/concurrency-http-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/concurrency-return-after-lock.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/concurrency-safety-final.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/contract-upgrade.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/direct-bypass.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/execution-flow-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/execution-flow-second.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/execution-return-end-final.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/extra-concurrency.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/extra-expiry-integrity-final.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/extra-expiry-integrity-verified.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/extra-expiry-integrity.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/failed99-final-snapshot-generation.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/fill-summary.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/final-delivery-check.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/final-independent-audit-followup.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/final-independent-audit.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/final-snapshot-generation.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/final-snapshot-verification.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/frontend-regression-fix-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/frontend-regression-fix-syntax.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/generate-final-snapshot.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/http-isolated-smoke-result-after-audit.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/http-isolated-smoke-result-completion-final-current.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/http-isolated-smoke-result-completion-final.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/http-isolated-smoke-result-holdings-final.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/http-isolated-smoke-result-schema-fixed-real-browser-01.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/http-isolated-smoke-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/http-isolated-smoke.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/independent-final-review.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/independent-workuse-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/last-legacy-missing-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/last-legacy-missing-fourth.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/last-legacy-missing-second.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/last-legacy-missing-third.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/last-legacy-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/last-legacy-six-second.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/legacy-relevant-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/legacy31-final.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/maintenance-access-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/maintenance-access-second.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/maintenance-resumed-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/material-browser-before-refresh-fix-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/material-browser-first-actions-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/material-browser-fixture.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/material-browser-inert-fill-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/material-browser-lifecycle-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/material-browser-lifecycle.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/material-browser-second-form-refresh-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/material-browser-setup-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-backend-full.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-backend-verified.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-delivery-check.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-focused.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-http-browser-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-http-browser-verified-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-http-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-http.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-independent-review.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-reconciliation-browser-physical.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-reconciliation-browser-physical.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-reconciliation-browser-verified.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-reconciliation-browser.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-reconciliation.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-source-hashes.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-sql-results.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/om-writeoff-test-results.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/receipt-batch-integrity-final.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/receipt-batch-integrity.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/receipt-race-no-host.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/reconciliation-browser-final.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/reconciliation-browser-final.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/reconciliation-final.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/reconciliation-final.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/regression-auditor-frontend.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/regression-auditor-skipped31.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/remaining-regressions-evidence.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/remaining-regressions-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/remaining-regressions-fourth.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/remaining-regressions-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/remaining-regressions-second.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/remaining-regressions-third.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/reusable-holding-display.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/rework-material-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/rework-material-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/rework-material-retry.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/round02-generic-wrapper.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/round02-holdings-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/round02-holdings-second.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/round02-holdings-third.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/round02-integrated-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/round02-legacy-relevant-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/round02-writeoff-second.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/round02-writeoff-third.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/shift-filter-collision-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/snapshot-before-rework-generation.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/snapshot-before-rework-verification.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/source-audit.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/target-race-final.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/target-race-first.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/update-summary-om.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/verify-summary.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round02/writeoff-authority-result.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/backend-final-verified.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/backend-full.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/change-audit-final.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/closure-1796411613037.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/closure-http.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/consolidate.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/delivery-validation.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/demo-assets.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/final-integrity.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/final-integrity.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/final-results.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/finalize-report.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/historical-no-audit-approved.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/historical-no-audit-valid-unit.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/historical-no-audit.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/historical-original-v2.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/lifecycle-1796410488253.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/lifecycle-1796410527579.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/lifecycle-1796410610898.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/lifecycle-1796410649817.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/lifecycle-1796410713064.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/lifecycle-checkpoint.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/lifecycle-http.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/maintenance-1796410875561.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/maintenance-1796410946338.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/maintenance-checkpoint.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/maintenance-http.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/materials.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/preflight.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/reusable-auth-1796411350845.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/reusable-auth-1796411445717.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/reusable-auth-http.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/runtime-evidence/18509ae8b4c84f6f970edea62b45765e` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/runtime-evidence/9b823520b4d0436299bc6c1e11c47527` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/runtime-evidence/a4caf2a9f88645e1b67a29940afce6fb` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/runtime-evidence/dcad60645efd4b71ba8ee05604ff0747` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/runtime-evidence/efdc66535ff64611810e7416aa43f5b7` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/runtime.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/skip-review.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/snapshot-before-demo-guard.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/snapshot-compare.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/snapshot-verification.json` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/source-audit.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/upgrade-guard.sql` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/round03/verify-delivery.mjs` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+| `docs/verification/hotelops-v3/v3-sql.trx` | NEW_UNTRACKED_ARTIFACT | Evidence kiểm thử cục bộ có thể chứa dữ liệu riêng; không commit nội dung thô | V3 verification cũ; ngoài scope AC | LOCAL_EVIDENCE_EXCLUDED |
+
+Bản CSV có cùng các cột, ngoài Git: [COMMIT_REQUIRED.csv](</C:/Users/Admin/AppData/Local/Temp/hotelops-final-handoff/COMMIT_REQUIRED.csv>), [ALREADY_COMMITTED.csv](</C:/Users/Admin/AppData/Local/Temp/hotelops-final-handoff/ALREADY_COMMITTED.csv>), [OWNER_REVIEW_REQUIRED.csv](</C:/Users/Admin/AppData/Local/Temp/hotelops-final-handoff/OWNER_REVIEW_REQUIRED.csv>), [DO_NOT_COMMIT.csv](</C:/Users/Admin/AppData/Local/Temp/hotelops-final-handoff/DO_NOT_COMMIT.csv>). Đây là checklist/evidence máy đọc, không phải summary mới hoặc file cần tick.
+
+Sensitive review: A không chứa export/backup/MDF/LDF, credentials/secrets files, private keys, session records hoặc raw evidence. Quét mẫu nội dung báo AccountManagementTests.cs; review xác nhận password/hash/token đều được sinh ngẫu nhiên khi chạy fixture rollback, không phải credential persisted đưa vào source. Không đưa output của test đó vào Git. Quét mẫu không phải cam kết phát hiện mọi dạng bí mật; phạm vi là 127 candidate paths và việc loại các artifacts/private evidence đã liệt kê.
+
+### AC16. Regression, commit/push và release handoff
+
+| Bằng chứng Round AC được giữ | Kết quả |
+| --- | --- |
+| Backend unique union | 770 PASS; đủ 188/188 method từng bị skip, theo phương pháp AC8 |
+| Frontend | 3.925 PASS / 1 SKIP / 0 FAIL; skip AuthProvider legacy giữ nguyên |
+| Compact CI | 124 PASS |
+| Original acceptance | 119/120; AC30 vẫn BLOCKED |
+| Improvement acceptance | 70/70 |
+| BF04 verification | 40/40 theo SQL/HTTP/browser/concurrency/rollback ghi tại AC7 |
+
+Không chạy lại full regression trong lượt audit này: không chỉnh production code, test assertions hoặc patch. Chỉ thêm phần bàn giao trong báo cáo và artifacts audit ở TEMP. Probe metadata/SchemaGate là kiểm mới; kết quả 770/3.925/124 vẫn là evidence AC, không đổi nhãn thành lượt regression hôm nay. Không mutation test trên primary hoặc fixture, không xóa database.
+
+Recommended commit title (English):
+
+~~~text
+feat(hotelops): finalize material workflows and BF-04 supplier deliveries
+~~~
+
+Recommended commit description (English):
+
+~~~text
+Complete the integrated material workflow: the twelve-item initial kit, linen custody and recovery, cleaning checklists and reports, and scoped OM room visibility. Align new BF-04 replenishments with Storekeeper/System ownership, delivery planning, requirement linking, physical-delivery identity, discrepancy records, and accepted-quantity stock posting while preserving historical approvals.
+
+Include the BF04/1 SQL patch, SchemaGate, API/UI changes, current-contract test fixtures, and aligned SRS/SDS documentation in the same commit. The owner applied the patch to primary on 2026-12-16; a read-only audit confirmed exact postimages, indexes, trusted protections, and all EF mappings.
+
+Validation: 770 unique backend cases passed, including all 188 originally skipped methods; frontend 3925 passed / 1 skipped; Compact 124 passed; BF04 verification 40/40. Historical acceptance remains 119/120 plus 70/70 improvements. AC30 external Booking Simulator remains blocked. No deployment was performed; coordinated API/UI deployment and target smoke verification remain required.
+~~~
+
+Hướng dẫn owner trong GitHub Desktop:
+
+1. Mở đúng repository HotelOps và xác nhận branch main / HEAD nêu trên. Đây là bàn giao working tree được owner duyệt, không chuyển branch hoặc bỏ các thay đổi cũ.
+2. Bỏ chọn tất cả trong Changes, rồi tick chính xác 127 đường dẫn nhóm A. Kiểm 93 Modified và 34 Added; nhóm B không có diff, nhóm C/D để ngoài. Review lại diff report, DTO/controllers/services/UI/tests và patch BF04 cùng nhau.
+3. Dùng title/description ở trên. Kiểm danh sách staged trong UI lần cuối, đặc biệt không có database exports, secrets, .impeccable hoặc docs/verification; owner tự bấm Commit to main khi chấp nhận toàn bộ diff.
+4. Sau commit, kiểm History và file list của commit đúng 127 path. Working tree còn owner files/artifacts là bình thường; không discard để làm sạch.
+5. Trước Push origin, kiểm remote main còn tương thích. Nếu remote đã tiến lên hoặc nút cho biết diverged, dừng để owner chọn cách tích hợp; không force-push hoặc tự pull/merge. Khi không có divergence và owner duyệt commit, tự bấm Push origin rồi kiểm GitHub/CI.
+6. Push không đồng nghĩa deploy. Primary đã BF04/1, không chạy lại 02_OWNER_APPLY.sql. Khi phát hành, dùng backend/frontend cùng revision, kiểm target smoke và hoàn tất AC30 Booking Simulator trước kết luận nghiệm thu release vô điều kiện.
+
+Commit readiness: nhóm A sẵn sàng cho owner review/commit thủ công. Hai path C để xử lý riêng, không tự nhập vào batch. Push readiness: local/remote hiện đồng bộ, nhưng chưa có commit mới để push; chờ owner commit và kiểm remote lại. Database-contract blocker của AC12 đã đóng; coordinated application deployment/target smoke và AC30 vẫn chưa được chứng minh hoàn tất. Không suy host đang chạy đã dùng build mới chỉ từ SchemaGate probe.
+
+Kiểm tra bàn giao cuối: git diff --check PASS. Trong 7.910 path của snapshot đầu audit, chỉ báo cáo này đổi nội dung; không thêm/xóa file trong repo. Toàn bộ 999154 byte của A–AC12 được giữ nguyên, SHA-256 prefix 820DE947EBBA37D96661E9ECF330573612ED5B78293AF88813D13C91B4669AB2. Branch/HEAD/index và tập path Git-visible giữ nguyên. Evidence: %TEMP%/hotelops-final-handoff/final-integrity.json; không stage/commit/push/deploy.
+
+### AC17. Final handoff status
+
+~~~text
+PRIMARY_BF04_POSTIMAGE_VERIFIED = YES_READ_ONLY_5_OF_5_AND_TWO_INDEXES
+PRIMARY_SCHEMA_GATE_COMPATIBILITY = PASS_ACTUAL_VALIDATE_ALL_63_EF_MAPPINGS
+PRIMARY_DATABASE_CHANGED_BY_CODEX = NO
+OWNER_SQL_APPLY_RECORDED = YES_OWNER_REPORTED_2026_12_16_1132_1133_ICT_POSTIMAGE_INDEPENDENTLY_VERIFIED
+BF04_PATCH_HASH_VERIFIED = 9555E79FAFBC91CBE4BC9BF4DC4003EAAD8E486B7438E20538A72197B397D2ED
+DECEMBER_14_PATCH_SYNCHRONIZED = YES_INSTALLED_POSTIMAGES_4_OF_4_SSMS_PREIMAGE_EDIT_HISTORY_UNVERIFIED
+DATABASE_PATCH_REVIEW_REQUIRED = OWNER_DISPATCH_WRAPPER_SEPARATE_REVIEW_D14_PREIMAGE_HISTORY_LIMITATION_NO_PRIMARY_REAPPLY
+CURRENT_BRANCH = main
+CURRENT_HEAD = a21626bfe2b4530a8de2de141d2c275d30acb006
+REMOTE_TRACKING_STATUS = ORIGIN_MAIN_LOCAL_AND_REMOTE_EQUAL_HEAD_AHEAD_0_BEHIND_0_READ_ONLY_LS_REMOTE
+ROUND_AC_MANIFEST_COUNT = 127
+FINAL_COMMIT_REQUIRED_COUNT = 127
+ALREADY_COMMITTED_COUNT = 3
+OWNER_REVIEW_REQUIRED_COUNT = 2
+DO_NOT_COMMIT_COUNT = 171
+SENSITIVE_FILES_EXCLUDED = YES_CANDIDATE_SCAN_AND_ARTIFACT_EXCLUSION_WITH_DOCUMENTED_LIMITS
+EXACT_COMMIT_MANIFEST = AC15_A_127_PATHS_93_MODIFIED_34_UNTRACKED
+RECOMMENDED_COMMIT_TITLE = feat(hotelops): finalize material workflows and BF-04 supplier deliveries
+RECOMMENDED_COMMIT_DESCRIPTION = AC16_ENGLISH_DESCRIPTION
+AC30_BOOKING_SIMULATOR_STATUS = BLOCKED_EXTERNAL_PRODUCT_ACCEPTANCE
+COMMIT_READINESS = READY_FOR_OWNER_MANUAL_REVIEW_AND_COMMIT_GROUP_A
+PUSH_READINESS = PENDING_OWNER_COMMIT_AND_REMOTE_RECHECK
+RELEASE_READINESS = NOT_UNCONDITIONALLY_READY_AC30_AND_COORDINATED_DEPLOYMENT_TARGET_SMOKE_PENDING
+SUMMARY_UPDATED = YES_AC13_AC17_APPENDED_PRIOR_A_AC_BYTES_PRESERVED
+GIT_STAGE_PERFORMED = NO
+GIT_COMMIT_CREATED = NO
+GIT_PUSH_PERFORMED = NO
+DEPLOYMENT_PERFORMED = NO
+OWNER_NEXT_ACTION = REVIEW_TICK_127_COMMIT_PUSH_MANUALLY_REVIEW_OWNER_FILES_SEPARATELY_NO_SQL_REAPPLY
+~~~

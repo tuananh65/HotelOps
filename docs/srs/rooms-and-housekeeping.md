@@ -58,18 +58,18 @@
 | Trạng thái | **Đầy đủ (source)**. |
 | Nguồn | [src: WorkService.Housekeeping](../../src/HotelOps.Api/Compact/Services/WorkService.Housekeeping.cs), [src: WorkService.Cleaning](../../src/HotelOps.Api/Compact/Services/WorkService.Cleaning.cs), [src: WorkService.SupervisorHandover](../../src/HotelOps.Api/Compact/Services/WorkService.SupervisorHandover.cs). |
 
-## 4.2.5 FR-HK-002 — Thực hiện dọn/làm lại và nộp báo cáo ảnh
+## 4.2.5 FR-HK-002 — Thực hiện dọn/làm lại và nộp checklist vật tư cùng ảnh
 
 | Thuộc tính | Đặc tả |
 |---|---|
 | Mô tả / Actor | Nhân viên buồng phòng nhận việc, bắt đầu/tạm dừng/tiếp tục và gửi hoàn thành CLEANING hoặc REWORK. |
 | Tiền điều kiện | Assignment ACTIVE của chính caller, công việc/chu kỳ còn hiện hành, ca và vật tư đáp ứng kiểm tra theo command. |
-| Luồng chính | 1. Accept việc; ghi nhận chấp nhận và vật tư theo FR-SUP-002. 2. Start, ghi khoảng thời gian thực hiện. 3. Upload ảnh gắn lần thực hiện. 4. Complete kèm attachmentIds. 5. CLEANING sang PENDING_INSPECTION, REWORK sang PENDING_REINSPECTION để giám sát kiểm tra. |
+| Luồng chính | 1. Accept việc theo guards hiện có. 2. Start, ghi khoảng thời gian thực hiện. 3. Kiểm từng dòng vật tư, nhập lượng thực tế (cho phép0), upload ảnh gắn lần thực hiện. 4. Complete kèm attachmentIds và MaterialReport/version; trong cùng transaction ghi USE tiêu hao, chuyển đồ vải sạch vào phòng và lưu snapshot. 5. CLEANING sang PENDING_INSPECTION, REWORK sang PENDING_REINSPECTION để giám sát kiểm tra. |
 | Thay thế / Ngoại lệ | Pause/resume giữ lịch sử thời gian. Thiếu ảnh, ID trùng/sai, ảnh của người/lần thực hiện khác hoặc file không còn nguyên vẹn bị chặn. Tiếp tục việc đã nhận và nhận việc mới chịu quy tắc ca khác nhau; không tự kết thúc ca HK lúc hết giờ lịch. |
-| Quy tắc / Validation | Báo cáo cần ít nhất một ảnh; ID dương/không trùng; binding WorkId/RoomId/AssignmentId/UserId/ExecutionEventId khớp. Complete không trực tiếp đưa phòng READY. |
-| Dữ liệu vào → ra | command, RowVersion/OperationKey, note và AttachmentIds → work status, report snapshot, interval/event. |
+| Quy tắc / Validation | Cần checklist đầy đủ/đã kiểm, lượng nguyên không âm và không vượt usable custody, version đúng; actual0 không tự tick. Cần ít nhất một ảnh; ID dương/không trùng; binding WorkId/RoomId/AssignmentId/UserId/ExecutionEventId khớp. Complete không trực tiếp đưa phòng READY; không trừ kho lần2 hoặc tự thu hồi đồ vải cũ. Retry phải cùng ảnh và material payload. |
+| Dữ liệu vào → ra | command, RowVersion/OperationKey, note, AttachmentIds, MaterialReport → work status, immutable reportVersion2, ledger/movement IDs, interval/event. |
 | Quyền | `CLEANING_EXECUTE`, ownership của assignment, ShiftCommandAccess và guard chuyên biệt. |
-| Trạng thái | **Đầy đủ (source)**. |
+| Trạng thái | **Đã triển khai source checklist15/12; unit/mock đã kiểm, current SQL/HTTP/lifecycle còn BLOCKED**. Xem mục Y báo cáo post-integration; không suy source thành nghiệm thu. |
 | Nguồn | [src: WorkService.Cleaning](../../src/HotelOps.Api/Compact/Services/WorkService.Cleaning.cs), [src: WorkService.CleaningReports](../../src/HotelOps.Api/Compact/Services/WorkService.CleaningReports.cs), [src: StaffSupplyService.Reservations](../../src/HotelOps.Api/Compact/Services/StaffSupplyService.Reservations.cs). |
 
 ## 4.2.6 FR-HK-003 — Kiểm tra giấy, kết luận và làm lại
@@ -127,3 +127,9 @@
 | Quyền | Dẫn xuất từ owner và hành động đọc/ghi; session hợp lệ không đủ quyền tải mọi file. |
 | Trạng thái | **Đầy đủ (source)**; chưa thử storage/upload/download runtime. |
 | Nguồn | [src: EvidenceService](../../src/HotelOps.Api/Compact/Services/EvidenceService.cs), [src: OperationsControllers](../../src/HotelOps.Api/Compact/Controllers/OperationsControllers.cs). |
+
+## Cập nhật Round Z — báo cáo đồ vải và lịch sử phòng
+
+Checklist tách lượng sạch đặt vào phòng và lượng cũ thực nhận về DIRTY/DAMAGED. Các lựa chọn FIRST/REPLACE/ADD/RECOVER là giá trị trong DTO/báo cáo, không phải persisted state mới của phòng hay kho. FIRST không được dùng khi phòng đã có lượng IN_USE; REPLACE không được dùng khi không thu hồi; ADD và thay chênh lệch cần lý do. Chọn LEGACY yêu cầu đối soát, không tạo movement hoặc tồn mở tự động. Lượng thu hồi bị giới hạn bởi position thật sau reservations.
+
+Báo cáo hoàn thành và Room Detail đọc reportVersion3 với lượng thu hồi thực; reportVersion2 không được suy thành đã thu hồi0. Kiểm tra FAIL/REWORK không đảo USE hoặc chuyển đồ bẩn thành sạch. REWORK ghi lượng phát sinh riêng, kể cả0. Phân quyền thực thi theo work/assignment/turnover/branch giữ nguyên. AB-D01 chuyển workspace Room Detail sang OPERATION_MANAGER + ROOM_VIEW trên toàn branch được phép; thay yêu cầu Department Head của Round Y. Các blockers Z là lịch sử; kết quả hiện tại nằm ở mục AB của báo cáo.

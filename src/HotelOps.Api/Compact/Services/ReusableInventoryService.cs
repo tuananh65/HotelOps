@@ -119,7 +119,8 @@ public sealed class ReusableInventoryService(HotelOpsCompactDbContext db,Access 
     internal static decimal IncidentReservedQuantity(string kind,decimal reported,decimal returned)
         =>Math.Max(0,reported-(kind=="MISSING"?0:returned));
     private sealed record CustodyIssue(string Kind,long? ItemId,decimal Quantity,bool Reusable,MissingDirtySource[]? DirtySources=null);
-    private async Task<decimal> ReportedUnavailable(ReusablePosition position,CancellationToken ct)
+    private Task<decimal> ReportedUnavailable(ReusablePosition position,CancellationToken ct)=>ReportedUnavailable(db,position,ct);
+    internal static async Task<decimal> ReportedUnavailable(HotelOps.Api.Compact.Data.HotelOpsCompactDbContext db,ReusablePosition position,CancellationToken ct)
     {
         if(position.RoomId==null)return 0;
         var reports=await (from e in db.WorkEvents.AsNoTracking() join w in db.WorkItems on e.WorkId equals w.WorkId

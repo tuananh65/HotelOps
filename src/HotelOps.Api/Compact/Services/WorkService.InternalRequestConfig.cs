@@ -9,7 +9,7 @@ public sealed partial class WorkService
 {
     private static string RequestTypePrefix(long branch)=>$"IR_TYPE_{branch}_";
     private sealed record RequestTypeSettings(string? Description=null,long? DefaultDepartmentId=null,
-        long[]? SenderRoleIds=null,long[]? RecipientDepartmentIds=null,long[]? RecipientUserIds=null,long[]? RecipientRoleIds=null,long[]? SenderDepartmentIds=null,bool RequireDescription=false);
+        long[]? SenderRoleIds=null,long[]? RecipientDepartmentIds=null,long[]? RecipientUserIds=null,long[]? RecipientRoleIds=null,long[]? SenderDepartmentIds=null,bool RequireDescription=false,bool LinenSupply=false);
     private static RequestTypeSettings RequestSettings(ReferenceValue row)=>
         string.IsNullOrWhiteSpace(row.SettingsJson)?new():JsonSerializer.Deserialize<RequestTypeSettings>(row.SettingsJson)??new();
     public async Task<object> InternalRequestTypes(long branch,CancellationToken ct)
@@ -31,7 +31,7 @@ public sealed partial class WorkService
             .Select(r=>new{r.UserId,r.RoleId}).ToArrayAsync(ct);
         return new{configured=rows.Length>0,roles,departments,recipientRoles,recipients=recipients.Select(u=>new{u.UserId,u.FullName,u.EmployeeCode,roleIds=recipientMemberships.Where(r=>r.UserId==u.UserId).Select(r=>r.RoleId).ToArray()}),items=rows.Where(r=>head||(r.IsActive&&(RequestSettings(r).SenderRoleIds==null||RequestSettings(r).SenderRoleIds!.Intersect(actorRoles).Any())&&(RequestSettings(r).SenderDepartmentIds==null||RequestSettings(r).SenderDepartmentIds!.Intersect(actorDepartments).Any()))).Select(r=>new{
             r.ReferenceId,r.Name,r.IsActive,description=RequestSettings(r).Description,defaultDepartmentId=RequestSettings(r).DefaultDepartmentId,
-            senderDepartmentIds=RequestSettings(r).SenderDepartmentIds,requireDescription=RequestSettings(r).RequireDescription,senderRoleIds=RequestSettings(r).SenderRoleIds,recipientDepartmentIds=RequestSettings(r).RecipientDepartmentIds,recipientUserIds=RequestSettings(r).RecipientUserIds,recipientRoleIds=RequestSettings(r).RecipientRoleIds,
+            senderDepartmentIds=RequestSettings(r).SenderDepartmentIds,requireDescription=RequestSettings(r).RequireDescription,linenSupply=RequestSettings(r).LinenSupply,senderRoleIds=RequestSettings(r).SenderRoleIds,recipientDepartmentIds=RequestSettings(r).RecipientDepartmentIds,recipientUserIds=RequestSettings(r).RecipientUserIds,recipientRoleIds=RequestSettings(r).RecipientRoleIds,
             rowVersion=Convert.ToBase64String(r.RowVersion)})};
     }
     public Task<object> SaveInternalRequestType(long branch,long? id,InternalRequestTypeRequest request,CancellationToken ct)=>atomic.Run(async()=>{
@@ -66,10 +66,30 @@ public sealed partial class WorkService
         var retainInactiveDepartment=!request.IsActive&&row!=null&&request.DefaultDepartmentId==RequestSettings(row).DefaultDepartmentId;
         if(request.DefaultDepartmentId!=null)Output.Require(await db.Departments.AnyAsync(d=>d.DepartmentId==request.DefaultDepartmentId&&d.BranchId==branch&&(d.IsActive||retainInactiveDepartment),ct),"REQUEST_DEPARTMENT_UNAVAILABLE",400);
         if(row==null){row=new ReferenceValue{Kind="WORK_CATEGORY",Code=prefix+Guid.NewGuid().ToString("N")};db.ReferenceValues.Add(row);}
-        row.Name=name;row.IsActive=request.IsActive;row.SettingsJson=JsonSerializer.Serialize(new RequestTypeSettings(request.Description?.Trim(),request.DefaultDepartmentId,senders,departments,users,receiverRoles,senderDepartments,request.RequireDescription));
-        await db.SaveChangesAsync(ct);audit.Add("InternalRequestType",row.ReferenceId,"CONFIGURE",branch,after:new{row.Name,row.IsActive,request.Description,request.DefaultDepartmentId,senders,departments,users,receiverRoles,senderDepartments,request.RequireDescription});
+        row.Name=name;row.IsActive=request.IsActive;row.SettingsJson=JsonSerializer.Serialize(new RequestTypeSettings(request.Description?.Trim(),request.DefaultDepartmentId,senders,departments,users,receiverRoles,senderDepartments,request.RequireDescription,request.LinenSupply));
+        await db.SaveChangesAsync(ct);audit.Add("InternalRequestType",row.ReferenceId,"CONFIGURE",branch,after:new{row.Name,row.IsActive,request.Description,request.DefaultDepartmentId,senders,departments,users,receiverRoles,senderDepartments,request.RequireDescription,request.LinenSupply});
         return (object)new{row.ReferenceId,row.Name,row.IsActive,rowVersion=Convert.ToBase64String(row.RowVersion)};
     },ct);
+    internal sealed record LinenRequestRoute(long ReferenceId,string Name,long[] RecipientIds);
+    // An explicit configuration flag identifies LINEN. Names, recipient roles and numeric IDs do not.
+    internal static bool IsLinenRequestType(ReferenceValue row)=>row.IsActive&&RequestSettings(row).LinenSupply;
+    internal async Task<LinenRequestRoute[]> LinenRequestRoutes(long branch,long department,long[] keepers,CancellationToken ct)
+    {
+        var prefix=RequestTypePrefix(branch);
+        var rows=await db.ReferenceValues.AsNoTracking().Where(r=>r.Kind=="WORK_CATEGORY"&&r.Code.StartsWith(prefix)&&r.IsActive).OrderBy(r=>r.ReferenceId).ToArrayAsync(ct);
+        var result=new List<LinenRequestRoute>();
+        foreach(var row in rows.Where(IsLinenRequestType)){
+            var eligible=new List<long>();
+            foreach(var keeper in keepers){
+                var candidate=new WorkItem{BranchId=branch,Kind="INTERNAL_REQUEST",CategoryId=row.ReferenceId,
+                    RequesterDepartmentId=department,Description="Yêu cầu phối hợp bàn giao đồ vải"};
+                try{await ApplyInternalRequestType(candidate,ct,keeper);eligible.Add(keeper);}
+                catch(ApiException e) when(e.Status is 400 or 403 or 409){}
+            }
+            if(eligible.Count>0)result.Add(new(row.ReferenceId,row.Name,eligible.ToArray()));
+        }
+        return result.ToArray();
+    }
     private async Task ApplyInternalRequestType(WorkItem work,CancellationToken ct,long? recipientUserId=null)
     {
         var prefix=RequestTypePrefix(work.BranchId);

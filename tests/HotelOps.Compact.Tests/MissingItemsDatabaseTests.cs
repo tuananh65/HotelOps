@@ -140,7 +140,7 @@ public sealed class MissingItemsDatabaseTests
     private static Task Move(object accounting, ReusablePosition source, ReusablePosition destination, decimal quantity,
         long user, string kind, long? work, CancellationToken ct) =>
         (Task)Accounting.GetMethod("Move", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(accounting, [source, destination, quantity, user, Guid.NewGuid(), kind, "Missing custody SQL verification", ct, work, null, true, null])!;
+            .Invoke(accounting, [source, destination, quantity, user, Guid.NewGuid(), kind, "Missing custody SQL verification", ct, work, null, true, null, null])!;
     private static Task<MissingDirtySource[]> Available(HotelOpsCompactDbContext db, Room room, long work, long item, CancellationToken ct) =>
         (Task<MissingDirtySource[]>)Custody.GetMethod("Available", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, [db, room.BranchId, room.RoomId, work, item, ct])!;

@@ -11,6 +11,7 @@ import {
 } from "./api";
 import { ConfirmationActions, State, useQuery } from "./ui";
 import "./cleaning-completion-report.css";
+import CleaningMaterialChecklist, { type MaterialSubmission } from "./cleaning-material-checklist";
 
 type DraftPhoto = {
   key: string;
@@ -41,6 +42,9 @@ export default function CleaningCompletionReport({
   const locked = useRef(false);
   const draft = useRef<DraftPhoto[]>([]);
   const operationKey = useRef(crypto.randomUUID());
+  const [materials, setMaterials] = useState<MaterialSubmission | null>(null);
+  const [uncertain, setUncertain] = useState(false);
+  const submitted = useRef<object | null>(null);
   useEffect(
     () => () => {
       draft.current.forEach((photo) => URL.revokeObjectURL(photo.url));
@@ -52,7 +56,7 @@ export default function CleaningCompletionReport({
     setPhotos(next);
   }
   function select(files: FileList | null, replace?: string) {
-    if (!files || locked.current) return;
+    if (!files || locked.current || uncertain) return;
     const selected = Array.from(files);
     if (
       selected.some(
@@ -87,6 +91,9 @@ export default function CleaningCompletionReport({
       onSubmit={async (event) => {
         event.preventDefault();
         if (locked.current || pending) return;
+        if (!maintenanceOutcome && !submitted.current && (!materials || materials.lines.some(l=>!l.checked || !Number.isInteger(l.actual) || l.actual<0))) {
+          setError("Kiểm tra đủ các dòng vật tư và nhập số thực tế không âm.");return;
+        }
         if (!draft.current.length) {
           setError(
             maintenanceOutcome
@@ -120,17 +127,23 @@ export default function CleaningCompletionReport({
             photo.attachmentId = attachmentId;
           }
           setProgress("Đang gửi báo cáo hoàn thành…");
+          submitted.current ??= action(work.rowVersion, {
+            operationKey: operationKey.current,reason:note || null,
+            attachmentIds:draft.current.map(photo=>photo.attachmentId),
+            ...(!maintenanceOutcome ? {materialReport:materials} : {}),
+          });
           await api(
             `work/${work.workId}/actions/${maintenanceOutcome || "complete"}`,
-            action(work.rowVersion, {
-              operationKey: operationKey.current,
-              reason: note || null,
-              attachmentIds: draft.current.map((photo) => photo.attachmentId),
-            }),
+            submitted.current,
           );
           saved();
         } catch (failure) {
           setError(message(failure));
+          if (submitted.current) {
+            if (failure instanceof ApiError && failure.status>=400 && failure.status<500) {
+              submitted.current=null;setUncertain(false);operationKey.current=crypto.randomUUID();
+            } else setUncertain(true);
+          }
         } finally {
           locked.current = false;
           busy(false);
@@ -138,6 +151,8 @@ export default function CleaningCompletionReport({
         }
       }}
     >
+      {!maintenanceOutcome && <CleaningMaterialChecklist workId={work.workId} disabled={pending || uncertain} changed={setMaterials}/>}
+      {uncertain && <p role="status">Chưa rõ kết quả. Thử lại giữ nguyên báo cáo và mã thao tác; kiểm tra lịch sử trước khi gửi báo cáo khác.</p>}
       <p>
         {maintenanceOutcome === "unrepairable"
           ? "Không thể sửa chữa: gửi ảnh và kết luận để trưởng đội xác nhận, sau đó chuyển quản lý vận hành xử lý thay thế."
@@ -156,7 +171,7 @@ export default function CleaningCompletionReport({
           accept="image/png,image/jpeg"
           capture={maintenanceOutcome ? "environment" : undefined}
           multiple
-          disabled={pending}
+          disabled={pending || uncertain}
           onChange={(event) => {
             select(event.target.files);
             event.target.value = "";
@@ -174,7 +189,7 @@ export default function CleaningCompletionReport({
                 <input
                   type="file"
                   accept="image/png,image/jpeg"
-                  disabled={pending}
+                  disabled={pending || uncertain}
                   onChange={(event) => {
                     select(event.target.files, photo.key);
                     event.target.value = "";
@@ -183,7 +198,7 @@ export default function CleaningCompletionReport({
               </label>
               <button
                 type="button"
-                disabled={pending}
+                disabled={pending || uncertain}
                 onClick={() => {
                   URL.revokeObjectURL(photo.url);
                   update(
@@ -207,7 +222,7 @@ export default function CleaningCompletionReport({
             name="reason"
             required={maintenanceOutcome === "unrepairable"}
             maxLength={2000}
-            disabled={pending}
+            disabled={pending || uncertain}
           />
         </label>
       )}
@@ -303,6 +318,8 @@ export function CleaningReportHistory({ detail }: { detail: Row }) {
       const ids: number[] = Array.isArray(candidateIds) ? candidateIds : [];
       return {
         event,
+        materials:snapshot.materials,
+        execution:snapshot,
         photos: photos.filter((photo) => ids.includes(photo.attachmentId)),
       };
     });
@@ -316,8 +333,8 @@ export function CleaningReportHistory({ detail }: { detail: Row }) {
     <section className="cleaning-report-history">
       <h3>Báo cáo ảnh hoàn thành</h3>
       {reports
-        .filter((report) => report.photos.length > 0)
-        .map(({ event, photos: images }) => (
+        .filter((report) => report.photos.length > 0 || report.materials)
+        .map(({ event, photos: images, materials, execution }) => (
           <section key={event.workEventId}>
             <h4>
               {event.eventType === "MAINTENANCE_UNREPAIRABLE"
@@ -326,6 +343,8 @@ export function CleaningReportHistory({ detail }: { detail: Row }) {
               · {timestamp(event.occurredAt || event.createdAt)}
             </h4>
             {event.reason && <p>{event.reason}</p>}
+            {materials && <p>Phòng {detail.context?.room || execution.roomId} · Nhân viên #{execution.userId} · Phân công #{execution.assignmentId} · Lần thực hiện #{execution.executionEventId}</p>}
+            {materials ? <MaterialReportRows materials={materials}/> : <p>Báo cáo này chưa ghi checklist vật tư.</p>}
             <div className="cleaning-photo-grid">
               {images.map((file) => (
                 <EvidencePhoto key={file.attachmentId} file={file} />
@@ -348,6 +367,17 @@ export function CleaningReportHistory({ detail }: { detail: Row }) {
       )}
     </section>
   );
+}
+
+export function MaterialReportRows({materials}:{materials:Row}) {
+  const rows=materials.preview?.Lines || materials.preview?.lines || [];
+  const answers=materials.answers || [];
+  return <table><thead><tr><th>Vật tư</th><th>Đã kiểm tra</th><th>Thực tế</th></tr></thead><tbody>
+    {answers.map((answer:Row)=>{
+      const id=answer.ItemId ?? answer.itemId, row=rows.find((r:Row)=>(r.ItemId ?? r.itemId)===id);
+      return <tr key={id}><td>{row?.Name || row?.name || `#${id}`}</td><td>{(answer.Checked ?? answer.checked) ? "Đã kiểm tra" : "Chưa kiểm tra"}</td><td>{answer.Actual ?? answer.actual} {row?.Unit || row?.unit}{(row?.Purpose || row?.purpose)==="LINEN" && <small>{answer.RecoveredDirty == null && answer.recoveredDirty == null ? "Báo cáo cũ chưa ghi thu hồi" : `Thu hồi bẩn: ${answer.RecoveredDirty ?? answer.recoveredDirty} · hỏng: ${answer.RecoveredDamaged ?? answer.recoveredDamaged}`}</small>}</td></tr>;
+    })}
+  </tbody></table>;
 }
 export function RelatedCleaningReport({ workId }: { workId: number }) {
   const [revision, refresh] = useState(0);

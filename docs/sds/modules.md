@@ -86,7 +86,7 @@ classDiagram
 - Inspection PASS/FAIL phải kiểm người kiểm độc lập với người làm, work/room version/current turnover và rework hiện hành. PASS có thể cần DEFECT_RESOLVE, FAIL cần note; không dùng một lệnh status update chung.
 - Maintenance accept bắt đầu IN_PROGRESS. Báo sửa được tạo PASS/GOOD rồi chuyển kiểm tra; không sửa được vẫn kết thúc attempt FAIL/FAULTY, giữ incident/block và mở nhu cầu replacement. Create-repair hiện chặn ExternalRepair, dù còn nhánh cũ.
 - Replacement do OM install có thể không có ReplacementAssetId, giữ identity asset và ghi nhận thay thế/follow-up theo code. Không ép một thiết kế đổi asset ID mới cho mọi lần thay.
-- Refill mới đi trực tiếp PENDING_STOREKEEPER, issue đầy đủ tất cả dòng trong một transaction. Replenishment cần OM duyệt độc lập rồi nhận nhiều đợt đến đủ; hai loại không dùng chung một state path.
+- Refill mới đi trực tiếp PENDING_STOREKEEPER, issue đầy đủ tất cả dòng trong một transaction. Replenishment BF04/1 do thủ kho tạo/lập kế hoạch/kiểm nhận, không cần OM; legacy chưa có marker vẫn dùng approval cũ. RequestWorkflowService.Replenishment và DocumentService.Bf04 là partial của services hiện có, dùng Atomic/StaffSupplies lock và Post/accounting chung. Document events giữ version, requirement, plan và delivery; không thêm ledger riêng. Hai loại không dùng chung một state path.
 - Generic transfer được source-manager duyệt; nhận thiếu để phần còn lại in-transit. Không tự reverse bằng luồng generic.
 
 Nguồn chi tiết và điều kiện từng nhánh ở bảng owner 6.1, [SRS nghiệp vụ](../SRS_HotelOps.md) và [truy vết từng FR](traceability.md).

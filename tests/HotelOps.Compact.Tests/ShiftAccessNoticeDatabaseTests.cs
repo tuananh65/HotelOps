@@ -58,7 +58,7 @@ public sealed class ShiftAccessNoticeDatabaseTests
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, "CLOSED").SetProperty(a => a.ClosedAt, clock.Now), ct);
         var old = new WorkdayAssignment { ShiftId = candidate.Shift.ShiftId, UserId = candidate.UserId, WorkDate = date.AddDays(-1),
             Status = "WORKING", StartedAt = clock.Now.AddDays(-1), CreatedAt = clock.Now.AddDays(-2), CreatedBy = candidate.UserId };
-        db.WorkdayAssignments.Add(old);
+        db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,old,ct));
         await db.SaveChangesAsync(ct);
         var actor = new Actor(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(
             new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, candidate.UserId.ToString())], "test")) } });
@@ -84,13 +84,17 @@ public sealed class ShiftAccessNoticeDatabaseTests
         var deadline = clock.Now.AddMinutes(5);
         result = await Read();
         Assert.False(result.GetProperty("canOperate").GetBoolean());
-        Assert.Equal("SUPPLY_RETURN_PENDING", result.GetProperty("block").GetProperty("code").GetString());
-        Assert.Equal(deadline, result.GetProperty("block").GetProperty("returnDueAt").GetDateTime());
+        // The 14/12 contract removed the automatic five-minute return timer.
+        // A historical audit event must not fabricate that timer or grant a shift.
+        Assert.Equal("ACTIVE_SHIFT_REQUIRED",result.GetProperty("reason").GetString());
+        Assert.Equal(JsonValueKind.Null,result.GetProperty("block").ValueKind);
         clock.Now = deadline.AddSeconds(1);
-        Assert.Equal("SUPPLY_RETURN_PENDING", (await Read()).GetProperty("block").GetProperty("code").GetString());
+        Assert.False((await Read()).GetProperty("canOperate").GetBoolean());
+        Assert.Equal("SHORT",allocation.Status);
         allocation.Status = "CLOSED"; allocation.ClosedAt = clock.Now;
-        db.WorkdayAssignments.Add(new WorkdayAssignment { ShiftId = candidate.Shift.ShiftId, UserId = candidate.UserId, WorkDate = date,
-            Status = "WORKING", StartedAt = clock.Now, CreatedAt = clock.Now, CreatedBy = candidate.UserId });
+        await db.SaveChangesAsync(ct);
+        db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,new WorkdayAssignment { ShiftId = candidate.Shift.ShiftId, UserId = candidate.UserId, WorkDate = date,
+            Status = "WORKING", StartedAt = clock.Now, CreatedAt = clock.Now, CreatedBy = candidate.UserId },ct));
         await db.SaveChangesAsync(ct);
         result = await Read();
         Assert.True(result.GetProperty("canOperate").GetBoolean());

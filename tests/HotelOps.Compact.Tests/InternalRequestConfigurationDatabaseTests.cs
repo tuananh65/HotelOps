@@ -55,7 +55,7 @@ public sealed class InternalRequestConfigurationDatabaseTests
         var otherDepartment=await db.Departments.Where(d=>d.BranchId==sender.BranchId&&d.IsActive&&d.DepartmentId!=sender.DepartmentId).Select(d=>d.DepartmentId).FirstAsync();
         var shift=await db.WorkdayShifts.FirstAsync(s=>s.BranchId==sender.BranchId&&s.DepartmentId==sender.DepartmentId&&s.RoleId==sender.RoleId&&s.IsActive&&s.StartMinute<=550&&s.EndMinute>550,ct);
         foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==sender.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){
-            old.Status="ENDED";old.EndedAt=now;
+            old.Status="ENDED";old.EndedAt=old.StartedAt;
         }
         await db.SaveChangesAsync(ct);
         db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=sender.UserId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=sender.UserId});

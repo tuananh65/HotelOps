@@ -1,3 +1,4 @@
+import { Bf04Create, Bf04Command, Bf04History } from "./bf04-replenishment";
 import PersonalMaterials from "./personal-materials";
 import PersonalMaterialRequest from "./personal-material-request";
 import { usePagedRows } from "./use-paged-rows";
@@ -43,6 +44,7 @@ const actions: Record<string, string> = {
   issue: "Xác nhận cấp phát",
   cancel: "Hủy yêu cầu",
   receive: "Ghi nhận hàng thực nhận",
+  "delivery-plan": "Cập nhật kế hoạch giao hàng",
 };
 const roles: Record<string, string> = {
   HOUSEKEEPING_SUPERVISOR: "Giám sát buồng phòng",
@@ -108,7 +110,8 @@ Object.assign(statuses, {
   PENDING_REINSPECTION: "Chờ kiểm tra lại",
   REWORK_REQUIRED: "Cần khắc phục lại",
 });
-const textStatus = (value: string) =>
+const textStatus = (value: string, type?: string) =>
+  (type === "WAREHOUSE_REPLENISHMENT_REQUEST" ? ({ PENDING_STOREKEEPER: "Chờ lập kế hoạch giao", PENDING_RECEIPT: "Chờ giao hàng", FULFILLED: "Đã nhận đủ" } as Record<string, string>)[value] : null) ||
   statuses[value] ||
   (
     {
@@ -312,7 +315,7 @@ export default function Requests() {
   const [operationKey, setKey] = useState(() => crypto.randomUUID());
   const data = detail.data;
   useEffect(() => {
-    if (command && !detail.loading && data && !data.actions.includes(command))
+    if (command && !detail.loading && data && !data.replenishment && !data.actions.includes(command))
       setCommand("");
   }, [command, detail.loading, data]);
   const refillIssue =
@@ -600,7 +603,7 @@ export default function Requests() {
                           <span
                             className={`badge request-status request-status-${requestTone(r.status, r.completed)}`}
                           >
-                            {r.statusLabel || textStatus(r.status)}
+                            {r.statusLabel || textStatus(r.status, r.requestType)}
                           </span>
                         </td>
                         <td data-label="Xử lý">
@@ -700,7 +703,7 @@ export default function Requests() {
                     <span
                       className={`badge request-status request-status-${requestTone(data.request.status)}`}
                     >
-                      {textStatus(data.request.status)}
+                      {textStatus(data.request.status, data.request.requestType)}
                     </span>
                   </p>
                   <p className="request-meta">
@@ -726,7 +729,7 @@ export default function Requests() {
                       Mở chi tiết yêu cầu
                     </a>
                   )}
-                  {data.actions.some((a: string) =>
+                  {!data.replenishment && data.actions.some((a: string) =>
                     ["claim", "issue"].includes(a),
                   ) && (
                     <p className="request-context">
@@ -745,7 +748,7 @@ export default function Requests() {
                         <button
                           key={a}
                           className={
-                            ["claim", "issue", "approve", "receive"].includes(a)
+                            ["claim", "issue", "approve", "receive", "delivery-plan"].includes(a)
                               ? "primary"
                               : a === "reject"
                                 ? "danger"
@@ -763,7 +766,9 @@ export default function Requests() {
                       <div className="panel" key={r.itemId}>
                         <strong>{r.name}</strong>
                         <p>
-                          {data.request.requestType ===
+                          {data.replenishment
+                            ? `Yêu cầu: ${r.requestedQuantity} · Đã nhận: ${r.receivedQuantity} · Còn chờ: ${Math.max(0, r.requestedQuantity - r.receivedQuantity)}`
+                            : data.request.requestType ===
                           "CONSUMABLE_REFILL_REQUEST"
                             ? `Đề nghị: ${r.requestedQuantity} · Đã cấp: ${r.receivedQuantity} · Chưa cấp: ${Math.max(0, r.requestedQuantity - r.receivedQuantity)}`
                             : `Đề nghị: ${r.requestedQuantity} · Được duyệt: ${r.approvedQuantity ?? "Chưa duyệt"} · Đã nhận: ${r.receivedQuantity}`}
@@ -792,11 +797,12 @@ export default function Requests() {
                         : "Chỉ xem tại bước này."}
                     </p>
                   )}
+                  {data.replenishment && <Bf04History detail={data} />}
                   <h3>Lịch sử xử lý</h3>
                   <ol className="request-timeline">
                     {data.history.map((h: Row) => (
                       <li key={h.eventId}>
-                        <strong>{textStatus(h.newStatus)}</strong>
+                        <strong>{textStatus(h.newStatus, data.request.requestType)}</strong>
                         <small>
                           {timestamp(h.at)} ·{" "}
                           {roles[h.actorRole] || h.actorRole} · Nhân viên{" "}
@@ -814,7 +820,8 @@ export default function Requests() {
             </State>
           </Dialog>
         )}
-        {command && data && (
+        {command && data?.replenishment && <Bf04Command key={`${id}:${command}`} detail={data} command={command} close={() => setCommand("")} saved={() => { setCommand(""); bump(n => n + 1); }} />}
+        {command && data && !data.replenishment && (
           <Dialog
             className="confirmation-popup"
             title={actions[command] || command}
@@ -883,7 +890,7 @@ export default function Requests() {
                   </p>
                   <label>
                     Nguồn giao hàng
-                    <input name="supplierName" maxLength={250} />
+                    <input name="supplierName" maxLength={200} />
                   </label>
                 </>
               )}
@@ -954,225 +961,6 @@ export default function Requests() {
   );
 }
 
-function CreateRequest({
-  type,
-  choices,
-  change,
-  close,
-  saved,
-}: {
-  type: string;
-  choices: Row[];
-  change: (v: string) => void;
-  close: () => void;
-  saved: (id: number) => void;
-}) {
-  const { branch } = useAuth();
-  const [warehouse, setWarehouse] = useState(""),
-    [pending, setPending] = useState(false),
-    [error, setError] = useState(""),
-    [key] = useState(() => crypto.randomUUID());
-  const [selected, setSelected] = useState<Record<number, boolean>>({});
-  const [quantities, setQuantities] = useState<Record<number, string>>({});
-  const [revision, refresh] = useState(0);
-  useEffect(() => {
-    const reload = () => refresh((n) => n + 1);
-    const timer = window.setInterval(() => {
-      if (!pending && document.visibilityState === "visible") reload();
-    }, 30000);
-    window.addEventListener("focus", reload);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", reload);
-    };
-  }, [pending]);
-  const source = useQuery(
-    `workspace/options?branchId=${branch}`,
-    revision,
-    false,
-  );
-  const lines: Row[] = source.data?.items || [];
-  async function submit(f: FormData) {
-    if (pending || source.loading || source.error || !source.data) return;
-    const items = lines
-      .filter((r) => selected[r.itemId])
-      .map((r) => ({
-        itemId: r.itemId,
-        quantity: Number(quantities[r.itemId]),
-      }));
-    if (
-      !items.length ||
-      items.some(
-        (r) =>
-          !Number.isFinite(r.quantity) ||
-          r.quantity <= 0,
-      )
-    ) {
-      setError("Chọn ít nhất một vật tư và nhập số lượng lớn hơn 0.");
-      return;
-    }
-    setPending(true);
-    setError("");
-    try {
-      const result = await api(
-        "requests/replenishments",
-        {
-          operationKey: key,
-          reason: f.get("reason"),
-          branchId: branch, warehouseId: Number(warehouse),
-          items,
-        },
-      );
-      saved(result.request?.workId ?? result.workId);
-    } catch (e) {
-      setError(requestError(e));
-      refresh((n) => n + 1);
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <Dialog
-      className="request-dialog request-create-dialog"
-      title="Yêu cầu bổ sung hàng cho kho"
-      close={() => !pending && close()}
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit(new FormData(e.currentTarget));
-        }}
-      >
-        {choices.length > 0 && (
-          <label>
-            Loại yêu cầu
-            <select
-              disabled={pending}
-              value={type}
-              onChange={(e) => change(e.target.value)}
-            >
-              {choices.map((r) => (
-                <option key={r.code} value={r.code}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <section className="panel" aria-label="Tuyến xử lý yêu cầu">
-          <p>
-            <strong>Được tạo:</strong>{" "}
-            {"Thủ kho có quyền bổ sung hàng và ca hoạt động."}
-          </p>
-          <p>
-            <strong>Nơi nhận:</strong>{" "}
-            {"Quản lý vận hành duyệt, sau đó thủ kho ghi nhận hàng thực nhận."}
-          </p>
-          <p>
-            <strong>Cần nhập:</strong>{" "}
-            {"Kho nhận, vật tư, số lượng dương và lý do yêu cầu."}
-          </p>
-        </section>
-        <State {...source} retry={() => refresh(n => n + 1)}>
-          {(<label>
-              Kho nhận
-              <select
-                disabled={pending}
-                required
-                value={warehouse}
-                onChange={(e) => setWarehouse(e.target.value)}
-              >
-                <option value="">Chọn kho</option>
-                {(source.data?.warehouses || []).map((r: Row) => (
-                  <option key={r.warehouseId} value={r.warehouseId}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <p>
-            {"Chọn vật tư và số lượng cần bổ sung vào kho. Quản lý vận hành duyệt trước khi thủ kho ghi nhận hàng thực nhận."}
-          </p>
-          <fieldset className="request-item-picker" disabled={pending}>
-            <legend>
-              Vật tư cần lấy{" "}
-              <span>
-                · Đã chọn {lines.filter((r) => selected[r.itemId]).length}
-              </span>
-            </legend>
-            {lines.map((r) => (
-              <div
-                className={`request-picker-row${selected[r.itemId] ? " is-selected" : ""}`}
-                key={r.itemId}
-              >
-                <label className="request-item-choice">
-                  <input
-                    type="checkbox"
-                    aria-label={`Chọn ${r.name}`}
-                    checked={!!selected[r.itemId]}
-                    onChange={(e) =>
-                      setSelected((old) => ({
-                        ...old,
-                        [r.itemId]: e.target.checked,
-                      }))
-                    }
-                  />
-                  <span>
-                    <strong>{r.name}</strong>
-                    <small>{r.unit || "Đơn vị cơ sở"}</small>
-                  </span>
-                </label>
-                <label className="request-item-quantity">
-                  Số lượng
-                  <input
-                    aria-label={`Số lượng ${r.name}`}
-                    type="number"
-                    min={0.0001}
-                    max="999999999"
-                    step={0.0001}
-                    disabled={!selected[r.itemId] || pending}
-                    required={!!selected[r.itemId]}
-                    placeholder="0"
-                    value={quantities[r.itemId] ?? ""}
-                    onChange={(e) =>
-                      setQuantities((old) => ({
-                        ...old,
-                        [r.itemId]: e.target.value,
-                      }))
-                    }
-                  />
-                </label>
-              </div>
-            ))}
-          </fieldset>
-          {!lines.length && (
-            <Empty>Chưa có vật tư phù hợp để gửi yêu cầu.</Empty>
-          )}
-          <label>
-            Lý do yêu cầu
-            <textarea
-              disabled={pending}
-              name="reason"
-              required
-              maxLength={2000}
-            />
-          </label>
-          {error && <AlertPopup tone="error">{error}</AlertPopup>}
-          <button
-            className="primary"
-            disabled={
-              pending ||
-              source.loading ||
-              !!source.error ||
-              !choices.some((r) => r.code === type) ||
-              !lines.some((r) => selected[r.itemId])
-            }
-          >
-            {pending ? "Đang gửi…" : "Gửi yêu cầu"}
-          </button>
-        </State>
-      </form>
-    </Dialog>
-  );
+function CreateRequest({ close, saved }: { type: string; choices: Row[]; change: (v: string) => void; close: () => void; saved: (id: number) => void }) {
+  return <Bf04Create close={close} saved={saved} />;
 }

@@ -18,7 +18,7 @@ public sealed partial class V3IntegrationTests
                 &&f.Db.Memberships.Any(m=>m.UserId==user&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidTo==null)
             select s).FirstAsync();
         foreach(var day in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync())
-        {day.Status="ENDED";day.EndedAt=now;}
+        {day.Status="ENDED";day.EndedAt=day.StartedAt;}
         await f.Db.SaveChangesAsync();
         f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=new(2026,12,8),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=user});
         await f.Db.SaveChangesAsync();return user;
@@ -33,7 +33,17 @@ public sealed partial class V3IntegrationTests
         await ResumedAttendance(f,"MAINTENANCE_SUPERVISOR");
         var inspector=await ResumedAttendance(f,"HOUSEKEEPING_SUPERVISOR");
         await ResumedAttendance(f,"RECEPTION");
-        var asset=await f.Db.Assets.FirstAsync(a=>a.BranchId==f.Branch&&a.IsActive&&a.RoomId!=null);
+        // AB: a newly configured type must traverse the same full repair/reinspection lifecycle.
+        await GlobalCatalogLogin(f);
+        var createdType=(ResourceDto)await AssetCatalogFor(f).Save("references",null,null,new(JsonSerializer.SerializeToElement(new{
+            kind="ASSET_TYPE",code="AB-"+Guid.NewGuid().ToString("N"),name="Synthetic dynamic maintenance equipment "+Guid.NewGuid().ToString("N")})),Ct);
+        var assetTypeId=Convert.ToInt64(createdType.Fields["referenceId"]);
+        await f.Login("OPERATION_MANAGER");var plan=(await AssetPlan(f)) with{AssetTypeId=assetTypeId};
+        var assetService=AssetServiceFor(f);var preview=await assetService.PreviewRegistration(plan,Ct);
+        var registered=JsonSerializer.SerializeToElement(await assetService.RegisterAutomatic(new(plan,preview.Version,Guid.NewGuid()),AssetCatalogFor(f),Ct));
+        var newAssetId=registered.GetProperty("assetIds")[0].GetInt64();
+        var asset=await f.Db.Assets.SingleAsync(a=>a.AssetId==newAssetId,Ct);
+        await f.Login("RECEPTION");
         var room=await f.Db.Rooms.SingleAsync(r=>r.RoomId==asset.RoomId);
         var type=await f.Db.ReferenceValues.SingleAsync(r=>r.Kind=="WORK_CATEGORY"&&r.Code=="ROOM_ISSUE_"+f.Branch+"_BROKEN"&&r.IsActive);
         var created=(ResourceDto)await f.Work.CreateRoomIssue(new(f.Branch,room.RoomId,type.ReferenceId,asset.AssetId,null,Convert.ToBase64String(room.RowVersion),Guid.NewGuid(),"Equipment fails operational check"),Ct);
@@ -54,6 +64,7 @@ public sealed partial class V3IntegrationTests
         await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),ApprovedLines:[new(requested.LineId,5)]),Ct);
         var derived=(ResourceDto)await f.Documents.Derive(request.DocumentId,new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"ISSUE",f.Warehouse,"Physical handover",[new(requested.LineId,5)]),Ct);
         var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(derived.Fields["documentId"]));
+        issue.CreatedAt=f.Clock.GetUtcNow().UtcDateTime;await f.Db.SaveChangesAsync(Ct);
         await f.Documents.Act(issue.DocumentId,"post",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid()),Ct);
         var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==issue.DocumentId);
         await f.Login("MAINTENANCE_STAFF");services=storage.Services(f);
@@ -91,5 +102,10 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(2,await f.Db.WorkEvents.CountAsync(e=>e.WorkId==repair.WorkId&&e.EventType=="COMPLETE"));
         Assert.Equal(stock,await f.Db.StockMovements.CountAsync());Assert.Equal(3,balance.Used);
         Assert.Equal(2,await f.Db.StaffBatchBalances.Where(b=>b.BalanceId==balance.BalanceId).SumAsync(b=>b.Quantity));
+        Assert.Equal(assetTypeId,asset.AssetTypeId);
+        await f.Login("OPERATION_MANAGER");var detail=ABJson(await ABRooms(f).OperationalDetail(room.RoomId,1,Ct));
+        Assert.Contains(detail.GetProperty("assets").EnumerateArray(),a=>a.GetProperty("assetId").GetInt64()==asset.AssetId);
+        Assert.Contains(detail.GetProperty("workHistory").EnumerateArray(),w=>w.GetProperty("workId").GetInt64()==repair.WorkId&&w.GetProperty("assetId").GetInt64()==asset.AssetId);
+        Assert.Contains(detail.GetProperty("workHistory").EnumerateArray(),w=>w.GetProperty("workId").GetInt64()==incident.WorkId);
     }
 }

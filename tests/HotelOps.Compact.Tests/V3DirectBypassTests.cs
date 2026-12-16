@@ -45,7 +45,7 @@ public sealed partial class V3IntegrationTests
     public async Task DirectIssueAgainstPendingRequestCannotPostOrMoveStock()
     {
         await using var f = await Open();
-        await f.Login("HK_STAFF");
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
         var request = await f.Request(3);
         var line = await f.Db.InventoryDocumentLines.SingleAsync(l => l.DocumentId == request.DocumentId);
         await f.Login("STOREKEEPER");
@@ -71,7 +71,7 @@ public sealed partial class V3IntegrationTests
         try
         {
             var baseline = await DirectStockSnapshot(f);
-            await f.Login("HK_STAFF");
+            await f.Login("HOUSEKEEPING_SUPERVISOR");
             var request = await f.Request(3);
             var line = await f.Db.InventoryDocumentLines.SingleAsync(l => l.DocumentId == request.DocumentId);
             await f.Login("STOREKEEPER");
@@ -84,6 +84,18 @@ public sealed partial class V3IntegrationTests
 
             var error = await Assert.ThrowsAnyAsync<Exception>(() => f.Documents.Act(issue.DocumentId, "post",
                 new(Convert.ToBase64String(issue.RowVersion), Guid.NewGuid()), Ct));
+            var serviceError=Assert.IsType<ApiException>(error);
+            Assert.Equal("SOURCE_QUANTITY_EXCEEDED",serviceError.Code);
+            Assert.Equal(baseline,await DirectStockSnapshot(f));
+            // Current service now rejects earlier. Independently bypass the
+            // service to retain the original database-trigger regression.
+            issue.Status="POSTED";issue.PostedBy=f.Actor.Id;issue.PostedAt=f.Clock.GetUtcNow().UtcDateTime;
+            await f.Db.SaveChangesAsync(Ct);
+            foreach(var issuedLine in await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==issue.DocumentId).ToArrayAsync(Ct))
+                f.Db.StockMovements.Add(new StockMovement{BranchId=f.Branch,LineId=issuedLine.LineId,
+                    WarehouseId=f.Warehouse,ItemId=issuedLine.ItemId,SignedBaseQty=-issuedLine.ActualQty*issuedLine.ConversionFactor,
+                    CreatedBy=f.Actor.Id,OccurredAt=f.Clock.GetUtcNow().UtcDateTime});
+            error=await Assert.ThrowsAnyAsync<Exception>(()=>f.Db.SaveChangesAsync(Ct));
             SqlException? sql = null;
             for (Exception? cause = error; cause != null; cause = cause.InnerException)
                 if (cause is SqlException found) { sql = found; break; }

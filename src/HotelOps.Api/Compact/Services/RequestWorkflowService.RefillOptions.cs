@@ -49,12 +49,12 @@ public sealed partial class RequestWorkflowService
             i.Code,u.Code,c.ReferenceId,c.Code,c.Name);
 
     // V3 request options depend on the current duty and branch catalog, never a V2 kit or holdings.
-    public async Task<object> RefillOptions(long branch,CancellationToken ct,bool initial=false)
+    public async Task<object> RefillOptions(long branch,CancellationToken ct,bool initial=false,WorkService? work=null)
     {
         await PersonalMaterialAccess(branch,ct);
         var shift=await PersonalMaterialShift(branch,ct);
         var catalog=await ResolveRequestCatalog(branch,initial,ct);
-        var coordination=initial?null:await MaterialCoordinationOptions(branch,ct);
+        var coordination=await MaterialCoordinationOptions(branch,shift.DepartmentId,work,ct);
         return new{assignmentId=shift.AssignmentId,departmentId=shift.DepartmentId,shiftName=shift.Name,
             branchId=branch,warehouseId=catalog.WarehouseId,workDate=shift.WorkDate,startedAt=shift.StartedAt,items=initial?catalog.Items:await AdditionalMaterialOptions(branch,catalog,ct),coordination,
             categories=await db.ReferenceValues.AsNoTracking().Where(c=>c.Kind=="ITEM_CATEGORY"&&c.IsActive)
@@ -67,8 +67,8 @@ public sealed partial class RequestWorkflowService
         Output.Key(input.OperationKey);if(!input.Initial)Output.Reason(input.Reason);Quantities(input.Items);
         await Lock(ct);
         var payload=JsonSerializer.Serialize(input);
-        var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="PersonalMaterialRequest"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
-        if(prior!=null){Output.Require(prior.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return MaterialResult(JsonSerializer.Deserialize<PersonalRequestContext>(prior.AfterJson!)?.Groups??[new("PERSONAL",long.Parse(prior.EntityKey),"document")],true);}
+        var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>(a.EntityType=="PersonalMaterialRequest"||a.EntityType=="PersonalMaterialSubmission")&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
+        if(prior!=null){Output.Require(PersonalMaterialPayloadMatches(prior.BeforeJson,input),"IDEMPOTENCY_KEY_REUSED");return MaterialResult(JsonSerializer.Deserialize<PersonalRequestContext>(prior.AfterJson!)?.Groups??[new("PERSONAL",long.Parse(prior.EntityKey),"document")],true);}
         var shift=await PersonalMaterialShift(input.BranchId,ct);
         var catalog=await ResolveRequestCatalog(input.BranchId,input.Initial,ct);
         var options=input.Initial?catalog.Items:(await PersonalMaterialItems(input.BranchId).ToArrayAsync(ct))
@@ -88,7 +88,7 @@ public sealed partial class RequestWorkflowService
         }
         var groups=new List<MaterialRequestGroup>();
         // Validate context before creating any group; outer Atomic owns every nested service transaction.
-        var coordination=input.Initial?Array.Empty<CoordinationGroup>():await ValidateCoordination(input,options,ct);
+        var coordination=await ValidateCoordination(input,options,shift.DepartmentId,work,ct);
         var room=input.Initial?null:await ValidateRoomSupply(input,options,ct);
         var keepers=personal.Length>0||room!=null?await documents.RequireMaterialStorekeeperQueue(input.BranchId,ct):Array.Empty<long>();
         Output.Require(coordination.Length==0||work!=null,"MATERIAL_COORDINATION_UNAVAILABLE",409);
@@ -103,10 +103,11 @@ public sealed partial class RequestWorkflowService
         foreach(var recipient in keepers)
             notifications.Add(input.BranchId,recipient,"DOCUMENT_SUBMIT","Yêu cầu vật tư cá nhân chờ duyệt",null,id,input.OperationKey);
         groups.Add(new("PERSONAL",id,"document"));
+        audit.Add("PersonalMaterialRequest",id,"REQUESTED",input.BranchId,after:new PersonalRequestContext(shift.AssignmentId,input.Initial),key:Guid.NewGuid());
         }
         if(room!=null){var roomId=await documents.RequestAssignedRoomSupply(input.BranchId,room.WorkId,room.WarehouseId,reason,room.Lines,Guid.NewGuid(),ct);groups.Add(new("ROOM",roomId,"document"));}
         foreach(var group in coordination)groups.Add(await CreateCoordination(work!,input,shift.DepartmentId,options,group,ct));
-        audit.Add("PersonalMaterialRequest",groups[0].Id,"REQUESTED",input.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),after:new PersonalRequestContext(shift.AssignmentId,input.Initial,groups.ToArray()),key:input.OperationKey);
+        audit.Add("PersonalMaterialSubmission",groups[0].Id,"REQUESTED",input.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),after:new PersonalRequestContext(shift.AssignmentId,input.Initial,groups.ToArray()),key:input.OperationKey);
         await db.SaveChangesAsync(ct);
         return MaterialResult(groups.ToArray(),false);
     },ct);
@@ -115,5 +116,12 @@ public sealed partial class RequestWorkflowService
     {
         await PersonalMaterialAccess(branch,ct);
         return await documents.MaterialHistory(branch,page,ct,true);
+    }
+
+    internal static bool PersonalMaterialPayloadMatches(string? saved,PersonalMaterialRequest input)
+    {
+        if(saved==null)return false;
+        try{return JsonSerializer.Serialize(JsonSerializer.Deserialize<PersonalMaterialRequest>(saved))==JsonSerializer.Serialize(input);}
+        catch(JsonException){return false;}
     }
 }

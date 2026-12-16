@@ -78,7 +78,6 @@ sequenceDiagram
 sequenceDiagram
   actor HK as HK_STAFF
   actor SK as STOREKEEPER
-  actor OM as OPERATION_MANAGER
   participant Q as RequestWorkflowService
   participant D as DocumentService / StaffSupplyService
   participant DB as SQL Server
@@ -90,22 +89,31 @@ sequenceDiagram
   Q->>D: Refill trong transaction
   D->>DB: Ghi cấp vật tư/ledger/balance
   Q->>DB: FULFILLED, Work CLOSED
-  SK->>Q: CreateReplenishment(warehouse, items, key)
-  Q->>D: Tạo document workflow
-  Q->>DB: PENDING_OPERATIONS_MANAGER
-  OM->>Q: approve(version, key, quantities)
-  Q->>DB: Kiểm người duyệt khác người tạo
-  Q->>D: ApproveWorkflowReplenishment
-  Q->>DB: PENDING_RECEIPT
-  loop Nhận một hoặc nhiều đợt không vượt số duyệt
-    SK->>Q: receive(version, key, items)
-    Q->>D: ReceiveWorkflowReplenishment
-    D->>DB: Receipt + stock/batches
-    Q->>DB: FULFILLED nếu đủ, nếu thiếu giữ PENDING_RECEIPT
+  SK->>Q: CreateReplenishment(supplier, items, requirementKey, key)
+  Q->>DB: Serializable + lock, kiểm authority/ca và similar demands
+  alt Liên kết requirement rõ ràng
+    Q->>DB: BF04_REQUIREMENT trên nguồn hợp lệ, giữ requested
+  else Nhu cầu mới
+    Q->>D: Tạo source REPLENISHMENT, BF04_CREATED Version=BF04/1
+    Q->>DB: PENDING_STOREKEEPER, không stock
+  end
+  SK->>Q: delivery-plan(version, key, supplier, expectedOn, items)
+  Q->>DB: Plan event + supplier/expected_on, PENDING_RECEIPT, không stock
+  loop Nhận theo mã chuyến thực
+    SK->>Q: receive(version, key, deliveryReference, inspection lines)
+    Q->>DB: Kiểm identity chuyến, item/condition/lượng và quyết định dư
+    alt Có lượng accepted hợp lệ
+      Q->>D: ReceiveBf04Replenishment
+      D->>DB: Decision + RECEIPT POSTED + movement/batch/custody
+    else Toàn bộ bị từ chối
+      Q->>DB: Decision discrepancy, không receipt/stock
+    end
+    Q->>DB: Audit/notifications; còn thiếu giữ PENDING_RECEIPT
+    Q->>DB: Đủ requested → FULFILLED, Work CLOSED
   end
 ```
 
-Mỗi command là transaction riêng. Claim/handler quyền và retry hash nằm trong RequestWorkflowService, sơ đồ không có bước OM duyệt refill mới. Nhánh pending supervisor/OM cũ chỉ phục vụ compatibility. [src: Request actions](../../src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs), [Document replenishment](../../src/HotelOps.Api/Compact/Services/DocumentService.ReplenishmentWorkflow.cs), [StaffSupplyService](../../src/HotelOps.Api/Compact/Services/StaffSupplyService.cs).
+Mỗi command là transaction riêng. Claim/handler quyền và retry hash nằm trong RequestWorkflowService, sơ đồ không có bước OM duyệt refill mới. Nhánh pending supervisor/OM cũ chỉ phục vụ compatibility. BF04 không tạo approval giả; mọi bước posting và quyết định chung transaction. Event chuyến dùng identity nghiệp vụ riêng, không dùng operation key HTTP làm mã giao hàng. [src: Request actions](../../src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs), [Document replenishment](../../src/HotelOps.Api/Compact/Services/DocumentService.ReplenishmentWorkflow.cs), [StaffSupplyService](../../src/HotelOps.Api/Compact/Services/StaffSupplyService.cs).
 
 ## 6.4.4 Kết ca HK và hoàn vật tư
 

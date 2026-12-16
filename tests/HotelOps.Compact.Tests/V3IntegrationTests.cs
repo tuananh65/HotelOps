@@ -28,11 +28,13 @@ public sealed partial class V3IntegrationTests
     private static readonly CancellationToken Ct=CancellationToken.None;
     private sealed class Clock(DateTime now):TimeProvider { public override DateTimeOffset GetUtcNow()=>new(now,TimeSpan.Zero); }
     private sealed class TestContext : IHttpContextAccessor { public HttpContext? HttpContext {get;set;} }
-    private sealed class Fixture(HotelOpsCompactDbContext db,IDbContextTransaction transaction):IAsyncDisposable
+    private sealed class Fixture(HotelOpsCompactDbContext db,IDbContextTransaction? transaction):IAsyncDisposable
     {
         public HotelOpsCompactDbContext Db=>db;
         public long Branch;
         public long Warehouse;
+        public bool PersonalDutyPrepared;
+        public Dictionary<string,long> PreferredUsers {get;}=[];
         public TimeProvider Clock=TimeProvider.System;
         public Actor Actor=new(new HttpContextAccessor());
         public HttpContext? Context;
@@ -46,9 +48,10 @@ public sealed partial class V3IntegrationTests
             new(db,Access,Actor,Atomic,Audit,Clock,Supplies,Documents,Notifications));
         public async Task<long> Login(string role,long? branch=null){
             var scope=branch??Branch;var now=Clock.GetUtcNow().UtcDateTime;
+            long? preferred=PreferredUsers.TryGetValue(role,out var chosen)?chosen:null;
             var user=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId
                 where ur.BranchId==scope&&r.Code==role&&r.IsActive&&ur.RevokedAt==null&&ur.AssignedAt<=now&&(ur.ExpiresAt==null||ur.ExpiresAt>now)
-                    &&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null orderby u.UserId select u).FirstAsync();
+                    &&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null&&(!preferred.HasValue||u.UserId==preferred) orderby u.UserId select u).FirstAsync();
             var session=new UserSession{UserId=user.UserId,SecurityStamp=user.SecurityStamp,TokenHash=RandomNumberGenerator.GetBytes(32),CreatedAt=now,ExpiresAt=now.AddHours(8)};
             db.UserSessions.Add(session);await db.SaveChangesAsync();
             // Direct-service integration. HTTP routing and middleware are not exercised here.
@@ -68,7 +71,7 @@ public sealed partial class V3IntegrationTests
             await Documents.Line(id,null,new(Convert.ToBase64String(document.RowVersion),item,unit,quantity,null,null),Ct);
             await Documents.Act(id,"submit",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct);return document;
         }
-        public async ValueTask DisposeAsync(){await transaction.RollbackAsync();await transaction.DisposeAsync();await db.DisposeAsync();}
+        public async ValueTask DisposeAsync(){if(transaction!=null){await transaction.RollbackAsync();await transaction.DisposeAsync();}await db.DisposeAsync();}
     }
     private static async Task<Fixture> Open(){
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_V3_TEST")!;
@@ -116,7 +119,7 @@ public sealed partial class V3IntegrationTests
     }
     [V3DatabaseFact]
     public async Task RequestPartialApprovalAndPhysicalRoomIssueAreSeparateAndIdempotent(){
-        await using var f=await Open();await f.Login("HK_STAFF");
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");
         var movements=await f.Db.StockMovements.CountAsync();var request=await f.Request(3);
         var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);
         var roomBefore=await f.Db.ReusablePositions.Where(p=>p.RoomId==request.ReceivingRoomId&&p.ItemId==line.ItemId&&p.Status=="IN_USE").SumAsync(p=>(decimal?)p.Quantity)??0;
@@ -132,14 +135,15 @@ public sealed partial class V3IntegrationTests
     }
     [V3DatabaseFact]
     public async Task EmployeeCannotApproveAndStorekeeperCanRejectWithoutStockMovement(){
-        await using var f=await Open();await f.Login("HK_STAFF");var before=await f.Db.StockMovements.CountAsync();var request=await f.Request(1);
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var before=await f.Db.StockMovements.CountAsync();var request=await f.Request(1);
+        await f.Login("HK_STAFF");
         var error=await Assert.ThrowsAsync<ApiException>(()=>f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct));Assert.Equal(403,error.Status);
         await f.Login("STOREKEEPER");await f.Documents.Act(request.DocumentId,"reject",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"Material request rejected"),Ct);
         Assert.Equal("REJECTED",request.Status);Assert.Equal(before,await f.Db.StockMovements.CountAsync());
     }
     [V3DatabaseFact]
     public async Task FullApprovalRejectsOverIssueAndEmployeeCannotPost(){
-        await using var f=await Open();await f.Login("HK_STAFF");var request=await f.Request(3);
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var request=await f.Request(3);
         var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);
         await f.Login("STOREKEEPER");
         async Task<object> Derive(decimal quantity)=>await f.Documents.Derive(request.DocumentId,new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"ISSUE",f.Warehouse,"Physical issue",[new(line.LineId,quantity)]),Ct);
@@ -171,7 +175,7 @@ public sealed partial class V3IntegrationTests
     }
     [V3DatabaseFact]
     public async Task BulkRoomTargetRequestsReuseDocumentsAndRetryWithoutMovement(){
-        await using var f=await Open();await f.Login("HK_STAFF");var (item,_)=await f.Reusable();var room=await f.Room();
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var (item,_)=await f.Reusable();var room=await f.Room();
         var current=await f.Db.ReusablePositions.Where(p=>p.BranchId==f.Branch&&p.RoomId==room&&p.ItemId==item&&p.Status=="IN_USE").SumAsync(p=>(decimal?)p.Quantity)??0;
         var before=await f.Db.StockMovements.CountAsync();var input=new RoomAllocationRequest(f.Branch,f.Warehouse,await f.Department(),item,[room],current+2,true,Guid.NewGuid());
         var first=JsonSerializer.SerializeToElement(await f.Documents.RequestRoomAllocation(input,Ct));var second=JsonSerializer.SerializeToElement(await f.Documents.RequestRoomAllocation(input,Ct));
@@ -194,7 +198,7 @@ public sealed partial class V3IntegrationTests
     }
     [V3DatabaseFact]
     public async Task RoomReportsUseActualAssetsWithoutSupplyConfigurationAndReusableRoomPositions(){
-        await using var f=await Open();await f.Login("HK_STAFF");var request=await f.Request(2);
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var request=await f.Request(2);
         var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);
         await f.Login("STOREKEEPER");await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),ApprovedLines:[new(line.LineId,2)]),Ct);
         var created=(ResourceDto)await f.Documents.Derive(request.DocumentId,new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"ISSUE",f.Warehouse,"Actual placement",[new(line.LineId,2)]),Ct);
@@ -220,7 +224,7 @@ public sealed partial class V3IntegrationTests
     }
     [V3DatabaseFact]
     public async Task IssueCannotExceedWarehouseStock(){
-        await using var f=await Open();await f.Login("HK_STAFF");var (item,_)=await f.Reusable();
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var (item,_)=await f.Reusable();
         var stock=await f.Db.StockMovements.Where(m=>m.WarehouseId==f.Warehouse&&m.ItemId==item).SumAsync(m=>m.SignedBaseQty);
         var request=await f.Request(stock+1);var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);
         await f.Login("STOREKEEPER");await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),ApprovedLines:[new(line.LineId,stock+1)]),Ct);
@@ -232,7 +236,7 @@ public sealed partial class V3IntegrationTests
     }
     [V3DatabaseFact]
     public async Task TargetQuantityRecheckedAtPostingAfterAnotherRoomDelivery(){
-        await using var f=await Open();await f.Login("HK_STAFF");var (item,_)=await f.Reusable();var room=await f.Room();
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var (item,_)=await f.Reusable();var room=await f.Room();
         var current=await f.Db.ReusablePositions.Where(p=>p.RoomId==room&&p.ItemId==item&&p.Status=="IN_USE").SumAsync(p=>(decimal?)p.Quantity)??0;
         var result=JsonSerializer.SerializeToElement(await f.Documents.RequestRoomAllocation(new(f.Branch,f.Warehouse,await f.Department(),item,[room],current+2,true,Guid.NewGuid()),Ct));
         var targetId=result.GetProperty("documentIds")[0].GetInt64();var target=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==targetId);
@@ -251,8 +255,8 @@ public sealed partial class V3IntegrationTests
     }
     [V3DatabaseFact]
     public async Task CrossBranchRoomAllocationRejected(){
-        await using var f=await Open();await f.Login("HK_STAFF");var (item,_)=await f.Reusable();var room=await f.Db.Rooms.Where(r=>r.BranchId!=f.Branch&&r.IsActive).Select(r=>r.RoomId).FirstAsync();
-        var error=await Assert.ThrowsAsync<ApiException>(()=>f.Documents.RequestRoomAllocation(new(f.Branch,f.Warehouse,0,item,[room],1,false,Guid.NewGuid()),Ct));Assert.Equal("ROOM_UNAVAILABLE",error.Code);
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var (item,_)=await f.Reusable();var room=await f.Db.Rooms.Where(r=>r.BranchId!=f.Branch&&r.IsActive).Select(r=>r.RoomId).FirstAsync();
+        var error=await Assert.ThrowsAsync<ApiException>(()=>f.Documents.RequestRoomAllocation(new(f.Branch,f.Warehouse,0,item,[room],1,false,Guid.NewGuid()),Ct));Assert.Equal("ROOM_SUPPLY_SCOPE_DENIED",error.Code);Assert.Equal(403,error.Status);
     }
     [Theory]
     [InlineData(0,3,true,3)] [InlineData(2,3,true,1)] [InlineData(3,3,true,0)] [InlineData(5,3,true,0)] [InlineData(5,3,false,3)]

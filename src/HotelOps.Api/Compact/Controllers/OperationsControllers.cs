@@ -7,6 +7,7 @@ namespace HotelOps.Api.Compact.Controllers;
 [ApiController,Authorize,Route("api/v2/work")]
 public sealed class WorkController(WorkService service):ControllerBase
 {
+    [HttpGet("{id:long}/material-checklist")]public Task<CleaningMaterialPreview> MaterialChecklist(long id,CancellationToken ct)=>service.CleaningMaterialChecklist(id,ct);
     [HttpGet("cleaning-dispatch")]public Task<CleaningDispatchDto> CleaningDispatch(long branchId,long roomId,int durationMinutes,CancellationToken ct,long? workId=null,long? parentWorkId=null,bool support=false)=>service.CleaningDispatch(branchId,roomId,durationMinutes,ct,workId,parentWorkId,support);
     [HttpGet("cleaning-dispatch-board")]public Task<CleaningDispatchBoardDto> CleaningDispatchBoard(long branchId,CancellationToken ct,bool personal=false)=>service.CleaningDispatchBoard(branchId,personal,ct);
     [HttpGet("replacements")]public Task<object> Replacements(long branchId,CancellationToken ct)=>service.ReplacementQueue(branchId,ct);
@@ -53,6 +54,7 @@ public sealed class WorkController(WorkService service):ControllerBase
 [ApiController,Authorize,Route("api/v2/rooms")]
 public sealed class RoomsController(RoomService service):ControllerBase
 {
+    [HttpGet("{id:long}/operational-detail")]public Task<object> OperationalDetail(long id,CancellationToken ct,int page=1)=>service.OperationalDetail(id,page,ct);
     [HttpGet("{id:long}/workflow")]public Task<object> Workflow(long id,CancellationToken ct)=>service.Workflow(id,ct);
     [HttpGet]public Task<object> List(long branchId,CancellationToken ct)=>service.List(branchId,ct);
     [HttpGet("{id:long}/history")]public Task<object> History(long id,CancellationToken ct)=>service.History(id,ct);

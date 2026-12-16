@@ -12,6 +12,12 @@ internal static class DispatchRegressionFixture
         WorkdayShift legacyTemplate, CancellationToken ct = default)
     {
         Assert.NotNull(db.Database.CurrentTransaction);
+        // Current integrated fixtures already contain the accepted 0-540,
+        // 480-1020, 960-1500 cycle. Reuse its real template; the legacy
+        // successor construction would duplicate the unique shift identity.
+        if (legacyTemplate.StartMinute is 0 or 480 or 960
+            && legacyTemplate.EndMinute == legacyTemplate.StartMinute + 540)
+            return legacyTemplate;
         var previous = await db.WorkdayShifts.Where(s => s.BranchId == legacyTemplate.BranchId
             && s.DepartmentId == legacyTemplate.DepartmentId && s.RoleId == legacyTemplate.RoleId && s.IsActive
             && s.StartMinute < legacyTemplate.StartMinute).OrderBy(s => s.StartMinute).FirstAsync(ct);

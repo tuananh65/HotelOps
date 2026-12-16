@@ -27,23 +27,19 @@ public sealed class WorkerIntegrationTests
         services.AddSingleton<TimeProvider>(TimeProvider.System);services.AddScoped<Actor>();services.AddScoped<Access>();services.AddScoped<Atomic>();services.AddScoped<NotificationService>();services.AddScoped<LowStockService>();
         await using var provider=services.BuildServiceProvider();
         var worker=new OperationsWorker(provider.GetRequiredService<IServiceScopeFactory>(),NullLogger<OperationsWorker>.Instance,config);
-        long templateId,policyId;
+        long templateId,policyId,retiredTemplateId;
         await using(var scope=provider.CreateAsyncScope()){
             var db=scope.ServiceProvider.GetRequiredService<HotelOpsCompactDbContext>();
-            var user=await db.Users.SingleAsync(u=>u.Username=="qa_admin");var branch=await db.Branches.SingleAsync(b=>b.Code=="QA");
-            var item=await db.InventoryItems.SingleAsync(i=>i.Code=="SOAP");var warehouse=await db.Warehouses.SingleAsync(w=>w.Code=="MAIN");
-            var template=new WorkTemplate{BranchId=branch.BranchId,Code=Guid.NewGuid().ToString("N"),Title="Worker integration verification",Kind="OPERATIONAL",Frequency="DAILY",FrequencyInterval=1,NextDueAt=DateTime.UtcNow.AddMinutes(-1),CreatedBy=user.UserId,IsActive=true};
-            db.WorkTemplates.Add(template);
-            var policy=await db.InventoryPolicies.SingleOrDefaultAsync(p=>p.WarehouseId==warehouse.WarehouseId&&p.ItemId==item.ItemId);
-            if(policy==null){policy=new InventoryPolicy{BranchId=branch.BranchId,WarehouseId=warehouse.WarehouseId,ItemId=item.ItemId};db.InventoryPolicies.Add(policy);}
-            policy.MinimumQty=100;policy.TargetQty=100;policy.LowStockEpisode=null;policy.AlertedAt=null;
-            await db.SaveChangesAsync();templateId=template.WorkTemplateId;policyId=policy.InventoryPolicyId;
+            var seed=await RoundAAWorkerFixture.Create(db,CancellationToken.None);
+            templateId=seed.TemplateId;policyId=seed.PolicyId;retiredTemplateId=seed.RetiredTemplateId;
         }
         await worker.Tick(CancellationToken.None);
         Guid episode;int alerts;long[] alertIds;DateTime readAt;
         await using(var scope=provider.CreateAsyncScope()){
             var db=scope.ServiceProvider.GetRequiredService<HotelOpsCompactDbContext>();
             Assert.Equal(1,await db.WorkItems.CountAsync(w=>w.WorkTemplateId==templateId));
+            Assert.Equal("MAINTENANCE",(await db.WorkItems.SingleAsync(w=>w.WorkTemplateId==templateId)).Kind);
+            Assert.False(await db.WorkItems.AnyAsync(w=>w.WorkTemplateId==retiredTemplateId));
             Assert.True((await db.WorkTemplates.SingleAsync(t=>t.WorkTemplateId==templateId)).NextDueAt>DateTime.UtcNow);
             var policy=await db.InventoryPolicies.SingleAsync(p=>p.InventoryPolicyId==policyId);
             Assert.NotNull(policy.LowStockEpisode);Assert.NotNull(policy.AlertedAt);episode=policy.LowStockEpisode!.Value;
@@ -59,6 +55,7 @@ public sealed class WorkerIntegrationTests
         await using(var scope=provider.CreateAsyncScope()){
             var db=scope.ServiceProvider.GetRequiredService<HotelOpsCompactDbContext>();
             Assert.Equal(1,await db.WorkItems.CountAsync(w=>w.WorkTemplateId==templateId));
+            Assert.False(await db.WorkItems.AnyAsync(w=>w.WorkTemplateId==retiredTemplateId));
             Assert.Equal(alerts,await db.Notifications.CountAsync(n=>n.EventKey==episode));
             Assert.Equal(episode,(await db.InventoryPolicies.SingleAsync(p=>p.InventoryPolicyId==policyId)).LowStockEpisode);
             var policy=await db.InventoryPolicies.SingleAsync(p=>p.InventoryPolicyId==policyId);

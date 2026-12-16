@@ -1,5 +1,9 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định AB-D01 ngày 15/12/2026 — vai trò vận hành hiện tại
+
+OPERATION_MANAGER tiếp nhận trách nhiệm vận hành của Department Head trên toàn chi nhánh được phép. Mọi ghi chú lịch sử bên dưới dùng DEPT_MANAGER, Department Head hoặc Trưởng bộ phận chỉ mô tả quyết định tại thời điểm cũ; không yêu cầu kích hoạt lại vai trò đó. Room Detail hiện đi từ Phòng của OM, giữ các thao tác phòng/tài sản theo quyền riêng. Supervisor giữ dispatch và inspection theo phạm vi công việc, không nhận Room Detail toàn chi nhánh. Yêu cầu vật tư cá nhân và đồ phòng tiếp tục đến thủ kho trực tiếp.
+
 ## Quyết định 14/12/2026 — xuất kho và vật tư cá nhân theo ca
 
 Sau khi duyệt yêu cầu vật tư cá nhân đầu ca/bổ sung, thủ kho bấm **Xác nhận xuất kho**. Hệ thống xuất toàn bộ lượng đã duyệt còn lại, trừ kho và cộng ngay vào vật tư nhân viên trong cùng giao dịch. Thiếu tồn khả dụng/lô hợp lệ thì không xuất một phần, thông báo lỗi; thành công có thông báo và liên kết về yêu cầu vật tư. Nhân viên không cần xác nhận nhận lần nữa cho luồng này. Yêu cầu cấp cho phòng và bảo trì giữ luồng hiện có.
@@ -20,7 +24,9 @@ Mỗi ca buồng phòng mới có popup nhắc **Yêu cầu vật tư đầu ca*
 
 Yêu cầu đầu ca mở form **Yêu cầu vật tư đầu ca** trong **Yêu cầu nội bộ → Yêu cầu vật tư → Vật tư của tôi**, được tích hợp từ main cùng luồng vật tư cá nhân. Backend lập chứng từ `MATERIAL_REQUEST` theo quyền và định mức đầu ca hiện có; thủ kho duyệt rồi xác nhận xuất theo quyết định xuất kho ở trên. Không tự cấp vật tư khi ca bắt đầu hoặc khi chỉ mở form. Các ghi chú giữ vật tư qua ca/cấp tự động trong lịch sử bên dưới được thay bằng quyết định hiện tại.
 
-## Quyết định 14/12/2026 — hoàn thành dọn phòng bằng ảnh
+## Lịch sử 14/12/2026 — ảnh-only HK, đã được thay bằng checklist + ảnh ngày 15/12
+
+Hai đoạn dưới giữ quyết định cũ để truy vết. Quy tắc hiện tại là mục HK01/HK02/RM01 ngày 15/12 ở cuối tài liệu: HK phải nộp checklist và ảnh, completion ghi actual usage; Maintenance giữ nguyên.
 
 Nhân viên buồng phòng gửi hoàn thành CLEANING/REWORK bằng ảnh hợp lệ, không phải tạo yêu cầu vật tư hoặc xác nhận sử dụng vật tư tại công việc. Chi tiết dọn phòng không còn phần **Vật tư thực tế sử dụng** và nút **Yêu cầu vật tư cho công việc**. Khi cần vật tư, nhân viên dùng mục **Yêu cầu nội bộ** hiện có.
 
@@ -399,7 +405,7 @@ Màn phân công bảo trì hiển thị tên công việc, vị trí/phòng hi�
 - Thủ kho không còn menu Danh mục vật tư; URL trực tiếp không mở màn này. Các bộ chọn vật tư phục vụ nghiệp vụ kho vẫn sử dụng danh mục hoạt động. OM giữ chức năng quản lý theo quyền hiện có.
 - Bảng tồn và cảnh báo hiện tại chỉ dùng vật tư hoạt động. Vật tư tạm ngừng vẫn giữ chứng từ và sổ biến động để tra cứu lịch sử. Tồn sổ có thể khác lượng đủ điều kiện cấp; giao diện giải thích khi chưa phân loại, chưa xác định chính sách hạn, chưa đối soát lô hoặc hàng bị hạn chế/giữ chỗ.
 - OM vào **Cấu hình → Yêu cầu nội bộ** để cấu hình loại yêu cầu thông thường: vai trò được gửi, bộ phận được gửi (nếu giới hạn), nơi nhận theo vai trò hoặc bộ phận/người cụ thể, hướng dẫn nội dung và mô tả bắt buộc. Vai trò và bộ phận gửi được kiểm tra đồng thời; API kiểm lại membership hiện hành, chi nhánh, người nhận và nội dung. Cấu hình cũ giữ mặc định mô tả không bắt buộc.
-- Form tạo hiển thị loại yêu cầu, phạm vi gửi, nơi nhận và nội dung cần có. Yêu cầu vật tư có nút riêng; bổ sung hàng cho kho dùng đúng tiêu đề và nêu OM duyệt trước khi kho ghi nhận hàng thực nhận.
+- Form tạo hiển thị loại yêu cầu, phạm vi gửi, nơi nhận và nội dung cần có. Yêu cầu vật tư có nút riêng; bổ sung hàng cho kho dùng BF04/1 theo quyết định AC-D01: thủ kho lập kế hoạch rồi kiểm nhận, không qua OM. Hồ sơ approval lịch sử giữ riêng.
 - Luồng bổ sung vật tư giữa ca và bổ sung hàng cho kho có mô tả riêng trong cấu hình OM. Đây là tuyến nghiệp vụ cố định, không bị thay đổi bằng cấu hình loại yêu cầu thông thường; giữ nguyên kiểm tra ca, quyền và cấp đủ hoặc từ chối.
 
 ## Kho chi nhánh khác và nhập hàng sau phê duyệt
@@ -450,3 +456,34 @@ Danh sách lô phân trang ưu tiên các lô cần xử lý trước, đưa lô
 Tồn kho của thủ kho có popup nhắc xác minh khi vật tư dưới tối thiểu còn lô cách ly/chờ đối soát có số lượng và chưa hết hạn. Popup liệt kê vật tư/kho và mở màn Lô và hạn sử dụng; có thể đóng. Chỉ thiếu số lượng, đang giữ chỗ hoặc lô đã hết hạn không tự bị gắn nhãn cần xác minh. Quay lại tồn kho tải lại số liệu. Thông báo nói rõ hàng đã nhập kho, cần xác minh trước khi cấp phát.
 
 Chi tiết sự cố hiển thị `actionBlockedReason` theo lý do nghiệp vụ: đang chờ bộ phận phụ trách, thiếu ca hoặc đang có người xử lý. Không chuyển lý do chưa được thao tác thành lỗi xung đột dữ liệu 409. Các lỗi HTTP thật và kiểm tra quyền, ca, version vẫn giữ nguyên; nút tiếp nhận chỉ mở khi API cho phép.
+
+## Quyết định HK01/HK02/RM01 — 15/12/2026
+
+Phần này cập nhật các luồng được owner phê duyệt; kết quả kiểm chứng nằm tại mục Y của `docs/HotelOps_V3_Post_Integration_Summary.md`. Không suy bản mô tả source thành nghiệm thu SQL/E2E.
+
+- Bộ đầu ca giữ chín mục tiêu trước đó và thêm 5 ga giường, 10 vỏ gối, 10 khăn tắm. Ba phần: Dụng cụ vệ sinh, Vật tư tiêu hao phòng, Đồ vải sạch. Chỉ gửi phần thiếu; không phụ thuộc số phòng hoặc cấu hình A. LINEN chọn thủ kho hợp lệ, tạo yêu cầu phối hợp và chứng từ kho liên kết trong cùng transaction. Mở form/gửi yêu cầu chưa phải bàn giao.
+- Thủ kho duyệt và xác nhận bàn giao sạch qua luồng cấp cá nhân hiện có. Không thêm bước HK nhận lần hai. Vật tư của tôi đọc nguồn bàn giao đúng ca từ ledger; số dư cũ không có nguồn xác minh được ghi rõ và không tính là đồ sạch. Combo bổ sung 1 ga/2 vỏ gối/2 khăn tắm chỉ là thao tác nhập nhanh, vẫn sửa được từng lượng.
+- Khi dọn/làm lại đang thực hiện, nhân viên kiểm từng vật tư và nhập thực tế, cho phép 0. Combo tại checklist không tự tick đã kiểm tra. Draft lưu theo người/công việc/phân công/lần thực hiện; chưa ghi kho. Hoàn tất HK cần checklist và ảnh hợp lệ; quyết định này thay quy tắc ảnh-only của HK, không thay báo cáo Maintenance.
+- Hoàn tất ghi USE tiêu hao và chuyển đồ vải sạch từ người giữ vào phòng cùng báo cáo trong transaction hiện có. Không trừ kho lần hai, không tự tạo thu hồi đồ bẩn. Sau lỗi mạng chưa rõ kết quả, giữ nguyên ảnh, payload và key để thử lại; lỗi nghiệp vụ hiển thị và yêu cầu xử lý rõ ràng.
+- AB-D01 thay vai trò của yêu cầu này bằng OPERATION_MANAGER. OM có ROOM_VIEW hợp lệ mở Chi tiết phòng theo cả chi nhánh được phép, không giới hạn theo tầng phụ trách/bộ phận/phân công. Sáu phần: Tổng quan, Tài sản cố định, Đồ dùng bền, Đồ vải, Vật tư tiêu hao, Lịch sử. Số liệu kho còn kiểm INVENTORY_VIEW. Không suy tồn tiêu hao trong phòng từ định mức.
+- HOUSEKEEPING_SUPERVISOR giữ drawer kiểm tra và báo cáo liên quan theo quyền cũ; không nhận workspace Room Detail của OM và không sửa lượng đã ghi. PASS/FAIL/REWORK không tự đảo USE. Capability đọc phòng không mở API tài sản/bảo trì tổng quát; OM vẫn giữ quyền tài sản được cấp độc lập.
+
+Giới hạn hiện tại: nhánh đã cấu hình IR_TYPE chưa có lựa chọn loại LINEN tương ứng trong form này; hệ thống chặn rõ thay vì bỏ validation. Kiểm thử SQL vòng đời và race trên fixture cô lập đủ Dispatch/Cycle vẫn cần hoàn tất trước nghiệm thu.
+
+Đối soát kết ca HK vẫn theo baseline 14/12: nhân viên chủ động xác nhận kết ca; CloseAllocation hoàn phần dư thực theo ledger/condition trong transaction kết ca, giữ các guards đối soát và các bản ghi USE đã có. Hết giờ theo đồng hồ không tự đóng ca HK. Không đổi thành luồng bắt buộc keeper xác nhận sau khi ca đã đóng.
+
+## Round Z — LINEN có cấu hình và thu hồi thực tế (15/12/2026)
+
+Ghi chú này cập nhật giới hạn của Round Y. Trong Cấu hình → Yêu cầu nội bộ, OM có thể đánh dấu loại đang quản lý là **Dùng cho yêu cầu cấp đồ vải**. Bộ chọn LINEN chỉ dùng loại có đánh dấu và người nhận được backend xác nhận theo cấu hình gốc. Một loại hợp lệ được chọn tự động; nhiều loại cần chọn rõ; không có loại phù hợp thì hiện lỗi cấu hình. Cấu hình này không cấp thêm quyền và không tự tạo loại trên database.
+
+Checklist đồ vải ghi riêng lượng sạch đặt mới, lượng cũ thu hồi bẩn và lượng cũ thu hồi hỏng. Người dùng chọn đặt lần đầu, thay thế, bổ sung hoặc chỉ thu hồi; thay lượng không bằng nhau hoặc bổ sung phải có lý do. Combo 1/2/2 chỉ gợi ý lượng sạch, không điền lượng thu hồi. Đồ thực tế chưa có vị trí ghi nhận phải đối soát; không tự tạo tồn đầu kỳ. Báo cáo cũ hiển thị chưa ghi thu hồi, không suy số 0.
+
+Thủ kho xuất vật lý vẫn cập nhật holding trực tiếp theo quyết định 14/12; không thêm xác nhận nhận lần hai. Kết ca thủ công giữ condition của hàng trả. Các kiểm thử UI Round Z dùng API mock; chưa chứng nhận bố cục thu hồi trên thiết bị thực hoặc full-shell E2E. Bằng chứng và giới hạn ở mục Z của báo cáo post-integration.
+
+## Quyết định AC-D01 — 16/12/2026: BF-04 Storekeeper / System
+
+Yêu cầu bổ sung hàng cho kho dùng nguồn hàng bắt buộc (tối đa 200 ký tự), kho/items/lượng/lý do và mã nguồn MR đã duyệt nếu có. Hiện yêu cầu tương tự còn mở để chọn liên kết hoặc xác nhận nhu cầu độc lập; không tự gộp. Pending là **Chờ lập kế hoạch giao**; kế hoạch ghi ngày và lượng dự kiến, chuyển **Chờ giao hàng**. Không có OM intermediary hoặc tăng stock ở hai bước này.
+
+Thủ kho kiểm hàng bằng mã chuyến nhà cung cấp, vật tư thực giao, lượng giao/chấp nhận/từ chối, tình trạng và lý do. Mặc định **Chưa xác minh**; chỉ **Đạt — đã kiểm** đúng item được nhận. Nhận dư cần checkbox và lý do. Hàng từ chối vẫn có lịch sử, không nhập kho. Hiện requested/received/remaining, nguồn/ngày dự kiến và lịch sử từng chuyến; đủ lượng hiện **Đã nhận đủ**, không ghi “Đã cấp phát”.
+
+Network/5xx giữ payload/key và khóa sửa để retry; 4xx cho sửa rõ ràng. Key không bền qua reload; kiểm lịch sử và mã chuyến trước khi tạo mới. Generic close của workflow-linked replenishment bị ẩn; phần còn thiếu phải giữ mở. OM giữ đọc, không có action mới. Personal MR/direct issue/linen/checklist/shift-end không thay đổi bởi BF04.

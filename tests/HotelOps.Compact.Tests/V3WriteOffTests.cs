@@ -18,9 +18,10 @@ public sealed partial class V3IntegrationTests
             where s.BranchId==f.Branch&&s.IsActive&&r.Code=="STOREKEEPER"
                 &&f.Db.Memberships.Any(m=>m.UserId==keeper&&m.BranchId==f.Branch&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidTo==null)
             orderby s.StartMinute select s).FirstAsync();
-        var date=new DateOnly(2026,12,9);var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);
+        var date=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(1);var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);
         f.Clock=new Clock(now);
         foreach(var a in await f.Db.WorkdayAssignments.Where(a=>a.UserId==keeper&&a.Status=="WORKING").ToArrayAsync()){a.Status="ENDED";a.EndedAt=now;}
+        await f.Db.SaveChangesAsync(Ct);
         f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=keeper,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=keeper,CreatedAt=now});
         await f.Db.SaveChangesAsync();await f.Login("STOREKEEPER");
         var (item,_)=await f.Reusable();

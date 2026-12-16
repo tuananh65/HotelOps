@@ -22,7 +22,7 @@ public sealed class CleaningPhotoCompletionTests
         var f = scenario.Fixture;
         var version = await scenario.Version();
         var photoId = await scenario.Upload();
-        var request = new ActionRequest(version, Guid.NewGuid(), AttachmentIds: [photoId]);
+        var request = new ActionRequest(version, Guid.NewGuid(), AttachmentIds: [photoId], MaterialReport: await scenario.ZeroMaterials());
         var result = (ResourceDto)await scenario.Work.Act(scenario.WorkId, "complete", request, Ct);
         Assert.Equal("PENDING_INSPECTION", result.Fields["status"]);
         await scenario.EndRequest();
@@ -47,7 +47,7 @@ public sealed class CleaningPhotoCompletionTests
         Assert.Equal("IN_PROGRESS", (await f.Db.WorkItems.AsNoTracking().SingleAsync(w => w.WorkId == scenario.WorkId, Ct)).Status);
         Assert.False(await f.Db.WorkEvents.AnyAsync(e => e.WorkId == scenario.WorkId && e.EventType == "COMPLETE", Ct));
 
-        var request = new ActionRequest(beforeUpload, Guid.NewGuid(), AttachmentIds: [photoId]);
+        var request = new ActionRequest(beforeUpload, Guid.NewGuid(), AttachmentIds: [photoId], MaterialReport: await scenario.ZeroMaterials());
         var result = (ResourceDto)await scenario.Work.Act(scenario.WorkId, "complete", request, Ct);
         Assert.Equal("PENDING_INSPECTION", result.Fields["status"]);
         await scenario.EndRequest();
@@ -178,6 +178,7 @@ public sealed class CleaningPhotoCompletionTests
             Scenario? scenario = null;
             try
             {
+                await fixture.CleaningCatalog();
                 var work = await fixture.Create(await fixture.NewRoom());
                 await fixture.Login(fixture.Staff);
                 scenario = new(fixture, work.WorkId);
@@ -201,6 +202,12 @@ public sealed class CleaningPhotoCompletionTests
 
         public async Task<string> Version() => Convert.ToBase64String(await Fixture.Db.WorkItems.AsNoTracking()
             .Where(w => w.WorkId == WorkId).Select(w => w.RowVersion).SingleAsync(Ct));
+
+        public async Task<CleaningMaterialSubmission> ZeroMaterials()
+        {
+            var preview = await Work.CleaningMaterialChecklist(WorkId, Ct);
+            return new(preview.Version, preview.Lines.Select(l => new CleaningMaterialAnswer(l.ItemId, 0, true, null)).ToArray());
+        }
 
         public async Task EndRequest()
         {

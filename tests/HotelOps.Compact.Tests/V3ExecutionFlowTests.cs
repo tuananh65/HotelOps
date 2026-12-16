@@ -23,9 +23,9 @@ public sealed partial class V3IntegrationTests
         public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
     }
 
-    private sealed class ExecutionEvidence : IDisposable
+    private sealed class ExecutionEvidence(bool retain=false) : IDisposable
     {
-        public string Root { get; } = Path.Combine(Path.GetTempPath(), "HotelOps-V3-execution", Guid.NewGuid().ToString("N"));
+        public string Root { get; } = Path.Combine(Path.GetTempPath(),retain?"hotelops-round-aa/sql-evidence":"HotelOps-V3-execution",Guid.NewGuid().ToString("N"));
         public (WorkService Work, EvidenceService Evidence) Services(Fixture f)
         {
             var environment = new ExecutionEnvironment(Root);
@@ -36,6 +36,7 @@ public sealed partial class V3IntegrationTests
         }
         public void Dispose()
         {
+            if(retain){Console.WriteLine("RETAINED_SYNTHETIC_EVIDENCE="+Root);return;}
             var expected = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "HotelOps-V3-execution")) + Path.DirectorySeparatorChar;
             if (!Path.GetFullPath(Root).StartsWith(expected,StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Unexpected evidence path");
             if (Directory.Exists(Root)) Directory.Delete(Root,true);
@@ -44,6 +45,15 @@ public sealed partial class V3IntegrationTests
 
     private static ActionRequest ExecutionAction(WorkItem work,long[]? photos=null) =>
         new(Convert.ToBase64String(work.RowVersion),Guid.NewGuid(),AttachmentIds:photos);
+
+    private static async Task<ActionRequest> ExecutionCompletion(Fixture f,WorkService service,WorkItem work,long[] photos)
+    {
+        var preview=await service.CleaningMaterialChecklist(work.WorkId,Ct);
+        // These legacy scenarios record chemical use separately. Required room
+        // checklist evidence explicitly records zero additional amenities/linen.
+        return ExecutionAction(work,photos) with {MaterialReport=new(preview.Version,
+            preview.Lines.Select(l=>new CleaningMaterialAnswer(l.ItemId,0,true,null)).ToArray())};
+    }
 
     private static async Task<long> ExecutionPhoto(Fixture f, EvidenceService evidence, WorkItem work)
     {
@@ -73,7 +83,7 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(0,balance.Used);Assert.Equal(allocations,await f.Db.StaffSupplyAllocations.CountAsync());
         await f.Supplies.RecordUse(work.WorkId,new(Guid.NewGuid(),[new(balance.BalanceId,2)],"Actual replenishment"),Ct);
         Assert.Equal("CLEANING_PHOTO_REQUIRED",(await Assert.ThrowsAsync<ApiException>(()=>services.Work.Act(work.WorkId,"complete",ExecutionAction(work),Ct))).Code);
-        var photo=await ExecutionPhoto(f,services.Evidence,work);var completion=ExecutionAction(work,[photo]);
+        var photo=await ExecutionPhoto(f,services.Evidence,work);var completion=await ExecutionCompletion(f,services.Work,work,[photo]);
         await services.Work.Act(work.WorkId,"complete",completion,Ct);
         await services.Work.Act(work.WorkId,"complete",completion,Ct);
         Assert.Equal("PENDING_INSPECTION",work.Status);Assert.Equal(2,balance.Used);
@@ -102,7 +112,7 @@ public sealed partial class V3IntegrationTests
         var shift=await (from s in f.Db.WorkdayShifts join r in f.Db.Roles on s.RoleId equals r.RoleId
             where s.BranchId==f.Branch&&s.IsActive&&r.Code=="MAINTENANCE_STAFF" orderby s.StartMinute select s).FirstAsync();
         var date=new DateOnly(2026,12,8);var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);f.Clock=new Clock(now);
-        foreach(var day in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){day.Status="ENDED";day.EndedAt=now;}
+        foreach(var day in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){day.Status="ENDED";day.EndedAt=day.StartedAt;}
         f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=user});
         await f.Db.SaveChangesAsync();await f.Login("MAINTENANCE_STAFF");return user;
     }
@@ -140,6 +150,7 @@ public sealed partial class V3IntegrationTests
             await f.Login("STOREKEEPER");await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),ApprovedLines:[new(requested.LineId,5)]),Ct);
             var result=(ResourceDto)await f.Documents.Derive(request.DocumentId,new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"ISSUE",f.Warehouse,"Physical handover",[new(requested.LineId,5)]),Ct);
             var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(result.Fields["documentId"]));
+            issue.CreatedAt=f.Clock.GetUtcNow().UtcDateTime;await f.Db.SaveChangesAsync(Ct);
             await f.Documents.Act(issue.DocumentId,"post",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid()),Ct);
             var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==issue.DocumentId);
             await f.Login("MAINTENANCE_STAFF");services=storage.Services(f);

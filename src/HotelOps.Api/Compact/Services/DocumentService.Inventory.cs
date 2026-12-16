@@ -10,6 +10,7 @@ public sealed partial class DocumentService
     private async Task<string[]> Derivations(InventoryDocument d,CancellationToken ct)
     {
         if(d.Kind is "REUSABLE_ISSUE" or "REUSABLE_RETURN")return [];
+        if(await db.RequestWorkflows.AnyAsync(r=>r.RequestType==RequestWorkflowService.ReplenishmentType&&(r.DocumentId==d.DocumentId||r.DocumentId==d.SourceDocumentId),ct))return [];
         var kinds=new List<string>();
         if(d.Kind=="TRANSFER_REQUEST"&&d.Status=="APPROVED"&&d.ClosedAt==null
             &&await access.HasRole("STOREKEEPER",d.BranchId,ct))kinds.Add("TRANSFER");
@@ -58,7 +59,8 @@ public sealed partial class DocumentService
             foreach(var kind in derivations)remaining[kind]=await Remaining(d,line,kind,ct);
             rows.Add(new{line.LineId,item.Name,item.Code,unit,balance,remaining});
         }
-        var write=d.Kind is not ("REUSABLE_ISSUE" or "REUSABLE_RETURN")&&await access.Allows(Permission(d.Kind,"create"),d.Kind=="TRANSFER_REQUEST"?d.DestinationBranchId:d.BranchId,d.CreatedBy==actor.Id,ct:ct);
+        var workflowLinked=await db.RequestWorkflows.AnyAsync(r=>r.RequestType==RequestWorkflowService.ReplenishmentType&&(r.DocumentId==d.DocumentId||r.DocumentId==d.SourceDocumentId),ct);
+        var write=!workflowLinked&&d.Kind is not ("REUSABLE_ISSUE" or "REUSABLE_RETURN")&&await access.Allows(Permission(d.Kind,"create"),d.Kind=="TRANSFER_REQUEST"?d.DestinationBranchId:d.BranchId,d.CreatedBy==actor.Id,ct:ct);
         if(d.Kind=="TRANSFER_REQUEST")write&=d.CreatedBy==actor.Id&&await access.HasRole("OPERATION_MANAGER",d.DestinationBranchId??d.BranchId,ct);
         else if(TransferKind(d.Kind))write&=await access.HasRole("STOREKEEPER",d.BranchId,ct);
         var independent=d.Kind is "RETURN" or "ADJUSTMENT" or "REVERSAL";
@@ -81,7 +83,8 @@ public sealed partial class DocumentService
         var canConfirmIssue=d.Kind=="MATERIAL_REQUEST"&&d.Status is "APPROVED" or "PARTIALLY_ISSUED"&&d.ClosedAt==null
             &&derivations.Contains("ISSUE")&&await IsPersonalRequest(d,ct)
             &&await db.VMaterialFulfillments.AnyAsync(f=>f.DocumentId==d.DocumentId&&f.MissingBaseQty>0,ct);
-        return new{lines=rows,derivations,canPost,canConfirmIssue,adjustmentBatches=await AdjustmentBatches(d,ct),
+        var isLinenSupply=await db.AuditLogs.AnyAsync(a=>a.EntityType=="LinenSupplyRequest"&&a.EntityKey==d.DocumentId.ToString()&&a.BranchId==d.BranchId&&a.ActorUserId==d.CreatedBy&&a.Action=="CREATED",ct);
+        return new{lines=rows,derivations,workflowLinked,canPost,canConfirmIssue,isLinenSupply,adjustmentBatches=await AdjustmentBatches(d,ct),
             receivingRoom=await (from room in db.Rooms.AsNoTracking() join location in db.Locations on room.LocationId equals location.LocationId join branch in db.Branches on room.BranchId equals branch.BranchId where room.RoomId==d.ReceivingRoomId select branch.Name+" · "+location.Name+" · Phòng "+room.Code).SingleOrDefaultAsync(ct),
             canApprove,canReject=canApprove&&consumableReduction,
             canEdit=write&&d.ApprovedBy==null&&d.PostedAt==null&&d.Status is "DRAFT" or "IN_PROGRESS" or "REQUESTED",

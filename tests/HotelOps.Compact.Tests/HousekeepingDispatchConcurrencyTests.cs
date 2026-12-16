@@ -25,7 +25,7 @@ public sealed class HousekeepingDispatchConcurrencyTests(ITestOutputHelper outpu
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var tasks = actors.Select(async (actor, index) =>
         {
-            await using var db = Database(true);
+            await using var db = await Database(true);
             await db.Database.OpenConnectionAsync(Ct);
             var session = ((SqlConnection)db.Database.GetDbConnection()).ServerProcessId;
             var worker = Worker(db, seed, actor);
@@ -70,7 +70,7 @@ public sealed class HousekeepingDispatchConcurrencyTests(ITestOutputHelper outpu
         var results = await Race(seed, actors, requests);
         Assert.Single(results, o => o.WorkId != null);
         Assert.Equal("ROOM_NO_LONGER_NEEDS_CLEANING", Assert.Single(results, o => o.WorkId == null).Result);
-        await using var verify = Database(true);
+        await using var verify = await Database(true);
         Assert.Equal(1, await verify.WorkItems.CountAsync(w => w.RoomId == room.RoomId && w.TurnoverNo == room.TurnoverNo && w.Kind == "CLEANING", Ct));
         Assert.Equal(1, await verify.WorkAssignments.CountAsync(a => a.BranchId == seed.Branch && a.AssignmentStatus == "ACTIVE", Ct));
         var persisted = await verify.WorkItems.SingleAsync(w => w.RoomId == room.RoomId, Ct);
@@ -91,7 +91,7 @@ public sealed class HousekeepingDispatchConcurrencyTests(ITestOutputHelper outpu
         var results = await Race(seed, actors, requests);
         var winner = Assert.Single(results, o => o.WorkId != null);
         Assert.Equal("CLEANING_NEXT_SLOT_FULL", Assert.Single(results, o => o.WorkId == null).Result);
-        await using var verify = Database(true);
+        await using var verify = await Database(true);
         Assert.Equal(2, await verify.WorkAssignments.CountAsync(a => a.AssigneeUserId == seed.Staff && a.AssignmentStatus == "ACTIVE", Ct));
         var next = await verify.WorkItems.SingleAsync(w => w.WorkId == winner.WorkId, Ct);
         Assert.Equal(current.DueAt, next.PlannedStartAt);
@@ -113,7 +113,7 @@ public sealed class HousekeepingDispatchConcurrencyTests(ITestOutputHelper outpu
         var results = await Race(seed, actors, requests);
         var winner = Assert.Single(results, o => o.WorkId != null);
         Assert.Equal("CLEANING_SUPPORT_ALREADY_ASSIGNED", Assert.Single(results, o => o.WorkId == null).Result);
-        await using var verify = Database(true);
+        await using var verify = await Database(true);
         Assert.Equal(1, await verify.WorkAssignments.CountAsync(a => a.AssigneeUserId == seed.Staff
             && a.AssignmentStatus == "ACTIVE" && a.IsCrossFloorSupport == true, Ct));
         Assert.Equal(2, await verify.WorkAssignments.CountAsync(a => a.AssigneeUserId == seed.Staff && a.AssignmentStatus == "ACTIVE", Ct));
@@ -138,7 +138,7 @@ public sealed class HousekeepingDispatchConcurrencyTests(ITestOutputHelper outpu
         var results = await RaceCommands(seed, actors, (worker, index) => worker.Work.Act(works[index].WorkId, "assign", requests[index], Ct));
         Assert.Single(results, o => o.WorkId != null);
         Assert.Equal("CLEANING_SUPPORT_ALREADY_ASSIGNED", Assert.Single(results, o => o.WorkId == null).Result);
-        await using var verify = Database(true);
+        await using var verify = await Database(true);
         Assert.Equal(1, await verify.WorkAssignments.CountAsync(a => a.AssigneeUserId == seed.Staff
             && a.AssignmentStatus == "ACTIVE" && a.IsCrossFloorSupport == true, Ct));
         Assert.Equal(1, await verify.WorkAssignments.CountAsync(a => (a.AssigneeUserId == firstOwner || a.AssigneeUserId == secondOwner)

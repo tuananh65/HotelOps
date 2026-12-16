@@ -14,7 +14,7 @@ public static class SchemaGate
                 AND (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0 AND object_id<>COALESCE(OBJECT_ID(N'dbo.sysdiagrams'),-1))=57
                 AND (SELECT COUNT(*) FROM sys.foreign_keys)=237
                 AND (SELECT COUNT(*) FROM sys.check_constraints)=119
-                AND (SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1)=44
+                AND (SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1)=45
                 AND EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='HotelOpsHousekeepingDispatch' AND CONVERT(nvarchar(20),value)='1.0.0')
                 AND EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='HotelOpsHousekeepingCycle' AND CONVERT(nvarchar(20),value)='1.0.0')
                 AND EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_workday_shift_time' AND parent_object_id=OBJECT_ID(N'dbo.workday_shifts')
@@ -28,9 +28,16 @@ public static class SchemaGate
                 AND NOT EXISTS(SELECT 1 FROM sys.foreign_keys WHERE is_disabled=1 OR is_not_trusted=1)
                 AND NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE is_disabled=1 OR is_not_trusted=1)
                 AND NOT EXISTS(SELECT 1 FROM sys.triggers WHERE parent_class=1 AND is_disabled=1)
+                AND CONVERT(varchar(64),HASHBYTES('SHA2_256',LTRIM(RTRIM(REPLACE(OBJECT_DEFINITION(OBJECT_ID(N'dbo.CK_request_workflow_status')),CHAR(13),'')))),2)='D905E87FFA0046067FCDB0511E7BD0DF6B4E75E10E0355628ECFD4141961B8B9'
+                AND CONVERT(varchar(64),HASHBYTES('SHA2_256',LTRIM(RTRIM(REPLACE(OBJECT_DEFINITION(OBJECT_ID(N'dbo.TR_request_workflow_provenance')),CHAR(13),'')))),2)='B250EFF5A0251DC889C47C7AB96ADFFAF721DE8DAEDED9F658DC42A1A60D7762'
+                AND CONVERT(varchar(64),HASHBYTES('SHA2_256',LTRIM(RTRIM(REPLACE(OBJECT_DEFINITION(OBJECT_ID(N'dbo.TR_inventory_lines_posted')),CHAR(13),'')))),2)='CF27EC483D1180D1328CF07314ECAC04FE2F449DF271CA188EB3FB9F93AD8E1D'
+                AND CONVERT(varchar(64),HASHBYTES('SHA2_256',LTRIM(RTRIM(REPLACE(OBJECT_DEFINITION(OBJECT_ID(N'dbo.TR_request_receipt_approved')),CHAR(13),'')))),2)='A66369D7DDBC43A5D979C2A9F3263ADC786C16856A08D8A0E5B601A1E5D29E95'
+                AND CONVERT(varchar(64),HASHBYTES('SHA2_256',LTRIM(RTRIM(REPLACE(OBJECT_DEFINITION(OBJECT_ID(N'dbo.TR_bf04_document_events')),CHAR(13),'')))),2)='E5C72958B8F100186A5B9171872601400C3726A3B9D1EDCD49A9B08A5F6C949D'
+                AND EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.document_events') AND name='UX_bf04_delivery_identity' AND is_unique=1 AND is_disabled=0)
+                AND EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.document_events') AND name='UX_bf04_requirement_identity' AND is_unique=1 AND is_disabled=0)
                 THEN 1 ELSE 0 END
                 """;
-            if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=1)throw new InvalidOperationException("Compact V3 manual receipt, housekeeping dispatch and overnight cycle schema required; HTTP listener was not started. No schema changes were attempted.");
+            if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=1)throw new InvalidOperationException("Compact V3, housekeeping dispatch, overnight cycle and BF04/1 SQL contract required; HTTP listener was not started. No schema changes were attempted.");
             // Compile an empty query for every scalar mapping, including all six views.
             foreach(var entity in db.Model.GetEntityTypes())
             {

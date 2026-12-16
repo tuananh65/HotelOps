@@ -1,6 +1,6 @@
 import { AlertPopup } from "./alert-popup";
 import PageTitle from "./page-title";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { action, api, fields, message, type Row } from "./api";
 import { useAuth } from "./auth";
 import {
@@ -18,6 +18,7 @@ import { useCatalogRows } from "./use-catalog-rows";
 import { pmsIntegrated } from "./pms-mode";
 import { SlidersHorizontal } from "lucide-react";
 import "./room-actions.css";
+import RoomOperationalDetail from "./room-operational-detail";
 export default function Rooms({
   readScope,
   housekeeping = false,
@@ -26,9 +27,14 @@ export default function Rooms({
   housekeeping?: boolean;
 }) {
   const { branch, can, profile } = useAuth();
+  const operationsManager = readScope === undefined && can("ROOM_VIEW") && profile.roles.some(r => r.code === "OPERATION_MANAGER" && (r.branchId === branch || r.branchId === null));
+  const [typeFilter, setTypeFilter] = useState("");
+  const [roomActions, setRoomActions] = useState(false);
+  const previousBranch=useRef(branch);
+  useEffect(() => {if(previousBranch.current!==branch){setSelected(null);setRoomActions(false);setFloor("");setTypeFilter("");setPage(1);previousBranch.current=branch;}}, [branch]);
   const [revision, bump] = useState(0),
     [selected, setSelected] = useState<number | null>(
-      readScope !== undefined || housekeeping
+      readScope !== undefined || housekeeping || operationsManager
         ? Number(
             new URLSearchParams(location.hash.split("?")[1]).get("room"),
           ) || null
@@ -80,7 +86,7 @@ export default function Rooms({
       live,
     ),
     room = query.data?.find((r) => r.roomId === selected),
-    history = useQuery(selected ? `rooms/${selected}/history` : null, revision);
+    history = useQuery(selected && (!operationsManager || roomActions) ? `rooms/${selected}/history` : null, revision);
   const roomTypes = useCatalogRows(
     readScope === undefined && !housekeeping ? "room-types" : null,
     branch,
@@ -173,6 +179,7 @@ export default function Rooms({
       (r) =>
         r.code.toLowerCase().includes(search.toLowerCase()) &&
         (!floor || r.locationId === Number(floor)) &&
+        (!typeFilter || r.roomTypeId === Number(typeFilter)) &&
         (!cleanliness || (r.cleaningStatus || "NONE") === cleanliness) &&
         (!occupancy || r.isOccupied === (occupancy === "occupied")) &&
         (!blocked || r.isBlocked === (blocked === "blocked")) &&
@@ -212,6 +219,8 @@ export default function Rooms({
       setPending(false);
     }
   }
+  if (operationsManager && selected && !roomActions) return <RoomOperationalDetail key={`${branch}:${selected}`} roomId={selected} close={() => setSelected(null)}
+    actions={(can("ROOM_BLOCK_MANAGE") || can("CLEANING_ASSIGN") || stayDesk) ? <button onClick={() => setRoomActions(true)}>Thao tác phòng</button> : undefined} />;
   return (
     <>
       <div className="page-heading">
@@ -267,8 +276,9 @@ export default function Rooms({
           ))}
         </div>
       </div>
-      {(readScope !== undefined || housekeeping) && filters && (
+      {(operationsManager || ((readScope !== undefined || housekeeping) && filters)) && (
         <div className="toolbar filters">
+          <label>Loại phòng<select value={typeFilter} onChange={e => {setTypeFilter(e.target.value);setPage(1);}}><option value="">Tất cả loại phòng</option>{Array.from(new Map((query.data || []).map(r => [r.roomTypeId,r.roomTypeName])).entries()).map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
           <label>
             Tầng / khu vực
             <select
@@ -474,7 +484,7 @@ export default function Rooms({
           className="room-drawer"
           title={`Phòng ${room.code}`}
           close={() => {
-            if (!pending) setSelected(null);
+            if (!pending) { if (operationsManager) setRoomActions(false); else setSelected(null); }
           }}
         >
           <div className="toolbar">

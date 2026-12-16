@@ -20,15 +20,7 @@ public sealed partial class V3IntegrationTests
         await using var setup=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,Ct);
         var f=new Fixture(db,setup){Branch=await db.Branches.Where(b=>b.IsActive).MinAsync(b=>b.BranchId)};
         f.Warehouse=await db.Warehouses.Where(w=>w.BranchId==f.Branch&&w.IsActive).Select(w=>w.WarehouseId).SingleAsync();
-        var user=await f.Login("HK_STAFF");
-        var shift=await (from s in db.WorkdayShifts join r in db.Roles on s.RoleId equals r.RoleId where s.BranchId==f.Branch&&s.IsActive&&r.Code=="HK_STAFF" orderby s.StartMinute select s).FirstAsync();
-        var date=(await db.WorkdayAssignments.Where(a=>a.UserId==user).MaxAsync(a=>(DateOnly?)a.WorkDate)??new DateOnly(2026,12,8)).AddDays(1);
-        if(date<new DateOnly(2026,12,8))date=new DateOnly(2026,12,8);
-        var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);
-        f.Clock=new Clock(now);
-        foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=now;}
-        db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=user,CreatedAt=now}));
-        await db.SaveChangesAsync();await f.Login("HK_STAFF");
+        await PersonalDuty(f);
         var(issue,line)=await ManualIssue(f,2);await f.Login("HK_STAFF");
         var movements=await db.StockMovements.CountAsync();
         var input=new ConfirmMaterialReceiptRequest(Guid.NewGuid(),[new(line.LineId,2)]);
@@ -69,7 +61,8 @@ public sealed partial class V3IntegrationTests
         var keeper=await f.Login("STOREKEEPER");var now=f.Clock.GetUtcNow().UtcDateTime;var date=new DateOnly(2026,12,8);
         var shifts=await (from s in f.Db.WorkdayShifts join r in f.Db.Roles on s.RoleId equals r.RoleId where s.BranchId==f.Branch&&s.IsActive&&r.Code=="STOREKEEPER" select s).ToArrayAsync();
         var shift=shifts.First(s=>ShiftCommandAccess.Covers(date,s.StartMinute,s.EndMinute,"Asia/Ho_Chi_Minh",now));
-        foreach(var old in await f.Db.WorkdayAssignments.Where(a=>a.UserId==keeper&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=now;}
+        foreach(var old in await f.Db.WorkdayAssignments.Where(a=>a.UserId==keeper&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=old.StartedAt;}
+        await f.Db.SaveChangesAsync();
         f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=keeper,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=keeper,CreatedAt=now});await f.Db.SaveChangesAsync();
         async Task<StockBatch> Receipt(decimal quantity,int year){
             var created=(ResourceDto)await f.Documents.Create(new(f.Branch,"RECEIPT",null,null,f.Warehouse,null,null,"Two-origin test supplier","Actual physical batch receipt",null),Ct);

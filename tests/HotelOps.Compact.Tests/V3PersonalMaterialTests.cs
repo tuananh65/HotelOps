@@ -1,5 +1,6 @@
 using System.Text.Json;
 using HotelOps.Api.Compact.Contracts;
+using HotelOps.Api.Compact.Entities;
 using HotelOps.Api.Compact.Infrastructure;
 using HotelOps.Api.Compact.Services;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +22,37 @@ public sealed partial class V3IntegrationTests
 {
     private static RequestWorkflowService PersonalRequests(Fixture f)=>new(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,f.Supplies,f.Documents,f.Notifications);
 
-    [V3DatabaseFact]
-    public async Task PersonalKitFixedNineTargetsWithoutNormsOrAssignmentsValidateAndReplay()
+    // The authorized fixture must provide real on-duty recipients and, when configured,
+    // an explicit eligible LINEN type. Do not invent a type, grant, or fallback recipient.
+    private static (long Recipient,long? Type) LinenFixtureRoute(JsonElement options)
+    {
+        var context=options.GetProperty("coordination");
+        var recipients=context.GetProperty("linenRecipients").EnumerateArray().Select(r=>r.GetProperty("UserId").GetInt64()).ToArray();
+        Assert.NotEmpty(recipients);
+        if(!context.GetProperty("linenConfigured").GetBoolean())return (recipients[0],null);
+        var types=context.GetProperty("linenTypes").EnumerateArray().ToArray();
+        Assert.NotEmpty(types);
+        var type=types[0];
+        var recipient=type.GetProperty("RecipientIds").EnumerateArray().Select(r=>r.GetInt64()).First(recipients.Contains);
+        return (recipient,type.GetProperty("ReferenceId").GetInt64());
+    }
+
+    private static async Task AssertLinenSourceLink(Fixture f,JsonElement result)
+    {
+        var linen=Assert.Single(result.GetProperty("groups").EnumerateArray(),g=>g.GetProperty("Purpose").GetString()=="LINEN");
+        Assert.Equal("work",linen.GetProperty("Resource").GetString());
+        var workId=linen.GetProperty("Id").GetInt64();var documentId=linen.GetProperty("DocumentId").GetInt64();
+        Assert.Equal("INTERNAL_REQUEST",(await f.Db.WorkItems.SingleAsync(w=>w.WorkId==workId)).Kind);
+        var source=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==documentId);
+        Assert.Equal("MATERIAL_REQUEST",source.Kind);Assert.Equal("PENDING_APPROVAL",source.Status);
+        Assert.Null(source.SourceWorkId);Assert.Null(source.ReceivingRoomId);
+        var marker=await f.Db.AuditLogs.SingleAsync(a=>a.EntityType=="LinenSupplyRequest"&&a.EntityKey==documentId.ToString()&&a.Action=="CREATED");
+        using var link=JsonDocument.Parse(marker.AfterJson!);
+        Assert.Equal(workId,link.RootElement.GetProperty("workId").GetInt64());
+    }
+
+    [PersonalKitDatabaseFact]
+    public async Task PersonalKitFixedTwelveTargetsWithoutNormsOrAssignmentsValidateAndReplay()
     {
         await using var f=await Open();await PersonalDuty(f);var service=PersonalRequests(f);
         Assert.False(await f.Db.SupplyConfigurations.AnyAsync(c=>c.BranchId==f.Branch&&c.IsActive&&c.IsCurrent));
@@ -32,24 +62,27 @@ public sealed partial class V3IntegrationTests
         mop.IsActive=false;await f.Db.SaveChangesAsync();
         var missing=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,true)).GetProperty("kit");
         Assert.Contains(missing.GetProperty("Warnings").EnumerateArray(),w=>w.GetString()!.Contains("CL-MOP"));
-        Assert.Equal(8,missing.GetProperty("Lines").GetArrayLength());
+        Assert.Equal(11,missing.GetProperty("Lines").GetArrayLength());
         mop.IsActive=true;await f.Db.SaveChangesAsync();
-        var preview=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,true));
+        var preview=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,true,f.Work));
         var kit=preview.GetProperty("kit");Assert.Equal(0,kit.GetProperty("Warnings").GetArrayLength());
         var expected=new Dictionary<string,decimal>{{"CL-MOP",1},{"CL-CLOTH",3},{"DEMO-ITEM-5",4},{"DEMO-ITEM-2",10},
-            {"P0-FILL-BODYWASH",10},{"P0-FILL-TOOTHBRUSH",10},{"P0-FILL-TOOTHPASTE",10},{"DEMO-ITEM-4",10},{"P0-FILL-TOILETPAPER",5}};
+            {"P0-FILL-BODYWASH",10},{"P0-FILL-TOOTHBRUSH",10},{"P0-FILL-TOOTHPASTE",10},{"DEMO-ITEM-4",10},{"P0-FILL-TOILETPAPER",5},
+            {"LIN-SHEET",5},{"LIN-PILLOWCASE",10},{"DEMO-ITEM-3",10}};
         var catalog=preview.GetProperty("items").EnumerateArray().ToDictionary(i=>i.GetProperty("ItemId").GetInt64(),i=>i.GetProperty("Code").GetString()!);
         var lines=kit.GetProperty("Lines").EnumerateArray().Select(l=>{
             var id=l.GetProperty("ItemId").GetInt64();Assert.Equal(expected[catalog[id]],l.GetProperty("Target").GetDecimal());
             return new SupplyIssueQuantity(id,l.GetProperty("Quantity").GetDecimal());}).ToArray();
-        Assert.Equal(9,lines.Length);
-        var input=new PersonalMaterialRequest(f.Branch,preview.GetProperty("warehouseId").GetInt64(),lines,"Client reason ignored",Guid.NewGuid(),true,kit.GetProperty("Version").GetString());
-        Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{KitVersion="old"},Ct))).Code);
-        Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Items=lines.Select((l,n)=>n==0?l with{Quantity=l.Quantity+1}:l).ToArray()},Ct))).Code);
-        var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct));
-        Assert.True(JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct)).GetProperty("alreadyApplied").GetBoolean());
-        Assert.Equal("INITIAL_MATERIAL_REQUEST_PENDING",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{OperationKey=Guid.NewGuid()},Ct))).Code);
-        Assert.Equal("IDEMPOTENCY_KEY_REUSED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Reason="Different payload"},Ct))).Code);
+        Assert.Equal(12,lines.Length);
+        var route=LinenFixtureRoute(preview);
+        var input=new PersonalMaterialRequest(f.Branch,preview.GetProperty("warehouseId").GetInt64(),lines,"Client reason ignored",Guid.NewGuid(),true,kit.GetProperty("Version").GetString(),LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type);
+        Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{KitVersion="old"},Ct,f.Work))).Code);
+        Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Items=lines.Select((l,n)=>n==0?l with{Quantity=l.Quantity+1}:l).ToArray()},Ct,f.Work))).Code);
+        var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work));
+        await AssertLinenSourceLink(f,result);
+        Assert.True(JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work)).GetProperty("alreadyApplied").GetBoolean());
+        Assert.Equal("INITIAL_MATERIAL_REQUEST_PENDING",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{OperationKey=Guid.NewGuid()},Ct,f.Work))).Code);
+        Assert.Equal("IDEMPOTENCY_KEY_REUSED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Reason="Different payload"},Ct,f.Work))).Code);
         var doc=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==result.GetProperty("documentId").GetInt64());
         Assert.Equal("PENDING_APPROVAL",doc.Status);Assert.Equal("Yêu cầu cấp vật tư phục vụ công việc buồng phòng đầu ca.",doc.Reason);
         Assert.Equal(stock,await f.Db.StockMovements.CountAsync());Assert.Equal(balances,await f.Db.StaffSupplyBalances.CountAsync());
@@ -109,26 +142,27 @@ public sealed partial class V3IntegrationTests
     public async Task PersonalMaterialsMixedCoordinationPreservesInventoryAndReplaysAllGroups()
     {
         await using var f=await Open();await PersonalDuty(f);var service=PersonalRequests(f);
+        await ManualCleaning(f,f.Actor.Id,"ASSIGNED");
         Assert.Equal(1,await f.Db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.extended_properties WHERE class=0 AND name='HotelOpsHousekeepingCycle' AND CONVERT(nvarchar(20),value)='1.0.0'").SingleAsync());
-        var options=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct));
+        var options=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,work:f.Work));
         var rows=options.GetProperty("items").EnumerateArray().ToArray();
         var lines=new[]{"PERSONAL","LINEN","ROOM"}.Select(p=>new SupplyIssueQuantity(rows.First(i=>i.GetProperty("purpose").GetString()==p).GetProperty("ItemId").GetInt64(),1)).ToArray();
-        var context=options.GetProperty("coordination");
+        var route=LinenFixtureRoute(options);
         // This integrated fixture must supply a real assigned room and independent on-duty recipients.
         var room=JsonSerializer.SerializeToElement(await service.AssignedMaterialRooms(f.Branch,Ct)).EnumerateArray().First();
-        var keeper=context.GetProperty("linenRecipients").EnumerateArray().First();
         var input=new PersonalMaterialRequest(f.Branch,options.GetProperty("warehouseId").GetInt64(),lines,"Mixed coordination integration",Guid.NewGuid(),false,
-            RoomWorkId:room.GetProperty("WorkId").GetInt64(),LinenRecipientId:keeper.GetProperty("UserId").GetInt64());
+            RoomWorkId:room.GetProperty("WorkId").GetInt64(),LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type);
         var movement=await f.Db.StockMovements.CountAsync();var positions=await f.Db.ReusablePositions.SumAsync(p=>p.Quantity);
         var balances=await f.Db.StaffSupplyBalances.CountAsync();var documents=await f.Db.InventoryDocuments.CountAsync();var works=await f.Db.WorkItems.CountAsync();
         Assert.Equal("ROOM_REPORT_REQUIRES_ASSIGNED_WORK",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{RoomWorkId=long.MaxValue},Ct,f.Work))).Code);
         Assert.Equal(documents,await f.Db.InventoryDocuments.CountAsync());Assert.Equal(works,await f.Db.WorkItems.CountAsync());
         var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work));
         Assert.Equal(3,result.GetProperty("groups").GetArrayLength());
+        await AssertLinenSourceLink(f,result);
         var repeated=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work));
         Assert.True(repeated.GetProperty("alreadyApplied").GetBoolean());
         Assert.Equal(result.GetProperty("groups").GetRawText(),repeated.GetProperty("groups").GetRawText());
-        Assert.Equal(documents+2,await f.Db.InventoryDocuments.CountAsync());Assert.Equal(works+1,await f.Db.WorkItems.CountAsync());
+        Assert.Equal(documents+3,await f.Db.InventoryDocuments.CountAsync());Assert.Equal(works+1,await f.Db.WorkItems.CountAsync());
         Assert.Equal(movement,await f.Db.StockMovements.CountAsync());Assert.Equal(positions,await f.Db.ReusablePositions.SumAsync(p=>p.Quantity));
         Assert.Equal(balances,await f.Db.StaffSupplyBalances.CountAsync());
     }
@@ -139,27 +173,29 @@ public sealed partial class V3IntegrationTests
         await using var f=await Open();
         Assert.Equal(1,await f.Db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.extended_properties WHERE class=0 AND name='HotelOpsHousekeepingCycle' AND CONVERT(nvarchar(20),value)='1.0.0'").SingleAsync());
         await PersonalDuty(f);var service=PersonalRequests(f);
-        var options=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,initial:true));
+        var options=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,initial:true,work:f.Work));
         var kit=options.GetProperty("kit");
         var lines=kit.GetProperty("Lines").EnumerateArray().Where(l=>l.GetProperty("Quantity").GetDecimal()>0)
             .Select(l=>new SupplyIssueQuantity(l.GetProperty("ItemId").GetInt64(),l.GetProperty("Quantity").GetDecimal())).ToArray();
-        Assert.NotEmpty(lines);
-        var input=new PersonalMaterialRequest(f.Branch,options.GetProperty("warehouseId").GetInt64(),lines,"Client reason is not authoritative",Guid.NewGuid(),true,kit.GetProperty("Version").GetString());
+        Assert.Equal(12,lines.Length);
+        var route=LinenFixtureRoute(options);
+        var input=new PersonalMaterialRequest(f.Branch,options.GetProperty("warehouseId").GetInt64(),lines,"Client reason is not authoritative",Guid.NewGuid(),true,kit.GetProperty("Version").GetString(),LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type);
         var stock=await f.Db.StockMovements.CountAsync();var allocations=await f.Db.StaffSupplyAllocations.CountAsync();
-        Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{KitVersion="stale"},Ct))).Code);
+        Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{KitVersion="stale"},Ct,f.Work))).Code);
         var tampered=lines.Select((l,index)=>index==0?l with{Quantity=l.Quantity+1}:l).ToArray();
-        Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Items=tampered},Ct))).Code);
-        var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct));
+        Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Items=tampered},Ct,f.Work))).Code);
+        var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work));
+        await AssertLinenSourceLink(f,result);
         var id=result.GetProperty("documentId").GetInt64();
         Assert.Equal("Yêu cầu cấp vật tư phục vụ công việc buồng phòng đầu ca.",(await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id)).Reason);
-        Assert.True(JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct)).GetProperty("alreadyApplied").GetBoolean());
-        Assert.Equal("INITIAL_MATERIAL_REQUEST_PENDING",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{OperationKey=Guid.NewGuid()},Ct))).Code);
+        Assert.True(JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work)).GetProperty("alreadyApplied").GetBoolean());
+        Assert.Equal("INITIAL_MATERIAL_REQUEST_PENDING",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{OperationKey=Guid.NewGuid()},Ct,f.Work))).Code);
         Assert.Equal(stock,await f.Db.StockMovements.CountAsync());Assert.Equal(allocations,await f.Db.StaffSupplyAllocations.CountAsync());
     }
 
     private static Task<decimal> PersonalPipeline(RequestWorkflowService service,long branch,long item)=>(Task<decimal>)
         typeof(RequestWorkflowService).GetMethod("PersonalOutstanding",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(service,[branch,item,Ct])!;
+            .Invoke(service,[branch,item,Ct,null])!;
 
     [V3DatabaseFact]
     public async Task PersonalMaterialsOutstandingDoesNotDoubleCountPartialApprovalAndPostedIssue()
@@ -192,16 +228,49 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(stock+1,await f.Db.StockMovements.CountAsync());
     }
 
-    // Reuse a baseline duty in the isolated V3 fixture, without migrations or permission seeding.
-    // Only the selected service contract is exercised; this is not an integrated host/dispatch test.
+    // Construct explicit synthetic duties in the rollback transaction. A sanitized
+    // export is not required to contain a currently working employee or keeper.
     private static async Task PersonalDuty(Fixture f)
     {
+        if(f.PersonalDutyPrepared){await f.Login("HK_STAFF");return;}
         var user=await f.Login("HK_STAFF");
-        var duty=await (from a in f.Db.WorkdayAssignments join s in f.Db.WorkdayShifts on a.ShiftId equals s.ShiftId
-            where a.UserId==user&&s.BranchId==f.Branch&&a.Status=="WORKING"&&a.StartedAt!=null&&a.EndedAt==null
-            orderby a.AssignmentId select new{a.StartedAt}).FirstAsync();
-        f.Clock=new Clock(duty.StartedAt!.Value.AddMinutes(1));
+        var shift=await (from s in f.Db.WorkdayShifts join role in f.Db.Roles on s.RoleId equals role.RoleId
+            where s.BranchId==f.Branch&&s.IsActive&&role.Code=="HK_STAFF"&&role.IsActive
+                &&f.Db.Memberships.Any(m=>m.UserId==user&&m.Kind=="EMPLOYMENT"&&m.DepartmentId==s.DepartmentId&&m.ValidTo==null)
+            orderby s.StartMinute select s).FirstAsync();
+        // SQL provenance validates started_at against the database clock. Before
+        // today's shift starts (including just after midnight), use a prior duty
+        // date instead of fabricating a future WORKING assignment.
+        var sqlNow=await f.Db.Database.SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS Value").SingleAsync(Ct);
+        var date=DateOnly.FromDateTime(sqlNow.AddHours(7));
+        while(ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1)>sqlNow
+            ||await f.Db.WorkdayAssignments.AnyAsync(a=>a.UserId==user&&a.WorkDate==date,Ct))date=date.AddDays(-1);
+        var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);
+        f.Clock=new Clock(now);
+        async Task AddDuty(long owner,WorkdayShift template)
+        {
+            foreach(var old in await f.Db.WorkdayAssignments.Where(a=>a.UserId==owner&&a.Status=="WORKING").ToArrayAsync(Ct)){
+                old.Status="ENDED";old.EndedAt=old.StartedAt>now?old.StartedAt:now;
+            }
+            await f.Db.SaveChangesAsync(Ct);
+            var existing=await f.Db.WorkdayAssignments.SingleOrDefaultAsync(a=>a.UserId==owner&&a.ShiftId==template.ShiftId&&a.WorkDate==date,Ct);
+            if(existing!=null){existing.Status="WORKING";existing.StartedAt=now;existing.EndedAt=null;await f.Db.SaveChangesAsync(Ct);return;}
+            var day=new WorkdayAssignment{UserId=owner,ShiftId=template.ShiftId,WorkDate=date,Status="WORKING",
+                StartedAt=now,CreatedBy=owner,CreatedAt=now};
+            f.Db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(f.Db,day,Ct));
+            await f.Db.SaveChangesAsync(Ct);
+        }
+        await AddDuty(user,shift);
+        var keeper=await f.Login("STOREKEEPER");
+        var keeperShifts=await (from s in f.Db.WorkdayShifts join role in f.Db.Roles on s.RoleId equals role.RoleId
+            where s.BranchId==f.Branch&&s.IsActive&&role.Code=="STOREKEEPER"&&role.IsActive
+                &&f.Db.Memberships.Any(m=>m.UserId==keeper&&m.Kind=="EMPLOYMENT"&&m.DepartmentId==s.DepartmentId&&m.ValidTo==null)
+            orderby s.StartMinute select s).ToArrayAsync(Ct);
+        var keeperShift=keeperShifts.First(s=>ShiftExpiryService.Boundary(date,s.StartMinute,"Asia/Ho_Chi_Minh")<=now
+            &&ShiftExpiryService.Boundary(date,s.EndMinute,"Asia/Ho_Chi_Minh")>now);
+        await AddDuty(keeper,keeperShift);
         await f.Login("HK_STAFF");
+        f.PersonalDutyPrepared=true;
     }
 
     [V3DatabaseFact]

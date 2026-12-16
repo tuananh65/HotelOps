@@ -54,7 +54,7 @@ SA = SYS_ADMIN; OW = OWNER; OM = OPERATION_MANAGER; HS = HOUSEKEEPING_SUPERVISOR
 | Type nội bộ — REQ-001 | — | R | Đ | R | R | R | R | R | R | Ghi cần OM + IR_VIEW, không có OWNER; sender/recipient config giới hạn tạo thực tế. |
 | Request thông thường — REQ-002 | — | R | X | C | C | C | C | C | C | IR_CREATE/PROCESS + type/ownership/recipient; RC không có IR_PROCESS trong seed nền. |
 | Refill nhân viên — REQ-003 | — | R | C | R | Đ | — | — | — | Đ | HK tạo/cancel; SK issue; OM chỉ legacy stage được HandlerAuthority cho phép, không duyệt refill mới mặc định. |
-| Replenishment kho — REQ-004 | — | R | Đ | — | — | — | — | — | Đ | SK tạo/receive; OM approve độc lập. |
+| Replenishment kho — REQ-004 | — | R | R | — | — | — | — | — | Đ | BF04/1: SK tạo/lập kế hoạch/kiểm nhận; OM xem. Approval lịch sử vẫn cần role-path OM + REPLENISHMENT_APPROVE có thật; không cấp thêm grant. |
 | Queue/claim — REQ-005 | — | R | C | C | C | C | C | C | C | IR_VIEW + visibility; claim theo queue role/ca, không phải mọi người đọc đều claim được. |
 | Mẫu ca/phân ca — WD-001/002 | — | — | Đ | C | C | C | C | C | C | SHIFT_MANAGE để ghi; actor có ATTENDANCE_RECORD đọc phần mình qua ReadScope. |
 | Kết ca/summary — WD-003 | C | C | C | Đ | Đ | Đ | Đ | Đ | Đ | End phải own WORKING; OM exempt command shift không có nghĩa phải/sẽ có ca mẫu. |

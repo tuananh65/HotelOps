@@ -55,7 +55,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         // The restored clone can contain an older active shift. End it only inside
         // this rollback fixture before creating attendance at the fixture clock.
         foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){
-            old.Status="ENDED";old.EndedAt=now;
+            old.Status="ENDED";old.EndedAt=old.StartedAt;
         }
         await db.SaveChangesAsync(ct);
         db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=candidate.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now,Status="WORKING",StartedAt=now});

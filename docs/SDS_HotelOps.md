@@ -69,3 +69,24 @@ Không sửa code/SQL/config, không chạy migration/seed hoặc publish trong 
 ## Record of Changes — 28/11/2026
 
 Đối chiếu bổ sung với source baseline `5495c8503497d70d4d0e9b7282581468d783dbea`: sửa output theo finding đã xác minh, giữ các snapshot và kết quả kiểm tra lịch sử đúng ngữ cảnh. [Requirement/lỗi implementation còn mở](testing/implementation-gaps.md) là giới hạn áp dụng cho các nhãn đầy đủ source, không phải xác nhận chức năng không có lỗi. [Change log và verification](../plans/261128-0007-output-reconciliation/07_CHANGE_LOG.md). Không thay đổi source hoặc cấp quyền mới.
+
+## Thiết kế HK01/HK02/RM01 — 15/12/2026
+
+Giữ một project, services/Atomic/authorization hiện có; không thay entity, mapping, schema hoặc permission data. Controller chỉ chuyển DTO/request tới service.
+
+- `LinenSupplyRequest` audit bất biến lưu workId của IR, duty và lines của MR. MR giữ SourceWorkId=null vì trường này chọn luồng work-specific khác; không dùng nó sai nghĩa cho custody cá nhân. `PersonalMaterialRequest` lưu provenance từng MR; `PersonalMaterialSubmission` lưu replay toàn bộ groups. IR và MR tạo trong cùng outer transaction. Line/submit/fulfillment kiểm marker, số lượng, đơn vị và nguồn còn hợp lệ.
+- `CleanLinenCustody` đọc RECEIPT có ISSUE/MR/duty nguồn, trừ outflow và reservations; luôn bị chặn trên lượng STAFF_HOLDING thật. Số dư thiếu lineage được báo chưa xác minh, không tự backfill. Không có bảng balance LINEN mới.
+- GET work/{id}/material-checklist trả version theo work, turnover, execution, assignment, duty và dữ liệu số dư. Completion kiểm lại quyền, ảnh, version và từng câu trả lời dưới locks/Atomic có sẵn. Consumable đi StaffSupplyService/StockBatchAccounting; LINEN đi ReusableAccounting MOVE; immutable COMPLETE snapshot reportVersion=2 lưu answers và ledger/movement IDs. Không tạo transaction con commit riêng.
+- Công việc kéo dài sang ca sau giữ assignment lịch sử, lấy material duty HK hiện tại khi có đúng một ca hiệu lực; ngoài giờ dùng continuation và ca gốc còn mở. Đây là behavior cần SQL regression, không được suy test thuần thành full lifecycle PASS.
+- GET rooms/{id}/operational-detail dùng OPERATION_MANAGER + ROOM_VIEW đúng branch theo AB-D01; không lọc floor/assignment/department. Assets/maintenance giới hạn quan hệ phòng. Projection whitelist snapshot không trả JSON audit nguyên bản. INVENTORY_VIEW còn áp dụng cho positions/movements; không mở API asset/maintenance chung. Các quyền OM độc lập như ASSET_MANAGE được giữ. Report/work/asset/movement paging dùng total riêng, timeline phòng giữ giới hạn200 hiện có. DEPT_MANAGER chỉ còn là dữ liệu lịch sử, không được kích hoạt để mở workspace.
+- Frontend giữ draft theo user/work/assignment/execution, actual0 độc lập với checked; khóa payload/attachment IDs/key khi chưa rõ kết quả. Room Detail chỉ đọc; inspector tái dùng related work/report API có kiểm quyền.
+
+Giới hạn: IR_TYPE đã cấu hình chưa được tích hợp selector LINEN; pooled custody/return, current SQL completion/rollback/race và authorization HTTP chưa kiểm trên fixture phù hợp. Xem mục Y của báo cáo để phân biệt implementation, build, unit, mock và SQL.
+
+## Thiết kế bổ sung Round Z (15/12/2026)
+
+RequestTypeSettings trong reference_values.settings_json thêm LinenSupply mặc định false; DTO cấu hình hiện có thêm trường tương ứng. WorkService.LinenRequestRoutes dùng ApplyInternalRequestType trên candidate không lưu để lọc, Work.Create kiểm lại lúc ghi. POST requests/materials thêm LinenRequestTypeId nullable; mặc định một route, nhiều route yêu cầu lựa chọn. Controller GET truyền WorkService qua FromServices, không tạo service DI hoặc thay mapping.
+
+CleaningMaterialAnswer thêm RecoveredDirty, RecoveredDamaged mặc định0 và LinenAction nullable. Preview thêm RoomQuantity/Recoverable từ IN_USE, trừ write-off và incident reservations. Completion kiểm tất cả dòng dưới Atomic/StaffSupplies lock: RECOVERY phòng→staff DIRTY/DAMAGED, MOVE clean staff→phòng; consumable vẫn qua CommitChecklistUse. ReportVersion=3 ghi lượng và ID movement/ledger, không backfill reportVersion2. Room projection chỉ trả recovery khi version>=3; snapshot cũ cho null.
+
+Replay typed-normalize DTO đã lưu để optional fields mới không làm hỏng retry Round Y; thay request type hoặc recovery vẫn conflict. CleanLinenCustody chỉ gọi outflow tới warehouse READY là clean return; outflow condition khác vẫn trừ remaining. Không bảng/column/status/index/trigger mới. Chưa chứng minh transaction rollback/concurrent trên SQL vì fixture chưa được cấp phép; source lock không thay bằng chứng runtime. Giới hạn IR_TYPE source của Y được thay bằng implementation này, nhưng positive SQL configured path vẫn BLOCKED.

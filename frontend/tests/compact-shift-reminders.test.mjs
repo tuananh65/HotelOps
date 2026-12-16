@@ -84,6 +84,7 @@ test(
         completed = [],
         errors = [],
         unexpected = [];
+      const servedDutyScopes = new Set();
       const state = {
         userId: 11,
         permissions: [...permissions],
@@ -102,7 +103,8 @@ test(
         ...overrides,
       };
       page.on("pageerror", (error) => errors.push(error.message));
-      await page.clock.install({ time: initialTime });
+      // Install before the target so IPC/scheduling delay cannot make pauseAt rewind time.
+      await page.clock.install({ time: new Date(initialTime.getTime() - 60_000) });
       await page.clock.pauseAt(initialTime);
       await page.addInitScript(() =>
         sessionStorage.setItem(
@@ -224,6 +226,12 @@ test(
               { itemId: 1, name: "Khăn lau", quantity: 3, unit: "Cái", section: "TOOLS" },
             ] },
           };
+        } else if (path === "supplies/linen-custody") {
+          assert.equal(route.request().method(), "GET");
+          assert.ok(servedDutyScopes.has(`${url.searchParams.get("branchId")}:${url.searchParams.get("assignmentId")}`));
+          if (Number(url.searchParams.get("assignmentId")) !== state.active?.assignmentId)
+            return route.fulfill({ status: 403, json: { title: "ACTIVE_SHIFT_REQUIRED" } });
+          json = { items: [] };
         } else if (["supplies/allocations", "supplies/handovers", "supplies/returns"].includes(path)) json = [];
         else if (path === "requests/materials") json = { items: [], total: 0 };
         else if (path === "workspace/options") {
@@ -242,6 +250,8 @@ test(
             json: { title: "UNEXPECTED_TEST_API" },
           });
         }
+        if (path === "workday" && json?.active)
+          servedDutyScopes.add(`${json.active.branchId}:${json.active.assignmentId}`);
         await route.fulfill({ json }).catch(() => {});
         completed.push({ path, active: json?.active?.assignmentId ?? null });
       });

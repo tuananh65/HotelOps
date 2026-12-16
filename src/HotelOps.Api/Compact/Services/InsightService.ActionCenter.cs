@@ -48,11 +48,12 @@ public sealed partial class InsightService
                 &&!db.InventoryDocuments.Any(r=>r.Kind=="REVERSAL"&&r.SourceDocumentId==d.DocumentId&&r.PostedAt!=null)).Select(d=>d.DocumentId).ToArrayAsync(ct);
             inTransit=(await TransferStatusProjection.Read(db,posted,ct)).Values.Count(s=>s is "IN_TRANSIT" or "PARTIALLY_RECEIVED");
         }
-        // P0 supersedes the earlier material-approval tile: OM only approves stock replenishment.
+        // Approval is historical only. New BF04/1 requests belong to the storekeeper queue.
         if(await access.Allows("IR_VIEW",branchId,ct:ct)){
             var canApprove=await access.Allows("REPLENISHMENT_APPROVE",branchId,ct:ct);
             var replenishments=from r in db.RequestWorkflows.AsNoTracking() join w in db.WorkItems on r.WorkId equals w.WorkId
                 where r.BranchId==branchId&&r.RequestType==RequestWorkflowService.ReplenishmentType&&r.Status=="PENDING_OPERATIONS_MANAGER"
+                    &&!db.DocumentEvents.Any(e=>e.DocumentId==r.DocumentId&&e.EventType==Bf04Replenishment.Created)
                 select new{r,w};
             groups.Add(new("REPLENISHMENT_APPROVALS",await replenishments.CountAsync(ct),await replenishments.OrderBy(x=>x.w.CreatedAt).Take(10)
                 .Select(x=>new ActionCenterItem("request",x.w.WorkId,x.r.RequestType,x.w.Title,x.r.Status,x.w.CreatedAt,x.w.DueAt,

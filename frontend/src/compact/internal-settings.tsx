@@ -42,6 +42,7 @@ export default function InternalSettings({
           senderRoleIds: row.senderRoleIds,
           senderDepartmentIds: row.senderDepartmentIds,
           requireDescription: row.requireDescription ?? false,
+          linenSupply: row.linenSupply ?? false,
           recipientDepartmentIds: row.recipientDepartmentIds,
           recipientUserIds: row.recipientUserIds,
           recipientRoleIds: row.recipientRoleIds,
@@ -262,12 +263,12 @@ export default function InternalSettings({
               lệ.
             </p>
             <p>
-              <strong>Nơi nhận:</strong> Quản lý vận hành duyệt → thủ kho ghi
-              nhận hàng thực nhận.
+              <strong>Xử lý:</strong> Thủ kho lập kế hoạch giao hàng, kiểm tra
+              và ghi nhận lượng thực tế được chấp nhận. Không cần quản lý vận hành duyệt.
             </p>
             <p>
               <strong>Cần có:</strong> Kho nhận trong chi nhánh, mặt hàng, số
-              lượng dương, lý do không được bỏ trống.
+              lượng dương, nhà cung cấp hoặc nguồn hàng và lý do không được bỏ trống.
             </p>
           </article>
         </section>
@@ -311,6 +312,7 @@ export default function InternalSettings({
                         ? ids("senderDepartmentId")
                         : null,
                       requireDescription: f.has("requireDescription"),
+                      linenSupply: f.has("linenSupply"),
                       recipientRoleIds:
                         recipientMode === "roles"
                           ? ids("recipientRoleId")
@@ -551,6 +553,8 @@ export default function InternalSettings({
                       />
                       Bắt buộc mô tả chi tiết
                     </label>
+                    <label><input type="checkbox" name="linenSupply" defaultChecked={edit.linenSupply ?? false}/>Dùng cho yêu cầu cấp đồ vải</label>
+                    <small>Giữ các giới hạn người gửi và thủ kho nhận ở trên. Không tự tạo hoặc bàn giao vật tư.</small>
                   </div>
                 </fieldset>
               </>

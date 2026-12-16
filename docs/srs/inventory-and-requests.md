@@ -184,19 +184,25 @@
 | Trạng thái | **Đầy đủ (source)**; tuyến trực tiếp này thay mô tả cũ phải qua OM cho mọi refill. |
 | Nguồn | [src: RequestWorkflowService.Actions](../../src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs), [src: RequestWorkflowService.RefillOptions](../../src/HotelOps.Api/Compact/Services/RequestWorkflowService.RefillOptions.cs), [src: StaffSupplyService.RefillRouting](../../src/HotelOps.Api/Compact/Services/StaffSupplyService.RefillRouting.cs). |
 
-## 4.4.14 FR-REQ-004 — Bổ sung hàng cho kho
+## 4.4.14 FR-REQ-004 — BF-04 bổ sung hàng cho kho và giao hàng
+
+Quyết định owner AC-D01 ngày 16/12/2026 thay yêu cầu OM duyệt đối với hồ sơ mới. Actor: **Storekeeper / System**. Duyệt MATERIAL_REQUEST vẫn là nghiệp vụ riêng, không bị loại bỏ.
 
 | Thuộc tính | Đặc tả |
 |---|---|
-| Mô tả / Actor | Thủ kho lập nhu cầu, OM duyệt độc lập, thủ kho ghi nhận hàng nhận từng đợt. |
-| Tiền điều kiện | Thủ kho đang có ca hợp lệ, kho/items active trong branch; quyền tạo/duyệt/nhận theo stage. |
-| Luồng chính | 1. Create replenishment với items/reason. 2. Chụp stock/minimum tại yêu cầu, tạo work/domain workflow và REPLENISHMENT document. 3. PENDING_OPERATIONS_MANAGER: claim/approve quantities. 4. PENDING_RECEIPT: receive tạo phiếu nhập. 5. Đủ lượng approved → FULFILLED/CLOSED. |
-| Thay thế / Ngoại lệ | Reject trước pending receipt; đã approved không reject theo đường này. Nhận một phần giữ pending receipt và lượng còn lại; vượt approved/duplicate key khác payload/receipt sai metadata bị chặn. |
-| Quy tắc / Validation | Approver khác creator; approved có đủ dòng, không vượt requested. Không gọi generic Create REPLENISHMENT để bypass workflow. Mỗi lần nhận liên kết document/source lines và batch accounting. |
-| Dữ liệu vào → ra | Branch/warehouse, items, priority/reason/key; approve/version; receive quantities/metadata → workflow/detail, receipt ID, remaining/status/events. |
-| Quyền | STOREKEEPER + `REPLENISHMENT_CREATE/RECEIVE`; OM + `REPLENISHMENT_APPROVE`, HandlerAuthority/claim theo stage. |
-| Trạng thái | **Đầy đủ (source)**. |
-| Nguồn | [src: RequestWorkflowService.Actions](../../src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs), [src: DocumentService.ReplenishmentWorkflow](../../src/HotelOps.Api/Compact/Services/DocumentService.ReplenishmentWorkflow.cs). |
+| Trigger | Tồn khả dụng dưới mức tối thiểu hoặc thiếu để đáp ứng nhu cầu vật tư đã duyệt; LowStockService giữ cảnh báo theo available thực. Không tự tạo yêu cầu/nhập kho. |
+| Tiền điều kiện | STOREKEEPER active, session/membership/branch/kho và ca hợp lệ; quyền cùng role path, handler/queue/version/key hợp lệ. |
+| Luồng chính | Tạo với supplier/source, items, lượng và lý do → kiểm yêu cầu tương tự → liên kết rõ hoặc tạo nhu cầu độc lập → PENDING_STOREKEEPER → kế hoạch ngày/lượng giao → PENDING_RECEIPT → kiểm từng chuyến giao → post lượng chấp nhận → giữ thiếu hoặc FULFILLED/Work CLOSED. |
+| Lượng | Requested bất biến. Remaining=max(0,requested−received). 10 → nhận 3/4/3 còn 7/3/0. Giao 12 có thể nhận 10/từ chối 2; nhận 12 cần AcceptExcess và lý do. Không sửa approved/requested để hợp thức hóa hàng dư. |
+| Kiểm hàng | Lưu mã chuyến, supplier, item yêu cầu/thực giao, delivered/accepted/rejected, condition, lý do, receiver/time. Wrong/damaged/expired/dirty/unverified không được accepted. Rejection có event bền vững dù không tạo receipt. |
+| Accounting | Create/plan/rejected không tăng kho. Accepted tạo RECEIPT/lines/movements/accounting trong cùng transaction với decision/audit/notification. Consumable vào QUARANTINED, cần verify; reusable chỉ GOOD đã kiểm vào READY. Không tự tạo fixed assets. |
+| Nhu cầu trùng | Candidate cùng branch/kho/item còn outstanding. RequirementKey khác OperationKey; nguồn MR phải thực sự approved/còn thiếu. Link không tăng requested và không tự gộp nhu cầu độc lập; key nguồn đã liên kết không được liên kết lại. |
+| Chuyến giao trùng | Identity gồm branch+kho+supplier chuẩn hóa+mã chuyến, độc lập actor/HTTP key. Một mã chuyến chỉ ghi một quyết định trên một yêu cầu trong scope này; không dùng lại mã để tách cùng chuyến qua nhiều requests. |
+| Quyền | Create/plan: STOREKEEPER+REPLENISHMENT_CREATE; receive: STOREKEEPER+REPLENISHMENT_RECEIVE+STOCK_RECEIPT_POST. OM chỉ đọc theo visibility hiện có, không là bước duyệt trung gian; không thêm grant. |
+| Ngoại lệ | Stale version/changed replay/claim sai bị chặn. Outstanding giữ mở; không thêm quyền đóng thiếu/cancel BF04. Cần owner quyết định riêng nếu muốn miễn phần còn lại. |
+| Tương thích | BF04_CREATED có Version=BF04/1 phân biệt hồ sơ mới. Hồ sơ không marker giữ approval/reject/receipt cũ; không tự migrate pending OM hoặc sửa người duyệt lịch sử. Không suy version từ ApprovedBy NULL. |
+| Contract triển khai | Cần patch 20261216_bf04_replenishment.sql và API/UI đồng phiên bản; SchemaGate từ chối contract cũ. Primary chưa được agent patch. |
+| Nguồn/kiểm chứng | [Request workflow](../../src/HotelOps.Api/Compact/Services/RequestWorkflowService.Replenishment.cs), [accounting adapter](../../src/HotelOps.Api/Compact/Services/DocumentService.Bf04.cs), [SQL patch](../../database/patches/20261216_bf04_replenishment.sql). Kết quả thực thi và giới hạn tại mục AC của báo cáo hợp nhất. |
 
 ## 4.4.15 FR-REQ-005 — Hàng đợi, nhận trách nhiệm và truy vết yêu cầu
 

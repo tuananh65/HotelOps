@@ -82,6 +82,12 @@ public sealed partial class StaffSupplyService
         var payload=JsonSerializer.Serialize(new{workId,input});
         var retry=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="WorkItem"&&a.Action=="WORK_MATERIALS_CONFIRMED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(retry!=null){Output.Require(retry.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{workId,alreadyApplied=true};}
+        if(work.Kind is "CLEANING" or "REWORK"){
+            var amenityCodes=WorkService.CleaningMaterials.Where(i=>!i.Linen).Select(i=>i.Code).ToArray();
+            var balanceIds=input.Lines.Select(l=>l.BalanceId).ToArray();
+            Output.Require(!await (from b in db.StaffSupplyBalances join i in db.InventoryItems on b.ItemId equals i.ItemId
+                where balanceIds.Contains(b.BalanceId)&&amenityCodes.Contains(i.Code) select b.BalanceId).AnyAsync(ct),"ROOM_AMENITY_CHECKLIST_REQUIRED",409);
+        }
         Output.Require(work.Status is "IN_PROGRESS" or "ON_HOLD","WORK_EXECUTION_REQUIRED");
         if(work.Kind is not ("CLEANING" or "REWORK")||!await HotelOps.Api.Compact.Security.CleaningContinuationAccess.CanFinishExisting(db,actor,clock,workId,work.BranchId,ct))
             await HotelOps.Api.Compact.Security.ShiftCommandAccess.Require(db,actor.Id,work.BranchId,Now,ct);

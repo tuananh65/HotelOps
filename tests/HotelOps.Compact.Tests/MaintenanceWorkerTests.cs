@@ -31,14 +31,17 @@ public sealed class MaintenanceWorkerTests
         services.AddDbContext<HotelOpsCompactDbContext>(o => o.UseSqlServer(connection));
         services.AddHttpContextAccessor();
         services.AddSingleton<TimeProvider>(TimeProvider.System);
-        services.AddScoped<Actor>(); services.AddScoped<Access>(); services.AddScoped<Atomic>(); services.AddScoped<NotificationService>();
+        services.AddScoped<Actor>(); services.AddScoped<Access>(); services.AddScoped<Atomic>(); services.AddScoped<NotificationService>(); services.AddScoped<LowStockService>();
         await using var provider = services.BuildServiceProvider();
+        RoundAAWorkerFixture.Seed seed;
+        await using(var setup=provider.CreateAsyncScope())
+            seed=await RoundAAWorkerFixture.Create(setup.ServiceProvider.GetRequiredService<HotelOpsCompactDbContext>(),CancellationToken.None);
         var worker = new OperationsWorker(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<OperationsWorker>.Instance, new ConfigurationBuilder().Build());
         await worker.Tick(CancellationToken.None);
         await worker.Tick(CancellationToken.None);
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelOpsCompactDbContext>();
-        var template = await db.WorkTemplates.AsNoTracking().SingleAsync(t => t.Code == "LEAD-PM-TEST");
+        var template = await db.WorkTemplates.AsNoTracking().SingleAsync(t => t.WorkTemplateId == seed.TemplateId);
         var task = await db.WorkItems.AsNoTracking().SingleAsync(w => w.WorkTemplateId == template.WorkTemplateId);
         Assert.Equal("MAINTENANCE", task.Kind);
         Assert.Equal("PENDING", task.Status);
@@ -48,5 +51,6 @@ public sealed class MaintenanceWorkerTests
         Assert.True(template.NextDueAt > DateTime.UtcNow);
         Assert.Single(await db.WorkEvents.Where(e => e.WorkId == task.WorkId && e.EventType == "SCHEDULE_GENERATED").ToArrayAsync());
         Assert.True(await db.Notifications.AnyAsync(n => n.WorkId == task.WorkId));
+        Assert.False(await db.WorkItems.AnyAsync(w => w.WorkTemplateId == seed.RetiredTemplateId));
     }
 }

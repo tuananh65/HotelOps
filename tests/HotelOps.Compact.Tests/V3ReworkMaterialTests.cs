@@ -29,7 +29,7 @@ public sealed partial class V3IntegrationTests
         await services.Work.Act(parent.WorkId,"accept",ExecutionAction(parent),Ct);
         await services.Work.Act(parent.WorkId,"start",ExecutionAction(parent),Ct);
         await f.Supplies.RecordUse(parent.WorkId,new(Guid.NewGuid(),[new(balance.BalanceId,2)],"Actual first cleaning"),Ct);
-        await services.Work.Act(parent.WorkId,"complete",ExecutionAction(parent,[await ExecutionPhoto(f,services.Evidence,parent)]),Ct);
+        await services.Work.Act(parent.WorkId,"complete",await ExecutionCompletion(f,services.Work,parent,[await ExecutionPhoto(f,services.Evidence,parent)]),Ct);
         var inspector=await f.Login("HOUSEKEEPING_SUPERVISOR");
         await f.Work.PaperInspection(parent.WorkId,new(Convert.ToBase64String(parent.RowVersion),Guid.NewGuid(),"FAIL","Cleaning requires another treatment"),Ct);
         Assert.Equal("REWORK_REQUIRED",parent.Status);
@@ -67,7 +67,7 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(1,await f.Db.StaffSupplyLedgers.Where(l=>l.WorkId==rework.WorkId&&l.Kind=="USE").SumAsync(l=>l.Quantity));
         Assert.Equal(2,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==balance.BalanceId).SumAsync(h=>h.Quantity));
         f.Context.Request.Path=$"/api/v2/work/{rework.WorkId}/actions/complete";
-        var completion=ExecutionAction(rework,[await ExecutionPhoto(f,services.Evidence,rework)]);
+        var completion=await ExecutionCompletion(f,services.Work,rework,[await ExecutionPhoto(f,services.Evidence,rework)]);
         await services.Work.Act(rework.WorkId,"complete",completion,Ct);
         await services.Work.Act(rework.WorkId,"complete",completion,Ct);
         Assert.Equal("PENDING_REINSPECTION",rework.Status);

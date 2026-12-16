@@ -21,7 +21,7 @@ namespace HotelOps.Compact.Tests;
 public sealed class MaintenanceExecutionDatabaseTests
 {
     private sealed class Accessor : IHttpContextAccessor { public HttpContext? HttpContext { get; set; } }
-    private sealed class Clock : TimeProvider { public override DateTimeOffset GetUtcNow()=>new(2026,12,9,2,10,0,TimeSpan.Zero); }
+    private sealed class Clock : TimeProvider { public override DateTimeOffset GetUtcNow()=>new(DateTime.UtcNow.Date.AddDays(14).AddHours(2).AddMinutes(10),TimeSpan.Zero); }
     private sealed class EnvironmentStub(string root) : IWebHostEnvironment
     {
         public string ApplicationName { get; set; }="HotelOps.Api";
@@ -49,8 +49,8 @@ public sealed class MaintenanceExecutionDatabaseTests
                 &&ur.BranchId==s.BranchId&&ur.RevokedAt==null&&ur.AssignedAt<=now&&u.UserId!=except&&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
                 &&db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==s.BranchId&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=now&&m.ValidTo==null)
             orderby s.BranchId,u.UserId select new{s,u.UserId}).FirstAsync(ct);
-        var date=new DateOnly(2026,12,9);
-        foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING"&&a.WorkDate!=date).ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
+        var date=DateOnly.FromDateTime(now.AddHours(7));
+        foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING"&&a.WorkDate!=date).ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=old.StartedAt;}
         await db.SaveChangesAsync(ct);
         var selectedShift=role=="HK_STAFF"?await DispatchRegressionFixture.CreateHousekeepingSuccessor(db,candidate.s,ct):candidate.s;
         var day=await db.WorkdayAssignments.SingleOrDefaultAsync(a=>a.ShiftId==selectedShift.ShiftId&&a.UserId==candidate.UserId&&a.WorkDate==date,ct);

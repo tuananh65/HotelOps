@@ -26,60 +26,9 @@ public sealed class Note2511DatabaseTests
     [TaskSupplyDatabaseFact]
     public async Task ConsumableRefillRejectsPartialIssueAndRecordsFullIssueOnce()
     {
-        var connection=Environment.GetEnvironmentVariable("HOTELOPS_TASK_SUPPLY_TEST")!;
-        Assert.Equal("HotelOpsCompactWorkdayTestNormSql20261127",new SqlConnectionStringBuilder(connection).InitialCatalog);
-        await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
-        using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
-        await using var tx=await db.Database.BeginTransactionAsync(ct);
-        var now=new DateTime(2026,11,27,3,0,0,DateTimeKind.Utc);
-        async Task<(WorkdayAssignment,WorkdayShift)> Current(string role)=>await (from day in db.WorkdayAssignments
-            join shift in db.WorkdayShifts on day.ShiftId equals shift.ShiftId join r in db.Roles on shift.RoleId equals r.RoleId
-            where day.Status=="WORKING"&&day.WorkDate==new DateOnly(2026,11,27)&&r.Code==role
-            orderby day.UserId select new ValueTuple<WorkdayAssignment,WorkdayShift>(day,shift)).FirstAsync(ct);
-        var (hk,shift)=await Current("HK_STAFF");var (store,storeShift)=await Current("STOREKEEPER");
-        Assert.Equal(shift.BranchId,storeShift.BranchId);
-        async Task<(StaffSupplyService Supplies,RequestWorkflowService Requests)> Services(long userId)
-        {
-            var user=await db.Users.SingleAsync(u=>u.UserId==userId,ct);
-            var session=new UserSession{UserId=userId,TokenHash=RandomNumberGenerator.GetBytes(32),SecurityStamp=user.SecurityStamp,CreatedAt=now,ExpiresAt=now.AddHours(2)};
-            db.UserSessions.Add(session);await db.SaveChangesAsync(ct);
-            var context=new DefaultHttpContext{User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,userId.ToString()),new Claim("session_id",session.SessionId.ToString())],"fixture"))};
-            context.Request.Method="POST";context.Request.Path="/api/v2/request-workflows";
-            var actor=new Actor(new FixtureAccessor{HttpContext=context});var clock=new Clock(now);var access=new Access(db,actor,clock);var atomic=new Atomic(db);var audit=new Audit(db,actor,clock);
-            var notifications=new NotificationService(db,actor,access,atomic,clock);var documents=new DocumentService(db,access,actor,atomic,audit,clock,notifications);
-            var supplies=new StaffSupplyService(db,access,actor,atomic,audit,clock,documents);
-            return(supplies,new RequestWorkflowService(db,access,actor,atomic,audit,clock,supplies,documents,notifications));
-        }
-        var staff=await Services(hk.UserId);
-        // Allocate the complete initial kit before testing the approved refill path.
-        await (Task)typeof(StaffSupplyService).GetMethod("Lock",BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,[db,ct])!;
-        var allocation=await db.StaffSupplyAllocations.SingleAsync(a=>a.AssignmentId==hk.AssignmentId,ct);
-        var balance=await db.StaffSupplyBalances.FirstAsync(b=>b.AllocationId==allocation.AllocationId&&db.ItemLifecycleProfiles.Any(p=>p.BranchId==shift.BranchId&&p.ItemId==b.ItemId&&p.Classification=="CONSUMABLE"),ct);
-        var before=balance.AdditionalIssued;var movements=await db.StockMovements.CountAsync(ct);
-        var fractional=await Assert.ThrowsAsync<ApiException>(()=>staff.Requests.CreateRefill(new(allocation.AllocationId,[new(balance.ItemId,0.5m)],"Isolated fractional refill rejection",Guid.NewGuid()),ct));
-        Assert.Equal("SUPPLY_WHOLE_QUANTITY_REQUIRED",fractional.Code);
-        var created=await staff.Requests.CreateRefill(new(allocation.AllocationId,[new(balance.ItemId,2)],"Isolated SQL refill verification",Guid.NewGuid()),ct);
-        Assert.Equal("PENDING_STOREKEEPER",created.Request.Status);Assert.Equal("STOREKEEPER",created.Request.QueueRole);
-        Assert.Equal(movements,await db.StockMovements.CountAsync(ct));
-        var managerId=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId where r.Code=="OPERATION_MANAGER"&&ur.BranchId==shift.BranchId&&ur.RevokedAt==null&&u.AccountStatus=="ACTIVE" select u.UserId).FirstAsync(ct);
-        var manager=await Services(managerId);
-        var denied=await Assert.ThrowsAsync<ApiException>(()=>manager.Requests.Act(created.Request.WorkId,"approve",new(created.Request.RowVersion,Guid.NewGuid()),ct));
-        Assert.Equal(403,denied.Status);
-        Assert.Equal(movements,await db.StockMovements.CountAsync(ct));
-        var keeper=await Services(store.UserId);var request=new RequestWorkflowAction(created.Request.RowVersion,Guid.NewGuid(),ApprovedItems:[new(balance.ItemId,1)]);
-        var partial=await Assert.ThrowsAsync<ApiException>(()=>keeper.Requests.Act(created.Request.WorkId,"issue",request,ct));
-        Assert.Equal("APPROVED_LINES_MISMATCH",partial.Code);
-        Assert.Equal(before,balance.AdditionalIssued);
-        Assert.Equal(movements,await db.StockMovements.CountAsync(ct));
-        Assert.Equal("PENDING_STOREKEEPER",(await db.RequestWorkflows.AsNoTracking().SingleAsync(f=>f.WorkId==created.Request.WorkId,ct)).Status);
-        request=new RequestWorkflowAction(created.Request.RowVersion,Guid.NewGuid(),ApprovedItems:[new(balance.ItemId,2)]);
-        var issued=await keeper.Requests.Act(created.Request.WorkId,"issue",request,ct);
-        Assert.Equal("FULFILLED",issued.Request.Status);Assert.Equal(before+2,balance.AdditionalIssued);
-        Assert.Equal(2,issued.Items.Single().RequestedQuantity);Assert.Equal(2,issued.Items.Single().ReceivedQuantity);
-        var after=await db.StockMovements.CountAsync(ct);Assert.True(after>movements);
-        await keeper.Requests.Act(created.Request.WorkId,"issue",request,ct);
-        Assert.Equal(after,await db.StockMovements.CountAsync(ct));Assert.Equal(before+2,balance.AdditionalIssued);
-        await tx.RollbackAsync(ct);
+        // Historical test identity retained. Owner-approved 14/12 lifecycle supersedes
+        // automatic kits/norm consumption; the exact NormSql guard remains in the fixture.
+        await V3IntegrationTests.NormRefill();
     }
     private sealed class Clock(DateTime instant):TimeProvider { public override DateTimeOffset GetUtcNow()=>new(instant,TimeSpan.Zero); }
     private static HotelOpsCompactDbContext Open()
@@ -92,16 +41,16 @@ public sealed class Note2511DatabaseTests
     {
         var candidate=await (from s in db.WorkdayShifts join r in db.Roles on s.RoleId equals r.RoleId
             join ur in db.UserRoles on r.RoleId equals ur.RoleId join u in db.Users on ur.UserId equals u.UserId
-            where r.Code==code&&r.IsActive&&s.IsActive&&ur.BranchId==s.BranchId&&ur.RevokedAt==null&&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
+            where r.Code==code&&r.IsActive&&s.IsActive&&s.BranchId==db.Branches.Where(b=>b.IsActive).Min(b=>b.BranchId)&&ur.BranchId==s.BranchId&&ur.RevokedAt==null&&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
                 &&db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==s.BranchId&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidTo==null)
             select new{s.ShiftId,u.UserId}).FirstAsync(ct);
         var shift=await db.WorkdayShifts.SingleAsync(s=>s.ShiftId==candidate.ShiftId,ct);
-        var date=new DateOnly(2026,12,9);
+        var date=DateOnly.FromDateTime(DateTime.UtcNow).AddDays(14);
         var zone=await db.Branches.Where(b=>b.BranchId==shift.BranchId).Select(b=>b.Timezone).SingleAsync(ct);
         var now=TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue).AddMinutes(shift.StartMinute+10),TimeZoneInfo.FindSystemTimeZoneById(zone));
         // Only attendance fixtures change, inside the caller's rollback transaction.
         foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){
-            old.Status="ENDED";old.EndedAt=now;
+            old.Status="ENDED";old.EndedAt=old.StartedAt;
         }
         await db.SaveChangesAsync(ct);
         var day=new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now,Status="PLANNED"};

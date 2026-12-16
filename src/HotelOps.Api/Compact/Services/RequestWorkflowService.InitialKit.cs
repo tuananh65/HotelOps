@@ -22,16 +22,19 @@ public sealed partial class RequestWorkflowService
       ("P0-FILL-TOOTHBRUSH","CONSUMABLE","P0-EACH",10,"ROOM"),
       ("P0-FILL-TOOTHPASTE","CONSUMABLE","P0-TUBE",10,"ROOM"),
       ("DEMO-ITEM-4","CONSUMABLE","P0-BOTTLE",10,"ROOM"),
-      ("P0-FILL-TOILETPAPER","CONSUMABLE","P0-ROLL",5,"ROOM") ];
+      ("P0-FILL-TOILETPAPER","CONSUMABLE","P0-ROLL",5,"ROOM"),
+      ("LIN-SHEET","REUSABLE","P0-EACH",5,"LINEN"),
+      ("LIN-PILLOWCASE","REUSABLE","P0-EACH",10,"LINEN"),
+      ("DEMO-ITEM-3","REUSABLE","P0-EACH",10,"LINEN") ];
 
     private static bool PersonalEligible(PersonalMaterialOption item)=>PersonalStockRequestEligible(item.Code,item.CategoryCode,item.Classification);
     internal static bool PersonalStockRequestEligible(string code,string category,string lifecycle)=>
         lifecycle=="CONSUMABLE" && category is "AMENITIES" or "CLEANING" or "ROOM_SPARE"
-        || lifecycle=="REUSABLE" && category=="CLEANING" && WorkingKit.Any(k=>k.Code==code&&k.Lifecycle=="REUSABLE");
+        || lifecycle=="REUSABLE" && category=="CLEANING" && WorkingKit.Any(k=>k.Code==code&&k.Section=="TOOLS");
 
     private async Task<(long WarehouseId,PersonalMaterialOption[] Items)> PersonalCatalog(long branch,CancellationToken ct,bool initial=false)
     {
-        var eligible=(await PersonalMaterialItems(branch).ToArrayAsync(ct)).Where(i=>PersonalEligible(i)
+        var eligible=(await PersonalMaterialItems(branch).ToArrayAsync(ct)).Where(i=>(PersonalEligible(i)||(initial&&i.CategoryCode=="LINEN"&&i.Classification=="REUSABLE"))
             &&(!initial||WorkingKit.Any(k=>k.Code==i.Code))).ToArray();
         var warehouses=eligible.Select(i=>i.WarehouseId).Distinct().ToArray();
         Output.Require(warehouses.Length>0,"PERSONAL_WAREHOUSE_UNAVAILABLE");
@@ -58,7 +61,7 @@ public sealed partial class RequestWorkflowService
         var targets=new Dictionary<long,(decimal Quantity,string Section)>();
         foreach(var policy in WorkingKit){
             var item=items.SingleOrDefault(i=>i.Code==policy.Code);
-            if(item==null||item.Classification!=policy.Lifecycle||item.UnitCode!=policy.Unit){
+            if(item==null||item.Classification!=policy.Lifecycle||item.UnitCode!=policy.Unit||(policy.Section=="LINEN"&&item.CategoryCode!="LINEN")){
                 warnings.Add($"{policy.Code}: thiếu vật tư đang hoạt động, chính sách kho hoặc sai phân loại/đơn vị cơ sở của bộ đầu ca.");continue;
             }
             targets[item.ItemId]=(policy.Target,policy.Section);
@@ -72,8 +75,10 @@ public sealed partial class RequestWorkflowService
         var lines=new List<PersonalKitLine>();
         foreach(var target in targets.OrderBy(t=>t.Key)){
             var item=items.Single(i=>i.ItemId==target.Key);
-            var held=await PersonalUsableHolding(branch,item,ct);
-            var outstanding=await PersonalOutstanding(branch,item.ItemId,ct);
+            var linen=item.CategoryCode=="LINEN"?await CleanLinenCustody.Read(db,branch,actor.Id,duty,item.ItemId,Now,ct):null;
+            if(linen?.UnverifiedQuantity>0)warnings.Add($"{item.Code}: có số dư đồ vải chưa xác minh nguồn bàn giao của ca. Cần đối soát trước khi yêu cầu bộ đầu ca.");
+            var held=linen?.Remaining??await PersonalUsableHolding(branch,item,ct);
+            var outstanding=await PersonalOutstanding(branch,item.ItemId,ct,item.CategoryCode=="LINEN"?duty:null);
             lines.Add(new(item.ItemId,item.Name,item.Unit,target.Value.Section,target.Value.Quantity,held,outstanding,KitShortage(target.Value.Quantity,held,outstanding)));
         }
         // A preview cannot authorize a stale calculation, even when the final sum happens to be the same.
@@ -102,10 +107,11 @@ public sealed partial class RequestWorkflowService
         return held;
     }
 
-    private async Task<decimal> PersonalOutstanding(long branch,long item,CancellationToken ct)
+    private async Task<decimal> PersonalOutstanding(long branch,long item,CancellationToken ct,long? linenDuty=null)
     {
+        var linenRequests=linenDuty==null?Array.Empty<long>():await CleanLinenCustody.Requests(db,branch,actor.Id,linenDuty.Value,ct);
         var requests=await (from d in db.InventoryDocuments.AsNoTracking() join l in db.InventoryDocumentLines on d.DocumentId equals l.DocumentId
-            where d.BranchId==branch&&d.CreatedBy==actor.Id&&d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId==null&&l.ItemId==item
+            where d.BranchId==branch&&d.CreatedBy==actor.Id&&d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId==null&&l.ItemId==item&&(linenDuty==null||linenRequests.Contains(d.DocumentId))
             select new{l.LineId,d.Status,d.ClosedAt,l.RequestedQty,l.ApprovedQty,l.ConversionFactor}).ToArrayAsync(ct);
         decimal total=0;
         foreach(var request in requests){

@@ -3,6 +3,7 @@ import { dateKey, timestamp } from "./api";
 import { AlertPopup } from "./alert-popup";
 import { Empty, State, useQuery } from "./ui";
 import UsePersonalMaterial from "./use-personal-material";
+import CleanLinenCustody from "./clean-linen-custody";
 import {
   activeHousekeepingShift,
   type WorkdaySnapshot,
@@ -75,6 +76,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
   const reusable = rows.flatMap((row) =>
     (row.reusableItems || []).filter((item) => item.quantity > 0),
   );
+  const linenCodes=["LIN-SHEET","LIN-PILLOWCASE","DEMO-ITEM-3","LIN-BLANKET","LIN-PILLOW","P0-FILL-FACETOWEL"];
   useEffect(() => {
     setUsing(null);
   }, [active?.assignmentId]);
@@ -116,7 +118,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
                         <td>{supplyQuantity(item.returned)}</td>
                         <td>{supplyQuantity(item.remaining)}</td>
                         <td>
-                          <button
+                          {!["DEMO-ITEM-2","P0-FILL-BODYWASH","P0-FILL-TOOTHBRUSH","P0-FILL-TOOTHPASTE","DEMO-ITEM-4","P0-FILL-TOILETPAPER"].includes(item.code) ? <button
                             disabled={item.available <= 0}
                             onClick={() => {
                               setNotice("");
@@ -124,11 +126,11 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
                             }}
                           >
                             Ghi nhận sử dụng
-                          </button>
+                          </button> : <span>Ghi tại checklist phòng</span>}
                         </td>
                       </tr>
                     ))}
-                    {reusable.map((item) => (
+                    {reusable.filter(item=>!linenCodes.includes(item.code)).map((item) => (
                       <tr key={`reusable-${item.positionId}`}>
                         <td>
                           {item.name}
@@ -149,6 +151,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
           </State>
         )}
       </State>
+      {active && <CleanLinenCustody key={active.assignmentId} branch={branch} assignmentId={active.assignmentId} revision={revision+refresh}/>}
       {using && active && (
         <UsePersonalMaterial
           balance={using}

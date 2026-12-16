@@ -7,6 +7,7 @@ namespace HotelOps.Api.Compact.Controllers;
 [ApiController,Authorize,Route("api/v2/supplies")]
 public sealed class SuppliesController(SupplyConfigurationService configuration,StaffSupplyService supplies):ControllerBase
 {
+    [HttpGet("linen-custody")] public Task<object> LinenCustody(long branchId,long assignmentId,CancellationToken ct)=>supplies.LinenCustody(branchId,assignmentId,ct);
     [HttpGet("configuration")] public Task<IReadOnlyList<SupplyConfigurationDto>> Configuration(long branchId,CancellationToken ct)=>configuration.List(branchId,ct);
     [HttpPut("configuration")] public Task<SupplyConfigurationDto> Save(SaveSupplyConfigurationRequest request,CancellationToken ct)=>configuration.Save(request,ct);
     [HttpGet("allocations")] public Task<IReadOnlyList<StaffSupplyAllocationDto>> Allocations(long branchId,long? userId,long? assignmentId,CancellationToken ct)=>supplies.List(branchId,userId,ct,assignmentId);

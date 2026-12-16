@@ -34,7 +34,7 @@ public sealed partial class V3IntegrationTests
         await using var setup=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,Ct);
         var f=new Fixture(db,setup){Branch=await db.Branches.Where(b=>b.IsActive).MinAsync(b=>b.BranchId)};
         f.Warehouse=await db.Warehouses.Where(w=>w.BranchId==f.Branch&&w.IsActive).Select(w=>w.WarehouseId).SingleAsync();
-        await f.Login("HK_STAFF");var(item,_)=await f.Reusable();var room=await UnallocatedRaceRoom(f,item);
+        await f.Login("HOUSEKEEPING_SUPERVISOR");var(item,_)=await f.Reusable();var room=await UnallocatedRaceRoom(f,item);
         var current=await db.ReusablePositions.Where(p=>p.RoomId==room&&p.ItemId==item&&p.Status=="IN_USE").SumAsync(p=>(decimal?)p.Quantity)??0;
         var input=new RoomAllocationRequest(f.Branch,f.Warehouse,await f.Department(),item,[room],current+2,true,Guid.NewGuid());
         var before=await db.StockMovements.CountAsync();
@@ -73,7 +73,7 @@ public sealed partial class V3IntegrationTests
         await using var setup=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,Ct);
         var f=new Fixture(db,setup){Branch=await db.Branches.Where(b=>b.IsActive).MinAsync(b=>b.BranchId)};
         f.Warehouse=await db.Warehouses.Where(w=>w.BranchId==f.Branch&&w.IsActive).Select(w=>w.WarehouseId).SingleAsync();
-        await f.Login("HK_STAFF");var(item,_)=await f.Reusable();var room=await UnallocatedRaceRoom(f,item);
+        await f.Login("HOUSEKEEPING_SUPERVISOR");var(item,_)=await f.Reusable();var room=await UnallocatedRaceRoom(f,item);
         var current=await db.ReusablePositions.Where(p=>p.RoomId==room&&p.ItemId==item&&p.Status=="IN_USE").SumAsync(p=>(decimal?)p.Quantity)??0;
         // Two deliveries of two each would exceed the target gap of three. The first
         // leaves the request PARTIALLY_ISSUED, so the loser reaches the target guard.
@@ -101,7 +101,7 @@ public sealed partial class V3IntegrationTests
     [V3DatabaseFact]
     public async Task BulkMultipleRoomsPartialDeliveryRetryAndRemainingIssuePreserveExactQuantities()
     {
-        await using var f=await Open();await f.Login("HK_STAFF");var(item,_)=await f.Reusable();
+        await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var(item,_)=await f.Reusable();
         var rooms=await f.Db.Rooms.Where(r=>r.BranchId==f.Branch&&r.IsActive).OrderByDescending(r=>r.RoomId).Select(r=>r.RoomId).Take(2).ToArrayAsync();
         Assert.Equal(2,rooms.Length);
         var before=new Dictionary<long,decimal>();
@@ -125,7 +125,7 @@ public sealed partial class V3IntegrationTests
         }
         await Post(requests[0],1);await Post(requests[1],3);
         Assert.Equal("PARTIALLY_ISSUED",requests[0].Status);Assert.Equal("FULLY_ISSUED",requests[1].Status);
-        await f.Login("HK_STAFF");
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
         var retry=JsonSerializer.SerializeToElement(await f.Documents.RequestRoomAllocation(input,Ct));
         Assert.True(retry.GetProperty("alreadyApplied").GetBoolean());
         Assert.Equal(receipt.GetProperty("documentIds").GetRawText(),retry.GetProperty("documentIds").GetRawText());
@@ -139,7 +139,7 @@ public sealed partial class V3IntegrationTests
             var fulfillment=await f.Db.VMaterialFulfillments.SingleAsync(v=>v.LineId==line.LineId);
             Assert.Equal(3,fulfillment.IssuedBaseQty);Assert.Equal(0,fulfillment.MissingBaseQty);
         }
-        await f.Login("HK_STAFF");
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
         Assert.True(JsonSerializer.SerializeToElement(await f.Documents.RequestRoomAllocation(input,Ct)).GetProperty("alreadyApplied").GetBoolean());
         Assert.Equal(stock-6,await f.Db.StockMovements.Where(m=>m.WarehouseId==f.Warehouse&&m.ItemId==item).SumAsync(m=>m.SignedBaseQty));
         Assert.Equal(movements+3,await f.Db.StockMovements.CountAsync());

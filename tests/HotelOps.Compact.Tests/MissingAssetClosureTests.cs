@@ -16,7 +16,7 @@ namespace HotelOps.Compact.Tests;
 [Collection("Note2511 SQL")]
 public sealed class MissingAssetClosureTests
 {
-    private sealed class Clock:TimeProvider { public override DateTimeOffset GetUtcNow()=>new(2026,12,9,2,10,0,TimeSpan.Zero); }
+    private sealed class Clock:TimeProvider { public override DateTimeOffset GetUtcNow()=>new(DateTime.UtcNow.Date.AddDays(14).AddHours(2).AddMinutes(10),TimeSpan.Zero); }
     private sealed class Accessor:IHttpContextAccessor { public HttpContext? HttpContext {get;set;} }
     private static JsonElement Json(object value)=>JsonSerializer.SerializeToElement(value,new JsonSerializerOptions{PropertyNamingPolicy=JsonNamingPolicy.CamelCase});
     [V3DatabaseFact]
@@ -43,10 +43,10 @@ public sealed class MissingAssetClosureTests
                     &&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
                     &&db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==s.BranchId&&m.DepartmentId==s.DepartmentId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=now&&m.ValidTo==null)
                 orderby s.BranchId,u.UserId select new{s,u.UserId}).FirstAsync(ct);
-            foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=now;}
+            foreach(var old in await db.WorkdayAssignments.Where(a=>a.UserId==candidate.UserId&&a.Status=="WORKING").ToArrayAsync(ct)){old.Status="ENDED";old.EndedAt=old.StartedAt;}
             await db.SaveChangesAsync(ct);
             var selectedShift=role=="HK_STAFF"?await DispatchRegressionFixture.CreateHousekeepingSuccessor(db,candidate.s,ct):candidate.s;
-            var attendance=new WorkdayAssignment{ShiftId=selectedShift.ShiftId,UserId=candidate.UserId,WorkDate=new(2026,12,9),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=candidate.UserId};
+            var attendance=new WorkdayAssignment{ShiftId=selectedShift.ShiftId,UserId=candidate.UserId,WorkDate=DateOnly.FromDateTime(now.AddHours(7)),Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=candidate.UserId};
             db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,attendance,ct));await db.SaveChangesAsync(ct);return(attendance,candidate.s.BranchId);
         }
         var (day,branch)=await Attendance("HK_STAFF");

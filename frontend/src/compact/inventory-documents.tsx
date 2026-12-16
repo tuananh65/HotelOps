@@ -204,6 +204,7 @@ export default function InventoryDocuments({
       commands.push(["cancel", "Hủy bản nháp"]);
     if (
       doc.kind === "REPLENISHMENT" &&
+      !context.workflowLinked &&
       can("REPLENISHMENT_CLOSE") &&
       hasLines &&
       ["REQUESTED", "PARTIALLY_RECEIVED", "FULLY_RECEIVED"].includes(doc.status)

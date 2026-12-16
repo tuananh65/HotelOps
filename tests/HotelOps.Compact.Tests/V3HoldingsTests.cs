@@ -17,14 +17,17 @@ public sealed partial class V3IntegrationTests
             where s.BranchId==f.Branch&&s.IsActive&&r.Code=="HK_STAFF" orderby s.StartMinute select s).FirstAsync();
         var date=new DateOnly(2026,12,8);var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);
         f.Clock=new Clock(now);
-        foreach(var old in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=now;}
+        foreach(var old in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=old.StartedAt;}
+        await f.Db.SaveChangesAsync();
         f.Db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(f.Db,new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=user,CreatedAt=now}));
         await f.Db.SaveChangesAsync();await f.Login("HK_STAFF");return user;
     }
 
     private static async Task<(InventoryDocument Issue,InventoryDocumentLine Line)> ManualIssue(Fixture f,decimal quantity,bool reusable=false)
     {
-        var item=reusable?(await f.Reusable()).Item:await (from b in f.Db.StockBatches join p in f.Db.ItemLifecycleProfiles on new{b.BranchId,b.ItemId} equals new{p.BranchId,p.ItemId}
+        // Personal reusable custody uses a cleaning tool, not the first warehouse
+        // reusable (which can be room equipment or linen with another workflow).
+        var item=reusable?await f.Db.InventoryItems.Where(i=>i.Code=="CL-MOP"&&i.IsActive).Select(i=>i.ItemId).SingleAsync(Ct):await (from b in f.Db.StockBatches join p in f.Db.ItemLifecycleProfiles on new{b.BranchId,b.ItemId} equals new{p.BranchId,p.ItemId}
             where b.WarehouseId==f.Warehouse&&b.Status=="READY"&&b.WarehouseQuantity>=quantity&&p.Classification=="CONSUMABLE"&&p.ExpiryPolicy=="NONE"
             orderby b.ItemId select b.ItemId).FirstAsync();
         var unit=await f.Db.InventoryItems.Where(i=>i.ItemId==item).Select(i=>i.BaseUnitId).SingleAsync();

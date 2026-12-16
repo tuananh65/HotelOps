@@ -10,13 +10,16 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class WorkService
 {
-    private static bool CleaningReportMatches(string? snapshot,IReadOnlyList<long>? ids)
+    private static bool CleaningReportMatches(string? snapshot,IReadOnlyList<long>? ids)=>CleaningMaterialReportMatches(snapshot,ids,null);
+    private static bool CleaningMaterialReportMatches(string? snapshot,IReadOnlyList<long>? ids,CleaningMaterialSubmission? materials)
     {
         if(snapshot==null||ids==null)return false;
         try{
             using var report=JsonDocument.Parse(snapshot);
             return report.RootElement.TryGetProperty("attachmentIds",out var recorded)
-                &&recorded.EnumerateArray().Select(x=>x.GetInt64()).Order().SequenceEqual(ids.Order());
+                &&recorded.EnumerateArray().Select(x=>x.GetInt64()).Order().SequenceEqual(ids.Order())
+                &&(report.RootElement.TryGetProperty("materialSubmission",out var saved)
+                    ?JsonSerializer.Serialize(JsonSerializer.Deserialize<CleaningMaterialSubmission>(saved.GetRawText()))==JsonSerializer.Serialize(materials):materials==null);
         }catch(JsonException){return false;}
     }
     private readonly string? cleaningEvidenceRoot;
@@ -59,7 +62,8 @@ public sealed partial class WorkService
             Output.Require(cleaningEvidenceRoot!=null,"EVIDENCE_STORAGE_NOT_CONFIGURED",500);
             await EvidenceService.ValidateStoredCleaningImage(photo,cleaningEvidenceRoot!,ct);
         }
-        return JsonSerializer.Serialize(new{reportType="cleaning-completion",attachmentIds=ids,
+        var materials=await CommitCleaningMaterials(work,assignment,execution.OccurredAt,request,ct);
+        return JsonSerializer.Serialize(new{reportType="cleaning-completion",reportVersion=3,turnoverNo=work.TurnoverNo,operationKey=request.OperationKey,attachmentIds=ids,materials,materialSubmission=request.MaterialReport,
             workId=work.WorkId,roomId=work.RoomId,assignmentId=assignment.AssignmentId,
             userId=actor.Id,executionEventId=execution.WorkEventId,executionStartedAt=execution.OccurredAt,
             submittedAt=Now,note=request.Reason});

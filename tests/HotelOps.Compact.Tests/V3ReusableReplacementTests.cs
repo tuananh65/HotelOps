@@ -13,7 +13,7 @@ public sealed partial class V3IntegrationTests
     public async Task ReusableReplacementRequiresApprovalAndPhysicalIssueBeforeRecoveryAndInspection()
     {
         await using var f=await Open();
-        await f.Login("HK_STAFF");
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
         var initial=await f.Request(2);
         var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==initial.DocumentId);
         var store=await f.Login("STOREKEEPER");

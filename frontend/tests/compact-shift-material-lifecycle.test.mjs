@@ -196,6 +196,13 @@ test(
             pendingReconciliations: [],
           };
         else if (path === "supplies/allocations") json = state.rows;
+        else if (path === "supplies/linen-custody") {
+          assert.equal(method, "GET");
+          assert.equal(url.searchParams.get("branchId"), "1");
+          assert.equal(url.searchParams.get("assignmentId"), "501");
+          if (!state.active) return route.fulfill({ status: 403, json: { title: "ACTIVE_SHIFT_REQUIRED" } });
+          json = { items: [] };
+        }
         else if (path === "requests/materials") json = { items: [], total: 0 };
         else if (path === "workspace/options")
           json = {
@@ -476,7 +483,7 @@ test(
           },
         );
       await t.test(
-        "HK navigation is dedicated and cleaning completion remains photos-only",
+        "HK navigation is dedicated and checklist completion uses no standalone personal USE",
         () => {
           const app = readFileSync(
             new URL("../src/compact/app.tsx", import.meta.url),
@@ -495,6 +502,7 @@ test(
             completion,
             /UsePersonalMaterial|ShiftSupplyBalances|supplies\/balances\/.*use/,
           );
+          assert.match(completion, /materialReport:materials/);
         },
       );
     } finally {

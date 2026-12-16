@@ -105,7 +105,10 @@ public sealed class HousekeepingDispatchSupportTests
             // Align the SQL-default upload timestamp with the fixture's execution clock.
             (await f.Db.Attachments.SingleAsync(a => a.AttachmentId == photoId, Ct)).CreatedAt = f.Clock.Now;
             await f.Db.SaveChangesAsync(Ct);
-            await work.Act(support.WorkId, "complete", Action(support) with { AttachmentIds = [photoId] }, Ct);
+            await f.CleaningCatalog();
+            var preview = await work.CleaningMaterialChecklist(support.WorkId, Ct);
+            await work.Act(support.WorkId, "complete", Action(support) with { AttachmentIds = [photoId],
+                MaterialReport = new(preview.Version, preview.Lines.Select(l => new CleaningMaterialAnswer(l.ItemId, 0, true, null)).ToArray()) }, Ct);
         }
         finally
         {

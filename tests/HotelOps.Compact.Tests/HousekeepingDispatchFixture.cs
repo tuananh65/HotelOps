@@ -72,16 +72,16 @@ internal sealed class HousekeepingDispatchFixture : IAsyncDisposable
 
     private HousekeepingDispatchFixture(HotelOpsCompactDbContext db, IDbContextTransaction? tx) { Db = db; transaction = tx; }
 
-    public static HotelOpsCompactDbContext Database(bool race)
+    public static async Task<HotelOpsCompactDbContext> Database(bool race)
     {
         var connection = Environment.GetEnvironmentVariable(race ? "HOTELOPS_DISPATCH_CONCURRENCY_TEST" : "HOTELOPS_DISPATCH_TEST")!;
-        var parsed = new SqlConnectionStringBuilder(connection);
+        var parsed = IsolatedFixtureTarget.ValidateConfiguration(connection, race ? "C" : "B");
         Assert.Contains(parsed.InitialCatalog, race
-            ? new[] { "HotelOpsCompactDispatchTest20261206200802", "HotelOpsCompactCycleTest20261207" }
+            ? new[] { "HotelOpsCompactDispatchTest20261206200802" }
             : new[] { "HotelOpsCompactDispatchTest202612062008", "HotelOpsCompactCycleTest20261207" });
-        Assert.Equal("localhost", parsed.DataSource, ignoreCase: true);
-        Assert.True(parsed.IntegratedSecurity, "Only local integrated authentication is authorized.");
-        return new(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
+        var db = new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
+        try { await IsolatedFixtureTarget.Verify(db, race ? "C" : "B", Ct); return db; }
+        catch { await db.DisposeAsync(); throw; }
     }
 
     public static HousekeepingDispatchFixture Worker(HotelOpsCompactDbContext db, HousekeepingDispatchFixture seed, Actor actor)
@@ -93,7 +93,7 @@ internal sealed class HousekeepingDispatchFixture : IAsyncDisposable
 
     public static async Task<HousekeepingDispatchFixture> Open(bool race = false)
     {
-        var db = Database(race);
+        var db = await Database(race);
         var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, Ct);
         var f = new HousekeepingDispatchFixture(db, tx);
         try { await f.Seed(); return f; }
@@ -149,6 +149,24 @@ internal sealed class HousekeepingDispatchFixture : IAsyncDisposable
         Actor = new(new TestContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([
             new(ClaimTypes.NameIdentifier, userId.ToString()), new("session_id", session.SessionId.ToString())], "DispatchSqlTest")) } });
         return Actor;
+    }
+
+    public async Task CleaningCatalog()
+    {
+        // The branch is synthetic. Reuse the verified catalog's existing lifecycle policy;
+        // no stock or holdings are created for zero-use completion scenarios.
+        string[] codes = ["DEMO-ITEM-2", "P0-FILL-BODYWASH", "P0-FILL-TOOTHBRUSH", "P0-FILL-TOOTHPASTE",
+            "DEMO-ITEM-4", "P0-FILL-TOILETPAPER", "LIN-SHEET", "LIN-PILLOWCASE", "DEMO-ITEM-3"];
+        var source = await (from p in Db.ItemLifecycleProfiles.AsNoTracking()
+            join i in Db.InventoryItems on p.ItemId equals i.ItemId
+            where p.BranchId != Branch && i.IsActive && codes.Contains(i.Code)
+            orderby p.BranchId select p).ToArrayAsync(Ct);
+        var policies = source.GroupBy(p => p.ItemId).Select(g => g.First()).ToArray();
+        Assert.Equal(codes.Length, policies.Length);
+        foreach (var p in policies)
+            Db.ItemLifecycleProfiles.Add(new() { BranchId = Branch, ItemId = p.ItemId,
+                Classification = p.Classification, ExpiryPolicy = p.ExpiryPolicy, UpdatedAt = Clock.Now, UpdatedBy = Manager });
+        await Db.SaveChangesAsync(Ct);
     }
 
     public async Task<WorkdayShift> NewShift(string roleCode, int start, int end, long? previous = null)

@@ -64,13 +64,13 @@
 | Kiểu | Định nghĩa từ source |
 |---|---|
 | `CreateRefillWorkflowRequest` | `public sealed record CreateRefillWorkflowRequest(long AllocationId,IReadOnlyList<SupplyIssueQuantity> Items,string Reason,Guid OperationKey)` |
-| `CreateReplenishmentWorkflowRequest` | `public sealed record CreateReplenishmentWorkflowRequest(long BranchId,long WarehouseId,IReadOnlyList<SupplyIssueQuantity> Items,string Reason,Guid OperationKey,long? PriorityId=null)` |
+| `CreateReplenishmentWorkflowRequest` | `public sealed record CreateReplenishmentWorkflowRequest(long BranchId,long WarehouseId,IReadOnlyList<SupplyIssueQuantity> Items,string Reason,Guid OperationKey,long? PriorityId=null, string? SupplierName=null,Guid? RequirementKey=null,long? SourceDemandDocumentId=null,long? LinkToWorkId=null,string? LinkRowVersion=null,string? IndependentReason=null)` |
 | `RequestWorkflowAction` | `public sealed record RequestWorkflowAction(string RowVersion,Guid OperationKey,string? Reason=null,IReadOnlyList<SupplyIssueQuantity>? ApprovedItems=null)` |
-| `ReceiveReplenishmentWorkflowRequest` | `public sealed record ReceiveReplenishmentWorkflowRequest(string RowVersion,Guid OperationKey,IReadOnlyList<SupplyIssueQuantity> Items,string? SupplierName=null,string? Note=null)` |
+| `ReceiveReplenishmentWorkflowRequest` | `public sealed record ReceiveReplenishmentWorkflowRequest(string RowVersion,Guid OperationKey,IReadOnlyList<SupplyIssueQuantity> Items,string? SupplierName=null,string? Note=null, string? DeliveryReference=null,IReadOnlyList<ReplenishmentDeliveryLine>? DeliveryLines=null)` |
 | `RequestWorkflowSummary` | `public sealed record RequestWorkflowSummary(long WorkId,string Number,string RequestType,string Title,long BranchId,long? RoomId,long CreatedBy,long? RequesterDepartmentId,long? TargetDepartmentId,string Status,string? QueueRole,long? HandlerUserId,long? PriorityId,DateTime CreatedAt,DateTime UpdatedAt,Guid? CorrelationId,string RowVersion,bool Structured,string? CreatedByName=null,string? HandlerName=null)` |
 | `RequestWorkflowLineDto` | `public sealed record RequestWorkflowLineDto(long ItemId,string Name,long UnitId,decimal RequestedQuantity,decimal? ApprovedQuantity,decimal StockAtRequest,decimal MinimumAtRequest,decimal? CurrentStock,decimal ReceivedQuantity)` |
 | `RequestWorkflowHistoryDto` | `public sealed record RequestWorkflowHistoryDto(long EventId,string Action,string? PreviousStatus,string NewStatus,string? PreviousQueue,string? NewQueue,long? PreviousHandler,long? NewHandler,long ActorUserId,string ActorRole,DateTime At,string? Reason,long? DocumentId,Guid CorrelationId,string? PreviousVersion)` |
-| `RequestWorkflowDetail` | `public sealed record RequestWorkflowDetail(RequestWorkflowSummary Request,string? Description,long? AllocationId,long? WarehouseId,long? DocumentId,long? ParentRequestWorkId,IReadOnlyList<RequestWorkflowLineDto> Items,IReadOnlyList<RequestWorkflowHistoryDto> History,IReadOnlyList<string> Actions,string? ActionBlockedReason=null)` |
+| `RequestWorkflowDetail` | `public sealed record RequestWorkflowDetail(RequestWorkflowSummary Request,string? Description,long? AllocationId,long? WarehouseId,long? DocumentId,long? ParentRequestWorkId,IReadOnlyList<RequestWorkflowLineDto> Items,IReadOnlyList<RequestWorkflowHistoryDto> History,IReadOnlyList<string> Actions,string? ActionBlockedReason=null,ReplenishmentContext? Replenishment=null)` |
 
 ## 4.6.2.8 ReusableRequests
 
@@ -81,3 +81,9 @@
 | `ReusableMoveRequest` | `public sealed record ReusableMoveRequest([Required]string RowVersion,Guid OperationKey,decimal Quantity,[Required]string Status, long? WarehouseId,long? UserId,long? RoomId,[Required,StringLength(2000)]string Reason,long? WorkId=null,bool Replace=false)` |
 | `ReusableWriteOffRequest` | `public sealed record ReusableWriteOffRequest([Required]string RowVersion,Guid OperationKey,decimal Quantity,[Required,StringLength(2000)]string Reason)` |
 | `DecideWriteOffRequest` | `public sealed record DecideWriteOffRequest([Required]string RowVersion,Guid OperationKey,bool Approve,[StringLength(2000)]string? Reason)` |
+
+## BF04/1 — delivery records (Round AC)
+
+`ReplenishmentPlanRequest`: RowVersion, OperationKey, SupplierName (1–200), ExpectedOn, Items, Reason. `ReplenishmentDeliveryLine`: RequestedItemId, DeliveredItemId, DeliveredQuantity, AcceptedQuantity, RejectedQuantity, Condition (GOOD/DAMAGED/EXPIRED/DIRTY/UNVERIFIED), AcceptExcess, Reason.
+
+`ReplenishmentContext`: Version, SupplierName, Plan, Deliveries. Plan lưu actor/time; delivery lưu Identity, SupplierName, DeliveryReference (1–100), Lines, PayloadHash, ReceiverId, At, ReceiptId nullable. Các DTO ở RequestWorkflowContracts.cs là nguồn contract; không trả EF entities. OperationKey dùng retry HTTP; RequirementKey dùng nhu cầu; Identity supplier delivery khác cả hai. Requested và approved lịch sử không bị viết lại.

@@ -168,10 +168,10 @@ test("retry reuses uploaded IDs and operation key instead of uploading duplicate
   assert.equal(calls[1].body.operationKey, calls[2].body.operationKey);
   assert.deepEqual(calls[2].body.attachmentIds, [81]);
 });
-test("housekeeping defaults preserve complete endpoint", async () => {
+test("housekeeping cannot submit a photo-only report without its material checklist", async () => {
   const { calls, saved } = await run(undefined);
-  assert.equal(saved, 1);
-  assert.equal(calls[1].path, "work/21/actions/complete");
+  assert.equal(saved, 0);
+  assert.equal(calls.length, 0);
 });
 test("maintenance uses supervisor handover only and pending blocks acceptance and start", async () => {
   const source = (await readFile("src/compact/work.tsx", "utf8")).replace(

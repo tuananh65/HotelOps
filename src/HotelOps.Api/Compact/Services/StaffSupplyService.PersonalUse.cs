@@ -20,6 +20,9 @@ public sealed partial class StaffSupplyService
             &&a.Action=="PERSONAL_USE"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(retry!=null){Output.Require(retry.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{balanceId,alreadyApplied=true};}
         Output.Version(balance.RowVersion,input.RowVersion);
+        var itemCode=await db.InventoryItems.Where(i=>i.ItemId==balance.ItemId).Select(i=>i.Code).SingleAsync(ct);
+        if(await access.HasRole("HK_STAFF",allocation.BranchId,ct))
+            Output.Require(!WorkService.CleaningMaterials.Any(i=>!i.Linen&&i.Code==itemCode),"ROOM_AMENITY_CHECKLIST_REQUIRED",409);
         var assignment=await db.WorkdayAssignments.SingleAsync(a=>a.AssignmentId==allocation.AssignmentId,ct);
         Output.Require(assignment.Status=="WORKING"&&assignment.EndedAt==null,"ACTIVE_SHIFT_REQUIRED");
         // HK retains custody until manual closure, including finishing work after the scheduled end.

@@ -1,4 +1,5 @@
 import { AlertPopup } from "./alert-popup";
+import CleaningMaterialChecklist from "./cleaning-material-checklist";
 import CleaningCompletionReport, {
   CleaningReportHistory,
   RelatedCleaningReport,
@@ -1577,6 +1578,7 @@ export default function Work({
                       chữa, ghi lý do để trưởng đội xác nhận yêu cầu mua mới.
                     </p>
                   )}
+                  {!command && choices.includes("complete") && ["CLEANING","REWORK"].includes(w.kind) && w.status === "IN_PROGRESS" && <CleaningMaterialChecklist workId={w.workId} />}
                   {detail.data?.hasOpenRoomIssues &&
                     ["CLEANING", "REWORK"].includes(w.kind) &&
                     w.status === "IN_PROGRESS" && (

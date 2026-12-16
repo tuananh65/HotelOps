@@ -42,10 +42,12 @@ public sealed class AccountManagementTests
         var connection=Environment.GetEnvironmentVariable("HOTELOPS_ACCOUNT_TEST")!;
         Assert.Matches("^HotelOpsCompactWorkdayTestAccount[0-9]+$",new SqlConnectionStringBuilder(connection).InitialCatalog);
         await using var db=new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
+        await using var rollback=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var clock=TimeProvider.System;var hash=new PasswordHasher<User>();
         var admin=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId
             where r.Code=="SYS_ADMIN"&&ur.RevokedAt==null&&u.AccountStatus=="ACTIVE" select u).FirstAsync();
         var adminPassword=TemporaryAccountPassword.Generate();admin.PasswordHash=hash.HashPassword(admin,adminPassword);admin.TemporaryPasswordExpiresAt=null;
+        admin.Email="aa-admin-"+Guid.NewGuid().ToString("N")+"@example.invalid";
         var adminSession=new UserSession{UserId=admin.UserId,TokenHash=RandomNumberGenerator.GetBytes(32),SecurityStamp=admin.SecurityStamp,CreatedAt=DateTime.UtcNow,ExpiresAt=DateTime.UtcNow.AddHours(1)};
         db.UserSessions.Add(adminSession);
         var target=new User{Username="qa_account_"+Guid.NewGuid().ToString("N")[..8],EmployeeCode="QA"+Guid.NewGuid().ToString("N")[..8],FullName="Account reset test",Email="qa-"+Guid.NewGuid().ToString("N")+"@example.invalid",SecurityStamp=Guid.NewGuid(),AccountStatus="ACTIVE",EmploymentStatus="ACTIVE",CreatedAt=DateTime.UtcNow};
@@ -60,7 +62,15 @@ public sealed class AccountManagementTests
         var service=new AccountManagementService(db,access,atomic,actor,audit,hash,clock,mail);
         async Task<User> Reload(){db.ChangeTracker.Clear();return await db.Users.SingleAsync(u=>u.UserId==targetId);}
         ResetAccountPasswordRequest Request(User u,string? password=null)=>new(Convert.ToBase64String(u.RowVersion),password??adminPassword,"Verified employee password reset request");
-        async Task Fail(string expected,Func<Task<object>> action){var error=await Assert.ThrowsAsync<ApiException>(action);Assert.Equal(expected,error.Code);}
+        // CLASS B uses a caller-owned rollback transaction. Preserve the state
+        // between negative cases with explicit savepoints; this is not evidence
+        // of Atomic's transaction ownership, which requires a CLASS C test.
+        async Task Fail(string expected,Func<Task<object>> action){
+            await rollback.CreateSavepointAsync("negative_case");
+            var error=await Assert.ThrowsAsync<ApiException>(action);
+            await rollback.RollbackToSavepointAsync("negative_case");
+            db.ChangeTracker.Clear();Assert.Equal(expected,error.Code);
+        }
         var detail=JsonSerializer.SerializeToElement(await service.Detail(targetId,default));Assert.True(detail.GetProperty("roles").GetArrayLength()==0);
         target=await Reload();
         await Fail("EMAIL_ALREADY_USED",()=>service.Update(targetId,new(Convert.ToBase64String(target.RowVersion),"Test",admin.Email,null),default));
@@ -99,6 +109,7 @@ public sealed class AccountManagementTests
         target=await Reload();await Fail("TEMPORARY_PASSWORD_EXPIRED",()=>auth.ChangePassword(new(mail.Password!,permanent),default));
         target=await Reload();target.TemporaryPasswordExpiresAt=DateTime.UtcNow.AddHours(24);await db.SaveChangesAsync();
         await auth.ChangePassword(new(mail.Password!,permanent),default);
+        await db.SaveChangesAsync();
         target=await Reload();Assert.Null(target.TemporaryPasswordExpiresAt);Assert.Equal(PasswordVerificationResult.Success,hash.VerifyHashedPassword(target,target.PasswordHash!,permanent));
         Assert.False(await db.UserSessions.AnyAsync(s=>s.UserId==targetId&&s.RevokedAt==null));
     }

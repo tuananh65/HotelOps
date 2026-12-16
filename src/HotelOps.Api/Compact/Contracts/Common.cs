@@ -9,7 +9,8 @@ public record VersionRequest([Required] string RowVersion);
 public record ActionRequest([Required] string RowVersion, Guid OperationKey, string? Reason = null,
     long? UserId = null, long? RelatedId = null, decimal? Progress = null, DateTime? DueAt = null,
     IReadOnlyList<ApprovedLineRequest>? ApprovedLines = null, long? PriorityId = null, long? SeverityId = null, long? CategoryId = null,
-    [Range(10,30)] int? DurationMinutes = null, IReadOnlyList<long>? AttachmentIds = null, bool IsCrossFloorSupport = false);
+    [Range(10,30)] int? DurationMinutes = null, IReadOnlyList<long>? AttachmentIds = null, bool IsCrossFloorSupport = false,
+    CleaningMaterialSubmission? MaterialReport = null);
 public sealed record ApprovedLineRequest(long LineId, decimal Quantity);
 public sealed record CreateWorkRequest(long BranchId, [Required] string Kind,
     [Required(ErrorMessage="Vui lòng nhập tiêu đề."),StringLength(250,ErrorMessage="Tiêu đề không được vượt quá 250 ký tự.")] string Title, string? Description,

@@ -71,7 +71,7 @@ Entry point hiện tại chỉ đăng ký controller thuộc `HotelOps.Api.Compa
 |---|---|
 | Quản trị hệ thống — `SYS_ADMIN` | Tài khoản, role/grant, danh mục và audit theo quyền; không suy ra toàn quyền nghiệp vụ. |
 | Chủ sở hữu — `OWNER` | Tổng hợp nhiều chi nhánh, drill-down và báo cáo; WorkService chặn sửa công việc. |
-| Quản lý vận hành — `OPERATION_MANAGER` | Lịch/nhân sự chi nhánh, cấu hình vật tư, tài sản, phê duyệt bổ sung kho/điều chuyển/thay tài sản; bị chặn sửa INCIDENT/INTERNAL_REQUEST/OPERATIONAL thông thường. |
+| Quản lý vận hành — `OPERATION_MANAGER` | Lịch/nhân sự chi nhánh, cấu hình vật tư, tài sản, xem bổ sung kho BF-04, phê duyệt điều chuyển/thay tài sản; approval bổ sung kho chỉ còn cho hồ sơ lịch sử có authority hợp lệ; bị chặn sửa INCIDENT/INTERNAL_REQUEST/OPERATIONAL thông thường. |
 | Giám sát buồng phòng — `HOUSEKEEPING_SUPERVISOR` | Phân công, kiểm tra dọn phòng, xác nhận và kiểm tra khắc phục. `ROOM_VIEW` bị Access loại riêng cho role này; hàng đợi buồng phòng là đường truy cập khác. |
 | Nhân viên buồng phòng — `HK_STAFF` | Công việc được giao, báo cáo ảnh, vật tư theo ca, báo thiếu/hỏng đúng ngữ cảnh thực hiện. |
 | Trưởng đội bảo trì — `MAINTENANCE_SUPERVISOR` | Nhận yêu cầu, giao nhân viên bảo trì, xử lý kết quả/thay tài sản; một số đường tương thích xử lý bên ngoài còn lưu trong code. |
@@ -206,3 +206,23 @@ Các NFR dưới đây là ràng buộc source hiện có. Không đặt SLA, t�
 ## Record of Changes — 28/11/2026
 
 Đối chiếu bổ sung với source baseline `5495c8503497d70d4d0e9b7282581468d783dbea`: sửa output theo finding đã xác minh, giữ các snapshot và kết quả kiểm tra lịch sử đúng ngữ cảnh. [Requirement/lỗi implementation còn mở](testing/implementation-gaps.md) là giới hạn áp dụng cho các nhãn đầy đủ source, không phải xác nhận chức năng không có lỗi. [Change log và verification](../plans/261128-0007-output-reconciliation/07_CHANGE_LOG.md). Không thay đổi source hoặc cấp quyền mới.
+
+## Bổ sung được owner phê duyệt — HK01/HK02/RM01, 15/12/2026
+
+Các quy tắc dưới đây ưu tiên hơn mô tả ảnh-only/bộ chín món khi áp dụng riêng HK. Đây là yêu cầu và mô tả implementation đang kiểm chứng, chưa phải chứng nhận full integration.
+
+1. Giữ chín mục tiêu đầu ca, thêm LIN-SHEET=5, LIN-PILLOWCASE=10, DEMO-ITEM-3=10; trừ holding sạch có nguồn theo ca và pipeline phù hợp. Không phụ thuộc assignment/phòng/capacity/A. Không tự phát hàng khi vào ca.
+2. LINEN dùng INTERNAL_REQUEST liên kết MATERIAL_REQUEST và ledger kho hiện có; thủ kho duyệt/xác nhận bàn giao vật lý. Không lấy completion IR làm chứng cứ đã bàn giao; không tạo sổ số dư riêng. Bàn giao hiện tại theo quy tắc full approved remainder của baseline 14/12, không thêm partial route trái contract.
+3. CLEANING/REWORK đang thực hiện theo assignment hợp lệ phải nộp checklist thực tế và ảnh; số lượng 0 hợp lệ khi đã kiểm. Draft/checkbox không ghi ledger. Completion, USE, placement và snapshot nguyên tử; retry không ghi lặp. Hóa chất và Maintenance giữ luồng hiện có. Không hồi tố USE cũ thành lượng cấp vào phòng.
+4. Đồ vải được chuyển STAFF_HOLDING sang vị trí phòng IN_USE, không consumable USE và không tự giả lập thu hồi đồ cũ/giặt. Kết ca giữ quy trình trả/đối soát thủ công có chứng cứ thực.
+5. Theo quyết định AB-D01 ngày 15/12/2026, OPERATION_MANAGER + ROOM_VIEW trong branch đọc composite Room Detail (gồm tài sản/bảo trì gắn đúng phòng), không lọc theo tầng, bộ phận hay phân công cá nhân. DEPT_MANAGER đã ngừng dùng; mã và dữ liệu lịch sử được bảo tồn. Capability đọc phòng không thêm quyền ghi; OM giữ các quyền tài sản/vận hành được cấp riêng. HOUSEKEEPING_SUPERVISOR chỉ mở báo cáo trong inspection đã được phép, không nhận capability Room Detail.
+
+Nguồn: [checklist service](../src/HotelOps.Api/Compact/Services/WorkService.MaterialChecklist.cs), [LINEN link](../src/HotelOps.Api/Compact/Services/DocumentService.LinenSupply.cs), [room read capability](../src/HotelOps.Api/Compact/Services/RoomService.OperationalDetail.cs). Phạm vi test, thiếu cấu hình IR và blockers: mục Y của [báo cáo](HotelOps_V3_Post_Integration_Summary.md).
+
+## Phụ lục Round Z — cập nhật LINEN đã được phê duyệt (15/12/2026)
+
+Round Z giữ bộ đầu ca 9 vật tư + ga5/vỏ gối10/khăn tắm10 và accounting duy nhất của Warehouse V3. Loại IR dùng cho LINEN phải được OM xác định rõ trong cấu hình hiện có; cùng các quy tắc gửi, mô tả, vai trò/bộ phận/người nhận của yêu cầu thông thường. Không suy loại LINEN từ tên, không tự thêm reference hoặc grants. IR liên kết MR không phải chứng cứ bàn giao; chỉ physical issue tăng holding.
+
+Khi hoàn thành CLEANING/REWORK, đặt sạch và thu hồi cũ là các lượng khai báo độc lập. Đặt lần đầu chỉ khi không có lượng ghi tại phòng; thay thế cần lượng cũ thực sự thu hồi; bổ sung hoặc thay chênh lệch có lý do 1–2000 ký tự. Thu hồi không vượt lượng phòng sau giữ chỗ; bẩn/hỏng giữ condition riêng. Đồ legacy chưa được ghi và thiếu/mất theo quy trình đối soát/sự cố, không tự mở tồn hoặc tự bù số. Không tạo laundry hoặc ledger riêng.
+
+Capability Room Detail hiện tại là OPERATION_MANAGER + ROOM_VIEW theo AB-D01; capability inspection của supervisor giữ riêng. Không mở quyền ghi hoặc API tài sản/bảo trì tổng quát qua endpoint composite. Bằng chứng Z16–Z18 là lịch sử; xem mục AB của báo cáo cho kiểm chứng hiện tại.

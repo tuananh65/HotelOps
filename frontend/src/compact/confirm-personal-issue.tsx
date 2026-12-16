@@ -8,10 +8,12 @@ export default function ConfirmPersonalIssue({
   doc,
   allowed,
   saved,
+  linen = false,
 }: {
   doc: Row;
   allowed: boolean;
   saved: () => void;
+  linen?: boolean;
 }) {
   const [payload, setPayload] = useState<ReturnType<typeof action> | null>(
     null,
@@ -55,12 +57,12 @@ export default function ConfirmPersonalIssue({
             setPayload(action(doc.rowVersion));
           }}
         >
-          Xác nhận xuất kho
+          {linen ? "Xác nhận bàn giao đồ vải sạch" : "Xác nhận xuất kho"}
         </button>
       )}
       {payload && (
         <ConfirmPopup
-          title="Xác nhận xuất kho"
+          title={linen ? "Xác nhận bàn giao đồ vải sạch" : "Xác nhận xuất kho"}
           pending={pending}
           cancel={() => {
             if (!locked.current) setPayload(null);

@@ -50,18 +50,19 @@ stateDiagram-v2
     PENDING_STOREKEEPER --> REJECTED: reject có lý do
     PENDING_STOREKEEPER --> CANCELLED: người tạo hợp lệ cancel
   }
-  state "Replenishment mới" as Replenishment {
-    [*] --> PENDING_OPERATIONS_MANAGER
-    PENDING_OPERATIONS_MANAGER --> PENDING_RECEIPT: independent approve
-    PENDING_OPERATIONS_MANAGER --> WarehouseRejected: reject
-    state "REJECTED" as WarehouseRejected
-    PENDING_RECEIPT --> PENDING_RECEIPT: nhận một phần
-    PENDING_RECEIPT --> WarehouseFulfilled: nhận đủ số duyệt
+  state "Replenishment BF04/1" as Replenishment {
+    [*] --> PendingPlan
+    state "PENDING_STOREKEEPER" as PendingPlan
+    PendingPlan --> WaitingDelivery: kế hoạch giao hợp lệ
+    state "PENDING_RECEIPT" as WaitingDelivery
+    WaitingDelivery --> WaitingDelivery: cập nhật kế hoạch / nhận thiếu / từ chối hàng
+    WaitingDelivery --> WarehouseFulfilled: nhận đủ requested
     state "FULFILLED" as WarehouseFulfilled
   }
+
 ```
 
-Claim/release đổi handler, không phải trạng thái nghiệp vụ mới. Replenishment đã PENDING_RECEIPT không được reject qua action này. RequestWorkflow.Status khác WorkItem.Status; FULFILLED đồng thời đóng WorkItem ở nhánh được triển khai. Nhánh trạng thái refill cũ được giữ để tương thích, không nằm trên đường tạo mới. [src: Request actions](../../src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs).
+Claim/release đổi handler, không phải trạng thái nghiệp vụ mới. BF04/1 không có cạnh approve/reject/cancel/close-remainder; thiếu phải giữ mở. Source document REQUESTED → PARTIALLY_RECEIVED → FULLY_RECEIVED, ApprovedBy/At luôn NULL. Legacy không marker vẫn PENDING_OPERATIONS_MANAGER → PENDING_RECEIPT hoặc REJECTED, nhận theo approved; không tự chuyển legacy sang BF04. RequestWorkflow.Status khác WorkItem.Status; FULFILLED đồng thời đóng WorkItem ở nhánh được triển khai. Nhánh trạng thái refill cũ được giữ để tương thích, không nằm trên đường tạo mới. [src: Request actions](../../src/HotelOps.Api/Compact/Services/RequestWorkflowService.Actions.cs).
 
 ## 6.5.4 Internal request thông thường
 

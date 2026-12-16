@@ -7,7 +7,7 @@ import { categoryLabels } from "./inventory-categories";
 import { materialRequestFormOpened } from "./shift-reminders";
 import "./personal-material-request.css";
 
-const sections: Record<string, string> = { TOOLS: "Dụng cụ tái sử dụng", CLEANING: "Vật tư tiêu hao vệ sinh", ROOM: "Vật tư tiêu hao phòng" };
+const sections: Record<string, string> = { TOOLS: "Dụng cụ vệ sinh", ROOM: "Vật tư tiêu hao phòng", LINEN: "Đồ vải sạch" };
 const purposes: Record<string,string> = { PERSONAL: "Vật tư cá nhân", LINEN: "Đồ vải · yêu cầu phối hợp", ROOM: "Cấp đồ dùng phòng" };
 const originalDate = (date: string) => date?.split("-").reverse().join("/");
 
@@ -29,6 +29,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
   const [selected, setSelected] = useState<Record<number, boolean>>({});
   const [reason, setReason] = useState("");
   const [roomWork, setRoomWork] = useState(""), [linenRecipient, setLinenRecipient] = useState("");
+  const [linenType, setLinenType] = useState("");
   const [results, setResults] = useState<Row[]>([]);
   const [pending, setPending] = useState(false), [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
@@ -40,6 +41,8 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
   const lines = items.filter(i => String(i.categoryId) === activeCategory);
   const selectable = lines.filter(i => i.selectable !== false && i.categoryCode !== "MAINTENANCE");
   const maintenance = categories.find(c => String(c.id) === activeCategory)?.code === "MAINTENANCE";
+  const linenCombo = [["LIN-SHEET", 1], ["LIN-PILLOWCASE", 2], ["DEMO-ITEM-3", 2]] as const;
+  const canSelectCombo = linenCombo.every(([code]) => items.some(i => i.code === code && i.purpose === "LINEN" && i.selectable !== false));
   // Keep unavailable selections visible and removable after an explicit refresh.
   const chosen = Object.keys(selected).map(Number).filter(id => selected[id]).map(id =>
     items.find(i => i.itemId === id) || remembered.current[id] || { itemId: id, name: `Vật tư #${id}`, unit: "" });
@@ -47,15 +50,23 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
   const kit = options.data?.kit, kitLines: Row[] = kit?.lines || [];
   const required = kitLines.filter(i => i.quantity > 0);
   useEffect(() => { if (selectAll.current) selectAll.current.indeterminate = marked > 0 && marked < selectable.length; }, [marked, selectable.length]);
-  const hasLinen = chosen.some(i => i.purpose === "LINEN"), hasRoom = chosen.some(i => i.purpose === "ROOM");
+  const hasLinen = initial ? required.some(i => i.section === "LINEN") : chosen.some(i => i.purpose === "LINEN"), hasRoom = chosen.some(i => i.purpose === "ROOM");
   const roomOptions = useQuery(permitted && hasRoom ? `requests/materials/rooms?branchId=${branch}` : null, revision, false);
   if (!permitted) return <Dialog title="Vật tư cá nhân" close={close}><p>Chức năng yêu cầu đầu và giữa ca dành cho nhân viên buồng phòng đủ quyền. Kỹ thuật viên yêu cầu vật tư tại công việc bảo trì được giao.</p></Dialog>;
   const coordination = options.data?.coordination;
+  const linenTypes: Row[] = coordination?.linenTypes || [];
+  const selectedLinenType = linenTypes.find(t => String(t.referenceId) === linenType) || (!linenType && linenTypes.length === 1 ? linenTypes[0] : null);
+  const linenRecipients: Row[] = (coordination?.linenRecipients || []).filter((u: Row) => !coordination?.linenConfigured || selectedLinenType?.recipientIds?.includes(u.userId));
+  const linenTypeControl = hasLinen && coordination?.linenConfigured && <label>Loại yêu cầu đồ vải
+    <select aria-label="Loại yêu cầu đồ vải" required disabled={pending || submitted} value={selectedLinenType?.referenceId || ""} onChange={e => { setLinenType(e.target.value); setLinenRecipient(""); }}>
+      <option value="">Chọn loại yêu cầu</option>{linenTypes.map(t => <option key={t.referenceId} value={t.referenceId}>{t.name}</option>)}
+    </select>{!linenTypes.length && <small role="alert">Chưa có loại cấp đồ vải với người gửi và thủ kho nhận hợp lệ. Cần quản lý cấu hình loại yêu cầu.</small>}
+  </label>;
 
   const invalidSelection = Object.keys(selected).some(id => selected[Number(id)] && !items.some(i => i.itemId === Number(id) && i.selectable !== false && i.categoryCode !== "MAINTENANCE"));
-  const contextValid = (!hasLinen || !!coordination?.linenRecipients?.some((u: Row) => String(u.userId) === linenRecipient)) && (!hasRoom || !!roomOptions.data?.some((r: Row) => String(r.workId) === roomWork) && !roomOptions.loading && !roomOptions.error);
+  const contextValid = (!hasLinen || !!linenRecipients.some((u: Row) => String(u.userId) === linenRecipient)) && (!hasRoom || !!roomOptions.data?.some((r: Row) => String(r.workId) === roomWork) && !roomOptions.loading && !roomOptions.error);
   const canSubmit = !results.length && !invalidSelection && !pending && !options.loading && !options.error && !!options.data &&
-    (submitted || (initial ? !!kit && !kit.warnings?.length && !kit.pendingDocumentId && required.length > 0 : chosen.length > 0 && contextValid));
+    (submitted || (initial ? !!kit && !kit.warnings?.length && !kit.pendingDocumentId && required.length > 0 && contextValid : chosen.length > 0 && contextValid));
   return <Dialog title={initial ? "Yêu cầu vật tư đầu ca" : "Bổ sung vật tư giữa ca"} close={() => { if (!locked.current) close(); }}>
     <div className="personal-material-form">
       <State {...options} retry={() => refresh(n => n + 1)}>
@@ -70,7 +81,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
           payload.current ??= { branchId: options.data.branchId, warehouseId: options.data.warehouseId, items: requested,
             reason: initial ? "Yêu cầu cấp vật tư phục vụ công việc buồng phòng đầu ca." : reason,
             initial, kitVersion: initial ? kit.version : null,
-            roomWorkId: hasRoom ? Number(roomWork) : null, linenRecipientId: hasLinen ? Number(linenRecipient) : null, operationKey: crypto.randomUUID() };
+            roomWorkId: hasRoom ? Number(roomWork) : null, linenRecipientId: hasLinen ? Number(linenRecipient) : null, linenRequestTypeId: hasLinen && coordination?.linenConfigured ? selectedLinenType?.referenceId : null, operationKey: crypto.randomUUID() };
           locked.current = true; setPending(true); setSubmitted(true); setError("");
           try {
             const result = await api("requests/materials", payload.current);
@@ -85,9 +96,12 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
           } finally { locked.current = false; setPending(false); }
         }}>
           {initial ? <>
+            <p>Bộ đồ vải đầu ca: 5 ga giường, 10 vỏ gối, 10 khăn tắm (5 combo). Chỉ yêu cầu phần còn thiếu.</p>
+            {linenTypeControl}
+            {hasLinen && <label>Người nhận yêu cầu đồ vải<select required disabled={pending || submitted} value={linenRecipient} onChange={e => setLinenRecipient(e.target.value)}><option value="">Chọn thủ kho đang trong ca</option>{linenRecipients.map((u: Row) => <option key={u.userId} value={u.userId}>{u.fullName}</option>)}</select></label>}
             {kit?.pendingDocumentId && <p role="status">Yêu cầu đầu ca #{kit.pendingDocumentId}: <Badge value={kit.pendingStatus}/></p>}
             {Object.entries(sections).map(([key, title]) => {
-              const group = required.filter(i => i.section === key);
+              const group = required.filter(i => i.section === key || key === "TOOLS" && i.section === "CLEANING");
               return group.length ? <section key={key} aria-label={title}><h3>{title}</h3>
                 <table><thead><tr><th>Tên vật tư</th><th>Số lượng cần cấp</th><th>Đơn vị</th></tr></thead>
                   <tbody>{group.map(i => <tr key={i.itemId}><td>{i.name}</td><td>{i.quantity}</td><td>{i.unit}</td></tr>)}</tbody></table>
@@ -101,6 +115,11 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
                 {c.code === "MAINTENANCE" && "🔒 "}{categoryLabels[c.code] || c.name} ({chosen.filter(i => i.categoryId === c.id).length})
               </button>)}
             </div>
+            {categories.find(c => String(c.id) === activeCategory)?.code === "LINEN" && <button type="button" disabled={!canSelectCombo} onClick={() => {
+              const combo = linenCombo.map(([code, quantity]) => ({ item: items.find(i => i.code === code && i.purpose === "LINEN")!, quantity }));
+              setSelected(old => ({ ...old, ...Object.fromEntries(combo.map(({ item }) => [item.itemId, true])) }));
+              setQuantities(old => ({ ...old, ...Object.fromEntries(combo.map(({ item, quantity }) => [item.itemId, String(quantity)])) }));
+            }}>Chọn 1 combo đồ vải (1 ga / 2 vỏ gối / 2 khăn tắm)</button>}
             <table><thead><tr><th>Tên vật tư</th><th>Đơn vị</th><th>Số lượng</th><th>Chọn <input ref={selectAll} type="checkbox" aria-label="Chọn tất cả vật tư trong nhóm hiện tại"
               disabled={!selectable.length} checked={selectable.length > 0 && marked === selectable.length} onChange={e => {
                 const checked = e.target.checked;
@@ -115,7 +134,8 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
             <section aria-label="Vật tư đã chọn" className="personal-material-selection"><h3>Đã chọn {chosen.length} loại vật tư</h3>
               {chosen.map(i => <div key={i.itemId}><span>{purposes[i.purpose || "PERSONAL"]} · {i.name}: {quantities[i.itemId] ?? "1"} {i.unit}</span><button type="button" aria-label={`Bỏ ${i.name}`} onClick={() => setSelected(old => ({ ...old, [i.itemId]: false }))}>Bỏ</button></div>)}
             </section>
-            {hasLinen && <label>Người nhận yêu cầu đồ vải<select required value={linenRecipient} onChange={e => setLinenRecipient(e.target.value)}><option value="">Chọn thủ kho đang trong ca</option>{coordination?.linenRecipients?.map((u: Row) => <option key={u.userId} value={u.userId}>{u.fullName}</option>)}</select>{!coordination?.linenRecipients?.length && <small>Chưa có thủ kho đang trong ca để nhận yêu cầu.</small>}</label>}
+            {linenTypeControl}
+            {hasLinen && <label>Người nhận yêu cầu đồ vải<select required value={linenRecipient} onChange={e => setLinenRecipient(e.target.value)}><option value="">Chọn thủ kho đang trong ca</option>{linenRecipients.map((u: Row) => <option key={u.userId} value={u.userId}>{u.fullName}</option>)}</select>{!linenRecipients.length && <small>Chưa có thủ kho đang trong ca để nhận yêu cầu.</small>}</label>}
             {hasRoom && <State {...roomOptions} retry={() => refresh(n => n + 1)}><label>Phòng thuộc công việc được giao<select required value={roomWork} onChange={e => setRoomWork(e.target.value)}><option value="">Chọn công việc/phòng</option>{roomOptions.data?.map((r: Row) => <option key={r.workId} value={r.workId}>Phòng {r.code} · #{r.workId}</option>)}</select></label><small>Gửi thẳng hàng đợi thủ kho duyệt và xuất vào phòng.</small>{!roomOptions.loading && !roomOptions.error && !roomOptions.data?.length && <p>Chưa có công việc/phòng được giao hợp lệ trong ca.</p>}</State>}
             {hasLinen && <p role="status">Đồ vải là yêu cầu phối hợp với thủ kho; hoàn tất yêu cầu chưa xác nhận bàn giao vật lý.</p>}
             {invalidSelection && <p role="alert">Một vật tư đã chọn không còn khả dụng. Bỏ lựa chọn hoặc tải lại vật tư trước khi gửi.</p>}
