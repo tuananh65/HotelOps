@@ -59,7 +59,11 @@ bash deployment/deploy.sh <commit-sha>
 
 `init-database.sh` chỉ khôi phục vào database chưa tồn tại, VERIFYONLY trước restore, ánh xạ file sang đường dẫn Linux, không có `WITH REPLACE`. Nếu backup có logical filename ngoài định dạng được hỗ trợ, dừng để DBA xem xét. Nếu restore thành công nhưng schema không phù hợp, giữ nguyên database và dừng API, không xóa/khôi phục lặp.
 
-`--schema-only` chỉ cho database `HotelOpsCompact*Test`: dựng cấu trúc và metadata role/permission P0 để kiểm tra container; không tạo người dùng, chi nhánh, phòng hoặc tồn kho. Không dùng đường CI để thay dữ liệu khách sạn. Bootstrap tài khoản mới không nằm trong đường restore Production này.
+`--schema-only` chỉ chạy trên ephemeral GitHub-hosted runner, SQL Linux trong Compose, đúng database mới `HotelOpsCompactCiTest`. Bundle được render xong trước khi tạo database; target đã tồn tại hoặc có business data bị từ chối. Bootstrap dựng cấu trúc và metadata P0, bỏ grant OM `REPLENISHMENT_APPROVE` lịch sử; không tạo người dùng, chi nhánh, phòng hoặc tồn kho. Không dùng đường CI để thay dữ liệu khách sạn. Bootstrap tài khoản mới không nằm trong đường restore Production này.
+
+Thứ tự contract CI: Warehouse V3 05/12 → Dispatch 06/12 → Cycle 07/12 → material lifecycle 14/12 → BF04/1 16/12. Hai bước cuối đọc postimage từ patch chính thức; không chạy wrapper owner-only hoặc sửa guard primary. Sau khởi tạo và sau restore sang `HotelOpsCompactRestoreTest`, smoke kiểm 57 bảng / 237 FK / 119 CHECK / 45 triggers / 6 mapped views, các postimage và hai unique filtered indexes BF04 trước khi mở API. SchemaGate vẫn kiểm đủ 63 EF mappings khi API khởi động. Primary có thêm helper view `v_warehouse_catalog_coverage` không thuộc EF hoặc bootstrap đã version; không sao chép helper này hay dữ liệu primary để làm khớp bộ đếm.
+
+Các patch đưa vào renderer phải giữ dạng portable đã review. Wrapper SSMS có `USE`, `GO` hoặc `:setvar` bị từ chối trước khi xuất SQL; giữ bản owner riêng và không commit hardcoded primary target. Các mode incremental `p0`, `v3`, `housekeeping` vẫn chỉ phục vụ contract lịch sử đã review, không tự nâng database có dữ liệu lên BF04. Marker `3.0.0` đơn lẻ không chứng minh database đã đủ contract; production cần migration riêng được duyệt và API/UI cùng release.
 
 ## 5. Migration riêng khi cần
 

@@ -1,10 +1,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {ciTarget,installCiContract,verifyCiContract} from './ci-sql-contract.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const [mode,database]=process.argv.slice(2);
-if(!['schema-only','p0','v3','housekeeping'].includes(mode)||!/^HotelOpsCompact[A-Za-z0-9_]{0,90}$/.test(database??''))throw Error('Explicit Compact target and migration mode required');
-if(mode==='schema-only'&&!/^HotelOpsCompact.*Test/.test(database))throw Error('Empty schema creation is restricted to isolated TEST');
+if(!['schema-only','verify-ci','p0','v3','housekeeping'].includes(mode)||!/^HotelOpsCompact[A-Za-z0-9_]{0,90}$/.test(database??''))throw Error('Explicit Compact target and migration mode required');
+if(mode==='verify-ci') {
+ process.stdout.write(`:ON ERROR EXIT\nUSE [${database}];\nGO\n`+verifyCiContract(database));
+ process.exit(0);
+}
+if(mode==='schema-only')ciTarget(database,{fresh:true});
+// Refuse owner SSMS wrappers before emitting any SQL. A USE or SQLCMD directive
+// inside a patch could redirect the connection or split the surrounding IF block.
+const patchSource=file=>{
+ const sql=fs.readFileSync(path.join(root,file),'utf8');
+ if(/^\s*(?::|USE\s|GO\s*(?:;|--|$))/im.test(sql))throw Error(`Nonportable SQL context in ${file}; review the owner wrapper separately`);
+ return sql.replaceAll('$(DatabaseName)',database);
+};
 const base=['01_Schema.sql','02_Integrity.sql','03_DocumentGuards.sql','04_Level2.sql','06_Workday.sql','enable-room-reservations.sql','enable-paper-inspection.sql','enable-room-remediation.sql','add-department-description.sql'];
 const p0=['p0-role-migration.sql','p0-supplies.sql','p0-store-policy.sql','p0-readiness.sql','p0-workflow-guards.sql','p0-requests.sql','p0-room-request-backfill.sql','p0-supply-defaults.sql','p0-finalize.sql'];
 // Structural deltas only. Recovery of existing employees, inventory classification,
@@ -13,7 +25,10 @@ const v2=['v2-checklist-permissions.sql','v2-room-assessment.sql','v2-assessment
 // Schema-only CI never seeds users, passwords, branches or stock. Historical 07–10
 // installers contain demo-specific data conversion and must not be replayed.
 const files=['v3','housekeeping'].includes(mode)?[]:mode==='p0'?p0:[...base,...p0.filter(f=>f!=='p0-supply-defaults.sql'),...v2];
-let result=`:ON ERROR EXIT\nUSE [${database}];\nGO\nSET XACT_ABORT ON; BEGIN TRANSACTION;\nIF DB_NAME()<>N'${database}' THROW 51900,'Wrong deployment database',1;\nGO\n`;
+let result=`:ON ERROR EXIT\nUSE [${database}];\nGO\nSET XACT_ABORT ON;\n`;
+if(mode==='schema-only')result+=ciTarget(database,{fresh:true})+`IF @@TRANCOUNT<>0 OR EXISTS(SELECT 1 FROM sys.tables WHERE is_ms_shipped=0)
+ THROW 51993,'Schema-only requires a new empty CI database.',1;\n`;
+result+=`BEGIN TRANSACTION;\nIF DB_NAME()<>N'${database}' THROW 51900,'Wrong deployment database',1;\nGO\n`;
 if(mode==='p0')result+='SELECT user_id,username,password_hash,security_stamp INTO #users_before FROM users;\nSELECT * INTO #stock_before FROM stock_movements;\nSELECT work_event_id INTO #events_before FROM work_events;\nSELECT audit_id INTO #audit_before FROM audit_logs;\nGO\n';
 for(const file of files){
  if(mode==='schema-only'&&file===v2[0]){
@@ -36,6 +51,13 @@ GO\n`;
   result+='INSERT roles(code,name,is_active) VALUES '+roles.map(c=>`('${c}',N'${c}',1)`).join(',')+';\nGO\n';
  }
  let source=fs.readFileSync(path.join(root,'scripts/database/compact-v2',file),'utf8');
+ if(mode==='schema-only'&&file==='p0-role-migration.sql'){
+  // Historical P0 approval is retained for reviewed legacy migrations, but must
+  // not grant OM replenishment approval in the new synthetic BF04 bootstrap.
+  const oldGrant="('OPERATION_MANAGER','REPLENISHMENT_APPROVE','BRANCH'),";
+  if(source.split(oldGrant).length!==2)throw Error('Review historical OM replenishment seed');
+  source=source.replace(oldGrant,'');
+ }
  if(mode==='schema-only'&&file==='v2-inventory-batches.sql'){
   const marker='-- Only mapping accepted catalog identities;';
   if(source.split(marker).length!==2)throw Error('Review inventory schema/legacy-data boundary');
@@ -58,15 +80,16 @@ if(mode==='schema-only'||mode==='v3'){
  // The frozen V3 delta validates its original object counts. After the additive
  // housekeeping upgrade, validate the new contract without replaying that delta.
  result+=`\n-- ${patch}\nIF NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'HotelOpsHousekeepingDispatch')\nBEGIN\n`
-  +fs.readFileSync(path.join(root,patch),'utf8').replaceAll('$(DatabaseName)',database)+'\nEND;\nGO\n';
+  +patchSource(patch)+'\nEND;\nGO\n';
 }
 if(['schema-only','v3','housekeeping'].includes(mode)){
  const patch='database/patches/20261206_housekeeping_dispatch.sql';
  result+=`\n-- ${patch}\nIF NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'HotelOpsHousekeepingCycle')\nBEGIN\n`
-  +fs.readFileSync(path.join(root,patch),'utf8').replaceAll('$(DatabaseName)',database)+'\nEND;\nGO\n';
+  +patchSource(patch)+'\nEND;\nGO\n';
  const cycle='database/patches/20261207_housekeeping_cycle.sql';
- result+=`\n-- ${cycle}\n`+fs.readFileSync(path.join(root,cycle),'utf8').replaceAll('$(DatabaseName)',database)+'\nGO\n';
+ result+=`\n-- ${cycle}\n`+patchSource(cycle)+'\nGO\n';
 }
+if(mode==='schema-only')result+=installCiContract(database)+'\nGO\n';
 if(mode==='schema-only')result+=`IF (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0)<>57 THROW 51990,'V3 schema table count mismatch',1;
 IF EXISTS(SELECT 1 FROM users) OR EXISTS(SELECT 1 FROM inventory_items) OR EXISTS(SELECT 1 FROM stock_movements)
  THROW 51990,'Fresh schema must not contain operational seed data',1;

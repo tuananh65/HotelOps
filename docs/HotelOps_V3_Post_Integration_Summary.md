@@ -8494,3 +8494,158 @@ GIT_PUSH_PERFORMED = NO
 DEPLOYMENT_PERFORMED = NO
 OWNER_NEXT_ACTION = REVIEW_TICK_127_COMMIT_PUSH_MANUALLY_REVIEW_OWNER_FILES_SEPARATELY_NO_SQL_REAPPLY
 ~~~
+
+## AD. DOCKER SMOKE AND CI/CD COMPATIBILITY FIX
+
+Ngày 16/12/2026, Asia/Saigon. Theo attachment ROUND AD, chỉ sửa bootstrap/kiểm chứng deployment. Nhánh `main`, HEAD đầu/cuối `ab7e395ca16bef2933914acbfe8b140100a76b38`. Owner đã commit Round AC trước lượt này; danh sách 127 file AC13–AC17 là lịch sử, không còn là danh sách cần tick cho AD. Không sửa nghiệp vụ, SchemaGate, mappings, workflow deploy, Compose, Dockerfiles hoặc các patch SQL chính thức. Không stage/commit/push/deploy.
+
+Giữ nguyên **1.085.792 byte A–AC**, SHA256 `DF1EFF1B708EE748E7DD05A00F12975E1C188F2444B04178D993DC72305D68AD`. Evidence mới ở `%TEMP%\hotelops-round-ad\`; không đưa logs, database, secret hoặc output build vào commit.
+
+### AD1. Failed run và lỗi gốc
+
+Đã tải đầy đủ metadata run/job và log qua GitHub API bằng credential GitHub sẵn có, chỉ dùng trong bộ nhớ. Lượt sandbox bị EACCES; lượt đọc ngoài sandbox thành công HTTP 200. Không in token, không kích hoạt/rerun workflow. [Run 49723502762 / job 153173868238](https://github.com/tuananh65/HotelOps/actions/runs/49723502762/job/153173868238) attempt 1 dùng **`ab7e395ca16bef2933914acbfe8b140100a76b38`**, trùng local HEAD và remote main qua `git ls-remote` đầu/cuối. Không phải run trên revision AC cũ. GitHub job vẫn FAILURE; deploy bị gate chặn, chưa có run mới của bản sửa AD.
+
+Các dòng dưới là số dòng trong **`github-job.log` tải từ job API**, không phải số dòng riêng của step trên UI:
+
+| Dòng / UTC | Evidence |
+|---|---|
+| 646, 05:10:33 | SQL container Healthy. Không phải lỗi khởi tạo engine hoặc SQL password. |
+| 691–698, 05:10:35 | `V3_CONTRACT_APPLIED`, `HOUSEKEEPING_DISPATCH_CONTRACT_PRESENT`, `HOUSEKEEPING_CYCLE_CONTRACT_PRESENT`, rồi `Database ready`. Không có lifecycle 14/12 hoặc BF04 16/12. |
+| 714, 05:10:36 | Curl đầu tiên báo `SSL_ERROR_SYSCALL` trong lúc frontend mới khởi động. Đây là lỗi quan sát đầu tiên, chưa phải căn cứ kết luận TLS là nguyên nhân. |
+| 715–743 | `/health` tiếp tục trả 502 trong vòng retry của `deployment/healthcheck.sh`. |
+| 764 trở đi | Nginx ghi `connect() failed` đến upstream `api:8080/health`. |
+| 821–828, được thu khi cleanup | API ném exception bên dưới tại `SchemaGate.cs:40`; HTTP listener chưa mở. Log API được dump muộn nhưng exception xảy ra trong startup. |
+| 925 | Step kết thúc exit 1 sau cleanup; cleanup không phải lỗi gốc. |
+
+~~~text
+Unhandled exception. System.InvalidOperationException: Compact V3, housekeeping dispatch, overnight cycle and BF04/1 SQL contract required; HTTP listener was not started. No schema changes were attempted.
+~~~
+
+Lệnh smoke gọi `bash deployment/healthcheck.sh` là bước shell thất bại do health retry không đạt; assertion gốc nằm ở `SchemaGate.Validate` khi API khởi động. Renderer tại SHA lỗi chỉ nối tới Cycle 07/12, tạo **57 tables / 237 FK / 119 CHECK / 44 triggers / 6 mapped views**. API AC cần BF04/1: 45 triggers, các postimage mới và hai index. Marker `3.0.0` mà init kiểm riêng không đủ phân biệt hai contract. Lifecycle 14/12 cũng bị thiếu, dù gate hiện không kiểm hash cả bốn object lifecycle. Không sửa TLS, network, credentials hay nới gate để giải quyết sai contract.
+
+### AD2. Bootstrap được sửa
+
+`render-migration.mjs schema-only HotelOpsCompactCiTest` giữ foundation/schema P0/V2 và thứ tự **05/12 V3 → 06/12 Dispatch → 07/12 Cycle**, sau đó áp dụng **14/12 material lifecycle → 16/12 BF04/1** trong cùng outer transaction. Module `ci-sql-contract.mjs` đọc trực tiếp literal postimage của bốn object lifecycle, năm object BF04 và hai index DDL từ các patch đã version. Không chép predicate nghiệp vụ sang file SQL thứ hai, không lấy operational data từ primary.
+
+Các quy tắc kiểm chứng mới:
+
+- Parser yêu cầu đúng tên/số lượng object, parent, loại CHECK/trigger và hai index. BF04 postimage phải khớp hash đã công bố; tests đối chiếu với SchemaGate độc lập. Hash SQL dùng UTF-16LE, bỏ CR, trim **space** đúng LTRIM/RTRIM và dạng `CREATE   TRIGGER` SQL Server lưu từ `CREATE OR ALTER`; không bỏ newline cuối.
+- Schema-only chỉ nhận đúng `HotelOpsCompactCiTest`, Linux default SQL instance, database mới chưa có bảng và không nằm trong caller transaction. Wrapper shell còn đòi ephemeral GitHub-hosted runner. SQL chỉ đi qua `dc exec db ... -S localhost`, network database nội bộ và không có published SQL port như Compose hiện có.
+- Init render hết bundle ra private temp file **trước** khi tạo database. Renderer lỗi không thể gửi một phần SQL vào sqlcmd. Database đã tồn tại vẫn bị từ chối; backup database rỗng trước cài đặt vẫn giữ.
+- Trước delta mới, cần foundation 44 triggers, outer transaction đúng một cấp và chưa có BF04 trigger. Tất cả bảng nghiệp vụ phải rỗng; chỉ cho metadata roles/permissions/settings và những migration audit không actor/branch với type/revision đã biết. Không dùng đường này để upgrade database có dữ liệu.
+- Legacy P0 seed chứa OM/REPLENISHMENT_APPROVE được **bỏ riêng trong schema-only mới**; không cấp quyền để smoke pass. Script P0 chính thức và mode migration lịch sử không sửa. Verifier đòi OM grant này bằng 0 và không có DEPT_MANAGER active.
+- CHECK được thay bằng `WITH CHECK`, không disable/untrust. Sau apply và sau actual restore, verifier read-only yêu cầu đủ counts, markers, 9 exact postimages, parent object, trigger SET flags, FK/CHECK trusted/enabled, triggers enabled. Hai BF04 index phải unique/enabled/filtered, đúng filter event và một key `operation_key`, không included column.
+- Smoke gọi verifier cho `HotelOpsCompactCiTest` và `HotelOpsCompactRestoreTest` trước mỗi lần mở API. API vẫn chạy SchemaGate hiện hành và compile đủ mappings; HTTPS frontend, auth rejection, backup/restore, existing-database refusal và cleanup vẫn bắt buộc.
+
+**Owner-only BF04 patch không được sửa.** Guard exact `KienPC\SQL2022`, approved database allowlist, default preflight, apply flag, preimages, rollback assessment và yêu cầu ngoài caller transaction vẫn nguyên byte. Gọi trực tiếp wrapper đó trong Linux Docker sẽ bị từ chối đúng thiết kế; AD không thay server/name hoặc tự bật Apply để vượt guard. Đường mới chỉ lấy postimage từ source để dựng database CI rỗng.
+
+Các mode `p0`, `v3`, `housekeeping` vẫn là migration lịch sử, **không** được nâng thành universal BF04 migration cho production/existing data. Counts/definitions của các patch cũ có thể từ chối database đã có successor; không reapply chúng lên primary đã BF04. `deploy.sh` không tự gọi init/migrate. `deploy` vẫn `needs: [build-test, docker-smoke]`, điều kiện push/main/DEPLOY_ENABLED giữ nguyên; không continue-on-error, không skip smoke, không TLS `-k`.
+
+### AD3. Sáu mapped views và helper thứ bảy trên primary
+
+Rehearsal fresh schema xác nhận **6 views từ source**: `v_backlog_handovers`, `v_inventory_document_totals`, `v_material_fulfillment`, `v_room_readiness`, `v_stock_balances`, `v_work_duration`. Đây là đủ sáu views mà EF map; 57 table mappings + 6 view mappings = **63**.
+
+Snapshot primary đã đọc ở AC13 có thêm `v_warehouse_catalog_coverage`: helper không thuộc EF và không có DDL trong bootstrap đã version. Bảy views của primary là dữ kiện đúng, nhưng không phải lý do thêm helper không được sử dụng vào CI để làm khớp count. Verifier Docker mới kiểm 6 mapped views; **không sửa SchemaGate hoặc bỏ mapping**. Không tuyên bố toàn bộ primary schema giống byte với fresh schema. Chín postimage thuộc scope AD đã đối chiếu exact với snapshot primary trước đó: **9/9 khớp**, gồm bốn lifecycle và năm BF04; AD không đọc lại hay ghi primary.
+
+### AD4. Kiểm chứng thực tế, có giới hạn rõ
+
+Máy không có Docker CLI ở PATH hoặc đường cài đặt Docker Desktop thông thường, không có Docker pipe; WSL chỉ trả usage, chưa có môi trường Linux chạy được. Gọi đúng `bash deployment/ci-smoke.sh` bị guard ephemeral GitHub-hosted runner từ chối exit 1. **Không giả GITHUB_ACTIONS/RUNNER_ENVIRONMENT**, không cài Docker/thay production infrastructure, không gọi đó là Docker FAIL của bản sửa hoặc Docker PASS. Container SQL, API container, trusted HTTPS, frontend proxy, container backup/restore và cleanup của revision AD đều **NOT_RUN local**.
+
+Để kiểm SQL thật, đã tạo riêng **`KienPC\SQL2022 / HotelOpsCompactDockerSmokeTest20261216AD`** từ bundle schema-only nguyên bản tại failed SHA; script kiểm exact server/name và từ chối target đã tồn tại khi create. Không restore dữ liệu primary hoặc clone fixture. Bundle cũ tạo 44 triggers và **tái hiện đúng exception SchemaGate BF04/1**.
+
+Rehearsal local là harness riêng trong TEMP: guard OS/target Docker được thay **chỉ trong bản SQL test tạm** bằng exact Windows server + tên database rehearsal mới. Đây không phải thực thi nguyên vẹn Docker bootstrap; production renderer và owner patch không có tùy chọn bỏ guard. Gửi delta Docker chưa chỉnh vào SQL local bị từ chối 51993. P0 baseline thử nghiệm ban đầu có grant OM lịch sử; harness bỏ đúng grant đó trong database tổng hợp mới để khớp fresh renderer cuối. Không sửa primary hay quyền của fixture.
+
+Sau đó chạy chính các DDL/postimage/verification đã render trong transaction của database rehearsal:
+
+| Kiểm tra | Kết quả / evidence local |
+|---|---|
+| Original SQL bootstrap + current SchemaGate | Tái hiện lỗi; `sql-rehearsal-second.log`, baseline 57/237/119/44/6. |
+| Lifecycle + BF04 SQL delta | PASS; 57/237/119/**45**/6, 9 exact postimages, 2 index đúng key/filter, trusted/enabled; `sql-rehearsal-verified.log`. |
+| Actual `SchemaGate.Validate` | PASS cả 63 EF mappings trong transaction; không start HTTP host. |
+| Rollback thành công | PASS; definitions CHECK/trigger, index metadata, grant count và audit count trở lại baseline. |
+| Missing BF04 requirement index | Bị verifier từ chối 51993, rollback không partial schema. |
+| Inject lỗi sau lifecycle DDL | 51994, rollback không partial schema. |
+| Lặp fresh install khi đã có BF04 trong transaction | 51993, rollback giữ baseline. Không quảng cáo installer này là incremental/replay upgrade. |
+| Deployment tests cuối | **24 PASS / 0 FAIL / 0 SKIP**; `deployment-tests-final.log`. |
+| Shell syntax toàn deployment/*.sh | PASS; `bash-syntax-final.log`. ShellCheck **NOT_RUN**, executable chưa có local. CI vẫn bắt buộc chạy ShellCheck. |
+| Backend Release build | PASS **0 warnings / 0 errors**; `backend-build.log`. |
+| Backend toàn solution, không SQL fixture env | **531 PASS / 227 SKIP / 0 FAIL**, total 758; `backend-tests.log`. Không cộng lịch sử 770 hoặc 188 methods vào lượt AD. |
+| Frontend build | PASS; 2 SignalR PURE annotation warnings có sẵn; `frontend-build-verified.log`. |
+| Compact CI test files | **124 PASS / 0 FAIL / 0 SKIP**, concurrency=2; `compact-tests-verified.log`. Không chạy lại full frontend 3925/1 hoặc 188 fixture methods vì không sửa application source. |
+| git diff --check | PASS. Thông tin LF→CRLF ở Dispatch owner không phải source delta AD. |
+| Tám authorized fixtures | SELECT sys.databases xác nhận cả 8 ONLINE; `retained-fixtures.log`. Không mở/ghi nghiệp vụ trong chúng. |
+| Primary / external simulator / deployment | Không kết nối primary trong AD, không mutation; AC30 vẫn BLOCKED; không deploy. |
+
+Database rehearsal mới được **giữ lại** với foundation 44 triggers sau các rollback, không phải một fixture BF04 để chạy ứng dụng. Chỉ schema/metadata tổng hợp; không có user, branch, inventory item, stock hoặc session của khách sạn. Không drop/reset database để dọn. Không đụng các SimulationTest.
+
+Các lượt lỗi trung gian được giữ evidence: sandbox SSPI/EACCES và esbuild Access denied; lần copy review tree đầu thiếu file timezone XML của test, đã thêm đúng dependency; verifier đầu đòi 7 views thay vì 6 mapped views, đã đối chiếu metadata; hash lifecycle đầu dùng JavaScript trim làm mất LF khác SQL RTRIM, đã sửa và pin expected hashes. Lượt cuối bên trên chạy sau các sửa tương ứng. Probe .NET trong TEMP có NU1900 do vulnerability endpoint không truy cập được (2 warnings lượt đầu, 1 ở build no-restore cuối); **build solution Release không có warning**. Không tắt audit hoặc sửa assertion để bỏ guard; không có auto-review rejection tồn đọng.
+
+### AD5. Dispatch owner-owned và phạm vi review tree
+
+`database/patches/20261206_housekeeping_dispatch.sql` trong working tree đã có ba dòng owner thêm từ trước:
+
+~~~sql
+:setvar DatabaseName "HotelOpsCompact"
+USE [HotelOpsCompact];
+GO
+~~~
+
+Đây không phải nội dung trong commit `ab7e395…`, do đó **không phải nguyên nhân của run GitHub đã lỗi**. Nếu đưa vào renderer, nó có thể chuyển connection khỏi TEST và cắt batch IF. AD thêm fail-fast khi patch chứa SQLCMD directive/USE/GO; không strip hoặc thay target âm thầm. Hash file owner giữ nguyên, không overwrite/discard/stage.
+
+Vì working tree cố ý giữ wrapper này, deployment tests trực tiếp tại repo **FAIL_CLOSED** với `Nonportable SQL context ...` trước khi có SQL stdout. Bộ **24 PASS** và bundle rehearsal dùng `%TEMP%\hotelops-round-ad\review-tree`: tất cả deployment source/tests mới được copy nguyên byte, riêng Dispatch dùng đúng nội dung `git show HEAD:database/patches/20261206_housekeeping_dispatch.sql`. Đây là prospective commit content khi owner tick đúng manifest AD; không phải chứng nhận toàn bộ dirty working tree chạy được. Test riêng thêm :setvar/USE/GO vào bản temp xác nhận từng trường hợp bị từ chối và stdout rỗng. Owner cần review wrapper riêng, không tick nó cùng AD.
+
+### AD6. Exact incremental commit manifest — 7 files
+
+| Path | Loại / lý do |
+|---|---|
+| `deployment/ci-sql-contract.mjs` | Added: đọc authoritative postimages, fresh CI target/empty-data gates, apply và read-only verifier. |
+| `deployment/render-migration.mjs` | Modified: nối lifecycle/BF04 cho schema-only, verify-ci, bỏ OM approval seed riêng fresh CI, từ chối context wrapper. |
+| `deployment/init-database.sh` | Modified: exact ephemeral target; render hoàn chỉnh trước create; sqlcmd đọc bundle đã validate. |
+| `deployment/ci-smoke.sh` | Modified: verify contract sau fresh init và sau restore trước API. |
+| `deployment/tests/ci-sql-contract.test.mjs` | Added: 8 tests cho hash/ordering/target/empty-data/verification/owner-guard/wrapper/deployment gate. |
+| `docs/deployment/aws-docker.md` | Modified: hướng dẫn bootstrap mới, contract/6 mapped views, wrapper và migration scope. |
+| `docs/HotelOps_V3_Post_Integration_Summary.md` | Modified: chỉ append AD, A–AC nguyên byte. |
+
+Tổng **2 added + 5 modified + 0 deleted** của AD. Không tick Dispatch owner, `docs/deployment/HotelOps_V3_Docker_Smoke_Fix.md`, `.impeccable/`, `docs/verification/hotelops-v3/`, TEMP, logs, database files, build outputs hoặc credentials. Các thay đổi owner được giữ nguyên. Không sửa byte nào dưới `database/`, kể cả patch owner-only BF04 và lifecycle. Không đổi source C#/frontend, packages, entities, SchemaGate, grants primary, workflow/deploy gate hoặc production config.
+
+Commit title đề xuất, chưa tạo commit:
+
+~~~text
+fix(deploy): bootstrap isolated Docker smoke with lifecycle and BF04 contracts
+~~~
+
+### AD7. Readiness và hành động tiếp theo
+
+Bản sửa sẵn sàng review/commit thủ công **đúng 7 file**, có SQL rehearsal thực, unit/deployment tests, build/backend/Compact regression. Chưa có GitHub/Linux Docker execution trên revision AD; không tuyên bố Docker smoke hoặc release PASS. Owner review manifest và Dispatch riêng, commit/push theo quy trình dự án, rồi kiểm run mới dùng đúng SHA với build-test + docker-smoke PASS. Chỉ khi các gate hiện có đạt và điều kiện deploy được owner cấu hình mới xét deployment; AD không force/rerun deploy. Primary BF04 đã được owner apply trước đây: **không reapply patch**. API/UI phải cùng release. AC30 external Booking Simulator vẫn BLOCKED và là yêu cầu nghiệm thu riêng; smoke auth/health không thay thế simulator.
+
+~~~text
+FAILED_RUN_SHA = ab7e395ca16bef2933914acbfe8b140100a76b38
+CURRENT_HEAD = ab7e395ca16bef2933914acbfe8b140100a76b38
+GITHUB_LOGS_RETRIEVED = YES_FULL_JOB_API_LOG_AND_RUN_JOB_METADATA
+FIRST_FAILING_COMMAND = HEALTHCHECK_SH_HEALTH_RETRIES_AFTER_API_SCHEMAGATE_STARTUP_EXCEPTION
+ROOT_CAUSE = DOCKER_BOOTSTRAP_STOPPED_AT_DEC07_MISSING_DEC14_LIFECYCLE_AND_DEC16_BF04_CONTRACT
+BF04_DOCKER_CONTRACT_COMPATIBILITY = IMPLEMENTED_EXACT_POSTIMAGES_LOCAL_SQL_PASS_LINUX_DOCKER_PENDING
+OWNER_ONLY_PATCH_GUARD_PRESERVED = YES_BYTE_UNCHANGED
+DOCKER_BOOTSTRAP_FIXED = YES_IMPLEMENTED_FRESH_CI_ONLY_RUNTIME_DOCKER_PENDING
+DOCKER_SQL_INITIALIZATION = NOT_RUN_LOCAL_DOCKER_UNAVAILABLE_LOCAL_SQL_REHEARSAL_PASS
+DOCKER_SCHEMA_GATE = NOT_RUN_IN_CONTAINER_LOCAL_ACTUAL_SCHEMAGATE_63_MAPPINGS_PASS
+DOCKER_API_HEALTH = NOT_RUN_CURRENT_DOCKER_REVISION
+DOCKER_HTTPS_FRONTEND = NOT_RUN_CURRENT_DOCKER_REVISION
+DOCKER_SMOKE_RESULT = NOT_RUN_LOCAL_RUNNER_GUARD_REFUSED_NO_DOCKER
+BACKEND_REGRESSION = RELEASE_BUILD_PASS_0_WARNINGS_531_PASS_227_SKIP_0_FAIL
+FRONTEND_REGRESSION = BUILD_PASS_2_EXISTING_WARNINGS_COMPACT_124_PASS_0_FAIL
+DEPLOYMENT_REGRESSION = 24_PASS_REVIEW_TREE_COMMITTED_DISPATCH_BASH_SYNTAX_PASS_SHELLCHECK_NOT_RUN_LOCAL
+PRIMARY_DATABASE_CHANGED = NO
+PRODUCTION_INFRASTRUCTURE_CHANGED = NO
+DEPLOYMENT_GATE_PRESERVED = YES_BUILD_TEST_AND_DOCKER_SMOKE_REQUIRED
+AC30_BOOKING_SIMULATOR_STATUS = BLOCKED_EXTERNAL_EVIDENCE_REQUIRED
+EXACT_INCREMENTAL_COMMIT_MANIFEST = AD6_SEVEN_FILES_2_ADDED_5_MODIFIED
+SUMMARY_AD_UPDATED = YES_A_AC_1085792_BYTES_PRESERVED
+COMMIT_READINESS = READY_FOR_REVIEW_7_FILES_OWNER_DISPATCH_EXCLUDED_DOCKER_EXECUTION_PENDING
+RELEASE_READINESS = NOT_READY_PENDING_NEW_SHA_DOCKER_SMOKE_AND_AC30_ACCEPTANCE
+GIT_STAGE_PERFORMED = NO
+GIT_COMMIT_CREATED = NO
+GIT_PUSH_PERFORMED = NO
+DEPLOYMENT_PERFORMED = NO
+OWNER_NEXT_ACTION = REVIEW_COMMIT_7_FILES_RUN_CI_NEW_SHA_REVIEW_DISPATCH_SEPARATELY_NO_PRIMARY_SQL_REAPPLY
+~~~

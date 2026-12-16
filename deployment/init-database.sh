@@ -5,15 +5,25 @@ deployment_lock
 require_stopped_api
 mode=${1:-}
 [[ "$mode" == '--schema-only' || "$mode" == '--restore' ]] || { echo 'Use --restore /absolute/verified.bak or --schema-only (CI TEST only)' >&2; exit 1; }
+bundle=''
+trap '[[ -z "$bundle" ]] || rm -f -- "$bundle"' EXIT
+if [[ "$mode" == '--schema-only' ]]; then
+  [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "$DATABASE_NAME" == HotelOpsCompactCiTest ]] || {
+    echo 'Fresh schema bootstrap requires the isolated GitHub-hosted Docker CI target' >&2; exit 1;
+  }
+  # Render and validate the complete bundle before creating a database. Never pipe
+  # a partially emitted renderer result into sqlcmd.
+  bundle=$(mktemp)
+  node "$DEPLOY_ROOT/deployment/render-migration.mjs" schema-only "$DATABASE_NAME" > "$bundle"
+fi
 dc up -d --wait db
 exists=$(sql -d master -h -1 -W -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name=N'$DATABASE_NAME';" | tr -d '\r\n ')
 [[ "$exists" == 0 ]] || { echo 'Existing database refused; no restore/replace/reset permitted' >&2; exit 1; }
 if [[ "$mode" == '--schema-only' ]]; then
-  [[ "$DATABASE_NAME" =~ ^HotelOpsCompact.*Test ]] || { echo 'Schema-only is TEST-only' >&2; exit 1; }
   sql -d master -Q "CREATE DATABASE [$DATABASE_NAME];"
   # Even the empty database is backed up before installing schema.
   bash "$DEPLOY_ROOT/deployment/backup-database.sh"
-  node "$DEPLOY_ROOT/deployment/render-migration.mjs" schema-only "$DATABASE_NAME" | sql -d "$DATABASE_NAME"
+  sql -d "$DATABASE_NAME" < "$bundle"
 else
   backup=$(realpath -- "${2:?Provide backup path}")
   [[ -f "$backup" && "$backup" == *.bak ]] || exit 1

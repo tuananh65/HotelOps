@@ -18,6 +18,11 @@ cleanup() {
   rm -rf -- "$private"
 }
 trap cleanup EXIT
+verify_ci_contract() {
+  node "$root/deployment/render-migration.mjs" verify-ci "$1" > "$private/verify.sql"
+  docker compose --env-file "$ENV_FILE" -p hotelops -f "$root/docker-compose.yml" exec -T \
+    -e SQLCMDPASSWORD="$password" db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -r 1 -f 65001 -d "$1" < "$private/verify.sql"
+}
 password="Ci!$(openssl rand -hex 24)"
 echo "::add-mask::$password"
 mkdir -p "$private/tls/live/hotelops.ap.vn" "$private/acme" "$private/state" "$private/backups"
@@ -42,6 +47,7 @@ EOF
 chmod 600 "$ENV_FILE"
 docker compose --env-file "$ENV_FILE" -p hotelops -f "$root/docker-compose.yml" build api frontend
 bash "$root/deployment/init-database.sh" --schema-only
+verify_ci_contract HotelOpsCompactCiTest
 docker compose --env-file "$ENV_FILE" -p hotelops -f "$root/docker-compose.yml" up -d api frontend
 bash "$root/deployment/healthcheck.sh"
 # An initialized database must never be silently reset on retry.
@@ -52,6 +58,7 @@ if bash "$root/deployment/init-database.sh" --schema-only; then echo 'Existing d
 # Exercise the real Linux restore path, not VERIFYONLY alone. Keep the source DB.
 sed -i 's/DATABASE_NAME=HotelOpsCompactCiTest/DATABASE_NAME=HotelOpsCompactRestoreTest/' "$ENV_FILE"
 bash "$root/deployment/init-database.sh" --restore "$backup"
+verify_ci_contract HotelOpsCompactRestoreTest
 chmod 600 "$private/connection"
 printf 'Server=db;Database=HotelOpsCompactRestoreTest;User ID=sa;Password=%s;Encrypt=True;TrustServerCertificate=True\n' "$password" > "$private/connection"
 chmod 444 "$private/connection"
