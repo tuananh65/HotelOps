@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  floorAssignments,
-  successorStart,
-} from "../src/compact/workday-floor-pairs.ts";
+import { floorAssignments } from "../src/compact/workday-floor-pairs.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,102 +11,46 @@ const pairs = [
   { key: "21-22", firstFloorLocationId: 21, secondFloorLocationId: 22 },
   { key: "23", firstFloorLocationId: 23, secondFloorLocationId: null },
 ];
-test("each employee and date retains its explicit actual floor IDs including final singleton", () => {
-  const selections = {
-    "8:2026-12-07": "21-22",
-    "8:2026-12-08": "23",
-    "9:2026-12-07": "23",
-    "9:2026-12-08": "21-22",
-  };
+test("each employee keeps one actual pair or singleton for all checked dates", () => {
+  const dates = ["2026-12-07", "2026-12-09"];
   const assignments = floorAssignments(
     [8, 9],
-    ["2026-12-07", "2026-12-08"],
-    selections,
+    dates,
+    { 8: "21-22", 9: "23" },
     pairs,
   );
   assert.deepEqual(assignments, [
-    {
+    ...dates.map((workDate) => ({
       userId: 8,
-      workDate: "2026-12-07",
+      workDate,
       firstFloorLocationId: 21,
       secondFloorLocationId: 22,
-    },
-    {
-      userId: 8,
-      workDate: "2026-12-08",
+    })),
+    ...dates.map((workDate) => ({
+      userId: 9,
+      workDate,
       firstFloorLocationId: 23,
       secondFloorLocationId: null,
-    },
-    {
-      userId: 9,
-      workDate: "2026-12-07",
-      firstFloorLocationId: 23,
-      secondFloorLocationId: null,
-    },
-    {
-      userId: 9,
-      workDate: "2026-12-08",
-      firstFloorLocationId: 21,
-      secondFloorLocationId: 22,
-    },
+    })),
   ]);
+});
+
+test("missing, stale and duplicate pair selections prevent submission", () => {
+  const dates = ["2026-12-07", "2026-12-08"];
+  assert.equal(floorAssignments([8], dates, {}, pairs), null);
+  assert.equal(floorAssignments([8], dates, { 8: "unavailable" }, pairs), null);
+  assert.equal(floorAssignments([8], dates, { 8: "21-22" }, []), null);
   assert.equal(
-    floorAssignments(
-      [8, 9],
-      ["2026-12-07", "2026-12-08", "2026-12-09"],
-      selections,
-      pairs,
-    ),
+    floorAssignments([8, 9], dates, { 8: "23", 9: "23" }, pairs),
     null,
   );
 });
-test("missing or stale pair selections prevent sending incomplete assignments", () => {
-  assert.equal(floorAssignments([8], ["2026-12-07"], {}, pairs), null);
-  assert.equal(
-    floorAssignments(
-      [8],
-      ["2026-12-07"],
-      { "8:2026-12-07": "unavailable" },
-      pairs,
-    ),
-    null,
-  );
-  assert.equal(
-    floorAssignments([8], ["2026-12-07"], { "8:2026-12-07": "21-22" }, []),
-    null,
-  );
-});
-test("duplicate pairs in one day prevent submission but different days can reuse a pair", () => {
-  assert.equal(
-    floorAssignments(
-      [8, 9],
-      ["2026-12-07"],
-      {
-        "8:2026-12-07": "21-22",
-        "9:2026-12-07": "21-22",
-      },
-      pairs,
-    ),
-    null,
-  );
-  assert.equal(
-    floorAssignments(
-      [8],
-      ["2026-12-07", "2026-12-08"],
-      {
-        "8:2026-12-07": "21-22",
-        "8:2026-12-08": "21-22",
-      },
-      pairs,
-    ).length,
-    2,
-  );
-});
-test("deselected employee/date do not leak into a later batch", () => {
+
+test("deselected employee and date do not leak into a later batch", () => {
   const result = floorAssignments(
     [9],
     ["2026-12-08"],
-    { "8:2026-12-07": "21-22", "9:2026-12-08": "23" },
+    { 8: "21-22", 9: "23" },
     pairs,
   );
   assert.deepEqual(result, [
@@ -120,10 +61,6 @@ test("deselected employee/date do not leak into a later batch", () => {
       secondFloorLocationId: null,
     },
   ]);
-});
-test("successor start derives sixty-minute overlap without subtracting handover a second time", () => {
-  assert.equal(successorStart(5 * 60), 4 * 60);
-  assert.equal(successorStart(17 * 60 + 25), 16 * 60 + 25);
 });
 
 test(
@@ -140,7 +77,7 @@ test(
       date: "2026-12-07",
       startMinute: 60,
       endMinute: 300,
-      capacity: 3,
+      capacity: 4,
       isActive: true,
       rowVersion: "v1",
       hasHistory: true,
@@ -189,6 +126,14 @@ test(
     });
     try {
       const page = await browser.newPage();
+      const allPairs = [
+        ...pairs,
+        { key: "24-25", firstFloorLocationId: 24, secondFloorLocationId: 25 },
+        { key: "26-27", firstFloorLocationId: 26, secondFloorLocationId: 27 },
+      ];
+      let availablePairs = pairs;
+      let conflict = false;
+      let candidateError;
       const errors = [],
         writes = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -204,33 +149,50 @@ test(
             path: url.pathname,
             body: route.request().postDataJSON(),
           });
-          return route.fulfill({ json: { count: 2 } });
+          if (conflict) {
+            conflict = false;
+            availablePairs = allPairs.slice(1);
+            return route.fulfill({
+              status: 409,
+              json: { title: "HOUSEKEEPING_FLOOR_PAIR_OCCUPIED" },
+            });
+          }
+          return route.fulfill({
+            json: { count: writes.at(-1).body.floorAssignments?.length ?? 2 },
+          });
         }
-        if (url.pathname.endsWith("floor-pairs"))
+        if (url.pathname.endsWith("calendar"))
           return route.fulfill({
             json: {
-              floorPairs: pairs.map((pair) => ({
-                ...pair,
-                label: pair.key === "23" ? "Tầng 3" : "Tầng 1 – Tầng 2",
-                floors: [],
-              })),
+              markers: [{ date: "2026-12-25", name: "Giáng sinh" }],
+              notice: "",
             },
           });
-        if (url.pathname.endsWith("calendar"))
-          return route.fulfill({ json: { markers: [], notice: "" } });
-        if (url.pathname.endsWith("candidates/batch"))
+        if (url.pathname.endsWith("candidates/batch")) {
+          if (candidateError)
+            return route.fulfill({
+              status: 409,
+              json: { title: candidateError },
+            });
           return route.fulfill({
             json: {
               users: [
                 { userId: 8, fullName: "An", employeeCode: "NV8" },
                 { userId: 9, fullName: "Bình", employeeCode: "NV9" },
                 { userId: 10, fullName: "Chi", employeeCode: "NV10" },
+                { userId: 11, fullName: "Dũng", employeeCode: "NV11" },
               ],
+              floorPairs: availablePairs?.map((pair) => ({
+                ...pair,
+                label: "Tầng " + pair.key,
+                floors: [],
+              })),
               slots: url.searchParams
                 .getAll("dates")
-                .map((workDate) => ({ workDate, remaining: 3 })),
+                .map((workDate) => ({ workDate, remaining: 4 })),
             },
           });
+        }
         if (url.pathname.endsWith("configuration"))
           return route.fulfill({
             json: {
@@ -254,12 +216,6 @@ test(
         await page.evaluate((value) => {
           window.settingsMode = value;
         }, settingsMode);
-        await page.addScriptTag({ content: result.outputFiles[0].text });
-      };
-      const capture = async (name) => {
-        const directory = process.env.COMPACT_UI_ARTIFACTS;
-        if (!directory) return;
-        mkdirSync(directory, { recursive: true });
         for (const css of ["compact.css", "workday.css", "alert-popup.css"])
           await page.addStyleTag({
             content: readFileSync(
@@ -267,6 +223,11 @@ test(
               "utf8",
             ),
           });
+        await page.addScriptTag({ content: result.outputFiles[0].text });
+      };
+      const capture = async (name) => {
+        const directory = process.env.COMPACT_UI_ARTIFACTS;
+        if (directory) mkdirSync(directory, { recursive: true });
         for (const width of [375, 768, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           assert.ok(
@@ -275,10 +236,12 @@ test(
             ),
             `overflow at ${width}`,
           );
-          await page.screenshot({
-            path: join(directory, `${name}-${width}.png`),
-          });
+          if (directory)
+            await page.screenshot({
+              path: join(directory, `${name}-${width}.png`),
+            });
         }
+        if (!directory) return;
         const html = await page.evaluate(() => {
           const copy = document.documentElement.cloneNode(true);
           copy.querySelectorAll("script").forEach((script) => script.remove());
@@ -295,62 +258,48 @@ test(
       await expect(
         page.getByRole("group", { name: "Ngày phân ca", exact: true }),
       ).toHaveCount(0);
-      await page.getByLabel("An · NV8", { exact: true }).check();
-      await page.getByLabel("Bình · NV9", { exact: true }).check();
+      const people = ["An · NV8", "Bình · NV9", "Chi · NV10", "Dũng · NV11"];
+      const employee = (name) =>
+        page.getByRole("checkbox", { name, exact: true });
+      const floor = (name) =>
+        page.getByRole("combobox", {
+          name: "Cặp tầng của " + name,
+          exact: true,
+        });
+      const controls = page.locator(".workday-floor-assignments select");
+      const [an, binh, chi] = people;
       const save = page.getByRole("button", {
         name: "Xác nhận phân ca",
         exact: true,
       });
+      await employee(an).check();
+      await employee(binh).check();
+      await expect(controls).toHaveCount(2);
       await expect(save).toBeDisabled();
-      await page
-        .getByLabel("An · 2026-12-07", { exact: true })
-        .selectOption("21-22");
-      await expect(
-        page
-          .getByLabel("Bình · 2026-12-07", { exact: true })
-          .locator('option[value="21-22"]'),
-      ).toHaveCount(0);
+      await floor(an).selectOption("21-22");
+      await expect(floor(binh).locator('option[value="21-22"]')).toHaveCount(0);
       await expect(save).toBeDisabled();
-      await page
-        .getByLabel("Bình · 2026-12-07", { exact: true })
-        .selectOption("23");
+      await floor(binh).selectOption("23");
       await expect(save).toBeEnabled();
       await capture("assignment-ready");
-      await page.getByLabel("Chi · NV10", { exact: true }).check();
+      await employee(chi).check();
+      await expect(floor(chi)).toBeDisabled();
       await expect(
-        page.getByLabel("Chi · 2026-12-07", { exact: true }).locator("option"),
-      ).toHaveCount(1);
+        page.getByText(/Chỉ có 2 cặp tầng trống cho 3 nhân viên/),
+      ).toBeVisible();
       await expect(save).toBeDisabled();
       await capture("assignment-incomplete");
-      await page.getByLabel("Chi · NV10", { exact: true }).uncheck();
-      await page.getByLabel("Bình · NV9", { exact: true }).uncheck();
-      await expect(
-        page
-          .getByLabel("An · 2026-12-07", { exact: true })
-          .locator('option[value="23"]'),
-      ).toHaveCount(1);
-      await page
-        .getByLabel("An · 2026-12-07", { exact: true })
-        .selectOption("23");
-      await page.getByLabel("Bình · NV9", { exact: true }).check();
-      await expect(
-        page.getByLabel("Bình · 2026-12-07", { exact: true }),
-      ).toHaveValue("");
-      await expect(
-        page
-          .getByLabel("Bình · 2026-12-07", { exact: true })
-          .locator('option[value="23"]'),
-      ).toHaveCount(0);
+      await employee(chi).uncheck();
+      await employee(binh).uncheck();
+      await expect(floor(an).locator('option[value="23"]')).toHaveCount(1);
+      await floor(an).selectOption("23");
+      await employee(binh).check();
+      await expect(floor(binh)).toHaveValue("");
+      await expect(floor(binh).locator('option[value="23"]')).toHaveCount(0);
       await expect(save).toBeDisabled();
-      await page
-        .getByLabel("An · 2026-12-07", { exact: true })
-        .selectOption("");
-      await page
-        .getByLabel("Bình · 2026-12-07", { exact: true })
-        .selectOption("23");
-      await page
-        .getByLabel("An · 2026-12-07", { exact: true })
-        .selectOption("21-22");
+      await floor(an).selectOption("");
+      await floor(binh).selectOption("23");
+      await floor(an).selectOption("21-22");
       await save.click();
       await expect.poll(() => page.evaluate(() => window.savedCount)).toBe(2);
       assert.deepEqual(writes[0].body.floorAssignments, [
@@ -368,33 +317,62 @@ test(
         },
       ]);
       assert.deepEqual(writes[0].body.workDates, [slot.date]);
+      availablePairs = allPairs;
       await period.selectOption("week");
       const dateOptions = page.getByRole("group", {
         name: "Ngày phân ca",
         exact: true,
       });
       await expect(dateOptions.getByRole("checkbox")).toHaveCount(7);
-      await expect(
-        page.getByLabel("An · NV8", { exact: true }),
-      ).not.toBeChecked();
-      await page.getByLabel("An · NV8", { exact: true }).check();
-      await expect(
-        page.getByLabel("An · 2026-12-07", { exact: true }),
-      ).toHaveValue("");
-      await page
-        .getByLabel("An · 2026-12-07", { exact: true })
-        .selectOption("21-22");
-      await expect(
-        page
-          .getByLabel("An · 2026-12-08", { exact: true })
-          .locator('option[value="21-22"]'),
-      ).toHaveCount(1);
-      await page
-        .getByLabel("An · 2026-12-08", { exact: true })
-        .selectOption("21-22");
-      await expect(save).toBeDisabled();
-      await dateOptions.getByRole("checkbox").last().uncheck();
+      await expect(employee(an)).not.toBeChecked();
+      await employee(an).check();
+      await expect(controls).toHaveCount(1);
+      await expect(floor(an)).toHaveValue("");
+      await floor(an).selectOption("21-22");
+      await expect(save).toBeEnabled();
+      await dateOptions.getByRole("checkbox").nth(1).uncheck();
       await expect(dateOptions.locator("input:checked")).toHaveCount(6);
+      await expect(employee(an)).toBeChecked();
+      await expect(floor(an)).toHaveValue("21-22");
+      await expect(controls).toHaveCount(1);
+      const assignAll = async () => {
+        await page.getByRole("checkbox", { name: "Chọn tất cả (4)" }).check();
+        await expect(controls).toHaveCount(4);
+        for (const [index, name] of people.entries()) {
+          if (!(await floor(name).inputValue()))
+            await floor(name).selectOption(allPairs[index].key);
+          await expect(floor(name)).toHaveValue(allPairs[index].key);
+        }
+      };
+      const checkBatch = async (dates) => {
+        await save.click();
+        await expect
+          .poll(() => page.evaluate(() => window.savedCount))
+          .toBe(4 * dates.length);
+        const { workDates, floorAssignments } = writes.at(-1).body;
+        assert.deepEqual(workDates, dates);
+        assert.deepEqual(
+          floorAssignments,
+          allPairs.flatMap((pair, index) =>
+            dates.map((workDate) => ({
+              userId: 8 + index,
+              workDate,
+              firstFloorLocationId: pair.firstFloorLocationId,
+              secondFloorLocationId: pair.secondFloorLocationId,
+            })),
+          ),
+        );
+      };
+      await assignAll();
+      await capture("assignment-week");
+      await checkBatch([
+        "2026-12-07",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13",
+      ]);
       await period.selectOption("month");
       await expect(dateOptions.getByRole("checkbox")).toHaveCount(26);
       await page
@@ -402,13 +380,65 @@ test(
         .getByLabel("Chủ nhật", { exact: true })
         .uncheck();
       await expect(dateOptions.locator("input:disabled")).toHaveCount(4);
+      await assignAll();
+      await expect(save).toBeDisabled();
+      const holiday = page.getByRole("checkbox", {
+        name: /Tôi đã xem 1 ngày có mốc lễ/,
+      });
+      await holiday.check();
+      const monthDates = Array.from({ length: 25 }, (_, i) => i + 7)
+        .filter((day) => ![13, 20, 27].includes(day))
+        .map((day) => `2026-12-${String(day).padStart(2, "0")}`);
+      await checkBatch(monthDates);
+
+      await employee(chi).uncheck();
+      conflict = true;
+      await save.click();
+      await expect(
+        page.getByText(/Cặp tầng đã có người phụ trách/),
+      ).toBeVisible();
+      await expect(floor(an)).toHaveValue("");
+      await expect(floor(an).locator('option[value="21-22"]')).toHaveCount(0);
+      await expect(controls).toHaveCount(3);
+      await expect(save).toBeDisabled();
+      await expect(holiday).toBeChecked();
+      await expect(dateOptions.locator("input:checked")).toHaveCount(22);
+      await expect(floor(binh)).toHaveValue("23");
+      await expect(floor(people[3])).toHaveValue("26-27");
+      await floor(an).selectOption("24-25");
+      await expect(save).toBeEnabled();
       await period.selectOption("day");
       await expect(dateOptions).toHaveCount(0);
-      await page.getByLabel("An · NV8", { exact: true }).check();
-      await expect(
-        page.getByLabel("An · 2026-12-07", { exact: true }),
-      ).toHaveValue("");
+      await employee(an).check();
+      await expect(floor(an)).toHaveValue("");
       await expect(save).toBeDisabled();
+      await open(false);
+      await employee(an).check();
+      await expect(floor(an).locator('option[value="21-22"]')).toHaveCount(0);
+      await expect(floor(an).locator('option[value="23"]')).toHaveCount(1);
+      for (const unavailable of [[], undefined]) {
+        availablePairs = unavailable;
+        await open(false);
+        await employee(an).check();
+        await expect(page.getByText(/Không có cặp tầng trống/)).toBeVisible();
+        await expect(floor(an)).toBeDisabled();
+        await expect(save).toBeDisabled();
+      }
+      candidateError = "HOUSEKEEPING_FLOORS_UNAVAILABLE";
+      await open(false);
+      await expect(
+        page.getByText(/Chi nhánh chưa có tầng hoạt động/),
+      ).toBeVisible();
+      await expect(save).toBeDisabled();
+      candidateError = "HOUSEKEEPING_FLOOR_ORDER_INVALID";
+      await page.getByRole("button", { name: "Thử lại" }).click();
+      await expect(
+        page.getByText(/Cần khai báo số tầng duy nhất/),
+      ).toBeVisible();
+      candidateError = undefined;
+      availablePairs = pairs;
+      await page.getByRole("button", { name: "Thử lại" }).click();
+      await expect(employee(an)).toBeVisible();
       await open(true);
       await expect(
         page.getByRole("button", {
@@ -428,22 +458,20 @@ test(
       ).toBeDisabled();
       await page.getByRole("button", { name: "Đóng", exact: true }).click();
       await page.getByRole("button", { name: "Tạo ca", exact: true }).click();
-      await page.getByLabel("Tên ca", { exact: true }).fill("Ca kế tiếp");
       await page.locator('select[name="departmentId"]').selectOption("2");
       await page.locator('select[name="roleId"]').selectOption("3");
-      await page
-        .getByLabel("Ca buồng phòng liền trước", { exact: false })
-        .selectOption("10");
-      await expect(
-        page.getByLabel("Bắt đầu — giờ", { exact: true }),
-      ).toHaveValue("4");
-      await expect(
-        page.getByLabel("Bắt đầu — giờ", { exact: true }),
-      ).toBeDisabled();
-      await page.getByRole("button", { name: "Lưu ca", exact: true }).click();
-      await expect.poll(() => writes.length).toBe(2);
-      assert.equal(writes[1].body.previousShiftId, 10);
-      assert.equal(writes[1].body.startMinute, 240);
+      await expect(page.getByLabel("Ca buồng phòng liền trước")).toHaveCount(0);
+      await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
+      await expect.poll(() => writes.length).toBe(5);
+      assert.equal(writes.at(-1).path, "/api/v2/workday/housekeeping-cycle");
+      assert.deepEqual(
+        writes.at(-1).body.shifts.map((s) => [s.startMinute, s.endMinute]),
+        [
+          [0, 480],
+          [480, 960],
+          [960, 1440],
+        ],
+      );
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();

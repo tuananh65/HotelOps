@@ -20,6 +20,7 @@ export type DispatchCandidate = {
   isBusy: boolean;
   currentWorkId: number | null;
   nextWorkId: number | null;
+  queuedCount: number;
   expectedStartAt: string | null;
   expectedEndAt: string | null;
   remainingMinutes: number;
@@ -35,7 +36,6 @@ export type DispatchResult = {
   rejectionReasons: { code: string; message: string; count: number }[];
   serverNow: string;
   timeZone: string;
-  overlapActive: boolean;
   canRequestAssistance: boolean;
 };
 export type WaitingRoom = {
@@ -64,7 +64,6 @@ export type DispatchBoard = {
     waitingRooms: WaitingRoom[];
     overloadedCount: number;
   }[];
-  overlapActive: boolean;
   serverNow: string;
   timeZone: string;
   currentWorkId?: number | null;
@@ -102,16 +101,16 @@ export const dispatchErrors: Record<string, string> = {
     "Công việc chưa hoàn thành đã quá hạn; chưa thể nhận thêm phòng.",
   CLEANING_ESTIMATE_UNKNOWN:
     "Công việc đang giao chưa có ước tính thời gian hợp lệ.",
-  CLEANING_NEXT_SLOT_FULL:
-    "Nhân viên đã có một công việc tiếp theo, kể cả việc đã nhận.",
+  CLEANING_SUPPORT_DUTY_MISMATCH:
+    "Nhân viên còn công việc ngoài phạm vi ca hoặc tầng hiện tại.",
   CLEANING_SHIFT_TIME_INSUFFICIENT:
-    "Không đủ thời gian hoàn thành trước 10 phút bàn giao cuối ca.",
+    "Không đủ thời gian dọn xong trước 15 phút cuối ca dành để trả đồ về kho.",
   CLEANING_ROOM_FLOOR_UNKNOWN:
     "Phòng chưa thuộc cặp tầng hợp lệ trong cấu trúc khách sạn.",
   CLEANING_SUPPORT_ALREADY_ASSIGNED:
     "Nhân viên đã có một việc hỗ trợ chưa hoàn thành. Hãy chọn người khác.",
   CLEANING_PAIR_OVER_CAPACITY:
-    "Phòng chưa thể hoàn thành trước mốc bàn giao với nhân sự hiện tại của cặp tầng.",
+    "Nhân viên phụ trách tầng dự kiến dọn xong sau giờ trả đồ.",
   CLEANING_NO_ELIGIBLE_FLOOR_STAFF:
     "Chưa có nhân viên đủ quyền, đang trong ca và được phân cặp tầng phù hợp.",
   CLEANING_ASSIGNEE_UNAVAILABLE:

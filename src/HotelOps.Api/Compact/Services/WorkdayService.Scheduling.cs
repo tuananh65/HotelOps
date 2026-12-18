@@ -49,17 +49,27 @@ public sealed partial class WorkdayService
         var workDates = SchedulingDates(dates, await Today(shift.BranchId, ct));
         Output.Require(shift.IsActive, "SHIFT_INACTIVE");
         await RequireShiftNotEnded(shift, workDates, ct);
+        var bookings = await ShiftBookings(shift.ShiftId, workDates, ct);
+        var candidates = await EligibleCandidates(shift, workDates, bookings, ct);
+        if (!await db.Roles.AnyAsync(r => r.RoleId == shift.RoleId && r.Code == "HK_STAFF", ct))
+            return candidates;
+        var pairs = await HousekeepingFloorPairs.Load(db, shift.BranchId, ct);
+        return candidates with { FloorPairs = AvailableFloorPairs(pairs, bookings) };
+    }
+
+    private async Task<WorkdayCandidatesDto> EligibleCandidates(WorkdayShift shift, DateOnly[] workDates,
+        ShiftBooking[] bookings, CancellationToken ct)
+    {
         WorkdayCandidateDto[]? users = null;
         var slots = new List<WorkdaySlotDto>();
+        var bookedByDate = bookings.ToLookup(b => b.WorkDate);
         foreach (var date in workDates)
         {
             var busy = await BusyUsers(shift, date, ct);
             var eligible = await (await EligibleQuery(shift, date, ct)).Where(u => !busy.Contains(u.UserId))
                 .OrderBy(u => u.FullName).Select(u => new WorkdayCandidateDto(u.UserId, u.EmployeeCode, u.FullName)).ToArrayAsync(ct);
             users = users == null ? eligible : users.Where(u => eligible.Any(e => e.UserId == u.UserId)).ToArray();
-            var count = await db.WorkdayAssignments.AsNoTracking().CountAsync(a => a.ShiftId == shiftId
-                && a.WorkDate == date && a.Status != "CANCELLED", ct);
-            slots.Add(new(date, Math.Max(0, shift.Capacity - count)));
+            slots.Add(new(date, Math.Max(0, shift.Capacity - bookedByDate[date].Count())));
         }
         var allowed = new List<WorkdayCandidateDto>();
         foreach (var user in users ?? [])
@@ -83,11 +93,13 @@ public sealed partial class WorkdayService
         var dates = SchedulingDates(request.WorkDates, await Today(shift.BranchId, ct));
         Output.Require(request.UserIds is { Length: > 0 and <= 100 } && request.UserIds.All(id => id > 0)
             && request.UserIds.Distinct().Count() == request.UserIds.Length, "SHIFT_EMPLOYEES_REQUIRED", 400);
-        var floors = await FloorSelection(shift, request.UserIds, dates, request.FloorAssignments, ct);
         Output.Require(!await db.WorkdayEvents.AnyAsync(e => e.OperationKey == request.OperationKey, ct), "DUPLICATE_RECORD");
+        var bookings = await ShiftBookings(shift.ShiftId, dates, ct);
+        var floors = await FloorSelection(shift, request.UserIds, dates, request.FloorAssignments, bookings, ct);
         Output.Require(request.HolidaysAcknowledged || !dates.Any(d => WorkdayCalendar.Markers(d.Year).Any(m => m.Date == d)),
             "SHIFT_HOLIDAY_ACKNOWLEDGEMENT_REQUIRED", 400);
-        var candidates = await BatchCandidates(shift.ShiftId, dates, ct);
+        await RequireShiftNotEnded(shift, dates, ct);
+        var candidates = await EligibleCandidates(shift, dates, bookings, ct);
         Output.Require(candidates.Slots.All(s => s.Remaining >= request.UserIds.Length), "SHIFT_CAPACITY_REACHED");
         Output.Require(request.UserIds.All(id => candidates.Users.Any(u => u.UserId == id)), "SHIFT_EMPLOYEE_NOT_ELIGIBLE");
         foreach (var id in request.UserIds)

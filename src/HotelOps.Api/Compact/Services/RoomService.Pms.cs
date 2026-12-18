@@ -47,6 +47,7 @@ public sealed partial class RoomService
     // (permission, reception role, own shift) do not apply to a system caller.
     public Task<object> ActFromPms(long id,string action,RoomActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         Output.Require(PmsActions.Contains(action),"UNKNOWN_ACTION",400);
+        if(action is "check-out" or "move")await work.LockDeparture(ct);
         var room=await db.Rooms.SingleOrDefaultAsync(x=>x.RoomId==id,ct)??throw new ApiException(404,"ROOM_NOT_FOUND");
         Output.Require(await db.Branches.AnyAsync(b=>b.BranchId==room.BranchId&&b.IsActive,ct),"BRANCH_INACTIVE");
         Output.Key(r.OperationKey);Output.Version(room.RowVersion,r.RowVersion);Output.Require(room.IsActive,"ROOM_INACTIVE");
@@ -57,7 +58,7 @@ public sealed partial class RoomService
         var moved=await ApplyStay(room,action,r,ct);
         if(moved is { } move)PmsHistory(move.Target,move.EventType,move.Before,r);
         PmsHistory(room,StayEventType(action,before),before,r);
-        await db.SaveChangesAsync(ct);return (object)new{room=Output.Record(room),readiness=Output.Record(await db.VRoomReadinesses.SingleAsync(x=>x.RoomId==id,ct))};
+        return await SaveRoomChange(room,before,r.OperationKey,null,ct);
     },ct);
 
     private void PmsHistory(Room room,string type,string previous,RoomActionRequest r)=>db.AuditLogs.Add(new AuditLog{

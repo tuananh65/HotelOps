@@ -117,10 +117,10 @@ internal sealed class HousekeepingDispatchFixture : IAsyncDisposable
         await Login(Manager);
         var role = await Db.Roles.SingleAsync(r => r.Code == "HK_STAFF", Ct);
         await Workday.SaveHousekeepingCycle(new(Branch, Department, role.RoleId,
-            [new(Tag + " morning", 0, 540, 20), new(Tag + " afternoon", 480, 1020, 20), new(Tag + " night", 960, 1500, 20)],
+            [new(Tag + " morning", 0, 480, 20), new(Tag + " afternoon", 480, 960, 20), new(Tag + " night", 960, 1440, 20)],
             [], Guid.NewGuid()), Ct);
         await Db.SaveChangesAsync(Ct);
-        Shift = await NewShift("HK_STAFF", 0, 540);
+        Shift = await NewShift("HK_STAFF", 0, 480);
         var supervisorShift = await NewShift("HOUSEKEEPING_SUPERVISOR", 0, 540);
         await AddDuty(Supervisor, supervisorShift, null);
         Duty = await AddDuty(Staff, Shift, Pairs[0]);

@@ -75,6 +75,36 @@ public sealed class HousekeepingSchedulingTests
     }
 
     [Fact]
+    public void CandidatePairsMustBeFreeAcrossEverySelectedDate()
+    {
+        WorkdayService.ShiftBooking[] bookings = [
+            new(Day, null, null), new(Day.AddDays(3), 30, 7), new(Day.AddDays(5), 81, null)];
+        Assert.Equal(Pairs.Select(p => p.Key), WorkdayService.AvailableFloorPairs(Pairs, bookings[..1]).Select(p => p.Key));
+        Assert.Equal(81, Assert.Single(WorkdayService.AvailableFloorPairs(Pairs, bookings[..2])).FirstFloorLocationId);
+        Assert.Empty(WorkdayService.AvailableFloorPairs(Pairs, bookings));
+    }
+
+    [Theory]
+    [InlineData(30L, 7L)]
+    [InlineData(81L, null)]
+    public void SamePairAndDateConflictWithinBatchAndAcrossSaves(long first, long? second)
+    {
+        var next = Day.AddDays(1);
+        var conflict = Assert.Throws<ApiException>(() => WorkdayService.ValidateFloorSelection(true, [10, 11], [Day],
+            [new(10, Day, first, second), new(11, Day, first, second)], Pairs));
+        Assert.Equal(409, conflict.Status);
+        Assert.Equal("HOUSEKEEPING_FLOOR_PAIR_OCCUPIED", conflict.Code);
+
+        WorkdayService.ShiftBooking[] bookings = [new(next, first, second)];
+        WorkdayFloorAssignmentDto[] selection = [new(10, Day, first, second), new(10, next, first, second)];
+        var persisted = Assert.Throws<ApiException>(() => WorkdayService.ValidateFloorSelection(true, [10],
+            [Day, next], selection, Pairs, bookings));
+        Assert.Equal(409, persisted.Status);
+        Assert.Equal("HOUSEKEEPING_FLOOR_PAIR_OCCUPIED", persisted.Code);
+        Assert.Equal(2, WorkdayService.ValidateFloorSelection(true, [10], [Day, next], selection, Pairs).Count);
+    }
+
+    [Fact]
     public void DuplicateOutOfSelectionAndNonHousekeepingScopesAreRejected()
     {
         Assert.Equal("FLOOR_ASSIGNMENT_DUPLICATE", Assert.Throws<ApiException>(() =>
@@ -88,25 +118,26 @@ public sealed class HousekeepingSchedulingTests
         Assert.Empty(WorkdayService.ValidateFloorSelection(false, [10], [Day], null, []));
     }
 
-    private static HousekeepingCycleShiftRequest[] Cycle => [new("Night", 0, 540, 4), new("Day", 480, 1020, 4), new("Evening", 960, 1500, 4)];
+    private static HousekeepingCycleShiftRequest[] Cycle => [new("Night", 0, 480, 4), new("Day", 480, 960, 4), new("Evening", 960, 1440, 4)];
 
     [Fact]
-    public void CanonicalCycleCoversEveryMinuteWithExactlyOneHourAtEveryHandover()
+    public void CanonicalCycleCoversEveryMinuteExactlyOnce()
     {
         WorkdayService.ValidateHousekeepingCycle(Cycle.Reverse().ToArray());
         var coverage = Enumerable.Range(0, 1440).Select(minute => Cycle.Count(s =>
             (minute >= s.StartMinute && minute < s.EndMinute) || minute + 1440 < s.EndMinute)).ToArray();
-        Assert.All(coverage, count => Assert.InRange(count, 1, 2));
-        Assert.Equal(180, coverage.Count(count => count == 2));
-        Assert.All(Cycle, shift => Assert.Equal(540, shift.EndMinute - shift.StartMinute));
-        Assert.Equal(new[] {60, 60, 60}, Cycle.Select((shift, i) => shift.EndMinute - (Cycle[(i + 1) % 3].StartMinute + (i == 2 ? 1440 : 0))).ToArray());
+        Assert.All(coverage, count => Assert.Equal(1, count));
+        Assert.All(Cycle, shift => Assert.Equal(480, shift.EndMinute - shift.StartMinute));
+        Assert.False(WorkdayService.ScheduledWindowsOverlap(Day, 960, 1440, "Asia/Ho_Chi_Minh",
+            Day.AddDays(1), 0, 480, "Asia/Ho_Chi_Minh"));
     }
 
     [Theory]
     [InlineData(0, -1)] [InlineData(0, 1)]
     [InlineData(1, -1)] [InlineData(1, 1)]
     [InlineData(2, -1)] [InlineData(2, 1)]
-    public void FiftyNineAndSixtyOneMinuteOverlapAreRejectedAtEveryBoundary(int index, int delta)
+    [InlineData(0, 60)] [InlineData(1, 60)] [InlineData(2, 60)]
+    public void GapsAndOverlapsAreRejectedAtEveryBoundary(int index, int delta)
     {
         var shifts = Cycle;
         shifts[index] = shifts[index] with { EndMinute = shifts[index].EndMinute + delta };
@@ -135,5 +166,52 @@ public sealed class HousekeepingSchedulingTests
             Assert.Equal("SHIFT_CONFIGURATION_CHANGED", Assert.Throws<ApiException>(() => WorkdayService.ValidateCycleSnapshot(active, invalid)).Code);
         snapshot[0] = snapshot[0] with { RowVersion = Convert.ToBase64String(new byte[8]) };
         Assert.Equal("STALE_ROW_VERSION", Assert.Throws<ApiException>(() => WorkdayService.ValidateCycleSnapshot(active, snapshot)).Code);
+    }
+}
+
+[Collection("Note2511 SQL")]
+public sealed class HousekeepingFloorAllocationDatabaseTests
+{
+    [HousekeepingDispatchDatabaseFact]
+    public async Task ExistingPairBlocksSingleAndBatchUntilCancelledOnlyForItsShiftAndDate()
+    {
+        await using var fixture = await HousekeepingDispatchFixture.Open();
+        var ct = HousekeepingDispatchFixture.Ct;
+        await fixture.Login(fixture.Manager);
+        var other = await fixture.NewUser("HK_STAFF");
+        var shift = fixture.Shift;
+        var version = Convert.ToBase64String(shift.RowVersion);
+        var first = DateOnly.FromDateTime(fixture.Clock.Now).AddDays(1);
+        var second = first.AddDays(1);
+        var pair = fixture.Pairs[0];
+        var service = fixture.Workday;
+        var duty = await fixture.AddDuty(fixture.Staff, shift, pair, working: false, date: second);
+
+        var candidates = await service.BatchCandidates(shift.ShiftId, [first, second], ct);
+        Assert.Equal(fixture.Pairs[1].Key, Assert.Single(candidates.FloorPairs!).Key);
+        Assert.Equal(shift.Capacity, candidates.Slots[0].Remaining);
+        Assert.Equal(shift.Capacity - 1, candidates.Slots[1].Remaining);
+        Assert.Contains((await service.BatchCandidates(shift.ShiftId, [first], ct)).FloorPairs!, p => p.Key == pair.Key);
+        var afternoon = await fixture.NewShift("HK_STAFF", 480, 960);
+        Assert.Contains((await service.BatchCandidates(afternoon.ShiftId, [second], ct)).FloorPairs!, p => p.Key == pair.Key);
+
+        var single = new AssignShiftRequest(shift.ShiftId, other, second, version, Guid.NewGuid(),
+            null, pair.FirstFloorLocationId, pair.SecondFloorLocationId);
+        var batch = new AssignShiftsRequest(shift.ShiftId, [other], [first, second], version, Guid.NewGuid(),
+            HolidaysAcknowledged: true, FloorAssignments: [
+                new(other, first, pair.FirstFloorLocationId, pair.SecondFloorLocationId),
+                new(other, second, pair.FirstFloorLocationId, pair.SecondFloorLocationId)]);
+        Assert.Equal("HOUSEKEEPING_FLOOR_PAIR_OCCUPIED", (await Assert.ThrowsAsync<ApiException>(() => service.Assign(single, ct))).Code);
+        Assert.Equal("HOUSEKEEPING_FLOOR_PAIR_OCCUPIED", (await Assert.ThrowsAsync<ApiException>(() => service.AssignBatch(batch, ct))).Code);
+
+        await service.Action(duty.AssignmentId, "cancel",
+            new(Convert.ToBase64String(duty.RowVersion), Guid.NewGuid(), "Reassign the floor pair"), ct);
+        var refreshed = await service.BatchCandidates(shift.ShiftId, [first, second], ct);
+        Assert.Contains(refreshed.FloorPairs!, p => p.Key == pair.Key);
+        Assert.All(refreshed.Slots, slot => Assert.Equal(shift.Capacity, slot.Remaining));
+        await service.AssignBatch(batch, ct);
+        var saved = await service.BatchCandidates(shift.ShiftId, [first, second], ct);
+        Assert.DoesNotContain(saved.FloorPairs!, p => p.Key == pair.Key);
+        Assert.All(saved.Slots, slot => Assert.Equal(shift.Capacity - 1, slot.Remaining));
     }
 }

@@ -65,29 +65,15 @@ public sealed class HousekeepingOvernightRuntimeTests
         Assert.Contains("OR", sql);
     }
 
-    [Theory]
-    [InlineData("2026-12-07T00:00:00", true)]
-    [InlineData("2026-12-07T00:30:00", true)]
-    [InlineData("2026-12-07T00:59:59", true)]
-    [InlineData("2026-12-07T01:00:00", false)]
-    public void MidnightOverlapEndsAtOneAndUsesPreviousWorkDate(string localTime, bool overlap)
-    {
-        var previous = new DateOnly(2026, 12, 6);
-        var today = previous.AddDays(1);
-        Assert.Equal(overlap, HousekeepingDispatchEvaluator.Overlaps(Utc(DateTime.Parse(localTime)), [
-            (ShiftExpiryService.Boundary(previous, 960, Zone), ShiftExpiryService.Boundary(previous, 1500, Zone)),
-            (ShiftExpiryService.Boundary(today, 0, Zone), ShiftExpiryService.Boundary(today, 540, Zone))]));
-    }
-
     [Fact]
-    public void OvernightDispatchReservesTenMinutesExactlyOnceAndKeepsUnfinishedWorkBlocking()
+    public void OvernightDispatchReservesFifteenMinutesExactlyOnceAndKeepsUnfinishedWorkBlocking()
     {
         var date = new DateOnly(2026, 12, 31);
         var start = ShiftExpiryService.Boundary(date, 960, Zone);
         var end = ShiftExpiryService.Boundary(date, 1500, Zone);
-        var now = end.AddMinutes(-30);
+        var now = end.AddMinutes(-35);
         var twenty = HousekeepingDispatchEvaluator.Project(now, start, end, now, 20);
-        Assert.Equal(end.AddMinutes(-10), twenty!.EndAt);
+        Assert.Equal(end.AddMinutes(-15), twenty!.EndAt);
         Assert.Null(HousekeepingDispatchEvaluator.Project(now, start, end, now, 25));
         Assert.Null(HousekeepingDispatchEvaluator.Project(end, start, end, end, 20));
         Assert.Equal("CLEANING_UNFINISHED_OVERDUE", HousekeepingDispatchEvaluator.EvaluateLoad(now,

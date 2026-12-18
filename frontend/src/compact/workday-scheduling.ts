@@ -1,4 +1,70 @@
-import { ApiError, dateKey, message } from "./api";
+import { ApiError, dateKey, message, type Row } from "./api";
+
+export const audienceKey = (shift: Row) =>
+  `${shift.departmentId}:${shift.roleId}`;
+
+export function shiftAudiences(shifts: Row[]) {
+  const groups = new Map<string, string>();
+  for (const shift of shifts)
+    groups.set(audienceKey(shift), `${shift.role} · ${shift.department}`);
+  return [...groups].sort((a, b) => a[1].localeCompare(b[1], "vi"));
+}
+
+export function workdayContext(branch: number) {
+  const params = new URLSearchParams(location.hash.split("?")[1]);
+  if (params.get("branch") !== String(branch)) return {};
+  const date = params.get("date") ?? "";
+  return {
+    audience: params.get("audience") ?? "",
+    date:
+      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      dateKey(new Date(`${date}T12:00:00`)) === date
+        ? date
+        : undefined,
+    history: params.get("history") === "1",
+  };
+}
+
+export function workdayParams(
+  branch: number,
+  date: string,
+  audience: string,
+  history: boolean,
+) {
+  const params = new URLSearchParams({
+    branch: String(branch),
+    date,
+    audience,
+  });
+  if (history) params.set("history", "1");
+  return params;
+}
+
+export const housekeepingStarts = [0, 480, 960];
+
+export function protectedCycles(shifts: Row[]) {
+  const groups = new Map<string, Row[]>();
+  for (const shift of shifts) {
+    if (!shift.isActive || shift.roleCode !== "HK_STAFF") continue;
+    const key = audienceKey(shift);
+    const group = groups.get(key) ?? [];
+    group.push(shift);
+    groups.set(key, group);
+  }
+  const complete = new Set<string>();
+  for (const [key, group] of groups) {
+    if (
+      group.length === housekeepingStarts.length &&
+      housekeepingStarts.every((start) =>
+        group.some(
+          (s) => s.startMinute === start && s.endMinute === start + 480,
+        ),
+      )
+    )
+      complete.add(key);
+  }
+  return complete;
+}
 
 export type CalendarMarker = {
   date: string;
@@ -8,9 +74,8 @@ export type CalendarMarker = {
 };
 export type WorkdayCalendar = { markers: CalendarMarker[]; notice: string };
 export const shiftTime = (minutes: number) => {
-  if (minutes === 1440) return "24:00";
   const clock = minutes % 1440;
-  return `${String(Math.floor(clock / 60)).padStart(2, "0")}:${String(clock % 60).padStart(2, "0")}${minutes > 1440 ? " (ngày hôm sau)" : ""}`;
+  return `${String(Math.floor(clock / 60)).padStart(2, "0")}:${String(clock % 60).padStart(2, "0")}${minutes >= 1440 ? " (ngày hôm sau)" : ""}`;
 };
 
 export function assignmentTouchesDate(
@@ -53,13 +118,15 @@ export type HourWarning = {
 export const hoursText = (minutes: number) =>
   `${Math.floor(minutes / 60)} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ""}`;
 
+export const housekeepingCycleRequired =
+  "Cần đủ ba ca 8 giờ để phân lịch mới. Trong Cấu hình ca, chọn Nhân viên buồng phòng rồi chọn Cấu hình 3 ca.";
+
 const errors: Record<string, string> = {
   HOUSEKEEPING_CYCLE_INVALID:
-    "Bộ ca buồng phòng phải có đúng 3 ca, phủ đủ 24 giờ và giao nhau đúng 60 phút ở cả ba lần giao ca, kể cả qua ngày.",
+    "Cần đủ ba ca buồng phòng từ 00:00–08:00, 08:00–16:00 và 16:00–00:00 ngày hôm sau.",
   SHIFT_CONFIGURATION_CHANGED:
     "Mẫu ca buồng phòng đã thay đổi. Tải lại mẫu ca, kiểm tra danh sách thay thế rồi xác nhận lại.",
-  HOUSEKEEPING_CYCLE_REQUIRED:
-    "Cấu hình ca buồng phòng phải bảo đảm đủ 24 giờ và giao ca 60 phút; không thể thay riêng ca làm phá vỡ bộ ca hiện tại.",
+  HOUSEKEEPING_CYCLE_REQUIRED: housekeepingCycleRequired,
   HOUSEKEEPING_FLOORS_UNAVAILABLE:
     "Chi nhánh chưa có tầng hoạt động để phân công.",
   HOUSEKEEPING_FLOOR_ORDER_INVALID:
@@ -67,7 +134,9 @@ const errors: Record<string, string> = {
   HOUSEKEEPING_FLOOR_PAIR_INVALID:
     "Cặp tầng không còn hợp lệ. Tải lại và chọn cặp tầng trong chi nhánh.",
   HOUSEKEEPING_FLOOR_ASSIGNMENTS_REQUIRED:
-    "Chọn cặp tầng cho từng nhân viên và từng ngày phân ca.",
+    "Chọn một cặp tầng cho mỗi nhân viên để áp dụng cho các ngày đã tích.",
+  HOUSEKEEPING_FLOOR_PAIR_OCCUPIED:
+    "Cặp tầng đã có người phụ trách trong ca này ở ít nhất một ngày đã chọn. Hãy chọn cặp khác hoặc bỏ tích ngày trùng.",
   FLOOR_ASSIGNMENT_OUT_OF_SELECTION:
     "Phân tầng phải thuộc đúng nhân viên/ngày đang phân ca.",
   FLOOR_ASSIGNMENT_DUPLICATE:
@@ -76,12 +145,6 @@ const errors: Record<string, string> = {
     "Chỉ phân cặp tầng cho ca nhân viên buồng phòng.",
   PREVIOUS_SHIFT_HOUSEKEEPING_ONLY:
     "Chỉ chọn ca liền trước khi cấu hình ca buồng phòng.",
-  HOUSEKEEPING_PREVIOUS_SHIFT_INVALID:
-    "Chọn ca liền trước đang hoạt động, cùng bộ phận và đối tượng.",
-  HOUSEKEEPING_PREVIOUS_SHIFT_REQUIRED:
-    "Chọn ca buồng phòng liền trước để cấu hình giao ca 60 phút.",
-  HOUSEKEEPING_SHIFT_OVERLAP_60_REQUIRED:
-    "Ca kế tiếp phải bắt đầu trước giờ kết thúc ca trước 60 phút và kết thúc sau ca trước. Tạo mẫu ca mới nếu mẫu cũ đã có lịch sử.",
   SHIFT_DATES_REQUIRED: "Chọn từ 1 đến 31 ngày để phân ca.",
   SHIFT_DUPLICATE_DATES: "Danh sách ngày có ngày bị lặp.",
   SHIFT_ONE_MONTH_REQUIRED: "Chọn các ngày trong cùng một tháng.",

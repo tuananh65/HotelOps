@@ -45,15 +45,8 @@ export default function WorkdayAssignment({
   const requiresFloorPair =
     slot.requiresFloorPair === true || slot.roleCode === "HK_STAFF";
   const [floorSelections, setFloorSelections] = useState<
-    Record<string, string>
+    Record<number, string>
   >({});
-  const floors = useQuery<{
-    floorPairs: FloorPair[];
-    unavailableReason?: string;
-  }>(
-    requiresFloorPair ? `workday/floor-pairs?branchId=${branch}` : null,
-    revision,
-  );
   const allDates = (
     period === "month"
       ? monthDates(slot.date, today)
@@ -96,6 +89,7 @@ export default function WorkdayAssignment({
   const candidates = useQuery<{
     users: Row[];
     slots: { workDate: string; remaining: number }[];
+    floorPairs?: FloorPair[] | null;
   }>(
     dates.length
       ? `workday/candidates/batch?shiftId=${slot.shiftId}&${dates.map((d) => `dates=${d}`).join("&")}`
@@ -103,25 +97,35 @@ export default function WorkdayAssignment({
     revision,
   );
   useEffect(() => {
-    setUsers([]);
-    setFloorSelections({});
+    if (!requiresFloorPair || !dateList) {
+      setUsers([]);
+      setFloorSelections({});
+    }
     setAcknowledged(false);
     setHoursAcknowledged("");
     setError("");
-  }, [dateList]);
+  }, [dateList, requiresFloorPair]);
+  useEffect(() => {
+    if (!requiresFloorPair || !candidates.data) return;
+    const eligible = new Set(candidates.data.users.map((user) => user.userId));
+    const free = new Set(candidates.data.floorPairs?.map((pair) => pair.key));
+    setUsers((old) => old.filter((id) => eligible.has(id)));
+    setFloorSelections((old) =>
+      Object.fromEntries(
+        Object.entries(old).filter(
+          ([id, key]) => eligible.has(Number(id)) && free.has(key),
+        ),
+      ),
+    );
+  }, [candidates.data, requiresFloorPair]);
   const available = candidates.data?.users ?? [];
   const selected = users.filter((id) => available.some((u) => u.userId === id));
+  const floorPairs = candidates.data?.floorPairs ?? [];
+  const chosenPairs = new Set(selected.map((id) => floorSelections[id]));
+  const showPairs = requiresFloorPair && !candidates.loading;
   const selectedFloors = requiresFloorPair
-    ? floorAssignments(
-        selected,
-        dates,
-        floorSelections,
-        floors.data?.floorPairs ?? [],
-      )
+    ? floorAssignments(selected, dates, floorSelections, floorPairs)
     : [];
-  const floorsReady =
-    !requiresFloorPair ||
-    (!floors.loading && !floors.error && !!selectedFloors);
   const warnings = available
     .filter((u) => selected.includes(u.userId))
     .flatMap((u) =>
@@ -147,7 +151,7 @@ export default function WorkdayAssignment({
   const holidayDates = dates.filter((d) => markers.some((m) => m.date === d));
   const canSubmit =
     !pending &&
-    floorsReady &&
+    selectedFloors !== null &&
     selected.length > 0 &&
     dates.length > 0 &&
     !candidates.loading &&
@@ -162,9 +166,7 @@ export default function WorkdayAssignment({
     setUsers(next);
     setFloorSelections((old) =>
       Object.fromEntries(
-        Object.entries(old).filter(([key]) =>
-          next.includes(Number(key.split(":")[0])),
-        ),
+        Object.entries(old).filter(([key]) => next.includes(Number(key))),
       ),
     );
   };
@@ -237,12 +239,10 @@ export default function WorkdayAssignment({
               onChange={(e) => {
                 setPeriod(e.target.value);
                 setExcluded([]);
+                selectUsers([]);
               }}
             >
-              <option value="day">
-                Ngày{" "}
-                {calendarDate(slot.date)}
-              </option>
+              <option value="day">Ngày {calendarDate(slot.date)}</option>
               <option value="week">Theo tuần (thứ Hai – Chủ nhật)</option>
               <option value="month">
                 Theo tháng {slot.date.slice(5, 7)}/{slot.date.slice(0, 4)}
@@ -348,8 +348,15 @@ export default function WorkdayAssignment({
           )}
           {!dates.length ? (
             <Empty>Chọn ít nhất một ngày.</Empty>
+          ) : candidates.error ? (
+            <AlertPopup tone="error">
+              {workdayMessage(candidates.error)}{" "}
+              <button type="button" onClick={() => refresh((x) => x + 1)}>
+                Thử lại
+              </button>
+            </AlertPopup>
           ) : (
-            <State {...candidates} retry={() => refresh((x) => x + 1)}>
+            <State {...candidates}>
               <p>
                 Nhân viên đủ điều kiện trên tất cả {dates.length} ngày · Còn ít
                 nhất {Number.isFinite(capacity) ? capacity : 0} chỗ mỗi ngày.
@@ -407,74 +414,71 @@ export default function WorkdayAssignment({
                   </p>
                 ))}
               </details>
-            </State>
-          )}
-          {requiresFloorPair && selected.length > 0 && (
-            <State {...floors} retry={() => refresh((x) => x + 1)}>
-              <h3>Cặp tầng phụ trách theo nhân viên / ngày</h3>
-              <p>
-                Chọn cặp tầng cho từng nhân viên và từng ngày. Trong cùng
-                ca/ngày, mỗi nhân viên phải phụ trách một cặp tầng khác nhau.
-              </p>
-              {floors.data?.unavailableReason && (
-                <p role="alert">{floors.data.unavailableReason}</p>
-              )}
-              {!floors.data?.floorPairs.length && (
-                <Empty>Chưa có cặp tầng hợp lệ trong cấu trúc chi nhánh.</Empty>
-              )}
-              <div className="workday-floor-assignments">
-                {selected.map((userId) =>
-                  dates.map((date) => {
-                    const key = `${userId}:${date}`;
-                    const userName = available.find(
-                      (user) => user.userId === userId,
-                    )?.fullName;
-                    const availablePairs = (
-                      floors.data?.floorPairs ?? []
-                    ).filter(
-                      (pair) =>
-                        !selected.some(
-                          (otherId) =>
-                            otherId !== userId &&
-                            floorSelections[`${otherId}:${date}`] === pair.key,
-                        ),
-                    );
-                    return (
-                      <label key={key}>
-                        {userName} · {calendarDate(date)}
-                        <select
-                          aria-label={`${userName} · ${date}`}
-                          required
-                          value={floorSelections[key] ?? ""}
-                          onChange={(e) =>
-                            setFloorSelections((old) => ({
-                              ...old,
-                              [key]: e.target.value,
-                            }))
-                          }
-                        >
-                          <option value="">Chọn cặp tầng</option>
-                          {availablePairs.map((pair) => (
-                            <option key={pair.key} value={pair.key}>
-                              {pair.label}
-                            </option>
-                          ))}
-                        </select>
-                        {availablePairs.length === 0 && (
-                          <small>
-                            Đã hết cặp tầng chưa chọn trong ngày này.
-                          </small>
-                        )}
-                      </label>
-                    );
-                  }),
-                )}
-              </div>
-              {!floorsReady && (
-                <p role="status">
-                  Chọn đủ cặp tầng hợp lệ, không trùng trong cùng ca/ngày để xác
-                  nhận phân ca.
+              {showPairs && floorPairs.length === 0 && (
+                <p role="alert">
+                  Không có cặp tầng trống cho tất cả ngày đã chọn. Hãy đổi ca
+                  hoặc ngày phân công.
                 </p>
+              )}
+              {showPairs && selected.length > 0 && (
+                <>
+                  <h3>Cặp tầng phụ trách</h3>
+                  {dates.length > 1 && (
+                    <p>
+                      Mỗi nhân viên phụ trách cùng một cặp tầng trong cả{" "}
+                      {dates.length} ngày đã chọn.
+                    </p>
+                  )}
+                  <div className="workday-floor-assignments">
+                    {selected.map((userId) => {
+                      const user = available.find((u) => u.userId === userId)!;
+                      const chosen = floorSelections[userId];
+                      const availablePairs = floorPairs.filter(
+                        (pair) =>
+                          pair.key === chosen || !chosenPairs.has(pair.key),
+                      );
+                      return (
+                        <label key={userId}>
+                          {user.fullName} · {user.employeeCode}
+                          <select
+                            aria-label={`Cặp tầng của ${user.fullName} · ${user.employeeCode}`}
+                            required
+                            disabled={availablePairs.length === 0}
+                            value={chosen ?? ""}
+                            onChange={(e) => {
+                              const key = e.target.value;
+                              setFloorSelections((old) => ({
+                                ...old,
+                                [userId]: key,
+                              }));
+                            }}
+                          >
+                            <option value="">Chọn cặp tầng</option>
+                            {availablePairs.map((pair) => (
+                              <option key={pair.key} value={pair.key}>
+                                {pair.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {floorPairs.length > 0 &&
+                    floorPairs.length < selected.length && (
+                      <p role="alert">
+                        Chỉ có {floorPairs.length} cặp tầng trống cho{" "}
+                        {selected.length} nhân viên. Hãy bớt nhân viên hoặc đổi
+                        ngày phân công.
+                      </p>
+                    )}
+                  {floorPairs.length >= selected.length && !selectedFloors && (
+                    <p role="status">
+                      Chọn một cặp tầng khác nhau cho mỗi nhân viên để xác nhận
+                      phân ca.
+                    </p>
+                  )}
+                </>
               )}
             </State>
           )}

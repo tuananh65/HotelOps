@@ -3,58 +3,64 @@ import { api, type Row } from "./api";
 import { useAuth } from "./auth";
 import { AlertPopup } from "./alert-popup";
 import { ConfirmationActions, Dialog } from "./ui";
-import { shiftTime, workdayMessage } from "./workday-scheduling";
-
-const defaultShifts = [
-  { name: "Ca 1", startMinute: 0, endMinute: 540, capacity: 1 },
-  { name: "Ca 2", startMinute: 480, endMinute: 1020, capacity: 1 },
-  { name: "Ca 3", startMinute: 960, endMinute: 1500, capacity: 1 },
-];
+import {
+  housekeepingStarts,
+  shiftTime,
+  workdayMessage,
+} from "./workday-scheduling";
 
 export default function WorkdayHousekeepingCycle({
   configuration,
+  departmentId,
+  roleId,
   close,
   saved,
 }: {
   configuration: Row;
+  departmentId: number;
+  roleId: number;
   close: () => void;
   saved: () => void;
 }) {
-  const { branch, profile } = useAuth();
+  const { branch } = useAuth();
   const [config, setConfig] = useState(configuration);
-  const [departmentId, setDepartmentId] = useState("");
-  const [roleId, setRoleId] = useState("");
-  const [shifts, setShifts] = useState(defaultShifts);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const attempt = useRef<{ fingerprint: string; operationKey: string } | null>(
     null,
   );
-  const roles: Row[] = (config.roles ?? []).filter(
-    (role: Row) => role.roleCode === "HK_STAFF",
+  const templates: Row[] = (config.shifts ?? [])
+    .filter(
+      (shift: Row) =>
+        shift.departmentId === departmentId && shift.roleId === roleId,
+    )
+    .sort((a: Row, b: Row) => a.startMinute - b.startMinute);
+  const existing = templates.filter((shift) => shift.isActive);
+  const department = config.departments.find(
+    (item: Row) => item.departmentId === departmentId,
   );
-  const departments: Row[] = (config.departments ?? []).filter(
-    (department: Row) =>
-      roles.some((role) =>
-        config.departmentRoles?.some(
-          (link: Row) =>
-            link.departmentId === department.departmentId &&
-            link.roleId === role.roleId,
-        ),
-      ),
-  );
-  const eligibleRoles = roles.filter((role) =>
-    config.departmentRoles?.some(
+  const eligible =
+    department &&
+    config.departmentRoles.some(
       (link: Row) =>
-        link.departmentId === Number(departmentId) &&
-        link.roleId === role.roleId,
-    ),
-  );
-  const existing: Row[] = (config.shifts ?? []).filter(
-    (shift: Row) =>
-      shift.isActive &&
-      shift.departmentId === Number(departmentId) &&
-      shift.roleId === Number(roleId),
+        link.departmentId === departmentId && link.roleId === roleId,
+    );
+  const [shifts, setShifts] = useState(() =>
+    housekeepingStarts.map((startMinute, index) => {
+      const current =
+        existing.find((shift) => shift.startMinute === startMinute) ??
+        templates.find(
+          (shift) =>
+            shift.startMinute === startMinute &&
+            shift.endMinute === startMinute + 480,
+        );
+      return {
+        name: String(current?.name ?? ["Ca đêm", "Ca sáng", "Ca chiều"][index]),
+        startMinute,
+        endMinute: startMinute + 480,
+        capacity: Number(current?.capacity ?? 1),
+      };
+    }),
   );
   return (
     <Dialog
@@ -64,31 +70,22 @@ export default function WorkdayHousekeepingCycle({
       }}
     >
       <p>
-        Chi nhánh:{" "}
-        {profile.branches.find((item) => item.branchId === branch)?.name}
+        {department?.name} · Ba ca liên tiếp, mỗi ca 8 giờ. Ngày trên lịch là
+        ngày bắt đầu ca.
       </p>
       <p>
-        Ba mẫu ca phủ đủ 24 giờ. Giao ca 60 phút tại 00:00–01:00, 08:00–09:00 và
-        16:00–17:00, gồm lần giao ca qua ngày. 10 phút bàn giao cuối mỗi ca vẫn
-        tính riêng.
+        Thiết lập mẫu ca không tự phân nhân viên. Khi phân ca, hệ thống cảnh báo
+        nếu nhân viên vượt 40 giờ trong tuần.
       </p>
-      <p>
-        Chỉ thiết lập mẫu ca, không tự phân nhân viên hoặc bảo đảm có người
-        trực. Mỗi ca dài 9 giờ; không cảnh báo 8 giờ/ngày cho nhân viên
-        buồng phòng, vẫn cảnh báo vượt 40 giờ/tuần khi phân ca. Ngày lịch là ngày bắt đầu ca.
-      </p>
+      {!eligible && <p>Bộ phận không còn đủ điều kiện phân ca buồng phòng.</p>}
       <form
         onSubmit={async (event) => {
           event.preventDefault();
-          if (
-            pending ||
-            !eligibleRoles.some((role) => role.roleId === Number(roleId))
-          )
-            return;
+          if (pending || !eligible) return;
           const body = {
             branchId: branch,
-            departmentId: Number(departmentId),
-            roleId: Number(roleId),
+            departmentId,
+            roleId,
             shifts: shifts.map((shift) => ({
               ...shift,
               name: shift.name.trim(),
@@ -131,51 +128,6 @@ export default function WorkdayHousekeepingCycle({
           }
         }}
       >
-        <label>
-          Bộ phận
-          <select
-            required
-            value={departmentId}
-            disabled={pending}
-            onChange={(event) => {
-              setDepartmentId(event.target.value);
-              setRoleId("");
-              setError("");
-            }}
-          >
-            <option value="">Chọn bộ phận</option>
-            {departments.map((department) => (
-              <option
-                key={department.departmentId}
-                value={department.departmentId}
-              >
-                {department.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Đối tượng
-          <select
-            required
-            value={roleId}
-            disabled={pending || !departmentId}
-            onChange={(event) => setRoleId(event.target.value)}
-          >
-            <option value="">Chọn đối tượng</option>
-            {eligibleRoles.map((role) => (
-              <option key={role.roleId} value={role.roleId}>
-                {role.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!departments.length && (
-          <p>
-            Chưa có bộ phận và đối tượng buồng phòng đủ điều kiện trong cấu hình
-            chi nhánh.
-          </p>
-        )}
         {shifts.map((shift, index) => (
           <fieldset key={index} disabled={pending}>
             <legend>
@@ -224,8 +176,8 @@ export default function WorkdayHousekeepingCycle({
         {roleId && (
           <p>
             Sẽ thay thế {existing.length} mẫu ca đang dùng của bộ phận và đối
-            tượng đã chọn. Lịch sử được giữ nguyên. Nếu còn phân công chưa kết
-            thúc, hệ thống sẽ từ chối toàn bộ thay đổi.
+            tượng đã chọn. Ca trùng khung giờ được cập nhật tại chỗ. Chỉ có thể
+            ngừng mẫu cũ khi các phân công của mẫu đó đã kết thúc.
           </p>
         )}
         {existing.length > 0 && (
@@ -266,10 +218,7 @@ export default function WorkdayHousekeepingCycle({
         )}
         <ConfirmationActions
           pending={pending}
-          disabled={
-            !roleId ||
-            !eligibleRoles.some((role) => role.roleId === Number(roleId))
-          }
+          disabled={!eligible}
           cancel={close}
         />
       </form>

@@ -2,6 +2,8 @@ import { lazy, Suspense } from "react";
 import { useAuth } from "./auth";
 import PageTitle, { PageTitleTarget } from "./page-title";
 import { Empty } from "./ui";
+import { dateKey } from "./api";
+import { workdayContext, workdayParams } from "./workday-scheduling";
 import "./operations-configuration.css";
 
 const WorkdaySettings = lazy(() => import("./workday-settings"));
@@ -57,6 +59,7 @@ export default function OperationsConfiguration() {
             : "requests"
           : new URLSearchParams(query).get("tab") || tabs[0]?.id;
   const selected = tabs.find((t) => t.id === requested);
+  const schedule = workdayContext(branch);
   return (
     <section className="operations-configuration">
       <PageTitle>
@@ -85,8 +88,16 @@ export default function OperationsConfiguration() {
               <div key={`${branch}-${selected.id}`}>
                 {selected.id === "shifts" ? (
                   <WorkdaySettings
-                    close={() => {
-                      location.hash = "workday";
+                    initialAudience={schedule.audience}
+                    initialHistory={schedule.history}
+                    close={(target, history) => {
+                      const params = workdayParams(
+                        branch,
+                        schedule.date ?? dateKey(),
+                        target || schedule.audience || "",
+                        history,
+                      );
+                      location.hash = `workday?${params}`;
                     }}
                   />
                 ) : selected.id === "checklists" ? (

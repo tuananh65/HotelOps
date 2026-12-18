@@ -6,11 +6,36 @@ const origin = process.env.CONFIG_UI_ORIGIN || "http://127.0.0.1:5174";
 assert(["127.0.0.1", "localhost"].includes(new URL(origin).hostname));
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const out = "../artifacts/configuration-validation";
+const housekeepingRoles = [
+  { roleId: 2, roleCode: "HK_STAFF", name: "Nhân viên buồng phòng" },
+  {
+    roleId: 3,
+    roleCode: "HOUSEKEEPING_SUPERVISOR",
+    name: "Giám sát buồng phòng",
+  },
+];
+const housekeepingShifts = housekeepingRoles.flatMap((role) =>
+  [0, 480, 960].map((startMinute, index) => ({
+    shiftId: role.roleId * 10 + index,
+    departmentId: 1,
+    department: "Buồng phòng",
+    role: role.name,
+    roleId: role.roleId,
+    roleCode: role.roleCode,
+    name: `${role.name} · ${["đêm", "sáng", "chiều"][index]}`,
+    startMinute,
+    endMinute: startMinute + 480,
+    capacity: role.roleCode === "HK_STAFF" ? 4 : 1,
+    isActive: true,
+    rowVersion: `shift-${role.roleId}-${index}`,
+  })),
+);
 fs.mkdirSync(out, { recursive: true });
 const errors = [],
   requests = [];
 try {
   for (const restricted of [false, true]) {
+    const shifts = housekeepingShifts.map((shift) => ({ ...shift }));
     let shiftActive = true,
       blockRemoval = false,
       shiftWrites = 0;
@@ -36,6 +61,8 @@ try {
     await context.route("**/api/v2/**", async (route) => {
       const url = new URL(route.request().url()),
         path = url.pathname.replace("/api/v2/", "");
+      if (path === "realtime/notifications/negotiate")
+        return route.fulfill({ status: 503, json: {} });
       assert(
         ["GET", "PUT"].includes(route.request().method()),
         "Only intercepted fixture reads/shift updates allowed",
@@ -68,6 +95,32 @@ try {
           requiresPasswordChange: false,
         };
       else if (
+        path === "workday/shifts/22" &&
+        route.request().method() === "PUT"
+      ) {
+        const body = route.request().postDataJSON();
+        const retiring = shifts.find((shift) => shift.shiftId === 22);
+        assert.equal(body.isActive, false);
+        assert.equal(body.roleId, retiring.roleId);
+        assert.equal(body.name, retiring.name);
+        assert.equal(body.capacity, retiring.capacity);
+        assert.equal(body.rowVersion, retiring.rowVersion);
+        retiring.isActive = false;
+        json = { fields: retiring };
+      } else if (
+        path === "workday/shifts/21" &&
+        route.request().method() === "PUT"
+      ) {
+        const body = route.request().postDataJSON();
+        assert.equal(body.roleId, 2);
+        assert.equal(body.departmentId, 1);
+        assert.equal(body.isActive, true);
+        assert.equal(body.startMinute, 480);
+        assert.equal(body.endMinute, 960);
+        assert.equal(body.capacity, 5);
+        assert.equal(body.rowVersion, "shift-2-1");
+        json = { fields: { ...body, shiftId: 21 } };
+      } else if (
         path === "workday/shifts/1" &&
         route.request().method() === "PUT"
       ) {
@@ -86,21 +139,22 @@ try {
       } else if (path === "workday")
         json = {
           canManage: true,
-          shifts: [],
+          shifts,
           assignments: [],
           weekStart: "2026-11-23",
           today: "2026-11-24",
         };
-      else if (path === "workday/calendar") json = { days: [], notice: "" };
+      else if (path === "workday/calendar") json = { markers: [], notice: "" };
       else if (path === "workday/configuration")
         json = {
           shifts: [
+            ...shifts.slice().reverse(),
             {
               shiftId: 1,
               name: "Ca sáng",
               department: "Buồng phòng",
               departmentId: 1,
-              role: "Nhân viên buồng phòng",
+              role: "Nhân viên",
               roleId: 1,
               startMinute: 480,
               endMinute: 960,
@@ -110,8 +164,11 @@ try {
             },
           ],
           departments: [{ departmentId: 1, name: "Buồng phòng" }],
-          roles: [{ roleId: 1, name: "Nhân viên buồng phòng" }],
-          departmentRoles: [{ departmentId: 1, roleId: 1 }],
+          roles: [{ roleId: 1, name: "Nhân viên" }, ...housekeepingRoles],
+          departmentRoles: [1, 2, 3].map((roleId) => ({
+            departmentId: 1,
+            roleId,
+          })),
         };
       else if (path === "workspace/options")
         json = {
@@ -122,6 +179,7 @@ try {
         };
       else if (
         path === "supplies/configuration" ||
+        path === "inventory-lifecycle/profiles" ||
         path === "assets" ||
         path === "work/room-issue-types"
       )
@@ -133,9 +191,88 @@ try {
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(`${origin}/#workday`);
+    const audience = page.locator(".workday-audience select");
+    const cycleGuidance = page.getByText(/Cần đủ ba ca 8 giờ/);
+    const assignShift = page.locator(".calendar .add-shift");
+    await audience.selectOption("1:2");
+    await expect(
+      page.getByRole("button", {
+        name: "Phân Nhân viên buồng phòng · sáng ngày 2026-11-25",
+      }),
+    ).toBeVisible();
+    await expect(cycleGuidance).toHaveCount(0);
+    await audience.selectOption("1:3");
+    await page.locator("#week-date").fill("2026-11-25");
     await page
       .getByRole("button", { name: "Cấu hình ca", exact: true })
       .click();
+    await expect(page.locator(".workday-settings select")).toHaveValue("1:3");
+    const times = page.locator('.workday-settings td[data-label="Giờ"]');
+    await expect(times).toHaveText(
+      [
+        "00:00–08:00 8 giờ",
+        "08:00–16:00 8 giờ",
+        "16:00–00:00 (ngày hôm sau) 8 giờ",
+      ],
+      { useInnerText: true },
+    );
+    await expect(page.locator(".shift-delete")).toHaveCount(3);
+    await page.getByRole("button", { name: "Tạo ca", exact: true }).click();
+    await expect(page.locator('dialog select[name="roleId"]')).toHaveValue("3");
+    await page.keyboard.press("Escape");
+    await audience.selectOption("1:2");
+    await expect(page.locator(".shift-delete")).toHaveCount(3);
+    await page
+      .getByRole("button", { name: "Sửa Nhân viên buồng phòng · sáng" })
+      .click();
+    await expect(page.locator('dialog input[name="active"]')).toBeDisabled();
+    await expect(page.locator('dialog input[name="capacity"]')).toBeEnabled();
+    await page.locator('dialog input[name="capacity"]').fill("5");
+    await page.getByRole("button", { name: "Lưu ca", exact: true }).click();
+    await expect(page.getByText("Đã lưu cấu hình ca.")).toBeVisible();
+    assert.ok(requests.some((request) => request.path === "workday/shifts/21"));
+    await page
+      .getByRole("button", { name: /^Xóa ca Nhân viên buồng phòng · chiều/ })
+      .click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "thiết lập lại đủ 3 ca",
+    );
+    await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
+    await expect(page.locator(".shift-delete")).toHaveCount(2);
+    await expect(cycleGuidance).toBeVisible();
+    await page.getByRole("button", { name: "Cấu hình 3 ca" }).click();
+    await expect(page.getByLabel("Sức chứa ca 3")).toHaveValue("4");
+    await expect(page.getByLabel("Tên ca 3")).toHaveValue(
+      "Nhân viên buồng phòng · chiều",
+    );
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Quay lại lịch" }).click();
+    await expect(page.locator("#week-date")).toHaveValue("2026-11-25");
+    await expect(audience).toHaveValue("1:2");
+    await expect(cycleGuidance).toContainText("Cấu hình 3 ca");
+    await expect(page.locator(".calendar tbody tr")).toHaveCount(2);
+    await expect(assignShift).toHaveCount(0);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(cycleGuidance).toBeVisible();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "No page overflow with incomplete housekeeping cycle at 375px",
+    );
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await audience.selectOption("1:3");
+    await expect(cycleGuidance).toHaveCount(0);
+    await expect(
+      page.getByRole("button", {
+        name: "Phân Giám sát buồng phòng · sáng ngày 2026-11-25",
+      }),
+    ).toBeVisible();
+    await audience.selectOption("1:2");
+    await page
+      .getByRole("button", { name: "Cấu hình ca", exact: true })
+      .click();
+    await page.locator(".workday-settings select").selectOption("");
     await page
       .getByRole("button", { name: "Xóa ca Ca sáng 08:00–16:00", exact: true })
       .click();
@@ -144,7 +281,7 @@ try {
     );
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Quay lại", exact: true })
+      .getByRole("button", { name: "Hủy", exact: true })
       .click();
     assert.equal(shiftWrites, 0);
     blockRemoval = true;
@@ -153,14 +290,14 @@ try {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Xóa ca", exact: true })
+      .getByRole("button", { name: "Xác nhận", exact: true })
       .click();
     await expect(page.getByRole("dialog")).toContainText(
       "Ca còn phân công chưa kết thúc",
     );
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Quay lại", exact: true })
+      .getByRole("button", { name: "Hủy", exact: true })
       .click();
     blockRemoval = false;
     await page
@@ -168,7 +305,7 @@ try {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Xóa ca", exact: true })
+      .getByRole("button", { name: "Xác nhận", exact: true })
       .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
@@ -180,7 +317,7 @@ try {
         exact: true,
       })
       .check();
-    await expect(page.getByText("Đã ngừng", { exact: true })).toBeVisible();
+    await expect(page.getByText("Đã ngừng", { exact: true })).toHaveCount(2);
     await page
       .getByRole("button", { name: "Sửa Ca sáng", exact: true })
       .click();
@@ -189,7 +326,9 @@ try {
       .check();
     await page.getByRole("button", { name: "Lưu ca", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page).toHaveURL(/#configuration\?tab=shifts$/);
+    await expect(page).toHaveURL(
+      /#configuration\?tab=shifts&branch=1&date=2026-11-25&audience=1%3A2$/,
+    );
     await expect(page.locator(".topbar h1")).toHaveText("Cấu hình");
     await expect(page.locator(".topbar h1")).toHaveCount(1);
     const tabs = page.getByRole("navigation", {
@@ -213,7 +352,12 @@ try {
     ).toBeEnabled();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Quay lại lịch" }).click();
-    await expect(page).toHaveURL(/#workday$/);
+    await expect(page).toHaveURL(
+      /#workday\?branch=1&date=2026-11-25&audience=1%3A2&history=1$/,
+    );
+    await expect(page.locator(".calendar tbody tr")).toHaveCount(3);
+    await expect(cycleGuidance).toBeVisible();
+    await expect(assignShift).toHaveCount(0);
     await page
       .getByRole("button", { name: "Cấu hình ca", exact: true })
       .click();
@@ -306,6 +450,8 @@ try {
         fixtureApi: true,
         checks: [
           "Schedule shortcut and return",
+          "Incomplete housekeeping cycle blocks staff scheduling, including with history visible",
+          "Supervisor scheduling remains available",
           "Four tabs and reload persistence",
           "Legacy deep links",
           "One page title",

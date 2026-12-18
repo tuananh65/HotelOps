@@ -79,10 +79,11 @@ public sealed class HousekeepingDispatchConcurrencyTests(ITestOutputHelper outpu
     }
 
     [HousekeepingDispatchConcurrencyFact]
-    public async Task SimultaneousAssignmentsCannotSpendSameStaffNextSlotAndRemainingTimeTwice()
+    public async Task SimultaneousAssignmentsCannotSpendRemainingTimeTwice()
     {
         await using var seed = await Open(race: true);
         var actors = await Supervisors(seed);
+        seed.Clock.Now = seed.Clock.Now.Date.AddMinutes(seed.Shift.EndMinute - 75);
         var current = await seed.Create(await seed.NewRoom());
         await seed.Start(current);
         var first = await seed.NewRoom(); var second = await seed.NewRoom();
@@ -90,7 +91,7 @@ public sealed class HousekeepingDispatchConcurrencyTests(ITestOutputHelper outpu
         await seed.Commit();
         var results = await Race(seed, actors, requests);
         var winner = Assert.Single(results, o => o.WorkId != null);
-        Assert.Equal("CLEANING_NEXT_SLOT_FULL", Assert.Single(results, o => o.WorkId == null).Result);
+        Assert.Equal("CLEANING_SHIFT_TIME_INSUFFICIENT", Assert.Single(results, o => o.WorkId == null).Result);
         await using var verify = await Database(true);
         Assert.Equal(2, await verify.WorkAssignments.CountAsync(a => a.AssigneeUserId == seed.Staff && a.AssignmentStatus == "ACTIVE", Ct));
         var next = await verify.WorkItems.SingleAsync(w => w.WorkId == winner.WorkId, Ct);

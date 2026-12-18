@@ -71,8 +71,8 @@ export default function CleaningDispatchFields({
         </div>
       </fieldset>
       <p className="hint">
-        Lịch dự kiến tính sau công việc đang làm; dành riêng 10 phút cuối ca để
-        bàn giao.
+        Thời gian dự kiến gồm việc đang làm và các phòng đang chờ. Nhân viên
+        dành 15 phút cuối ca để trả đồ về kho.
       </p>
       <strong>{support ? "Giao cho nhân viên hỗ trợ khác tầng" : "Giao cho nhân viên phụ trách tầng"}</strong>
       <label className="dispatch-support-choice">
@@ -86,10 +86,8 @@ export default function CleaningDispatchFields({
       </label>
       {support && (
         <p className="hint">
-          Chọn nhân viên ngoài cặp tầng phụ trách, đang rảnh hoặc chỉ có một
-          việc dọn tầng mình đã bắt đầu. Việc chưa bắt đầu không đủ điều kiện
-          nhận hỗ trợ. Mỗi người chỉ nhận một việc hỗ trợ chưa hoàn thành tại
-          một thời điểm; cặp tầng phụ trách giữ nguyên.
+          Chọn nhân viên phụ trách tầng khác có đủ thời gian dọn thêm phòng
+          trước giờ trả đồ.
         </p>
       )}
       <DispatchAssignee
@@ -108,9 +106,9 @@ export default function CleaningDispatchFields({
 }
 
 function workload(person: DispatchCandidate) {
-  const count = [person.currentWorkId, person.nextWorkId].filter((id) => id != null).length;
+  const count = Number(person.currentWorkId != null) + (person.queuedCount ?? Number(person.nextWorkId != null));
   const remaining = Number.isFinite(person.remainingMinutes)
-    ? ` · Còn ${Math.floor(person.remainingMinutes)} phút từ lúc bắt đầu đến mốc bàn giao`
+    ? ` · Còn ${Math.floor(person.remainingMinutes)} phút từ lúc bắt đầu đến giờ trả đồ`
     : "";
   return `${person.floorPair.label} · ${count} việc chưa xong · ${person.shiftName}${remaining}`;
 }
@@ -141,12 +139,9 @@ function DispatchAssignee({
   const pool = data?.candidates.filter((person) => person.isSupport === support) ?? [];
   const candidates = pool.filter((person) => !person.unavailableReason);
   const idle = candidates.filter((person) => !person.isBusy);
-  const chooseOverlap = !!data?.overlapActive && idle.length >= 2;
-  const manual = support || chooseOverlap;
-  const choices = support ? candidates : idle;
-  const selected = manual
+  const selected = support
     ? selection?.data === data
-      ? choices.find((person) => person.userId === selection?.userId)
+      ? candidates.find((person) => person.userId === selection?.userId)
       : undefined
     : (idle[0] ?? candidates[0]);
   const hint = !path ? "Chọn phòng trước khi phân công."
@@ -154,8 +149,7 @@ function DispatchAssignee({
     : query.error ? "Chưa tải được nhân viên. Hãy thử lại."
     : !candidates.length ? data?.rejectionReasons.map((reason) => reason.message).join(" ") ||
       "Không có nhân viên đủ điều kiện trong ca."
-    : support ? "Chọn nhân viên hỗ trợ để xác nhận."
-    : "Chọn nhân viên trong giờ giao ca để xác nhận.";
+    : "Chọn nhân viên hỗ trợ để xác nhận.";
   useEffect(() => {
     onReady(!!selected);
     onHint?.(selected ? "" : hint);
@@ -168,17 +162,9 @@ function DispatchAssignee({
         <Empty>Chọn phòng hoặc công việc gốc trước khi tìm nhân viên.</Empty>
       ) : (
         <State {...query} retry={retry}>
-          {!support && chooseOverlap && (
-            <p>
-              Đang giao ca 60 phút: cả hai nhân viên phụ trách đều rảnh và đủ
-              thời gian. Chọn người của ca trước hoặc ca sau.
-            </p>
-          )}
-          {manual && (
+          {support && (
             <label>
-              {support
-                ? "Nhân viên hỗ trợ khác tầng"
-                : "Nhân viên trong giờ giao ca"}
+              Nhân viên hỗ trợ khác tầng
               <select
                 required
                 value={selected?.userId ?? ""}
@@ -189,7 +175,7 @@ function DispatchAssignee({
                 }
               >
                 <option value="">Chọn nhân viên</option>
-                {choices.map((person) => (
+                {candidates.map((person) => (
                   <option key={person.userId} value={person.userId}>
                     {person.fullName} · {person.employeeCode} ·{" "}
                     {workload(person)} ·{" "}
@@ -209,7 +195,7 @@ function DispatchAssignee({
                 {name === "userId" && "Người nhận mới: "}
                 {selected.fullName} · {selected.employeeCode}
               </strong>
-              {!manual && " · Tự chọn nhân viên phụ trách"}
+              {!support && " · Tự chọn nhân viên phụ trách"}
               {support && " · Người hỗ trợ khác tầng"}
               <br />
               {selected.isBusy

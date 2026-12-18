@@ -4,17 +4,33 @@ import { action, api, type Row } from "./api";
 import { useAuth } from "./auth";
 import PageTitle from "./page-title";
 import { ConfirmationActions, Dialog, Empty, State, useQuery } from "./ui";
-import { shiftTime, workdayMessage } from "./workday-scheduling";
+import {
+  audienceKey,
+  hoursText,
+  protectedCycles,
+  shiftAudiences,
+  shiftTime,
+  workdayMessage,
+} from "./workday-scheduling";
 import "./workday.css";
 import ShiftTimePicker from "./shift-time-picker";
-import { successorStart } from "./workday-floor-pairs";
+import WorkdayHousekeepingCycle from "./workday-housekeeping-cycle";
 
-export default function WorkdaySettings({ close }: { close?: () => void }) {
+export default function WorkdaySettings({
+  close,
+  initialAudience = "",
+  initialHistory = false,
+}: {
+  close?: (audience: string, history: boolean) => void;
+  initialAudience?: string;
+  initialHistory?: boolean;
+}) {
   const { branch, can } = useAuth();
   const [revision, refresh] = useState(0);
   const [editor, setEditor] = useState<Row | null>(null);
   const [removing, setRemoving] = useState<Row | null>(null);
-  const [showInactive, setShowInactive] = useState(false);
+  const [audience, setAudience] = useState(initialAudience);
+  const [showInactive, setShowInactive] = useState(initialHistory);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -25,10 +41,11 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
   useEffect(() => {
     setEditor(null);
     setRemoving(null);
-    setShowInactive(false);
+    setAudience(initialAudience);
+    setShowInactive(initialHistory);
     setError("");
     setNotice("");
-  }, [branch]);
+  }, [branch, initialAudience, initialHistory]);
   const roleOptions = (query.data?.roles ?? []).filter(
     (r: Row) =>
       r.roleCode !== "OPERATION_MANAGER" &&
@@ -38,25 +55,42 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
           link.departmentId === editor.departmentId && link.roleId === r.roleId,
       ),
   );
-  const shifts = (query.data?.shifts ?? []).filter(
-    (s: Row) => showInactive || s.isActive,
-  );
+  const allShifts: Row[] = query.data?.shifts ?? [];
+  const audiences = shiftAudiences(allShifts);
+  const target = allShifts.find((s) => audienceKey(s) === audience);
+  const selected = target ? audience : "";
+  const canCreateForTarget =
+    target &&
+    target.roleCode !== "OPERATION_MANAGER" &&
+    query.data?.roles.some((role: Row) => role.roleId === target.roleId) &&
+    query.data?.departmentRoles?.some(
+      (link: Row) => audienceKey(link) === selected,
+    );
+  const cycles = protectedCycles(allShifts);
+  const shifts = allShifts
+    .filter(
+      (s) =>
+        (showInactive || s.isActive) &&
+        (!selected || audienceKey(s) === selected),
+    )
+    .sort(
+      (a, b) =>
+        a.department?.localeCompare(b.department, "vi") ||
+        a.departmentId - b.departmentId ||
+        a.roleId - b.roleId ||
+        a.startMinute - b.startMinute ||
+        a.endMinute - b.endMinute,
+    );
   const selectedRole = roleOptions.find(
     (r: Row) => r.roleId === editor?.roleId,
   );
   const housekeepingRole =
     (selectedRole?.roleCode ?? editor?.roleCode) === "HK_STAFF";
-  const predecessors = (query.data?.shifts ?? []).filter(
-    (s: Row) =>
-      s.isActive &&
-      s.shiftId !== editor?.shiftId &&
-      s.roleId === editor?.roleId &&
-      s.departmentId === editor?.departmentId &&
-      s.endMinute - s.startMinute > 60,
+  const fixedCycle = Boolean(
+    editor?.shiftId && cycles.has(audienceKey(editor)),
   );
-  const predecessor = predecessors.find(
-    (s: Row) => s.shiftId === editor?.previousShiftId,
-  );
+  const locked = editor?.hasHistory || fixedCycle;
+  const editingCycle = !editor?.shiftId && housekeepingRole;
   if (!can("SHIFT_MANAGE"))
     return <Empty>Bạn chưa có quyền cấu hình ca tại chi nhánh này.</Empty>;
   return (
@@ -65,28 +99,55 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
         <h1>Cấu hình ca làm việc</h1>
         <p>Bộ phận, đối tượng và giờ ca trong chi nhánh hiện tại</p>
       </PageTitle>
-      <div className="toolbar">
-        {close && (
-          <button className="back-navigation" onClick={close}>
-            Quay lại lịch
+      <div className="page-heading workday-controls">
+        <label className="workday-audience">
+          Đối tượng
+          <select
+            value={selected}
+            disabled={!audiences.length}
+            onChange={(event) => setAudience(event.target.value)}
+          >
+            <option value="">Tất cả đối tượng</option>
+            {audiences.map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="toolbar">
+          {close && (
+            <button
+              className="back-navigation"
+              onClick={() => close(selected, showInactive)}
+            >
+              Quay lại lịch
+            </button>
+          )}
+          <button
+            className="primary"
+            disabled={!query.data || query.loading}
+            onClick={() => {
+              setError("");
+              setEditor({
+                ...(target &&
+                  canCreateForTarget && {
+                    departmentId: target.departmentId,
+                    roleId: target.roleId,
+                  }),
+                name: "",
+                startMinute: 480,
+                endMinute: 960,
+                capacity: 1,
+                isActive: true,
+              });
+            }}
+          >
+            {canCreateForTarget && target?.roleCode === "HK_STAFF"
+              ? "Cấu hình 3 ca"
+              : "Tạo ca"}
           </button>
-        )}
-        <button
-          className="primary"
-          disabled={!query.data || query.loading}
-          onClick={() => {
-            setError("");
-            setEditor({
-              name: "",
-              startMinute: 480,
-              endMinute: 960,
-              capacity: 1,
-              isActive: true,
-            });
-          }}
-        >
-          Tạo ca
-        </button>
+        </div>
       </div>
       <label className="workday-check">
         <input
@@ -96,11 +157,22 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
         />
         Hiện ca đã xóa / ngừng sử dụng
       </label>
-      <p>
-        Ca đã có lịch sử giữ nguyên bộ phận, đối tượng và giờ. Muốn đổi các
-        thông tin này, hãy tạo ca mới. Chỉ ngừng ca sau khi xử lý các phân công
-        chưa kết thúc.
-      </p>
+      {target?.roleCode === "HK_STAFF" && !cycles.has(selected) ? (
+        <p role="status">
+          Cần đủ ba ca 8 giờ để phân lịch mới. Chọn Cấu hình 3 ca để bổ sung ca
+          còn thiếu.
+        </p>
+      ) : target?.roleCode === "HK_STAFF" ? (
+        <p>
+          Ba ca liên tiếp, mỗi ca 8 giờ. Chọn Sửa để đổi tên và sức chứa từng
+          ca.
+        </p>
+      ) : (
+        <p>
+          Ca đã có lịch sử giữ nguyên bộ phận, đối tượng và giờ. Chỉ ngừng ca
+          sau khi xử lý các phân công chưa kết thúc.
+        </p>
+      )}
       {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       <State {...query} retry={() => refresh((x) => x + 1)}>
         {!shifts.length ? (
@@ -131,36 +203,42 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                       )}
                     </td>
                     <td data-label="Giờ">
-                      {shiftTime(s.startMinute)}–{shiftTime(s.endMinute)}
+                      <span>
+                        {shiftTime(s.startMinute)}–{shiftTime(s.endMinute)}
+                        <small>{hoursText(s.endMinute - s.startMinute)}</small>
+                      </span>
                     </td>
                     <td data-label="Số người">{s.capacity}</td>
                     <td data-label="Trạng thái">
                       {s.isActive ? "Đang dùng" : "Đã ngừng"}
                     </td>
                     <td data-label="Thao tác">
-                      {s.roleCode !== "OPERATION_MANAGER" && (
-                        <button
-                          onClick={() => {
-                            setError("");
-                            setEditor(s);
-                          }}
-                        >
-                          Sửa {s.name}
-                        </button>
-                      )}
-                      {s.isActive && (
-                        <button
-                          className="shift-delete"
-                          aria-label={`Xóa ca ${s.name} ${shiftTime(s.startMinute)}–${shiftTime(s.endMinute)}`}
-                          onClick={() => {
-                            setError("");
-                            setNotice("");
-                            setRemoving(s);
-                          }}
-                        >
-                          Xóa ca
-                        </button>
-                      )}
+                      <div className="shift-actions">
+                        {s.roleCode !== "OPERATION_MANAGER" && (
+                          <button
+                            aria-label={`Sửa ${s.name}`}
+                            onClick={() => {
+                              setError("");
+                              setEditor(s);
+                            }}
+                          >
+                            Sửa
+                          </button>
+                        )}
+                        {s.isActive && (
+                          <button
+                            className="shift-delete"
+                            aria-label={`Xóa ca ${s.name} ${shiftTime(s.startMinute)}–${shiftTime(s.endMinute)}`}
+                            onClick={() => {
+                              setError("");
+                              setNotice("");
+                              setRemoving(s);
+                            }}
+                          >
+                            Xóa ca
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -188,6 +266,12 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
             Ca sẽ ngừng sử dụng và không thể phân công mới. Lịch sử ca đã làm
             được giữ nguyên. Chỉ xóa được khi không còn phân công chưa kết thúc.
           </p>
+          {removing.roleCode === "HK_STAFF" && (
+            <p>
+              Sau khi xóa, bạn cần thiết lập lại đủ 3 ca buồng phòng trước khi
+              phân lịch mới cho nhóm này.
+            </p>
+          )}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -230,7 +314,21 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
           </form>
         </Dialog>
       )}
-      {editor && (
+      {editor && editingCycle && query.data && (
+        <WorkdayHousekeepingCycle
+          configuration={query.data}
+          departmentId={editor.departmentId}
+          roleId={editor.roleId}
+          close={() => setEditor(null)}
+          saved={() => {
+            if (selected) setAudience(audienceKey(editor));
+            setEditor(null);
+            setNotice("Đã lưu ba ca buồng phòng.");
+            refresh((x) => x + 1);
+          }}
+        />
+      )}
+      {editor && !editingCycle && (
         <Dialog
           title={editor.shiftId ? "Sửa ca làm việc" : "Tạo ca làm việc"}
           close={() => {
@@ -246,14 +344,14 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                 const [h, m] = String(form.get(name)).split(":").map(Number);
                 return h * 60 + m;
               };
-              const startMinute = editor.hasHistory
-                ? editor.startMinute
-                : predecessor
-                  ? successorStart(predecessor.endMinute)
+              const startMinute =
+                editor.hasHistory || housekeepingRole
+                  ? editor.startMinute
                   : minutes("start");
-              const endMinute = editor.hasHistory
-                ? editor.endMinute
-                : minutes("end");
+              const endMinute =
+                editor.hasHistory || housekeepingRole
+                  ? editor.endMinute
+                  : minutes("end");
               if (
                 !Number.isInteger(startMinute) ||
                 !Number.isInteger(endMinute) ||
@@ -277,23 +375,18 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                   action(editor.rowVersion ?? "", {
                     branchId: branch,
                     name: String(form.get("name")).trim(),
-                    departmentId: editor.hasHistory
+                    departmentId: locked
                       ? editor.departmentId
                       : Number(form.get("departmentId")),
-                    roleId: editor.hasHistory
-                      ? editor.roleId
-                      : Number(form.get("roleId")),
+                    roleId: locked ? editor.roleId : Number(form.get("roleId")),
                     startMinute,
-                    previousShiftId:
-                      !editor.hasHistory && housekeepingRole
-                        ? editor.previousShiftId || null
-                        : null,
                     endMinute,
                     capacity: Number(form.get("capacity")),
-                    isActive: form.has("active"),
+                    isActive: fixedCycle ? editor.isActive : form.has("active"),
                   }),
                   editor.shiftId ? "PUT" : "POST",
                 );
+                if (selected) setAudience(audienceKey(editor));
                 setEditor(null);
                 setNotice("Đã lưu cấu hình ca.");
                 refresh((x) => x + 1);
@@ -306,16 +399,6 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
             }}
           >
             <label>
-              Tên ca
-              <input
-                name="name"
-                required
-                maxLength={150}
-                defaultValue={editor.name}
-                disabled={pending}
-              />
-            </label>
-            <label>
               Bộ phận
               <select
                 name="departmentId"
@@ -326,10 +409,9 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                     ...editor,
                     departmentId: Number(e.target.value),
                     roleId: undefined,
-                    previousShiftId: undefined,
                   })
                 }
-                disabled={pending || editor.hasHistory}
+                disabled={pending || locked}
               >
                 <option value="" disabled>
                   Chọn bộ phận
@@ -359,10 +441,9 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                   setEditor({
                     ...editor,
                     roleId: Number(e.target.value),
-                    previousShiftId: undefined,
                   })
                 }
-                disabled={pending || editor.hasHistory || !editor.departmentId}
+                disabled={pending || locked || !editor.departmentId}
               >
                 <option value="" disabled>
                   Chọn đối tượng
@@ -391,51 +472,28 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                   </small>
                 )}
             </label>
-            {!editor.hasHistory && housekeepingRole && (
-              <label>
-                Ca buồng phòng liền trước
-                <select
-                  value={editor.previousShiftId ?? ""}
-                  disabled={pending}
-                  onChange={(e) =>
-                    setEditor({
-                      ...editor,
-                      previousShiftId: Number(e.target.value) || undefined,
-                    })
-                  }
-                >
-                  <option value="">Ca đầu tiên / không nối ca</option>
-                  {predecessors.map((s: Row) => (
-                    <option key={s.shiftId} value={s.shiftId}>
-                      {s.name} · {shiftTime(s.startMinute)}–
-                      {shiftTime(s.endMinute)}
-                    </option>
-                  ))}
-                </select>
-                <small>
-                  Ca kế tiếp bắt đầu trước khi ca trước kết thúc 60 phút. Đây là
-                  giao ca giữa hai nhóm nhân viên; 10 phút bàn giao vẫn dành
-                  riêng cuối mỗi ca.
-                </small>
-              </label>
-            )}
+            <label>
+              Tên ca
+              <input
+                name="name"
+                required
+                maxLength={150}
+                defaultValue={editor.name}
+                disabled={pending}
+              />
+            </label>
             <ShiftTimePicker
-              key={`start-${editor.shiftId ?? "new"}-${predecessor?.shiftId ?? "manual"}`}
               name="start"
               label="Bắt đầu"
-              minutes={
-                predecessor
-                  ? successorStart(predecessor.endMinute)
-                  : editor.startMinute
-              }
-              disabled={pending || editor.hasHistory || !!predecessor}
+              minutes={editor.startMinute}
+              disabled={pending || editor.hasHistory || housekeepingRole}
             />
             <ShiftTimePicker
               name="end"
               label="Kết thúc"
               minutes={editor.endMinute}
               allowMidnight
-              disabled={pending || editor.hasHistory}
+              disabled={pending || editor.hasHistory || housekeepingRole}
             />
             <label>
               Sức chứa
@@ -454,15 +512,22 @@ export default function WorkdaySettings({ close }: { close?: () => void }) {
                 type="checkbox"
                 name="active"
                 defaultChecked={editor.isActive}
-                disabled={pending}
+                disabled={pending || fixedCycle}
               />
               Đang dùng
             </label>
-            {editor.hasHistory && (
+            {fixedCycle ? (
               <p>
-                Đã có phân công; bộ phận, đối tượng và giờ được khóa để giữ lịch
-                sử.
+                Giữ đủ ba ca 8 giờ liên tiếp. Bạn có thể sửa tên và sức chứa của
+                ca.
               </p>
+            ) : (
+              editor.hasHistory && (
+                <p>
+                  Đã có phân công; bộ phận, đối tượng và giờ được khóa để giữ
+                  lịch sử.
+                </p>
+              )
             )}
             <button className="primary" disabled={pending}>
               Lưu ca

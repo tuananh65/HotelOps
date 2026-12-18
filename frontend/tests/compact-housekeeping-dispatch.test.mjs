@@ -261,13 +261,11 @@ test(
       await expect(assignee()).toHaveValue("2");
       await expect(overlapSelect).toHaveCount(0);
 
-      // Only both idle owners produce a chooser; mixed availability auto selects the idle owner.
+      // An old response with two owners must never restore the handover chooser.
       rejections = [];
       local = [candidate(1), candidate(2)];
       await reload();
-      await expect(overlapSelect.locator("option")).toHaveCount(3);
-      await expect(save).toBeDisabled();
-      await overlapSelect.selectOption("1");
+      await expect(overlapSelect).toHaveCount(0);
       await expect(assignee()).toHaveValue("1");
       local = [candidate(1, true), candidate(2)];
       await reload();
@@ -291,7 +289,7 @@ test(
       await expect(helperSelect.locator('option[value="3"]')).toContainText("Đủ thời gian trong ca");
       await expect(helperSelect.locator("option")).toHaveCount(3);
       await expect(helperSelect.locator('option[value="3"]')).toContainText(
-        /Tầng 3 – Tầng 4 · 0 việc chưa xong.*Còn 20 phút từ lúc bắt đầu đến mốc bàn giao/,
+        /Tầng 3 – Tầng 4 · 0 việc chưa xong.*Còn 20 phút từ lúc bắt đầu đến giờ trả đồ/,
       );
       await expect(helperSelect.locator('option[value="4"]')).toContainText("1 việc chưa xong");
       await expect(helperSelect).toHaveValue("");

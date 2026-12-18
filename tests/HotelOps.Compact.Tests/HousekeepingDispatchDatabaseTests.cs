@@ -1,3 +1,4 @@
+using System.Text.Json;
 using HotelOps.Api.Compact.Contracts;
 using HotelOps.Api.Compact.Entities;
 using HotelOps.Api.Compact.Infrastructure;
@@ -36,39 +37,75 @@ public sealed class HousekeepingDispatchDatabaseTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task SqlSnapshotAt0020UsesCurrentFinish0030AndOvernightCutoff0050()
+    public async Task SqlSnapshotAt0715UsesCurrentFinish0725AndCutoff0745()
     {
         await using var f = await Open();
-        f.Clock.Now = new DateTime(2026, 12, 7, 0, 20, 0, DateTimeKind.Utc);
-        var earlyStaff = await f.NewUser("HK_STAFF");
-        await f.Login(f.Manager);
-        var early = await f.NewShift("HK_STAFF", 960, 1500);
-        await f.AddDuty(earlyStaff, early, f.Pairs[0], date: DateOnly.FromDateTime(f.Clock.Now).AddDays(-1));
-        f.Duty.Status = "ENDED"; f.Duty.EndedAt = f.Clock.Now.AddHours(-1);
-        var previousSupervisor = await f.Db.WorkdayAssignments.SingleAsync(a => a.UserId == f.Supervisor && a.Status == "WORKING", Ct);
-        previousSupervisor.Status = "ENDED"; previousSupervisor.EndedAt = f.Clock.Now.AddHours(-1);
-        await f.Db.SaveChangesAsync(Ct);
-        await f.AddDuty(f.Staff, f.Shift, f.Pairs[0]);
-        await f.AddDuty(f.Supervisor, await f.Db.WorkdayShifts.SingleAsync(s => s.ShiftId == previousSupervisor.ShiftId, Ct), null);
-        await f.Login(f.Supervisor);
-        var room = await f.NewRoom();
-        var work = await f.Create(room, earlyStaff);
-        // Persist current work spanning midnight to 00:30; the previous-day night duty cuts off at 00:50.
-        work.PlannedStartAt = f.Clock.Now.AddMinutes(-20); work.DueAt = f.Clock.Now.AddMinutes(10);
-        work.Status = "IN_PROGRESS"; work.ActualStartAt = work.PlannedStartAt;
-        await f.Db.SaveChangesAsync(Ct);
+        var second = await f.NewUser("HK_STAFF");
+        await f.AddDuty(second, f.Shift, f.Pairs[0]);
+        f.Clock.Now = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 65);
+        var work = await f.Create(await f.NewRoom());
+        await f.Start(work);
+        f.Clock.Now = f.Clock.Now.AddMinutes(20);
         var waiting = await f.NewRoom();
         var thirty = await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, 30, Ct);
         Assert.Equal(f.Clock.Now, thirty.ServerNow);
-        Assert.DoesNotContain(thirty.Candidates, c => c.UserId == earlyStaff);
-        Assert.Contains(thirty.Candidates, c => c.UserId == f.Staff && c.ExpectedStartAt == f.Clock.Now);
+        Assert.DoesNotContain(thirty.Candidates, c => c.UserId == f.Staff);
+        Assert.Contains(thirty.Candidates, c => c.UserId == second && c.ExpectedStartAt == f.Clock.Now);
         var twenty = await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, 20, Ct);
-        var candidate = Assert.Single(twenty.Candidates, c => c.UserId == earlyStaff);
+        var candidate = Assert.Single(twenty.Candidates, c => c.UserId == f.Staff);
         Assert.Equal(f.Clock.Now.AddMinutes(10), candidate.ExpectedStartAt);
         Assert.Equal(f.Clock.Now.AddMinutes(30), candidate.ExpectedEndAt);
-        var assigned = await f.Create(waiting, earlyStaff, 20);
+        var assigned = await f.Create(waiting, f.Staff, 20);
         Assert.Equal(candidate.ExpectedStartAt, assigned.PlannedStartAt);
         Assert.Equal(candidate.ExpectedEndAt, assigned.DueAt);
+    }
+
+    [HousekeepingDispatchDatabaseFact]
+    public async Task SupervisorSeesFullLoadThroughSearchAndCanTransferOnlyUnstartedRooms()
+    {
+        await using var f = await Open();
+        var helper = await f.NewUser("HK_STAFF");
+        await f.AddDuty(helper, f.Shift, f.Pairs[1]);
+        var cutoff = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 15);
+        f.Clock.Now = cutoff.AddMinutes(-70);
+        var current = await f.Create(await f.NewRoom());
+        var waiting = await f.NewRoom();
+        var target = await f.Create(waiting, duration: 20);
+        await f.Create(await f.NewRoom(), duration: 20);
+        await f.Create(await f.NewRoom(1), helper, 20);
+
+        async Task<CleaningWorkloadDto> LoadRoom(string roomCode)
+        {
+            var page = await f.Work.CleaningQueue(f.Branch, "all", 1, Ct, search: roomCode);
+            var item = Assert.Single(JsonSerializer.SerializeToElement(page).GetProperty("items").EnumerateArray());
+            return item.GetProperty("workload").Deserialize<CleaningWorkloadDto>()!;
+        }
+
+        Assert.False((await LoadRoom(waiting.Code)).OverCapacity);
+        f.Clock.Now = f.Clock.Now.AddMinutes(5);
+        await f.Start(current);
+        f.Clock.Now = f.Clock.Now.AddMinutes(10);
+        var load = await LoadRoom(waiting.Code);
+        var offPage = JsonSerializer.SerializeToElement(await f.Work.CleaningQueue(f.Branch, "all", 2, Ct));
+        Assert.Empty(offPage.GetProperty("items").EnumerateArray());
+        var alert = Assert.Single(offPage.GetProperty("overloadAlerts").EnumerateArray());
+        Assert.Equal(f.Staff, alert.GetProperty("workload").Deserialize<CleaningWorkloadDto>()!.AssigneeUserId);
+        Assert.Equal(new CleaningWorkloadDto(f.Staff, 2, 60, 55, cutoff.AddMinutes(5), cutoff, true, true), load);
+        var transfer = new ActionRequest(Convert.ToBase64String(current.RowVersion), Guid.NewGuid(),
+            UserId: helper, DurationMinutes: 20, IsCrossFloorSupport: true);
+        var denied = await Assert.ThrowsAsync<ApiException>(() => f.Work.Act(current.WorkId, "assign", transfer, Ct));
+        Assert.Equal("ASSIGNMENT_NOT_ALLOWED", denied.Code);
+        var candidate = Assert.Single((await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, 20, Ct, target.WorkId, support: true)).Candidates);
+        Assert.Equal(f.Clock.Now.AddMinutes(20), candidate.ExpectedStartAt);
+        await f.Work.Act(target.WorkId, "assign", transfer with
+            { RowVersion = Convert.ToBase64String(target.RowVersion), OperationKey = Guid.NewGuid() }, Ct);
+        var reassigned = await LoadRoom(waiting.Code);
+        var refreshed = JsonSerializer.SerializeToElement(await f.Work.CleaningQueue(f.Branch, "all", 1, Ct));
+        Assert.Empty(refreshed.GetProperty("overloadAlerts").EnumerateArray());
+        Assert.Equal(helper, reassigned.AssigneeUserId);
+        Assert.False(reassigned.OverCapacity);
+        Assert.Equal(40, reassigned.RemainingMinutes);
+        Assert.Equal(2, reassigned.QueuedCount);
     }
 
     [HousekeepingDispatchDatabaseFact]
@@ -82,7 +119,9 @@ public sealed class HousekeepingDispatchDatabaseTests
         Assert.Equal("REASSIGNED", firstAssignment.AssignmentStatus);
         Assert.NotNull(firstAssignment.EndedAt);
         var room = await f.NewRoom();
-        Assert.Equal(f.Staff, Assert.Single((await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct)).Candidates).UserId);
+        var candidates = (await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct)).Candidates;
+        Assert.Equal(f.Clock.Now, Assert.Single(candidates, c => c.UserId == f.Staff).ExpectedStartAt);
+        Assert.Equal(work.DueAt, Assert.Single(candidates, c => c.UserId == other).ExpectedStartAt);
         await f.Work.Act(work.WorkId, "cancel", new(Convert.ToBase64String(work.RowVersion), Guid.NewGuid(), Reason: "Dispatch test cancellation"), Ct);
         Assert.Equal("CANCELLED", work.Status);
         Assert.False(await f.Db.WorkAssignments.AnyAsync(a => a.WorkId == work.WorkId && a.AssignmentStatus == "ACTIVE", Ct));
@@ -113,7 +152,7 @@ public sealed class HousekeepingDispatchDatabaseTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task AcceptedNextWorkBlocksThirdButForecastStillProjectsSequentialQueue()
+    public async Task AcceptedNextWorkAndThirdRoomShareSequentialQueue()
     {
         await using var f = await Open();
         var current = await f.Create(await f.NewRoom());
@@ -126,17 +165,21 @@ public sealed class HousekeepingDispatchDatabaseTests
         await f.Login(f.Supervisor);
         var room = await f.NewRoom();
         var candidates = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct);
-        Assert.Empty(candidates.Candidates);
-        Assert.Contains(candidates.RejectionReasons, r => r.Code == "CLEANING_NEXT_SLOT_FULL");
-        var error = await Assert.ThrowsAsync<ApiException>(() => f.Create(room));
-        Assert.Equal("CLEANING_NEXT_SLOT_FULL", error.Code);
+        var available = Assert.Single(candidates.Candidates);
+        Assert.Equal(next.DueAt, available.ExpectedStartAt);
+        Assert.Equal(1, available.QueuedCount);
         var board = await f.Work.CleaningDispatchBoard(f.Branch, false, Ct);
         var waiting = Assert.Single(board.Groups.SelectMany(g => g.WaitingRooms));
         Assert.False(waiting.OverCapacity);
         Assert.True(waiting.CanRequestAssistance);
         Assert.Equal(next.DueAt, waiting.ExpectedStartAt);
         Assert.Equal(next.DueAt!.Value.AddMinutes(30), waiting.ExpectedEndAt);
-        Assert.Equal(2, await f.Db.WorkAssignments.CountAsync(a => a.AssigneeUserId == f.Staff && a.AssignmentStatus == "ACTIVE", Ct));
+        var third = await f.Create(room);
+        Assert.Equal(waiting.ExpectedStartAt, third.PlannedStartAt);
+        Assert.Equal(3, await f.Db.WorkAssignments.CountAsync(a => a.AssigneeUserId == f.Staff && a.AssignmentStatus == "ACTIVE", Ct));
+        await f.Login(f.Staff);
+        var error = await Assert.ThrowsAsync<ApiException>(() => f.Work.Act(third.WorkId, "start", Action(third), Ct));
+        Assert.Equal("ACTIVE_WORK_IN_PROGRESS", error.Code);
     }
 
     [HousekeepingDispatchDatabaseFact]
@@ -195,17 +238,15 @@ public sealed class HousekeepingDispatchDatabaseTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task FutureShiftDoesNotDispatchUntilStartedAndSameEmployeeCannotOverlap()
+    public async Task FutureShiftDoesNotDispatchUntilStarted()
     {
         await using var f = await Open();
         var futureUser = await f.NewUser("HK_STAFF");
         await f.Login(f.Manager);
-        var next = await f.NewShift("HK_STAFF", 480, 1020, f.Shift.ShiftId);
+        var next = await f.NewShift("HK_STAFF", 480, 960, f.Shift.ShiftId);
         var date = DateOnly.FromDateTime(f.Clock.Now);
         await f.Workday.Assign(new(next.ShiftId, futureUser, date, Convert.ToBase64String(next.RowVersion), Guid.NewGuid(), FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId, SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId,
             HoursAcknowledgement: await f.HoursToken(futureUser, next, date)), Ct);
-        var overlap = await Assert.ThrowsAsync<ApiException>(() => f.Workday.Assign(new(next.ShiftId, f.Staff, date, Convert.ToBase64String(next.RowVersion), Guid.NewGuid(), FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId, SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId), Ct));
-        Assert.Equal("SHIFT_OVERLAP", overlap.Code);
         await f.Login(f.Supervisor);
         var room = await f.NewRoom();
         Assert.DoesNotContain((await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct)).Candidates, c => c.UserId == futureUser);
@@ -236,8 +277,8 @@ public sealed class HousekeepingDispatchDatabaseTests
         var manual = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct, support: true);
         Assert.True(manual.CanRequestAssistance);
         Assert.Equal(helper, Assert.Single(manual.Candidates).UserId);
-        // One room takes 30 minutes; at 08:20 one can fit before 08:50, the second cannot.
-        f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
+        // One room takes 30 minutes; at 07:15 one can fit before 07:45, the second cannot.
+        f.Clock.Now = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 45);
         var second = await f.NewRoom();
         var board = await f.Work.CleaningDispatchBoard(f.Branch, false, Ct);
         var over = Assert.Single(board.Groups[0].WaitingRooms, r => r.OverCapacity);
@@ -252,18 +293,18 @@ public sealed class HousekeepingDispatchDatabaseTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task SixtyMinuteOverlapAllowsManualSupportWithEligibleHelper()
+    public async Task PlannedLaterDutyDoesNotTriggerAnOverlapRule()
     {
         await using var f = await Open();
         var helper = await f.NewUser("HK_STAFF"); await f.AddDuty(helper, f.Shift, f.Pairs[1]);
         await f.Login(f.Manager);
-        var next = await f.NewShift("HK_STAFF", 480, 1020, f.Shift.ShiftId);
+        var next = await f.NewShift("HK_STAFF", 480, 960, f.Shift.ShiftId);
         var later = await f.NewUser("HK_STAFF"); await f.AddDuty(later, next, f.Pairs[1], working: false);
         await f.Login(f.Supervisor);
-        f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
+        f.Clock.Now = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 45);
         await f.NewRoom(); var room = await f.NewRoom();
         var board = await f.Work.CleaningDispatchBoard(f.Branch, false, Ct);
-        Assert.True(board.OverlapActive);
+        Assert.False(board.OverlapActive);
         Assert.Contains(board.Groups.SelectMany(g => g.WaitingRooms), r => r.OverCapacity && r.CanRequestAssistance);
         var result = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct, support: true);
         Assert.True(result.CanRequestAssistance);

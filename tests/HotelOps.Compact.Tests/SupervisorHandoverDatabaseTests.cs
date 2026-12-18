@@ -34,7 +34,7 @@ public sealed class SupervisorHandoverDatabaseTests
         await using var transaction=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
         await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'HotelOps.StaffSupplies',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51999,'Fixture lock unavailable',1;",ct);
             var shift = await (from s in db.WorkdayShifts join r in db.Roles on s.RoleId equals r.RoleId
-                where s.IsActive && r.Code == "HK_STAFF" && s.StartMinute == 480 && s.EndMinute == 1020
+                where s.IsActive && r.Code == "HK_STAFF" && s.StartMinute == 480 && s.EndMinute == 960
                 orderby s.ShiftId select s).FirstAsync(ct);
             shift = await DispatchRegressionFixture.CreateHousekeepingSuccessor(db,shift,ct);
             var staffId = await (from ur in db.UserRoles join u in db.Users on ur.UserId equals u.UserId

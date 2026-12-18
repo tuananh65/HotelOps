@@ -15,8 +15,24 @@ public sealed partial class WorkdayService
         { return new { floorPairs = Array.Empty<HousekeepingFloorPairDto>(), unavailableReason = ex.Message }; }
     }
 
+    public sealed record ShiftBooking(DateOnly WorkDate, long? FirstFloorLocationId, long? SecondFloorLocationId);
+
+    private Task<ShiftBooking[]> ShiftBookings(long shiftId, DateOnly[] dates, CancellationToken ct) =>
+        db.WorkdayAssignments.AsNoTracking()
+            .Where(a => a.ShiftId == shiftId && dates.Contains(a.WorkDate) && a.Status != "CANCELLED")
+            .Select(a => new ShiftBooking(a.WorkDate, a.FirstFloorLocationId, a.SecondFloorLocationId))
+            .ToArrayAsync(ct);
+
+    public static HousekeepingFloorPairDto[] AvailableFloorPairs(HousekeepingFloorPairDto[] pairs, ShiftBooking[] bookings)
+    {
+        // The query contains only the requested dates. A booking on any one of them excludes the pair.
+        var occupied = bookings.Select(b => (b.FirstFloorLocationId, b.SecondFloorLocationId)).ToHashSet();
+        return pairs.Where(p => !occupied.Contains((p.FirstFloorLocationId, p.SecondFloorLocationId))).ToArray();
+    }
+
     private async Task<Dictionary<(long UserId, DateOnly WorkDate), WorkdayFloorAssignmentDto>> FloorSelection(
-        WorkdayShift shift, long[] users, DateOnly[] dates, WorkdayFloorAssignmentDto[]? entries, CancellationToken ct)
+        WorkdayShift shift, long[] users, DateOnly[] dates, WorkdayFloorAssignmentDto[]? entries,
+        ShiftBooking[] bookings, CancellationToken ct)
     {
         var housekeeping = await db.Roles.AnyAsync(r => r.RoleId == shift.RoleId && r.Code == "HK_STAFF", ct);
         if (housekeeping)
@@ -27,21 +43,25 @@ public sealed partial class WorkdayService
                 "HOUSEKEEPING_CYCLE_REQUIRED", 400);
         }
         var pairs = housekeeping ? await HousekeepingFloorPairs.Load(db, shift.BranchId, ct) : [];
-        return ValidateFloorSelection(housekeeping, users, dates, entries, pairs);
+        return ValidateFloorSelection(housekeeping, users, dates, entries, pairs, bookings);
     }
 
     public static Dictionary<(long UserId, DateOnly WorkDate), WorkdayFloorAssignmentDto> ValidateFloorSelection(
-        bool housekeeping, long[] users, DateOnly[] dates, WorkdayFloorAssignmentDto[]? entries, HousekeepingFloorPairDto[] pairs)
+        bool housekeeping, long[] users, DateOnly[] dates, WorkdayFloorAssignmentDto[]? entries,
+        HousekeepingFloorPairDto[] pairs, ShiftBooking[]? bookings = null)
     {
         var selection = entries ?? [];
         Output.Require(housekeeping || selection.Length == 0, "FLOOR_ASSIGNMENTS_HOUSEKEEPING_ONLY", 400);
         Output.Require(!housekeeping || selection.Length == users.Length * dates.Length, "HOUSEKEEPING_FLOOR_ASSIGNMENTS_REQUIRED", 400);
         var result = new Dictionary<(long UserId, DateOnly WorkDate), WorkdayFloorAssignmentDto>();
+        var occupied = bookings?.ToHashSet() ?? [];
         foreach (var entry in selection)
         {
             Output.Require(entry != null && users.Contains(entry.UserId) && dates.Contains(entry.WorkDate), "FLOOR_ASSIGNMENT_OUT_OF_SELECTION", 400);
             Output.Require(result.TryAdd((entry!.UserId, entry.WorkDate), entry), "FLOOR_ASSIGNMENT_DUPLICATE", 400);
             HousekeepingFloorPairs.RequirePair(pairs, entry.FirstFloorLocationId, entry.SecondFloorLocationId);
+            Output.Require(occupied.Add(new(entry.WorkDate, entry.FirstFloorLocationId, entry.SecondFloorLocationId)),
+                "HOUSEKEEPING_FLOOR_PAIR_OCCUPIED", 409);
         }
         return result;
     }

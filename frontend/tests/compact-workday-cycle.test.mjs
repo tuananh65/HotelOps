@@ -29,7 +29,7 @@ test(
           roleId: 71,
           name: "Ca cũ",
           startMinute: 0,
-          endMinute: 480,
+          endMinute: 540,
           capacity: 2,
           isActive: true,
           hasHistory: true,
@@ -41,7 +41,7 @@ test(
           roleId: 71,
           name: "Ca cũ 2",
           startMinute: 480,
-          endMinute: 960,
+          endMinute: 1020,
           capacity: 2,
           isActive: true,
           rowVersion: "old-11",
@@ -52,7 +52,7 @@ test(
           roleId: 71,
           name: "Ca lịch sử",
           startMinute: 960,
-          endMinute: 1440,
+          endMinute: 1500,
           capacity: 2,
           isActive: false,
           rowVersion: "inactive",
@@ -81,19 +81,11 @@ test(
         loader: "tsx",
         contents: `import React from 'react'; import { createRoot } from 'react-dom/client';
         import Settings from './src/compact/workday-settings';
-        import Cycle from './src/compact/workday-housekeeping-cycle';
-        import { useQuery } from './src/compact/ui';
         import Picker from './src/compact/shift-time-picker';
         import { shiftTime, assignmentTouchesDate, workdayMessage } from './src/compact/workday-scheduling';
-        import { successorStart } from './src/compact/workday-floor-pairs';
         import { ApiError } from './src/compact/api';
-        window.helpers = { shiftTime, assignmentTouchesDate, successorStart, workdayMessage, ApiError };
-        function CycleHarness() {
-          const [opened, setOpened] = React.useState(true);
-          const query = useQuery('workday/configuration?branchId=27');
-          return opened && query.data ? <Cycle configuration={query.data} close={() => setOpened(false)} saved={() => { window.cycleSaved = true; setOpened(false); }} /> : null;
-        }
-        createRoot(document.getElementById('root')).render(window.pickerMode === 'cycle' ? <CycleHarness /> : window.pickerMode ? <Picker name="end" label="Kết thúc" minutes={1500} allowMidnight /> : <Settings />);`,
+        window.helpers = { shiftTime, assignmentTouchesDate, workdayMessage, ApiError };
+        createRoot(document.getElementById('root')).render(window.pickerMode ? <Picker name="end" label="Kết thúc" minutes={1500} allowMidnight /> : <Settings />);`,
       },
       plugins: [
         {
@@ -163,16 +155,18 @@ test(
         );
         await page.addScriptTag({ content: result.outputFiles[0].text });
       }
+      async function openCycle() {
+        await open();
+        await page.getByRole("button", { name: "Tạo ca", exact: true }).click();
+        await page.locator('select[name="departmentId"]').selectOption("32");
+        await page.locator('select[name="roleId"]').selectOption("71");
+      }
       await open(true);
       assert.deepEqual(
         await page.evaluate(() =>
-          [0, 540, 1020, 1440, 1500].map(window.helpers.shiftTime),
+          [0, 480, 960, 1440, 1500].map(window.helpers.shiftTime),
         ),
-        ["00:00", "09:00", "17:00", "24:00", "01:00 (ngày hôm sau)"],
-      );
-      assert.equal(
-        await page.evaluate(() => window.helpers.successorStart(1500)),
-        0,
+        ["00:00", "08:00", "16:00", "00:00 (ngày hôm sau)", "01:00 (ngày hôm sau)"],
       );
       assert.deepEqual(
         await page.evaluate(() => [
@@ -206,19 +200,18 @@ test(
       await page.getByLabel("Kết thúc — giờ").selectOption("24");
       await expect(page.getByLabel("Kết thúc — phút")).toBeDisabled();
       await expect(page.locator('input[name="end"]')).toHaveValue("24:00");
-      await open("cycle");
+      await openCycle();
       let dialog = page.getByRole("dialog");
       await expect(dialog).toContainText("không tự phân nhân viên");
-      await expect(dialog).toContainText("01:00 (ngày hôm sau)");
-      await expect(dialog.getByLabel("Bộ phận").locator("option")).toHaveCount(
-        2,
-      );
+      await expect(dialog).toContainText("16:00–00:00 (ngày hôm sau)");
+      await expect(dialog).toContainText("00:00–08:00");
+      await expect(dialog).toContainText("08:00–16:00");
+      await expect(dialog.getByLabel("Tên ca 1", { exact: true })).toHaveValue("Ca cũ");
+      await expect(dialog.getByLabel("Sức chứa ca 2", { exact: true })).toHaveValue("2");
       await dialog.getByRole("button", { name: "Hủy", exact: true }).click();
       assert.equal(writes.length, 0);
-      await open("cycle");
+      await openCycle();
       dialog = page.getByRole("dialog");
-      await dialog.getByLabel("Bộ phận").selectOption("32");
-      await dialog.getByLabel("Đối tượng").selectOption("71");
       await dialog.getByLabel("Tên ca 3", { exact: true }).fill("Ca qua đêm");
       await dialog.getByLabel("Sức chứa ca 3", { exact: true }).fill("4");
       await expect(dialog).toContainText("Sẽ thay thế 2 mẫu ca");
@@ -240,9 +233,9 @@ test(
         { shiftId: 11, rowVersion: "old-11" },
       ]);
       assert.deepEqual(first.body.shifts, [
-        { name: "Ca 1", startMinute: 0, endMinute: 540, capacity: 1 },
-        { name: "Ca 2", startMinute: 480, endMinute: 1020, capacity: 1 },
-        { name: "Ca qua đêm", startMinute: 960, endMinute: 1500, capacity: 4 },
+        { name: "Ca cũ", startMinute: 0, endMinute: 480, capacity: 2 },
+        { name: "Ca cũ 2", startMinute: 480, endMinute: 960, capacity: 2 },
+        { name: "Ca qua đêm", startMinute: 960, endMinute: 1440, capacity: 4 },
       ]);
       assert.equal(first.body.branchId, 27);
       assert.equal(first.body.departmentId, 32);
@@ -263,7 +256,7 @@ test(
         .getByRole("button", { name: "Xác nhận", exact: true })
         .click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      assert.equal(await page.evaluate(() => window.cycleSaved), true);
+      await expect(page.getByText("Đã lưu ba ca buồng phòng.")).toBeVisible();
       assert.equal(writes[2].body.existingShifts[0].rowVersion, "new-version");
       assert.notEqual(writes[2].body.operationKey, first.body.operationKey);
       await open();

@@ -22,5 +22,6 @@ public sealed record WorkdayHourWarning(string Period, DateOnly From, DateOnly T
 }
 public sealed record WorkdayHoursReview(WorkdayHourWarning[] Warnings, string Token);
 public sealed record WorkdaySlotDto(DateOnly WorkDate, int Remaining);
-public sealed record WorkdayCandidatesDto(WorkdayCandidateDto[] Users, WorkdaySlotDto[] Slots);
+public sealed record WorkdayCandidatesDto(WorkdayCandidateDto[] Users, WorkdaySlotDto[] Slots,
+    HousekeepingFloorPairDto[]? FloorPairs = null);
 public sealed record WorkdayCalendarMarker(DateOnly Date, string Name, string Kind, string Source);

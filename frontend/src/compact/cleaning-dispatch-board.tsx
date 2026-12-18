@@ -34,6 +34,7 @@ export default function CleaningDispatchBoard({
     return () => window.clearInterval(timer);
   }, []);
   const data = query.data;
+  const duty = personal ? data?.groups.flatMap((group) => group.staff)[0] : null;
   const roomMatches = (room: WaitingRoom) =>
     `${room.code} ${room.name}`
       .toLocaleLowerCase()
@@ -47,7 +48,7 @@ export default function CleaningDispatchBoard({
             <small>
               {room.durationMinutes} phút
               {room.estimatedDuration
-                ? " · ước tính dự báo, chọn lại khi giao"
+                ? " · ước tính"
                 : ""}
             </small>
             {room.expectedStartAt && (
@@ -61,13 +62,15 @@ export default function CleaningDispatchBoard({
           </div>
           {!personal && dispatch && (
             <div className="actions">
-              <button
-                type="button"
-                disabled={!can("CLEANING_ASSIGN")}
-                onClick={() => dispatch(room, false)}
-              >
-                Giao phòng
-              </button>
+              {room.kind === "REWORK" && (
+                <button
+                  type="button"
+                  disabled={!can("CLEANING_ASSIGN")}
+                  onClick={() => dispatch(room, false)}
+                >
+                  Xử lý dọn lại
+                </button>
+              )}
               {canAssist(room) && (
                 <button
                   type="button"
@@ -110,21 +113,15 @@ export default function CleaningDispatchBoard({
             ))}
           </div>
         )}
-        <h3>
-          {personal ? "Phòng chờ của tầng phụ trách" : "Hàng chờ theo cặp tầng"}
-        </h3>
+        {!personal && <h3>Hàng chờ theo cặp tầng</h3>}
         <p className="hint">
           {personal
-            ? "Chỉ tham khảo. Giám sát giao từng phòng; phòng chờ chưa phải công việc của bạn."
-            : "Dự báo theo tải đầy đủ của từng người; không tự giao hoặc giữ phòng."}
+            ? duty
+              ? `${duty.floorPair.label} · ${duty.queuedCount ?? Number(duty.nextWorkId != null)} phòng chờ nhận · Dành 15 phút cuối ca để trả đồ về kho.`
+              : "Phòng trả được tự động đưa vào danh sách Chờ nhận của bạn khi bạn đang trực đúng tầng."
+            : "Các phòng chưa có người dọn cần điều phối. Dự báo đã chừa 15 phút cuối ca để trả đồ."}
         </p>
-        {data?.overlapActive && (
-          <p role="status">
-            Đang trong khoảng giao ca 60 phút; xét nhân viên cả hai ca còn đủ
-            thời gian hoàn thành trước mốc bàn giao.
-          </p>
-        )}
-        {data?.groups.filter((group) => personal || group.waitingRooms.some(roomMatches)).map((group) => (
+        {data?.groups.filter((group) => group.waitingRooms.some(roomMatches)).map((group) => (
           <section className="panel dispatch-floor-group" key={group.key}>
             <h3>
               {group.label} · {group.waitingRooms.length} phòng chờ
@@ -146,10 +143,8 @@ export default function CleaningDispatchBoard({
                       {dispatchTime(person.shiftStartAt, data.timeZone)}–
                       {dispatchTime(person.shiftEndAt, data.timeZone)})
                       <small>
-                        {person.isBusy ? "Đang bận" : "Đang rảnh"}
-                        {person.nextWorkId
-                          ? " · đã có việc tiếp theo"
-                          : " · kiểm tra khả năng nhận thêm theo phòng và thời lượng"}
+                        {person.isBusy ? "Đang dọn" : "Chưa bắt đầu dọn"}
+                        {" · "}{person.queuedCount ?? Number(person.nextWorkId != null)} việc đang chờ
                       </small>
                       {person.unavailableReason && (
                         <small>
@@ -162,9 +157,6 @@ export default function CleaningDispatchBoard({
               </>
             )}
             {roomList(group.waitingRooms)}
-            {!group.waitingRooms.filter(roomMatches).length && (
-              <Empty>Không có phòng chờ phù hợp.</Empty>
-            )}
           </section>
         ))}
         {data && !personal && data.groups.length > 0 &&

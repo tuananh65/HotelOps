@@ -80,8 +80,17 @@ button.shift-delete:hover:not(:disabled) {
   background: #912018;
   border-color: #912018;
 }
-.workday-settings td[data-label="Thao tác"] button + button {
-  margin-left: 8px;
+.workday-settings .shift-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.workday-settings td[data-label="Giờ"] small {
+  display: block;
+}
+.workday-settings td[data-label="Trạng thái"],
+.workday-settings th {
+  white-space: nowrap;
 }
 .shift-time-picker {
   border: 1px solid var(--border, #d4e2df);

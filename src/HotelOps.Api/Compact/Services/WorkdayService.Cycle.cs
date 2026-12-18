@@ -11,7 +11,7 @@ namespace HotelOps.Api.Compact.Services;
 public sealed partial class WorkdayService
 {
     public static bool IsHousekeepingCycle(IEnumerable<(int StartMinute, int EndMinute)> shifts) =>
-        shifts.OrderBy(s => s.StartMinute).SequenceEqual(new[] { (0, 540), (480, 1020), (960, 1500) });
+        shifts.OrderBy(s => s.StartMinute).SequenceEqual(new[] { (0, 480), (480, 960), (960, 1440) });
 
     public static void ValidateHousekeepingCycle(HousekeepingCycleShiftRequest[]? shifts)
     {
@@ -105,11 +105,18 @@ public sealed partial class WorkdayService
         var dates = await db.WorkdayAssignments.AsNoTracking().Where(a => a.ShiftId == shift.ShiftId
             && (a.Status == "PLANNED" || a.Status == "WORKING")).Select(a => a.WorkDate).ToArrayAsync(ct);
         var timezone = await db.Branches.AsNoTracking().Where(b => b.BranchId == shift.BranchId).Select(b => b.Timezone).SingleAsync(ct);
-        Output.Require(dates.All(date => ShiftExpiryService.Boundary(date, shift.EndMinute, timezone) < Now), "SHIFT_HAS_OPEN_ASSIGNMENTS");
+        Output.Require(dates.All(date => ShiftExpiryService.Boundary(date, shift.EndMinute, timezone) <= Now), "SHIFT_HAS_OPEN_ASSIGNMENTS");
     }
 
     private async Task ProtectHousekeepingCycle(WorkdayShift? original, SaveWorkdayShiftRequest request, CancellationToken ct)
     {
+        // Retiring a template preserves its definition. SaveShift still checks open duties.
+        if (original is { IsActive: true } && !request.IsActive
+            && original.BranchId == request.BranchId && original.DepartmentId == request.DepartmentId
+            && original.RoleId == request.RoleId && original.Name == request.Name
+            && original.StartMinute == request.StartMinute && original.EndMinute == request.EndMinute
+            && original.Capacity == request.Capacity) return;
+
         var scopes = new[] { (request.DepartmentId, request.RoleId), (original?.DepartmentId ?? request.DepartmentId, original?.RoleId ?? request.RoleId) }.Distinct();
         foreach (var scope in scopes)
         {

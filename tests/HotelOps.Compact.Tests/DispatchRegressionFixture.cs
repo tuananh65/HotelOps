@@ -12,25 +12,9 @@ internal static class DispatchRegressionFixture
         WorkdayShift legacyTemplate, CancellationToken ct = default)
     {
         Assert.NotNull(db.Database.CurrentTransaction);
-        // Current integrated fixtures already contain the accepted 0-540,
-        // 480-1020, 960-1500 cycle. Reuse its real template; the legacy
-        // successor construction would duplicate the unique shift identity.
-        if (legacyTemplate.StartMinute is 0 or 480 or 960
-            && legacyTemplate.EndMinute == legacyTemplate.StartMinute + 540)
-            return legacyTemplate;
-        var previous = await db.WorkdayShifts.Where(s => s.BranchId == legacyTemplate.BranchId
+        return await db.WorkdayShifts.SingleAsync(s => s.BranchId == legacyTemplate.BranchId
             && s.DepartmentId == legacyTemplate.DepartmentId && s.RoleId == legacyTemplate.RoleId && s.IsActive
-            && s.StartMinute < legacyTemplate.StartMinute).OrderBy(s => s.StartMinute).FirstAsync(ct);
-        var shift = new WorkdayShift
-        {
-            BranchId = legacyTemplate.BranchId, DepartmentId = legacyTemplate.DepartmentId,
-            RoleId = legacyTemplate.RoleId, Name = "Regression overlap " + Guid.NewGuid().ToString("N"),
-            StartMinute = previous.EndMinute - 60, EndMinute = legacyTemplate.EndMinute,
-            Capacity = legacyTemplate.Capacity, IsActive = true
-        };
-        db.WorkdayShifts.Add(shift);
-        await db.SaveChangesAsync(ct);
-        return shift;
+            && s.StartMinute == legacyTemplate.StartMinute && s.EndMinute == s.StartMinute + 480, ct);
     }
 
     // Explicit fixture construction only: never intercept SaveChanges or repair invalid test inputs.

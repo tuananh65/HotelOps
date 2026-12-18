@@ -4,7 +4,10 @@ public sealed record CleaningDispatchCandidateDto(long UserId, string EmployeeCo
     long WorkdayAssignmentId, long ShiftId, string ShiftName, DateTime ShiftStartAt, DateTime ShiftEndAt,
     HousekeepingFloorPairDto FloorPair, bool IsBusy, long? CurrentWorkId, long? NextWorkId,
     DateTime? ExpectedStartAt, DateTime? ExpectedEndAt, double RemainingMinutes, bool IsSupport,
-    string? UnavailableReason = null);
+    string? UnavailableReason = null, int QueuedCount = 0);
+public sealed record CleaningWorkloadDto(long AssigneeUserId, int QueuedCount, int RemainingMinutes,
+    int AvailableMinutes, DateTime ExpectedEndAt, DateTime CutoffAt, bool OverCapacity, bool CanTransfer,
+    bool EstimateUncertain = false);
 public sealed record CleaningDispatchRejectionDto(string Code, string Message, int Count);
 public sealed record ExcludedDispatchCandidateDto(long UserId, string EmployeeCode, string FullName, string Code, string Message);
 public sealed record CleaningDispatchDto(CleaningDispatchCandidateDto[] Candidates,

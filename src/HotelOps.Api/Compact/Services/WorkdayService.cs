@@ -105,11 +105,12 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         await RequireShiftNotEnded(shift,[request.WorkDate],ct);
         Output.Require(shift.IsActive,"SHIFT_INACTIVE");
         Output.Require(request.FirstFloorLocationId!=null||request.SecondFloorLocationId==null,"HOUSEKEEPING_FLOOR_PAIR_INVALID",400);
+        var bookings = await ShiftBookings(shift.ShiftId, [request.WorkDate], ct);
         var floors=await FloorSelection(shift,[request.UserId],[request.WorkDate],request.FirstFloorLocationId is long first
-            ? [new(request.UserId,request.WorkDate,first,request.SecondFloorLocationId)] : null,ct);
+            ? [new(request.UserId,request.WorkDate,first,request.SecondFloorLocationId)] : null,bookings,ct);
         Output.Require(await (await EligibleQuery(shift,request.WorkDate,ct)).AnyAsync(u=>u.UserId==request.UserId,ct),"SHIFT_EMPLOYEE_NOT_ELIGIBLE",409);
         await access.EligibleFor(request.UserId,shift.BranchId,"ATTENDANCE_RECORD",ct);
-        Output.Require(await db.WorkdayAssignments.CountAsync(a=>a.ShiftId==shift.ShiftId&&a.WorkDate==request.WorkDate&&a.Status!="CANCELLED",ct)<shift.Capacity,"SHIFT_CAPACITY_REACHED");
+        Output.Require(bookings.Length < shift.Capacity, "SHIFT_CAPACITY_REACHED");
         Output.Require(!(await BusyUsers(shift,request.WorkDate,ct)).Contains(request.UserId),"SHIFT_OVERLAP");
         var hours=(await HoursReviews(shift,[request.WorkDate],[request.UserId],ct))[request.UserId];
         ConfirmHours(hours,request.HoursAcknowledgement);

@@ -11,7 +11,7 @@ public sealed partial class WorkService
         long AssignmentId, long ShiftId, string ShiftName, DateTime Start, DateTime End,
         HousekeepingFloorPairDto Pair, HousekeepingDispatchEvaluator.Job[] Jobs);
     private sealed record DispatchSnapshot(DateTime Now, string Zone, HousekeepingFloorPairDto[] Pairs,
-        DispatchStaff[] Staff, bool Overlap);
+        DispatchStaff[] Staff);
     private sealed record DispatchQueueRoom(CleaningDispatchRoomDto Room, long? FloorId, int Priority);
     private sealed record PersonalDispatchState(HousekeepingFloorPairDto[] Pairs, HousekeepingDispatchEvaluator.Job[] Jobs);
 
@@ -45,6 +45,63 @@ public sealed partial class WorkService
             }).ToArrayAsync(ct);
         return rows.Select(row => new SupportDuty(row.WorkId, row.AssignmentId,
             row.First == null ? "Chưa rõ tầng phụ trách" : row.Second == null ? row.First : $"{row.First} – {row.Second}")).ToArray();
+    }
+
+    private sealed record DispatchJob(long UserId, long BranchId, long? DutyId, long RoomLocationId,
+        string Status, HousekeepingDispatchEvaluator.Job Job);
+
+    private async Task<DispatchJob[]> DispatchJobs(long[] ids, DateTime now, long? exceptWorkId, CancellationToken ct)
+    {
+        if (ids.Length == 0) return [];
+        // Every active duty consumes time. Only the current assignment's intervals count after a transfer.
+        var jobs = await (from a in db.WorkAssignments.AsNoTracking()
+            join w in db.WorkItems on a.WorkId equals w.WorkId
+            where ids.Contains(a.AssigneeUserId) && a.AssignmentStatus == "ACTIVE" && w.WorkId != exceptWorkId
+                && (w.Kind == "CLEANING" || w.Kind == "REWORK") && w.CompletedAt == null
+                && (w.Status == "ASSIGNED" || w.Status == "PENDING_ACCEPTANCE" || w.Status == "ACCEPTED" || w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD")
+            orderby a.AssignedAt, a.AssignmentId
+            select new { a.AssigneeUserId, a.WorkdayAssignmentId, a.IsCrossFloorSupport,
+                w.BranchId, w.WorkId, w.Status, w.PlannedStartAt, w.DueAt, w.ActualStartAt,
+                RoomLocationId = db.Rooms.Where(r => r.RoomId == w.RoomId && r.BranchId == w.BranchId)
+                    .Select(r => r.LocationId).FirstOrDefault(),
+                Intervals = db.WorkIntervals.Where(i => i.AssignmentId == a.AssignmentId)
+                    .Select(i => new { i.EffectiveStartedAt, i.EffectiveEndedAt }).ToArray() }).ToArrayAsync(ct);
+        return jobs.Select(w => {
+            var started = w.Status is "IN_PROGRESS" or "ON_HOLD" || w.Intervals.Length != 0;
+            var worked = w.Intervals.Length == 0 ? now - w.ActualStartAt
+                : TimeSpan.FromTicks(w.Intervals.Sum(i => ((i.EffectiveEndedAt ?? now) - i.EffectiveStartedAt).Ticks));
+            var job = new HousekeepingDispatchEvaluator.Job(w.WorkId, started, w.PlannedStartAt, w.DueAt,
+                w.IsCrossFloorSupport == true, Worked: worked);
+            return new DispatchJob(w.AssigneeUserId, w.BranchId, w.WorkdayAssignmentId, w.RoomLocationId, w.Status, job);
+        }).ToArray();
+    }
+
+    private async Task<Dictionary<long, CleaningWorkloadDto>> CleaningWorkloads(long branchId, long[] workIds, CancellationToken ct)
+    {
+        if (workIds.Length == 0) return [];
+        var now = Now;
+        var duties = await (from a in db.WorkAssignments.AsNoTracking()
+            join day in db.WorkdayAssignments on a.WorkdayAssignmentId equals day.AssignmentId
+            join shift in db.WorkdayShifts on day.ShiftId equals shift.ShiftId
+            join branch in db.Branches on shift.BranchId equals branch.BranchId
+            where workIds.Contains(a.WorkId) && a.AssignmentStatus == "ACTIVE" && a.BranchId == branchId
+                && day.UserId == a.AssigneeUserId && shift.BranchId == branchId
+            select new { a.WorkId, day.UserId, day.WorkDate, shift.EndMinute, branch.Timezone }).ToArrayAsync(ct);
+        var jobs = await DispatchJobs(duties.Select(d => d.UserId).Distinct().ToArray(), now, null, ct);
+        var workload = new Dictionary<long, CleaningWorkloadDto>();
+        foreach (var staff in jobs.Where(j => j.BranchId == branchId).GroupBy(j => j.UserId))
+        {
+            var load = HousekeepingDispatchEvaluator.EvaluateLoad(now, staff.Select(j => j.Job));
+            foreach (var duty in duties.Where(d => d.UserId == staff.Key))
+            {
+                var item = staff.SingleOrDefault(j => j.Job.WorkId == duty.WorkId);
+                if (item == null) continue;
+                var shiftEnd = ShiftExpiryService.Boundary(duty.WorkDate, duty.EndMinute, duty.Timezone);
+                var forecast = HousekeepingDispatchEvaluator.Workload(now, shiftEnd, duty.UserId, load, item.Job);
+                if (forecast != null) workload[duty.WorkId] = forecast;
+            }
+        }
+        return workload;
     }
 
     private async Task<DispatchSnapshot> DispatchState(long branchId, long? exceptWorkId, CancellationToken ct)
@@ -82,18 +139,7 @@ public sealed partial class WorkService
                 End = TimeZoneInfo.ConvertTimeToUtc(s.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(s.EndMinute), zone) })
             .Where(s => s.Start <= now && now < s.End).ToArray();
         var ids = live.Select(s => s.Row.UserId).Distinct().ToArray();
-        // No branch filter: every unfinished assignment consumes the employee's time.
-        var loads = await (from a in db.WorkAssignments.AsNoTracking()
-            join w in db.WorkItems on a.WorkId equals w.WorkId
-            where ids.Contains(a.AssigneeUserId) && a.AssignmentStatus == "ACTIVE" && w.WorkId != exceptWorkId
-                && (w.Kind == "CLEANING" || w.Kind == "REWORK") && w.CompletedAt == null
-                && (w.Status == "ASSIGNED" || w.Status == "PENDING_ACCEPTANCE" || w.Status == "ACCEPTED" || w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD")
-            select new { a.AssigneeUserId, a.WorkdayAssignmentId, a.IsCrossFloorSupport,
-                AssignmentBranchId = a.BranchId, w.BranchId, w.WorkId, w.Status, w.PlannedStartAt, w.DueAt,
-                RoomLocationId = db.Rooms.Where(r => r.RoomId == w.RoomId && r.BranchId == w.BranchId)
-                    .Select(r => r.LocationId).FirstOrDefault(),
-                Started = w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD"
-                    || db.WorkIntervals.Any(i => i.AssignmentId == a.AssignmentId) }).ToArrayAsync(ct);
+        var loads = await DispatchJobs(ids, now, exceptWorkId, ct);
         var locations = await db.Locations.AsNoTracking().Where(l => l.BranchId == branchId).ToArrayAsync(ct);
         var staff = new List<DispatchStaff>();
         foreach (var s in live)
@@ -102,26 +148,14 @@ public sealed partial class WorkService
             // Legacy unknown floor scope and overlapping assignments are not actionable.
             if (pair == null || live.Count(x => x.Row.UserId == s.Row.UserId) != 1) continue;
             staff.Add(new(s.Row.UserId, s.Row.EmployeeCode, s.Row.FullName, s.Row.AssignmentId, s.Row.ShiftId,
-                s.Row.Name, s.Start, s.End, pair, loads.Where(w => w.AssigneeUserId == s.Row.UserId)
-                    .Select(w => new HousekeepingDispatchEvaluator.Job(w.WorkId, w.Started,
-                        w.PlannedStartAt is DateTime start ? DateTime.SpecifyKind(start, DateTimeKind.Utc) : null,
-                        w.DueAt is DateTime due ? DateTime.SpecifyKind(due, DateTimeKind.Utc) : null,
-                        w.IsCrossFloorSupport == true,
-                        w.IsCrossFloorSupport == false && w.WorkdayAssignmentId == s.Row.AssignmentId
-                            && w.AssignmentBranchId == branchId && w.BranchId == branchId && w.Status == "IN_PROGRESS"
-                            && pair.Floors.Any(f => f.LocationId == HousekeepingFloorPairs.ResolveFloor(locations, w.RoomLocationId)))).ToArray()));
+                s.Row.Name, s.Start, s.End, pair, loads.Where(w => w.UserId == s.Row.UserId)
+                    .Select(w => w.Job with {
+                        IsCurrentLocalWork = !w.Job.IsCrossFloorSupport && w.DutyId == s.Row.AssignmentId
+                            && w.BranchId == branchId && w.Status != "ON_HOLD"
+                            && pair.Floors.Any(f => f.LocationId == HousekeepingFloorPairs.ResolveFloor(locations, w.RoomLocationId))
+                    }).ToArray()));
         }
-        // Overlap follows actual configured HK shifts, including a shift without eligible staff.
-        var definitions = await (from a in db.WorkdayAssignments.AsNoTracking()
-            join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
-            join r in db.Roles on s.RoleId equals r.RoleId
-            where s.BranchId == branchId && s.IsActive && r.IsActive && r.Code == "HK_STAFF"
-                && (a.WorkDate == date || a.WorkDate == previousDate) && a.Status != "CANCELLED"
-            select new { s.ShiftId, a.WorkDate, s.StartMinute, s.EndMinute }).Distinct().ToArrayAsync(ct);
-        var overlap = HousekeepingDispatchEvaluator.Overlaps(now, definitions.Select(s => (
-            TimeZoneInfo.ConvertTimeToUtc(s.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(s.StartMinute), zone),
-            TimeZoneInfo.ConvertTimeToUtc(s.WorkDate.ToDateTime(TimeOnly.MinValue).AddMinutes(s.EndMinute), zone))));
-        return new(now, zoneName, pairs, staff.ToArray(), overlap);
+        return new(now, zoneName, pairs, staff.ToArray());
     }
 
     private async Task<DispatchQueueRoom[]> DispatchQueue(long branchId, CancellationToken ct, long? reassignedWorkId = null)
@@ -162,7 +196,7 @@ public sealed partial class WorkService
                 ?? room.CreatedAt;
             var floor = HousekeepingFloorPairs.ResolveFloor(locations, room.LocationId);
             result.Add(new(new(room.RoomId, room.Code, room.Code, work?.WorkId, work?.Kind ?? (parent == null ? "CLEANING" : "REWORK"),
-                arrival, minutes ?? 30, minutes == null, false, false, null, null, null, work?.ParentWorkId ?? parent?.WorkId), floor,
+                arrival, minutes ?? HousekeepingDispatchEvaluator.DefaultDurationMinutes, minutes == null, false, false, null, null, null, work?.ParentWorkId ?? parent?.WorkId), floor,
                 (work?.PriorityId ?? parent?.PriorityId) is long priority && priorities.TryGetValue(priority, out var order) ? order : int.MaxValue));
         }
         return result.OrderBy(r => r.Priority).ThenBy(r => r.Room.QueueEnteredAt).ThenBy(r => r.Room.RoomId).ToArray();
@@ -173,7 +207,9 @@ public sealed partial class WorkService
         new(staff.UserId, staff.EmployeeCode, staff.FullName, staff.AssignmentId, staff.ShiftId, staff.ShiftName,
             staff.Start, staff.End, staff.Pair, load.CurrentWorkId != null, load.CurrentWorkId, load.NextWorkId,
             projection?.StartAt ?? load.AvailableAt, projection?.EndAt,
-            projection?.RemainingMinutes ?? (load.AvailableAt is DateTime available ? Math.Max(0, (staff.End.AddMinutes(-10) - available).TotalMinutes) : 0), support, load.Blocker);
+            projection?.RemainingMinutes ?? (load.AvailableAt is DateTime available
+                ? Math.Max(0, (HousekeepingDispatchEvaluator.Cutoff(staff.End) - available).TotalMinutes) : 0),
+            support, load.Blocker, load.QueuedCount);
 
     private async Task<PersonalDispatchState> PersonalDispatch(long branchId, DispatchSnapshot snapshot, CancellationToken ct)
     {
@@ -222,7 +258,7 @@ public sealed partial class WorkService
             var staff = snapshot.Staff.Where(s => s.Pair.Key == pair.Key).ToArray();
             if (personalUserId != null && personal == null && !staff.Any(s => s.UserId == personalUserId)) continue;
             var rooms = queue.Where(r => pair.Floors.Any(f => f.LocationId == r.FloorId)).ToArray();
-            var workers = staff.Select(s => new { Staff = s, Load = HousekeepingDispatchEvaluator.EvaluateLoad(snapshot.Now, s.Jobs, false) })
+            var workers = staff.Select(s => new { Staff = s, Load = HousekeepingDispatchEvaluator.EvaluateLoad(snapshot.Now, s.Jobs) })
                 .Where(x => x.Load.Blocker == null && x.Load.AvailableAt != null)
                 .Select(x => new HousekeepingDispatchEvaluator.Worker(x.Staff.UserId, x.Load.AvailableAt!.Value, x.Staff.End));
             var forecast = HousekeepingDispatchEvaluator.ForecastQueue(snapshot.Now, workers,
@@ -243,7 +279,7 @@ public sealed partial class WorkService
             : own == null ? null : HousekeepingDispatchEvaluator.EvaluateLoad(snapshot.Now, own.Jobs);
         var unmapped = personalUserId == null ? queue.Where(r => !snapshot.Pairs.Any(p => p.Floors.Any(f => f.LocationId == r.FloorId)))
             .Select(r => r.Room with { OverCapacity = true, Reason = "CLEANING_ROOM_FLOOR_UNKNOWN" }).ToArray() : [];
-        return new(groups.ToArray(), snapshot.Overlap, snapshot.Now, snapshot.Zone, ownLoad?.CurrentWorkId, ownLoad?.NextWorkId, unmapped);
+        return new(groups.ToArray(), false, snapshot.Now, snapshot.Zone, ownLoad?.CurrentWorkId, ownLoad?.NextWorkId, unmapped);
     }
 
     public async Task<CleaningDispatchBoardDto> CleaningDispatchBoard(long branchId, bool personal, CancellationToken ct)
@@ -294,6 +330,14 @@ public sealed partial class WorkService
     private async Task<CleaningDispatchDto> EvaluateDispatch(long branchId, long roomId, int durationMinutes,
         long? workId, bool support, CancellationToken ct, long? selectedUserId = null)
     {
+        if (workId != null)
+        {
+            var started = await db.WorkAssignments.AsNoTracking().AnyAsync(a => a.WorkId == workId
+                && a.BranchId == branchId && a.AssignmentStatus == "ACTIVE"
+                && (db.WorkIntervals.Any(i => i.AssignmentId == a.AssignmentId)
+                    || db.WorkItems.Any(w => w.WorkId == a.WorkId && (w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD"))), ct);
+            Output.Require(!started, "ASSIGNMENT_NOT_ALLOWED");
+        }
         var snapshot = await DispatchState(branchId, workId, ct);
         var floorId = await HousekeepingFloorPairs.ResolveRoomFloor(db, branchId, roomId, ct);
         var pair = snapshot.Pairs.SingleOrDefault(p => p.Floors.Any(f => f.LocationId == floorId));
@@ -324,7 +368,7 @@ public sealed partial class WorkService
         return new(candidates.OrderBy(c => c.ExpectedEndAt).ThenBy(c => targetNumber == null ? int.MaxValue :
                 c.FloorPair.Floors.Min(f => f.FloorNumber == null ? int.MaxValue : Math.Abs(f.FloorNumber.Value - targetNumber.Value)))
             .ThenBy(c => c.UserId).ToArray(), reasons.Select(r => new CleaningDispatchRejectionDto(r.Key, DispatchReason(r.Key), r.Value)).ToArray(),
-            snapshot.Now, snapshot.Zone, snapshot.Overlap, canSupport, excluded.ToArray());
+            snapshot.Now, snapshot.Zone, false, canSupport, excluded.ToArray());
     }
 
     private async Task<CleaningDispatchCandidateDto> RequireDispatchAssignee(long userId, long branchId, long? roomId,
@@ -343,8 +387,8 @@ public sealed partial class WorkService
         "CLEANING_LEGACY_OVERLOAD" => "Nhân viên đang có nhiều việc chưa hoàn thành vượt giới hạn.",
         "CLEANING_UNFINISHED_OVERDUE" => "Công việc chưa hoàn thành đã quá hạn; chưa thể nhận thêm phòng.",
         "CLEANING_ESTIMATE_UNKNOWN" => "Công việc đang giao chưa có ước tính thời gian hợp lệ.",
-        "CLEANING_NEXT_SLOT_FULL" => "Nhân viên đã có một công việc tiếp theo, kể cả việc đã nhận.",
-        "CLEANING_SHIFT_TIME_INSUFFICIENT" => "Không đủ thời gian hoàn thành trước 10 phút bàn giao cuối ca.",
+        "CLEANING_SUPPORT_DUTY_MISMATCH" => "Nhân viên có việc tạm dừng hoặc ngoài phạm vi tầng của ca hiện tại.",
+        "CLEANING_SHIFT_TIME_INSUFFICIENT" => "Không đủ thời gian hoàn thành trước 15 phút trả đồ cuối ca.",
         "CLEANING_ROOM_FLOOR_UNKNOWN" => "Phòng chưa thuộc cặp tầng hợp lệ trong cấu trúc khách sạn.",
         "CLEANING_SUPPORT_ALREADY_ASSIGNED" => "Nhân viên đang có một công việc hỗ trợ chưa hoàn thành.",
         _ => "Chưa có nhân viên buồng phòng đủ quyền, đang trong ca và được phân cặp tầng phù hợp."

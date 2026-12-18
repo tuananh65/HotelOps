@@ -48,6 +48,8 @@ try {
     const request = route.request(),
       url = new URL(request.url()),
       path = url.pathname.replace("/api/v2/", "");
+    if (path === "realtime/notifications/negotiate")
+      return route.fulfill({ status: 503, json: {} });
     if (request.method() !== "GET") {
       const body = request.postDataJSON();
       writes.push({ path, body, method: request.method() });
@@ -98,6 +100,38 @@ try {
         shifts: [shift],
         assignments: [],
         active: null,
+      };
+    else if (path === "insights/personal")
+      json = {
+        today: "2026-11-23",
+        timezone: "Asia/Ho_Chi_Minh",
+        metrics: {
+          assignedToday: 0,
+          awaitingAcceptance: 0,
+          inProgress: 0,
+          completedToday: 0,
+          pendingInspection: 0,
+          rework: 0,
+          overdue: 0,
+          unreadNotifications: 0,
+        },
+        priority: [],
+        shifts: [],
+      };
+    else if (path === "workday/personal-summary")
+      json = {
+        timezone: "Asia/Ho_Chi_Minh",
+        updatedAt: "2026-11-23T03:00:00Z",
+        periods: [
+          {
+            period: "WEEK",
+            from: "2026-11-23",
+            to: "2026-11-29",
+            completedShifts: 1,
+            workedHours: 8,
+            workingShifts: 0,
+          },
+        ],
       };
     else if (path === "workday/calendar")
       json = {
@@ -266,6 +300,9 @@ try {
   assert.equal(writes[3].body.name, "Ca sáng mới");
   assert.equal(writes[3].body.startMinute, 480);
   assert.equal(writes[3].body.branchId, 1);
+  await page
+    .locator(".workday-settings .workday-audience select")
+    .selectOption("");
   await page.getByRole("button", { name: "Tạo ca", exact: true }).click();
   const department = dialog.locator('select[name="departmentId"]');
   const target = dialog.locator('select[name="roleId"]');
@@ -377,7 +414,11 @@ try {
   manages = false;
   await page.reload();
   await expect(page.locator(".topbar h1")).toBeVisible({ timeout: 30000 });
-  await expect(page.locator(".shift-list")).toBeVisible();
+  // A user with only personal attendance access lands on their own summary.
+  await expect(
+    page.locator(".attendance-summary .attendance-hours strong"),
+  ).toHaveText("8");
+  await expect(page.locator(".add-shift")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Cấu hình ca", exact: true }),
   ).toHaveCount(0);

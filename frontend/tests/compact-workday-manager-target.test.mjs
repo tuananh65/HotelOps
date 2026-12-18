@@ -242,10 +242,14 @@ test(
       assert.deepEqual(writes[1].body.userIds, [8]);
       assert.deepEqual(writes[1].body.workDates, ["2026-12-10"]);
       assert.ok(candidateReads.every((id) => id === "42"));
+      await page.locator("#week-date").fill("2026-12-10");
       await page
         .getByRole("button", { name: "Cấu hình ca", exact: true })
         .click();
-      assert.equal(new URL(page.url()).hash, "#configuration?tab=shifts");
+      assert.equal(
+        new URL(page.url()).hash,
+        "#configuration?tab=shifts&branch=27&date=2026-12-10&audience=32%3A92",
+      );
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();

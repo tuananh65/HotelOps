@@ -25,7 +25,7 @@ public sealed class HousekeepingDispatchSupportTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task LocalUnstartedAndAcceptedWorkMustStartBeforeSupportAndOnlyOneSupportFits()
+    public async Task LocalUnstartedAndAcceptedWorkCountTowardSupportCapacity()
     {
         await using var f = await Open();
         var local = await f.Create(await f.NewRoom());
@@ -38,10 +38,9 @@ public sealed class HousekeepingDispatchSupportTests
                 await f.Work.Act(local.WorkId, "accept", Action(local), Ct);
                 await f.Login(f.Supervisor);
             }
-            var blocked = await f.Work.CleaningDispatch(f.Branch, target.RoomId, 25, Ct, support: true);
-            Assert.Empty(blocked.Candidates);
-            Assert.Contains(blocked.RejectionReasons, r => r.Code == "CLEANING_NEXT_SLOT_FULL");
-            Assert.Equal("CLEANING_NEXT_SLOT_FULL", (await Assert.ThrowsAsync<ApiException>(() => f.Create(target, duration: 25, support: true))).Code);
+            var queued = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 25, Ct, support: true)).Candidates);
+            Assert.Equal(1, queued.QueuedCount);
+            Assert.Equal(local.DueAt, queued.ExpectedStartAt);
         }
         await f.Login(f.Staff);
         await f.Work.Act(local.WorkId, "start", Action(local), Ct);
@@ -178,15 +177,15 @@ public sealed class HousekeepingDispatchSupportTests
         await f.Db.SaveChangesAsync(Ct);
         var result = await f.Work.CleaningDispatch(f.Branch, target.RoomId, 20, Ct, support: true);
         Assert.Empty(result.Candidates);
-        Assert.Contains(result.RejectionReasons, r => r.Code == "CLEANING_NEXT_SLOT_FULL");
-        Assert.Equal("CLEANING_NEXT_SLOT_FULL", (await Assert.ThrowsAsync<ApiException>(() => f.Create(target, support: true))).Code);
+        Assert.Contains(result.RejectionReasons, r => r.Code == "CLEANING_SUPPORT_DUTY_MISMATCH");
+        Assert.Equal("CLEANING_SUPPORT_DUTY_MISMATCH", (await Assert.ThrowsAsync<ApiException>(() => f.Create(target, support: true))).Code);
     }
 
     [HousekeepingDispatchDatabaseFact]
     public async Task SupportFromPreviousDutyStillBlocksAfterCurrentFloorPairChanges()
     {
         await using var f = await Open();
-        f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
+        f.Clock.Now = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 45);
         var support = await f.Create(await f.NewRoom(1), support: true);
         f.Duty.Status = "ENDED"; f.Duty.EndedAt = f.Clock.Now;
         var oldSupervisorDuty = await f.Db.WorkdayAssignments.SingleAsync(a => a.UserId == f.Supervisor && a.Status == "WORKING", Ct);
@@ -231,7 +230,8 @@ public sealed class HousekeepingDispatchSupportTests
             { Kind = "REWORK", ParentWorkId = localParent.WorkId, RoomRowVersion = null }, Ct);
         var localReworkId = Convert.ToInt64(localResult.Fields["workId"]);
         var localRework = await f.Db.WorkItems.SingleAsync(w => w.WorkId == localReworkId, Ct);
-        Assert.Equal("CLEANING_NEXT_SLOT_FULL", (await Assert.ThrowsAsync<ApiException>(() => f.Create(target, support: true))).Code);
+        var queued = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 20, Ct, support: true)).Candidates);
+        Assert.Equal(localRework.DueAt, queued.ExpectedStartAt);
         await f.Start(localRework);
         var eligible = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 20, Ct, support: true)).Candidates);
         Assert.Equal(localRework.WorkId, eligible.CurrentWorkId);

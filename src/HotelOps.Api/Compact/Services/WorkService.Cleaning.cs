@@ -41,14 +41,6 @@ public sealed partial class WorkService
             select ur.UserId;
     }
 
-    private IQueryable<long> HousekeepersWithNextWork(long? exceptWorkId = null) =>
-        from a in db.WorkAssignments
-        join w in db.WorkItems on a.WorkId equals w.WorkId
-        where a.AssignmentStatus == "ACTIVE" && w.WorkId != exceptWorkId && w.CompletedAt == null
-            && (w.Kind == "CLEANING" || w.Kind == "REWORK")
-            && (w.Status == "ASSIGNED" || w.Status == "PENDING_ACCEPTANCE" || w.Status == "ACCEPTED")
-        select a.AssigneeUserId;
-
     private async Task RequireExistingCleaningExecution(long workId,long branchId,CancellationToken ct)
     {
         await access.EligibleFor(actor.Id,branchId,"CLEANING_EXECUTE",ct);

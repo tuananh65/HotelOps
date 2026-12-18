@@ -51,17 +51,17 @@ public sealed class HousekeepingDispatchReviewTests
     }
 
     [HousekeepingDispatchDatabaseFact]
-    public async Task ReassignmentSupportIsAllowedDuringOverlapOnReadAndWrite()
+    public async Task ReassignmentSupportIsIndependentOfScheduledNextShift()
     {
         await using var f = await Open();
         var seed = await OverloadedReassignment(f);
         await f.Login(f.Manager);
-        var later = await f.NewShift("HK_STAFF", 480, 1020, f.Shift.ShiftId);
+        var later = await f.NewShift("HK_STAFF", 480, 960, f.Shift.ShiftId);
         await f.AddDuty(await f.NewUser("HK_STAFF"), later, f.Pairs[1], working: false);
-        f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
+        f.Clock.Now = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 45);
         await f.Login(f.Supervisor);
         var result = await f.Work.CleaningDispatch(f.Branch, seed.Target.RoomId!.Value, 30, Ct, seed.Target.WorkId, support: true);
-        Assert.True(result.OverlapActive);
+        Assert.False(result.OverlapActive);
         Assert.True(result.CanRequestAssistance);
         Assert.Equal(seed.Helper, Assert.Single(result.Candidates).UserId);
         await f.Work.Act(seed.Target.WorkId, "assign", Reassign(seed.Target, seed.Helper), Ct);
@@ -90,12 +90,12 @@ public sealed class HousekeepingDispatchReviewTests
         await f.Login(f.Manager);
         var helper = await f.NewUser("HK_STAFF");
         await f.AddDuty(helper, f.Shift, f.Pairs[1]);
-        f.Clock.Now = new DateTime(2026, 12, 6, 7, 55, 0, DateTimeKind.Utc);
+        f.Clock.Now = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 70);
         await f.Login(f.Supervisor);
         var current = await f.Create(await f.NewRoom());
         await f.Start(current);
         var target = await f.Create(await f.NewRoom(), duration: 20);
-        // The original pair is busy until 08:25, while the helper is free. Both use the canonical 09:00 end.
+        // The original pair is busy until 07:20 while the helper is free. Both shifts end at 08:00.
         f.Clock.Now = f.Clock.Now.AddMinutes(5);
         foreach (var duration in new[] { 20, 25 })
         {
@@ -118,11 +118,11 @@ public sealed class HousekeepingDispatchReviewTests
     public async Task ReassignmentRetainsQueueArrivalAndDoesNotRequeueOtherAssignments()
     {
         await using var f = await Open();
-        f.Clock.Now = new DateTime(2026, 12, 6, 8, 19, 0, DateTimeKind.Utc);
+        f.Clock.Now = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 46);
         var target = await f.Create(await f.NewRoom());
         f.Clock.Now = f.Clock.Now.AddSeconds(1);
         await f.NewRoom();
-        f.Clock.Now = new DateTime(2026, 12, 6, 8, 20, 0, DateTimeKind.Utc);
+        f.Clock.Now = f.Clock.Now.Date.AddMinutes(f.Shift.EndMinute - 45);
         var forecast = await f.Work.CleaningDispatch(f.Branch, target.RoomId!.Value, 30, Ct, target.WorkId, support: true);
         // Manual support is available independently of queue forecast; no other-floor staff exists here.
         Assert.True(forecast.CanRequestAssistance);

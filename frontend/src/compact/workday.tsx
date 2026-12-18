@@ -6,19 +6,21 @@ import ShiftSupplyBalances from "./shift-supply-balances";
 import WorkdayAssignment from "./workday-assignment";
 import WorkdaySettings from "./workday-settings";
 import type { WorkdayCalendar } from "./workday-scheduling";
-import { shiftTime as time, assignmentTouchesDate } from "./workday-scheduling";
+import {
+  assignmentTouchesDate,
+  audienceKey,
+  hoursText,
+  housekeepingCycleRequired,
+  protectedCycles,
+  shiftAudiences,
+  shiftTime as time,
+  workdayContext,
+  workdayParams,
+} from "./workday-scheduling";
 import { api, action, dateKey, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
-import {
-  Badge,
-  Dialog,
-  Empty,
-  History,
-  State,
-  useQuery,
-} from "./ui";
+import { Badge, Dialog, Empty, History, State, useQuery } from "./ui";
 import { ShiftBlockers, ShiftEndConfirmation } from "./shift-end-confirmation";
-const audienceKey = (shift: Row) => `${shift.departmentId}:${shift.roleId}`;
 const visibleAssignment = (assignment: Row) =>
   assignment.status !== "CANCELLED" || assignment.expiredWithoutStart === true;
 const assignmentStatus = (assignment: Row) =>
@@ -40,8 +42,9 @@ export default function Workday() {
   const operationsManager =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "OPERATION_MANAGER");
-  const [date, setDate] = useState(dateKey()),
-    [audience, setAudience] = useState(""),
+  const [initial] = useState(() => workdayContext(branch));
+  const [date, setDate] = useState(initial.date ?? dateKey()),
+    [audience, setAudience] = useState(initial.audience ?? ""),
     [revision, bump] = useState(0),
     [slot, setSlot] = useState<Row | null>(null),
     [detail, setDetail] = useState<Row | null>(null),
@@ -49,11 +52,14 @@ export default function Workday() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [settings, setSettings] = useState(false);
-  const [showHistorical, setShowHistorical] = useState(false);
+  const [showHistorical, setShowHistorical] = useState(
+    initial.history ?? false,
+  );
   const [ending, setEnding] = useState<Row | null>(null);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (
+        !settings &&
         !pending &&
         !slot &&
         !detail &&
@@ -62,7 +68,7 @@ export default function Workday() {
         bump((n) => n + 1);
     }, 30000);
     return () => window.clearInterval(timer);
-  }, [pending, slot, detail]);
+  }, [settings, pending, slot, detail]);
   useEffect(() => {
     setSlot(null);
     setDetail(null);
@@ -76,21 +82,20 @@ export default function Workday() {
   const calendar = useQuery<WorkdayCalendar>(
     `workday/calendar?branchId=${branch}&year=${date.slice(0, 4)}`,
   );
-  const audiences = [
-    ...new Map<string, string>(
-      (data?.shifts ?? [])
-        .filter((s: Row) => !data?.canManage || s.isActive || showHistorical)
-        .map((s: Row) => [audienceKey(s), `${s.role} · ${s.department}`]),
-    ),
-  ].sort((a, b) => a[1].localeCompare(b[1], "vi"));
+  const shifts = (data?.shifts ?? []).filter(
+    (s: Row) => !data?.canManage || s.isActive || showHistorical,
+  );
+  const audiences = shiftAudiences(shifts);
   const selectedAudience = audiences.some(([key]) => key === audience)
     ? audience
     : audiences[0]?.[0] || "";
-  const visibleShifts = (data?.shifts ?? []).filter(
-    (s: Row) =>
-      audienceKey(s) === selectedAudience &&
-      (!data?.canManage || s.isActive || showHistorical),
+  const visibleShifts = shifts.filter(
+    (s: Row) => audienceKey(s) === selectedAudience,
   );
+  const incompleteHousekeepingCycle =
+    data?.canManage &&
+    visibleShifts[0]?.roleCode === "HK_STAFF" &&
+    !protectedCycles(visibleShifts).has(selectedAudience);
   const history = useQuery<Row[]>(
     detail ? `workday/assignments/${detail.assignmentId}/history` : null,
     revision,
@@ -132,7 +137,11 @@ export default function Workday() {
   if (settings && data?.canManage)
     return (
       <WorkdaySettings
-        close={() => {
+        initialAudience={selectedAudience}
+        initialHistory={showHistorical}
+        close={(target, history) => {
+          setAudience(target || selectedAudience);
+          setShowHistorical(history);
           setSettings(false);
           bump((x) => x + 1);
         }}
@@ -173,9 +182,17 @@ export default function Workday() {
           {data?.canManage && (
             <button
               onClick={() => {
-                if (operationsManager)
-                  location.hash = "configuration?tab=shifts";
-                else setSettings(true);
+                if (!operationsManager) {
+                  setSettings(true);
+                  return;
+                }
+                const params = workdayParams(
+                  branch,
+                  date,
+                  selectedAudience,
+                  showHistorical,
+                );
+                location.hash = `configuration?tab=shifts&${params}`;
               }}
             >
               Cấu hình ca
@@ -249,9 +266,7 @@ export default function Workday() {
                     Kết thúc ca
                   </button>
                 )}
-                {!shift.canEnd && (
-                  <ShiftBlockers shift={shift} />
-                )}
+                {!shift.canEnd && <ShiftBlockers shift={shift} />}
               </section>
             ))}
             {ending && data.active?.assignmentId === ending.assignmentId && (
@@ -278,23 +293,28 @@ export default function Workday() {
                 </p>
               </section>
             ))}
-            {profile.roles.some(r => r.branchId === branch && ["HK_STAFF", "MAINTENANCE_STAFF"].includes(r.code)) && (can("STAFF_SUPPLY_VIEW", true) ||
-              can("MAINTENANCE_EXECUTE", true)) && (
-              <ShiftSupplyBalances
-                branch={branch}
-                userId={profile.user.fields.userId}
-                assignmentIds={dailyAssignments
-                  .filter(
-                    (item: Row) => item.userId === profile.user.fields.userId,
-                  )
-                  .map((item: Row) => item.assignmentId)}
-                activeId={data.active?.assignmentId}
-                pendingReturnIds={(data.pendingReconciliations ?? []).map(
-                  (item: Row) => item.assignmentId,
-                )}
-                revision={revision}
-              />
-            )}
+            {profile.roles.some(
+              (r) =>
+                r.branchId === branch &&
+                ["HK_STAFF", "MAINTENANCE_STAFF"].includes(r.code),
+            ) &&
+              (can("STAFF_SUPPLY_VIEW", true) ||
+                can("MAINTENANCE_EXECUTE", true)) && (
+                <ShiftSupplyBalances
+                  branch={branch}
+                  userId={profile.user.fields.userId}
+                  assignmentIds={dailyAssignments
+                    .filter(
+                      (item: Row) => item.userId === profile.user.fields.userId,
+                    )
+                    .map((item: Row) => item.assignmentId)}
+                  activeId={data.active?.assignmentId}
+                  pendingReturnIds={(data.pendingReconciliations ?? []).map(
+                    (item: Row) => item.assignmentId,
+                  )}
+                  revision={revision}
+                />
+              )}
             <div className="section-title">
               <h2>{data.canManage ? "Lịch theo đối tượng" : "Công việc"}</h2>
               <span>
@@ -306,6 +326,9 @@ export default function Workday() {
               Ngày lịch là ngày bắt đầu ca. Ca qua đêm tiếp tục sang ngày hôm
               sau.
             </p>
+            {incompleteHousekeepingCycle && (
+              <p role="status">{housekeepingCycleRequired}</p>
+            )}
             {data.canManage && !visibleShifts.length ? (
               <Empty>Chưa có ca làm việc cho đối tượng đã chọn.</Empty>
             ) : data.canManage ? (
@@ -344,6 +367,7 @@ export default function Workday() {
                           )}
                           <small>
                             {time(s.startMinute)}–{time(s.endMinute)} ·{" "}
+                            {hoursText(s.endMinute - s.startMinute)} ·{" "}
                             {s.capacity} người
                           </small>
                         </th>
@@ -396,6 +420,7 @@ export default function Workday() {
                                   s.endMinute > data.currentMinute)) &&
                                 s.isActive &&
                                 s.roleCode !== "OPERATION_MANAGER" &&
+                                !incompleteHousekeepingCycle &&
                                 occupied < s.capacity && (
                                   <button
                                     className="add-shift"
@@ -505,7 +530,8 @@ export default function Workday() {
             </p>
           )}
           <p>
-            {calendarDate(detail.workDate)} · <Badge value={assignmentStatus(detail)} />
+            {calendarDate(detail.workDate)} ·{" "}
+            <Badge value={assignmentStatus(detail)} />
           </p>
           {detail.expiredWithoutStart === true && (
             <p>
@@ -531,11 +557,7 @@ export default function Workday() {
             >
               <label>
                 Lý do hủy ca
-                <textarea
-                  name="reason"
-                  required
-                  maxLength={2000}
-                />
+                <textarea name="reason" required maxLength={2000} />
               </label>
               <button disabled={pending}>Hủy phân công</button>
             </form>

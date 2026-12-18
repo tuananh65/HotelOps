@@ -5,7 +5,7 @@ using HotelOps.Api.Compact.Infrastructure;
 using HotelOps.Api.Compact.Security;
 using Microsoft.EntityFrameworkCore;
 namespace HotelOps.Api.Compact.Services;
-public sealed partial class RoomService(HotelOpsCompactDbContext db,Access access,Actor actor,Atomic atomic,Audit audit,TimeProvider clock,RoomReadinessService readiness)
+public sealed partial class RoomService(HotelOpsCompactDbContext db,Access access,Actor actor,Atomic atomic,Audit audit,TimeProvider clock,RoomReadinessService readiness,WorkService work)
 {
     public async Task<object> List(long branchId,CancellationToken ct){await access.Require("ROOM_VIEW",branchId,ct:ct);
         var canOperate=await access.HasRole("RECEPTION",branchId,ct)&&await CurrentReceptionShift(branchId,ct);
@@ -31,6 +31,7 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
             assetQuantities=assets.GroupBy(a=>new{a.AssetTypeId,a.typeName,a.ConditionCode}).Select(g=>new{g.Key.AssetTypeId,g.Key.typeName,g.Key.ConditionCode,quantity=g.Count()}),
             events=await RoomTimeline(r,ct),blocks=(await db.RoomBlocks.AsNoTracking().Where(x=>x.RoomId==id).ToArrayAsync(ct)).Select(Output.Record)};}
     public Task<object> Act(long id,string action,RoomActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+        if(action is "check-out" or "move")await work.LockDeparture(ct);
         var room=await db.Rooms.SingleOrDefaultAsync(x=>x.RoomId==id,ct)??throw new ApiException(404,"ROOM_NOT_FOUND");
         await access.Require("ROOM_VIEW",room.BranchId,ct:ct);
         var permission=action switch{"reserve" or "cancel-reservation" or "check-in"=>"ROOM_CHECKIN","check-out"=>"ROOM_CHECKOUT","move"=>"ROOM_OCCUPANCY_MOVE","block" or "unblock"=>"ROOM_BLOCK_MANAGE",_=>throw new ApiException(400,"UNKNOWN_ACTION")};
@@ -63,8 +64,22 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
         var eventType=StayEventType(action,before);
         History(room,eventType,before,r);audit.Add("Room",id,eventType,room.BranchId,after:r,key:r.OperationKey);
         if(action=="unblock")await readiness.Reevaluate(id,r.SourceWorkId,r.OperationKey,"READINESS_REEVALUATED",ct);
-        await db.SaveChangesAsync(ct);return (object)new{room=Output.Record(room),readiness=Output.Record(await db.VRoomReadinesses.SingleAsync(x=>x.RoomId==id,ct))};
+        return await SaveRoomChange(room,before,r.OperationKey,actor.Id,ct);
     },ct);
+
+    private async Task<object> SaveRoomChange(Room room, string before, Guid operationKey, long? receptionist, CancellationToken ct)
+    {
+        // The readiness view must see the new turnover before selecting rooms needing cleaning.
+        await db.SaveChangesAsync(ct);
+        if (before == "OCCUPIED" && room.OperationalStatus == "DIRTY")
+        {
+            await work.QueueDepartureCleaning(room, operationKey, receptionist, ct);
+            await db.SaveChangesAsync(ct);
+        }
+        var state = await db.VRoomReadinesses.SingleAsync(x => x.RoomId == room.RoomId, ct);
+        return new { room = Output.Record(room), readiness = Output.Record(state) };
+    }
+
     // Room-state rules of a stay command, shared by the receptionist and PMS paths.
     private async Task<(Room Target,string EventType,string Before)?> ApplyStay(Room room,string action,RoomActionRequest r,CancellationToken ct){
         if(action=="reserve"){

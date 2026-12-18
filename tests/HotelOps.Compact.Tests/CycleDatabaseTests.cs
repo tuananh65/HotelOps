@@ -42,7 +42,7 @@ public sealed class CycleDatabaseTests
     }
 
     private static HousekeepingCycleShiftRequest[] Definitions() =>
-        [new("Cycle morning", 0, 540, 20), new("Cycle afternoon", 480, 1020, 20), new("Cycle night", 960, 1500, 20)];
+        [new("Cycle morning", 0, 480, 20), new("Cycle afternoon", 480, 960, 20), new("Cycle night", 960, 1440, 20)];
 
     private static async Task<SaveHousekeepingCycleRequest> Request(HousekeepingDispatchFixture f, long? branch = null, long? department = null)
     {
@@ -55,16 +55,14 @@ public sealed class CycleDatabaseTests
             active.Select(s => new WorkdayShiftVersion(s.ShiftId, Convert.ToBase64String(s.RowVersion))).ToArray(), Guid.NewGuid());
     }
 
-    private static async Task<(long Branch, long Department, WorkdayShift[] Shifts)> AuthorizeHistoricalBranch(HousekeepingDispatchFixture f, bool withHistory = false)
+    private static async Task<(long Branch, long Department)> AuthorizeHistoricalBranch(HousekeepingDispatchFixture f)
     {
         // Use imported legacy rows as recorded. Never reactivate old hours or disable a trigger.
-        var legacy = await f.Db.WorkdayShifts.Where(s => s.EndMinute == s.StartMinute + 480
+        var legacy = await f.Db.WorkdayShifts.Where(s => s.BranchId != f.Branch && s.EndMinute == s.StartMinute + 480
             && f.Db.Roles.Any(r => r.RoleId == s.RoleId && r.Code == "HK_STAFF"))
             .OrderBy(s => s.BranchId).ThenBy(s => s.StartMinute).ToArrayAsync(Ct);
-        var historicalIds = await f.Db.WorkdayAssignments.Where(a => legacy.Select(s => s.ShiftId).Contains(a.ShiftId))
-            .Select(a => a.ShiftId).Distinct().ToArrayAsync(Ct);
         var group = legacy.GroupBy(s => (s.BranchId, s.DepartmentId)).First(g => g.Count() == 3
-            && (withHistory ? g.Any(s => historicalIds.Contains(s.ShiftId)) : g.All(s => s.IsActive)));
+            && g.All(s => s.IsActive));
         var branch = group.Key.BranchId;
         var department = group.Key.DepartmentId;
         var role = await f.Db.Roles.SingleAsync(r => r.Code == "OPERATION_MANAGER", Ct);
@@ -74,21 +72,21 @@ public sealed class CycleDatabaseTests
             new Membership { UserId = f.Manager, BranchId = branch, DepartmentId = department, Kind = "EMPLOYMENT", ValidFrom = new DateTime(2020, 1, 1) });
         await f.Db.SaveChangesAsync(Ct);
         await f.Login(f.Manager);
-        return (branch, department, group.ToArray());
+        return (branch, department);
     }
 
     private static async Task<string> ShiftSnapshot(HousekeepingDispatchFixture f, long branch) => JsonSerializer.Serialize(
         await f.Db.WorkdayShifts.AsNoTracking().Where(s => s.BranchId == branch).OrderBy(s => s.ShiftId).ToArrayAsync(Ct));
 
     [CycleDatabaseFact]
-    public async Task ReplacementIsCompleteIdempotentAndPreservesAllFiveHistoricalAssignments()
+    public async Task ReusingCanonicalTemplatesIsIdempotentAndPreservesAllFiveHistoricalAssignments()
     {
         await using var f = await OpenCycle();
         var legacy = await AuthorizeHistoricalBranch(f);
         var request = await Request(f, legacy.Branch, legacy.Department);
         var history = await (from a in f.Db.WorkdayAssignments.AsNoTracking()
             join s in f.Db.WorkdayShifts on a.ShiftId equals s.ShiftId
-            where s.EndMinute == s.StartMinute + 480 && s.RoleId == request.RoleId orderby a.AssignmentId select a).ToArrayAsync(Ct);
+            where s.BranchId != f.Branch && s.EndMinute == s.StartMinute + 480 && s.RoleId == request.RoleId orderby a.AssignmentId select a).ToArrayAsync(Ct);
         Assert.Equal(5, history.Length);
         Assert.Contains(history, a => a.Status == "WORKING");
         var before = JsonSerializer.Serialize(history);
@@ -97,7 +95,7 @@ public sealed class CycleDatabaseTests
         var active = await f.Db.WorkdayShifts.AsNoTracking().Where(s => s.BranchId == legacy.Branch && s.DepartmentId == legacy.Department && s.RoleId == request.RoleId && s.IsActive).ToArrayAsync(Ct);
         Assert.Equal(3, active.Length);
         Assert.True(WorkdayService.IsHousekeepingCycle(active.Select(s => (s.StartMinute, s.EndMinute))));
-        Assert.All(await f.Db.WorkdayShifts.AsNoTracking().Where(s => request.ExistingShifts.Select(x => x.ShiftId).Contains(s.ShiftId)).ToArrayAsync(Ct), s => Assert.False(s.IsActive));
+        Assert.Equal(request.ExistingShifts.Select(x => x.ShiftId).Order(), active.Select(s => s.ShiftId).Order());
         var after = await f.Db.WorkdayAssignments.AsNoTracking().Where(a => history.Select(h => h.AssignmentId).Contains(a.AssignmentId)).OrderBy(a => a.AssignmentId).ToArrayAsync(Ct);
         Assert.Equal(before, JsonSerializer.Serialize(after));
         var replay = await f.Workday.SaveHousekeepingCycle(request, Ct);
@@ -105,17 +103,18 @@ public sealed class CycleDatabaseTests
         Assert.Equal(1, await f.Db.AuditLogs.CountAsync(a => a.OperationKey == request.OperationKey, Ct));
         Assert.Equal("OPERATION_KEY_REUSED", (await Assert.ThrowsAsync<ApiException>(() => f.Workday.SaveHousekeepingCycle(
             request with { Shifts = Definitions().Select(s => s with { Capacity = 21 }).ToArray() }, Ct))).Code);
-        Assert.Equal("SHIFT_CONFIGURATION_CHANGED", (await Assert.ThrowsAsync<ApiException>(() => f.Workday.SaveHousekeepingCycle(
+        Assert.Equal("STALE_ROW_VERSION", (await Assert.ThrowsAsync<ApiException>(() => f.Workday.SaveHousekeepingCycle(
             request with { OperationKey = Guid.NewGuid() }, Ct))).Code);
         Assert.Equal(before, JsonSerializer.Serialize(await f.Db.WorkdayAssignments.AsNoTracking().Where(a => history.Select(h => h.AssignmentId).Contains(a.AssignmentId)).OrderBy(a => a.AssignmentId).ToArrayAsync(Ct)));
     }
 
     [CycleDatabaseTheory]
-    [InlineData(59)]
-    [InlineData(61)]
+    [InlineData(-1)]
+    [InlineData(1)]
+    [InlineData(60)]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task InvalidHandoverOrCountCannotPartiallyChangeConfiguration(int invalid)
+    public async Task InvalidShiftBoundaryOrCountCannotPartiallyChangeConfiguration(int invalid)
     {
         await using var f = await OpenCycle();
         await f.Login(f.Manager);
@@ -123,7 +122,7 @@ public sealed class CycleDatabaseTests
         var shifts = Definitions();
         if (invalid == 2) shifts = shifts.Take(2).ToArray();
         else if (invalid == 4) shifts = [.. shifts, new("Extra", 1200, 1740, 20)];
-        else shifts[1] = shifts[1] with { StartMinute = 540 - invalid };
+        else shifts[1] = shifts[1] with { StartMinute = 480 - invalid };
         var before = await ShiftSnapshot(f, f.Branch);
         var error = await Assert.ThrowsAsync<ApiException>(() => f.Workday.SaveHousekeepingCycle(request with { Shifts = shifts }, Ct));
         Assert.Equal("HOUSEKEEPING_CYCLE_INVALID", error.Code);
@@ -147,77 +146,106 @@ public sealed class CycleDatabaseTests
         Assert.Equal(before, await ShiftSnapshot(f, f.Branch));
     }
 
+    [CycleDatabaseFact]
+    public async Task RetirementKeepsRecordedDutiesAndRestoresTheSameTemplate()
+    {
+        await using var f = await OpenCycle();
+        await f.Login(f.Manager);
+        var shift = f.Shift;
+        var retire = new SaveWorkdayShiftRequest(f.Branch, f.Department, shift.RoleId, shift.Name,
+            shift.StartMinute, shift.EndMinute, shift.Capacity, false, Convert.ToBase64String(shift.RowVersion), Guid.NewGuid());
+        var blocked = await Assert.ThrowsAsync<ApiException>(() => f.Workday.SaveShift(shift.ShiftId, retire, Ct));
+        Assert.Equal("SHIFT_HAS_OPEN_ASSIGNMENTS", blocked.Code);
+        Assert.True(shift.IsActive);
+
+        f.Clock.Now = f.Clock.Now.Date.AddHours(8);
+        await f.Workday.SaveShift(shift.ShiftId, retire, Ct);
+        await f.Db.SaveChangesAsync(Ct);
+        Assert.False(shift.IsActive);
+        Assert.Equal(2, (await Request(f)).ExistingShifts.Length);
+        Assert.True(await f.Db.AuditLogs.AnyAsync(a => a.OperationKey == retire.OperationKey, Ct));
+        await f.Workday.SaveHousekeepingCycle(await Request(f), Ct);
+        Assert.True(shift.IsActive);
+        Assert.Equal(shift.ShiftId, (await f.Db.WorkdayAssignments.AsNoTracking()
+            .SingleAsync(a => a.AssignmentId == f.Duty.AssignmentId, Ct)).ShiftId);
+    }
+
     [CycleDatabaseTheory]
-    [InlineData("2026-11-28T00:00:00Z")]
-    [InlineData("2026-11-30T10:00:00Z")]
+    [InlineData("2026-12-06T04:20:00Z")]
+    [InlineData("2026-12-06T23:59:59Z")]
     public async Task FutureOrCurrentHistoricalAssignmentBlocksRetirementAtomically(string now)
     {
         await using var f = await OpenCycle();
-        var legacy = await AuthorizeHistoricalBranch(f, withHistory: true);
+        var shift = await f.NewShift("HK_STAFF", 960, 1440);
+        await f.AddDuty(await f.NewUser("HK_STAFF"), shift, f.Pairs[0], working: false);
+        // Reproduce an imported, already-retired template with a pending assignment.
+        shift.IsActive = false;
+        await f.Db.SaveChangesAsync(Ct);
         f.Clock.Now = DateTime.Parse(now).ToUniversalTime();
         await f.Login(f.Manager);
-        var shift = legacy.Shifts.Single(s => s.StartMinute == 960);
-        var request = new SaveWorkdayShiftRequest(legacy.Branch, legacy.Department, shift.RoleId, shift.Name,
+        var request = new SaveWorkdayShiftRequest(f.Branch, f.Department, shift.RoleId, shift.Name,
             shift.StartMinute, shift.EndMinute, shift.Capacity, false, Convert.ToBase64String(shift.RowVersion), Guid.NewGuid());
-        var before = await ShiftSnapshot(f, legacy.Branch);
-        // Already-retired imported templates still cannot bypass the open-duty guard.
+        var before = await ShiftSnapshot(f, f.Branch);
         Assert.Equal("SHIFT_HAS_OPEN_ASSIGNMENTS", (await Assert.ThrowsAsync<ApiException>(() => f.Workday.SaveShift(shift.ShiftId, request, Ct))).Code);
-        Assert.Equal(before, await ShiftSnapshot(f, legacy.Branch));
+        Assert.Equal(before, await ShiftSnapshot(f, f.Branch));
         Assert.False(await f.Db.AuditLogs.AnyAsync(a => a.OperationKey == request.OperationKey, Ct));
     }
 
     [CycleDatabaseTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OvernightCollisionIsExcludedByCandidatesAndRejectedByAssignInBothDirections(bool reverse)
+    public async Task AdjacentMidnightDutiesCanBeAssignedInEitherOrder(bool reverse)
     {
         await using var f = await OpenCycle();
         await f.Login(f.Manager);
         var user = await f.NewUser("HK_STAFF");
-        var night = await f.NewShift("HK_STAFF", 960, 1500);
+        var night = await f.NewShift("HK_STAFF", 960, 1440);
         var day = new DateOnly(2026, 12, 7);
         var first = reverse ? f.Shift : night;
         var second = reverse ? night : f.Shift;
         var firstDate = reverse ? day.AddDays(1) : day;
         var secondDate = reverse ? day : day.AddDays(1);
         await f.AddDuty(user, first, f.Pairs[0], working: false, date: firstDate);
-        Assert.DoesNotContain((await f.Workday.BatchCandidates(second.ShiftId, [secondDate], Ct)).Users, u => u.UserId == user);
+        Assert.Contains((await f.Workday.BatchCandidates(second.ShiftId, [secondDate], Ct)).Users, u => u.UserId == user);
         var candidates = JsonSerializer.SerializeToElement(await f.Workday.Candidates(second.ShiftId, secondDate, Ct));
-        Assert.DoesNotContain(candidates.EnumerateArray(), u => u.GetProperty("UserId").GetInt64() == user);
+        Assert.Contains(candidates.EnumerateArray(), u => u.GetProperty("UserId").GetInt64() == user);
+        await f.Workday.Assign(new(second.ShiftId, user, secondDate, Convert.ToBase64String(second.RowVersion), Guid.NewGuid(),
+            FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId, SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId), Ct);
+        Assert.Equal(2, await f.Db.WorkdayAssignments.CountAsync(a => a.UserId == user, Ct));
+        Assert.DoesNotContain((await f.Workday.BatchCandidates(second.ShiftId, [secondDate], Ct)).Users, u => u.UserId == user);
         Assert.Equal("SHIFT_OVERLAP", (await Assert.ThrowsAsync<ApiException>(() => f.Workday.Assign(new(second.ShiftId, user, secondDate,
             Convert.ToBase64String(second.RowVersion), Guid.NewGuid(), FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId,
             SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId), Ct))).Code);
-        Assert.Equal(1, await f.Db.WorkdayAssignments.CountAsync(a => a.UserId == user, Ct));
     }
 
     [CycleDatabaseTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SqlTriggerRejectsOvernightCollisionInBothDirections(bool reverse)
+    public async Task SqlTriggerRejectsActualOverlapInBothDirections(bool reverse)
     {
         await using var f = await OpenCycle();
+        await f.Login(f.Manager);
         var user = await f.NewUser("HK_STAFF");
-        var night = await f.NewShift("HK_STAFF", 960, 1500);
+        var other = await f.NewShift("HOUSEKEEPING_SUPERVISOR", 420, 540);
         var date = new DateOnly(2026, 12, 7);
-        await f.AddDuty(user, reverse ? f.Shift : night, f.Pairs[0], working: false, date: reverse ? date.AddDays(1) : date);
-        var error = await Assert.ThrowsAsync<DbUpdateException>(() => f.AddDuty(user, reverse ? night : f.Shift,
-            f.Pairs[0], working: false, date: reverse ? date : date.AddDays(1)));
+        await f.AddDuty(user, reverse ? f.Shift : other, reverse ? f.Pairs[0] : null, working: false, date: date);
+        var error = await Assert.ThrowsAsync<DbUpdateException>(() => f.AddDuty(user, reverse ? other : f.Shift,
+            reverse ? null : f.Pairs[0], working: false, date: date));
         var sql = Assert.IsType<SqlException>(error.InnerException);
         Assert.Equal(51962, sql.Number);
         Assert.Contains("overlapping shifts", sql.Message);
     }
 
     [CycleDatabaseFact]
-    public async Task CancelledOvernightDutyDoesNotBlockNextMorningAndCannotBeReactivatedOverIt()
+    public async Task CancelledOverlappingDutyDoesNotBlockMorningAndCannotBeReactivatedOverIt()
     {
         await using var f = await OpenCycle();
         await f.Login(f.Manager);
         var user = await f.NewUser("HK_STAFF");
-        var night = await f.NewShift("HK_STAFF", 960, 1500);
+        var other = await f.NewShift("HOUSEKEEPING_SUPERVISOR", 420, 540);
         var date = new DateOnly(2026, 12, 7);
-        var cancelled = await f.AddDuty(user, night, f.Pairs[0], working: false, date: date);
-        await f.Workday.Action(cancelled.AssignmentId, "cancel", new(Convert.ToBase64String(cancelled.RowVersion), Guid.NewGuid(), Reason: "Cancel test overnight duty"), Ct);
-        date = date.AddDays(1);
+        var cancelled = await f.AddDuty(user, other, null, working: false, date: date);
+        await f.Workday.Action(cancelled.AssignmentId, "cancel", new(Convert.ToBase64String(cancelled.RowVersion), Guid.NewGuid(), Reason: "Cancel test duty"), Ct);
         var candidate = Assert.Single((await f.Workday.BatchCandidates(f.Shift.ShiftId, [date], Ct)).Users, u => u.UserId == user);
         await f.Workday.Assign(new(f.Shift.ShiftId, user, date, Convert.ToBase64String(f.Shift.RowVersion), Guid.NewGuid(),
             candidate.HoursToken, f.Pairs[0].FirstFloorLocationId, f.Pairs[0].SecondFloorLocationId), Ct);
@@ -232,7 +260,7 @@ public sealed class CycleDatabaseTests
     {
         await using var f = await OpenCycle();
         await f.Login(f.Manager);
-        var afternoon = await f.NewShift("HK_STAFF", 480, 1020);
+        var afternoon = await f.NewShift("HK_STAFF", 480, 960);
         foreach (var i in Enumerable.Range(0, 2))
             await f.AddDuty(await f.NewUser("HK_STAFF"), afternoon, f.Pairs[0], working: false);
         var request = await Request(f);
@@ -244,12 +272,12 @@ public sealed class CycleDatabaseTests
     }
 
     [CycleDatabaseFact]
-    public async Task NineHourHousekeepingDutyNeedsNoDailyAcknowledgementAndCountsStartDay()
+    public async Task EightHourHousekeepingDutyNeedsNoDailyAcknowledgementAndCountsStartDay()
     {
         await using var f = await OpenCycle();
         await f.Login(f.Manager);
         var user = await f.NewUser("HK_STAFF");
-        var night = await f.NewShift("HK_STAFF", 960, 1500);
+        var night = await f.NewShift("HK_STAFF", 960, 1440);
         var date = new DateOnly(2026, 12, 31);
         var candidate = Assert.Single((await f.Workday.BatchCandidates(night.ShiftId, [date], Ct)).Users, u => u.UserId == user);
         Assert.Empty(candidate.HourWarnings!);
@@ -262,25 +290,25 @@ public sealed class CycleDatabaseTests
     }
 
     [CycleDatabaseFact]
-    public async Task HousekeepingFifthNineHourDutyStillRequiresWeeklyAcknowledgement()
+    public async Task HousekeepingSixthEightHourDutyRequiresWeeklyAcknowledgement()
     {
         await using var f = await OpenCycle();
         await f.Login(f.Manager);
         var user = await f.NewUser("HK_STAFF");
         var monday = new DateOnly(2026, 12, 28);
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 5; i++)
             await f.AddDuty(user, f.Shift, f.Pairs[0], working: false, date: monday.AddDays(i));
-        var date = monday.AddDays(4);
+        var date = monday.AddDays(5);
         var candidate = Assert.Single((await f.Workday.BatchCandidates(f.Shift.ShiftId, [date], Ct)).Users, u => u.UserId == user);
         var warning = Assert.Single(candidate.HourWarnings!);
         Assert.Equal("WEEK", warning.Period);
-        Assert.Equal(2700, warning.TotalMinutes);
+        Assert.Equal(2880, warning.TotalMinutes);
         var request = new AssignShiftRequest(f.Shift.ShiftId, user, date, Convert.ToBase64String(f.Shift.RowVersion), Guid.NewGuid(),
             FirstFloorLocationId: f.Pairs[0].FirstFloorLocationId, SecondFloorLocationId: f.Pairs[0].SecondFloorLocationId);
         Assert.Equal("SHIFT_HOURS_CONFIRMATION_REQUIRED", (await Assert.ThrowsAsync<ApiException>(() => f.Workday.Assign(request, Ct))).Code);
-        Assert.Equal(4, await f.Db.WorkdayAssignments.CountAsync(a => a.UserId == user, Ct));
-        await f.Workday.Assign(request with { HoursAcknowledgement = candidate.HoursToken }, Ct);
         Assert.Equal(5, await f.Db.WorkdayAssignments.CountAsync(a => a.UserId == user, Ct));
+        await f.Workday.Assign(request with { HoursAcknowledgement = candidate.HoursToken }, Ct);
+        Assert.Equal(6, await f.Db.WorkdayAssignments.CountAsync(a => a.UserId == user, Ct));
     }
 
     [CycleDatabaseFact]
@@ -312,20 +340,19 @@ public sealed class CycleDatabaseTests
     private static ActionRequest Action(WorkdayAssignment duty) => new(Convert.ToBase64String(duty.RowVersion), Guid.NewGuid());
 
     [CycleDatabaseFact]
-    public async Task PreviousDayDutyAt0030CanExecuteAndDispatchAndStopsAtOne()
+    public async Task EveningDutyCanExecuteAndDispatchUntilMidnight()
     {
         await using var f = await OpenCycle();
         var staff = await f.NewUser("HK_STAFF");
-        var night = await f.NewShift("HK_STAFF", 960, 1500);
+        var night = await f.NewShift("HK_STAFF", 960, 1440);
         var duty = await f.AddDuty(staff, night, f.Pairs[0], working: false, date: new DateOnly(2026, 12, 6));
-        f.Clock.Now = new DateTime(2026, 12, 7, 0, 30, 0, DateTimeKind.Utc);
+        f.Clock.Now = new DateTime(2026, 12, 6, 23, 20, 0, DateTimeKind.Utc);
         await new ShiftExpiryService(f.Db, f.Atomic, f.Clock, f.Supplies).Synchronize(Ct);
         Assert.Equal("WORKING", duty.Status);
         Assert.Equal(f.Clock.Now, duty.StartedAt);
         Assert.True(await ShiftCommandAccess.CanOperate(f.Db, staff, f.Branch, f.Clock.Now, Ct, "CLEANING_EXECUTE", true));
         await f.Login(f.Manager);
-        var supervisorShift = await f.Db.WorkdayShifts.SingleAsync(s => s.BranchId == f.Branch && s.RoleId ==
-            f.Db.Roles.Where(r => r.Code == "HOUSEKEEPING_SUPERVISOR").Select(r => r.RoleId).Single(), Ct);
+        var supervisorShift = await f.NewShift("HOUSEKEEPING_SUPERVISOR", 960, 1440);
         await f.AddDuty(f.Supervisor, supervisorShift, null);
         await f.Login(f.Supervisor);
         var room = await f.NewRoom();
@@ -336,8 +363,12 @@ public sealed class CycleDatabaseTests
         Assert.Equal(duty.AssignmentId, (await f.Db.WorkAssignments.SingleAsync(a => a.WorkId == work.WorkId, Ct)).WorkdayAssignmentId);
         await f.Login(staff);
         await f.Work.Act(work.WorkId, "accept", HousekeepingDispatchFixture.Action(work), Ct);
-        f.Clock.Now = f.Clock.Now.AddMinutes(30);
+        f.Clock.Now = f.Clock.Now.AddMinutes(40);
         Assert.False(await ShiftCommandAccess.CanOperate(f.Db, staff, f.Branch, f.Clock.Now, Ct, "CLEANING_EXECUTE", true));
+        await f.Login(f.Manager);
+        var morning = await f.Db.WorkdayShifts.SingleAsync(s => s.BranchId == f.Branch
+            && s.RoleId == supervisorShift.RoleId && s.StartMinute == 0, Ct);
+        await f.AddDuty(f.Supervisor, morning, null);
         await f.Login(f.Supervisor);
         Assert.DoesNotContain((await f.Work.CleaningDispatch(f.Branch, (await f.NewRoom()).RoomId, 20, Ct)).Candidates, c => c.UserId == staff);
         Assert.Equal("WORKING", duty.Status);
