@@ -1,13 +1,14 @@
 import { useState } from "react";
+import { Clock3, PackageCheck } from "lucide-react";
 import { timestamp } from "./api";
 import { useAuth } from "./auth";
+import MetricHeading from "./metric-heading";
 import { metricClass } from "./metric-tone";
 import { State, useQuery } from "./ui";
 
 const materials = [
-  ["PENDING_APPROVAL", "Chờ duyệt"],
-  ["APPROVED", "Đã duyệt – chờ xuất"],
-  ["PARTIALLY_ISSUED", "Đã xuất một phần"],
+  ["PENDING_APPROVAL", "Chờ duyệt", Clock3],
+  ["APPROVED", "Đã duyệt – chờ xuất", PackageCheck],
 ] as const;
 
 export default function MaterialMetrics() {
@@ -22,13 +23,15 @@ export default function MaterialMetrics() {
       <h2>Yêu cầu vật tư · {name || `Chi nhánh #${branch}`}</h2>
       <p className="hint">Tất cả phiếu trong phạm vi được xem đến {timestamp(query.data.asOf)}</p>
       <div className="branch-metrics">
-        {materials.map(([status, title]) => (
-          <article key={status} className={metricClass("pendingMaterials")}>
-            <a href={`#requests?tab=materials&kind=MATERIAL_REQUEST&status=${status}`}>
-              {title}
-              <strong className="branch-metric-value">{query.data.counts[status] ?? 0}</strong>
-            </a>
-          </article>
+        {materials.map(([status, title, icon]) => (
+          <a
+            key={status}
+            className={metricClass("pendingMaterials")}
+            href={`#requests?tab=materials&kind=MATERIAL_REQUEST&status=${status}`}
+          >
+            <MetricHeading icon={icon}>{title}</MetricHeading>
+            <strong className="branch-metric-value">{query.data.counts[status] ?? 0}</strong>
+          </a>
         ))}
       </div>
     </section>}

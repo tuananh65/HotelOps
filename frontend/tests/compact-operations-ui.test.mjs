@@ -312,14 +312,19 @@ test("13 · material rows show receipt, requester, shift, room and elapsed waiti
 });
 
 test("14 · dashboard separates approvals and issues and opens a scoped filtered list",async t=>{
-  const role="STOREKEEPER",grants=["MR_VIEW","INVENTORY_VIEW"];
-  const page=await render(t,"material-metrics",{role,grants,respond:()=>({branchId:1,counts:{PENDING_APPROVAL:4}})});
-  await expect(page.getByRole("link",{name:/Chờ duyệt/})).toContainText("4");
-  await expect(page.getByRole("link",{name:/Đã duyệt/})).toContainText("0");
-  const hash=await page.getByRole("link",{name:/Chờ duyệt/}).getAttribute("href");
-  for (const keeper of [true,false]){
+  const grants=["MR_VIEW","INVENTORY_VIEW"];
+  const respond=()=>({branchId:1,counts:{PENDING_APPROVAL:4,PARTIALLY_ISSUED:2}});
+  for (const role of ["STOREKEEPER","OPERATION_MANAGER"]){
+    const keeper=role==="STOREKEEPER";
+    const page=await render(t,"material-metrics",{role,grants,respond});
+    await expect(page.getByRole("link")).toHaveCount(2);
+    await expect(page.locator(".metric-heading .metric-icon")).toHaveCount(2);
+    await expect(page.getByRole("link",{name:/Chờ duyệt/})).toContainText("4");
+    await expect(page.getByRole("link",{name:/Đã duyệt/})).toContainText("0");
+    await expect(page.getByRole("link",{name:/Đã duyệt/})).toHaveAttribute("href",/status=APPROVED$/);
+    const hash=await page.getByRole("link",{name:/Chờ duyệt/}).getAttribute("href");
     let status;
-    const listPage=await render(t,keeper?"inventory-documents":"documents",{role:keeper?role:"OPERATION_MANAGER",grants,
+    const listPage=await render(t,keeper?"inventory-documents":"documents",{role,grants,
       props:keeper?{group:"fulfillment"}:{materialOnly:true},hash,respond:(path,req,params)=>{
         if(path==="documents"){status=params.get("status");return list();}
         if(path==="documents/material-history")return queue([]);

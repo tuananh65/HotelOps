@@ -47,6 +47,14 @@
   gap: 8px;
   border-top-width: 3px;
 }
+.branch-metrics > a.metric-card {
+  margin-top: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.branch-metrics > a.metric-card:is(:hover, :focus-visible) .metric-heading {
+  text-decoration: underline;
+}
 .metric-card .metric-heading {
   margin: 0;
   font-size: 14px;
