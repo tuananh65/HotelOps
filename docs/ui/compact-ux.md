@@ -5,7 +5,7 @@
 - Tổng quan giám sát hiển thị đề nghị bàn giao còn hiệu lực. Nhân viên thấy việc chặn kết ca và có thể mở chi tiết để xử lý. Lịch làm việc và nút kết ca dùng chung hộp xác nhận.
 - Danh sách phòng ưu tiên lượt dọn lại đang thực hiện. Khi đã gửi kiểm tra lại, giám sát mở phiếu gốc để ghi kết quả. Mỗi lần kiểm tra đều bắt đầu với kết quả trống. Chọn **Không đạt** cần ghi rõ lý do.
 - Mặc định giao cho người phụ trách tầng. Bật **Hỗ trợ dọn phòng** để xem người ngoài tầng, ca, khối lượng việc và thời gian từ lúc bắt đầu dự kiến đến mốc bàn giao. Người bị loại có lý do và không thể chọn. Khi phiên khác thay đổi dữ liệu, tải lại chi tiết trước khi cho phép phân công tiếp.
-- Gửi vật tư thành công sẽ hiện biên nhận và liên kết từng phiếu. KPI **Chờ duyệt**, **Đã duyệt – chờ xuất** và **Đã xuất một phần** dùng chung phạm vi với danh sách. Lọc theo trạng thái hoặc sắp xếp theo thời gian chờ để đối chiếu từng phiếu.
+- Gửi vật tư thành công sẽ hiện biên nhận và liên kết từng phiếu. **Tổng quan kho** và **Tổng quan vận hành** cùng hiển thị hai ô **Chờ duyệt** và **Đã duyệt – chờ xuất**. Bấm vào từng ô để mở danh sách theo trạng thái tương ứng trong phạm vi được xem.
 - Header hiển thị chi nhánh theo phạm vi phiên ngay cả khi đóng menu. Ngày dùng dd/MM/yyyy, giờ dùng HH:mm và nhật ký giữ giây. Đăng nhập thiếu dữ liệu hiện lỗi dưới từng ô và đưa con trỏ tới ô trống đầu tiên.
 
 ## Quyết định 18/12/2026 — Thủ kho duyệt và xuất vật tư trong Yêu cầu nội bộ
