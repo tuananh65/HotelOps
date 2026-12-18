@@ -1,12 +1,26 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Quyết định 18/12/2026 — Điều phối buồng phòng, kết ca và tra cứu vật tư
+
+- Tổng quan giám sát hiển thị đề nghị bàn giao còn hiệu lực. Nhân viên thấy việc chặn kết ca và có thể mở chi tiết để xử lý. Lịch làm việc và nút kết ca dùng chung hộp xác nhận.
+- Danh sách phòng ưu tiên lượt dọn lại đang thực hiện. Khi đã gửi kiểm tra lại, giám sát mở phiếu gốc để ghi kết quả. Mỗi lần kiểm tra đều bắt đầu với kết quả trống. Chọn **Không đạt** cần ghi rõ lý do.
+- Mặc định giao cho người phụ trách tầng. Bật **Hỗ trợ dọn phòng** để xem người ngoài tầng, ca, khối lượng việc và thời gian từ lúc bắt đầu dự kiến đến mốc bàn giao. Người bị loại có lý do và không thể chọn. Khi phiên khác thay đổi dữ liệu, tải lại chi tiết trước khi cho phép phân công tiếp.
+- Gửi vật tư thành công sẽ hiện biên nhận và liên kết từng phiếu. KPI **Chờ duyệt**, **Đã duyệt – chờ xuất** và **Đã xuất một phần** dùng chung phạm vi với danh sách. Lọc theo trạng thái hoặc sắp xếp theo thời gian chờ để đối chiếu từng phiếu.
+- Header hiển thị chi nhánh theo phạm vi phiên ngay cả khi đóng menu. Ngày dùng dd/MM/yyyy, giờ dùng HH:mm và nhật ký giữ giây. Đăng nhập thiếu dữ liệu hiện lỗi dưới từng ô và đưa con trỏ tới ô trống đầu tiên.
+
+## Quyết định 18/12/2026 — Thủ kho duyệt và xuất vật tư trong Yêu cầu nội bộ
+
+Trong **Chi tiết yêu cầu**, phiếu vật tư `PENDING_APPROVAL` có dòng hàng chỉ cho Thủ kho đúng chi nhánh, khác người tạo, xử lý theo quyền API trả về. **Từ chối** dùng `canApprove`, bắt buộc nhập lý do và giữ nguyên tồn kho. **Duyệt** dùng `canApproveAndIssue`, yêu cầu cả quyền duyệt, cấp vật tư và ghi sổ xuất.
+
+Sau khi xác nhận **Duyệt**, lệnh `approve-and-issue` duyệt phiếu, xuất đủ và trừ tồn trong cùng giao dịch. Khi thiếu hàng hoặc ca làm việc không hợp lệ, phiếu vẫn chờ duyệt và kho chưa bị trừ. Giao diện báo kết quả, tải lại chi tiết và danh sách sau khi xử lý. Với phiếu đã ở trạng thái `APPROVED` hoặc `PARTIALLY_ISSUED`, Thủ kho tiếp tục xuất phần còn lại theo quy trình cũ.
+
 ## Quyết định AB-D01 ngày 15/12/2026 — vai trò vận hành hiện tại
 
 OPERATION_MANAGER tiếp nhận trách nhiệm vận hành của Department Head trên toàn chi nhánh được phép. Mọi ghi chú lịch sử bên dưới dùng DEPT_MANAGER, Department Head hoặc Trưởng bộ phận chỉ mô tả quyết định tại thời điểm cũ; không yêu cầu kích hoạt lại vai trò đó. Room Detail hiện đi từ Phòng của OM, giữ các thao tác phòng/tài sản theo quyền riêng. Supervisor giữ dispatch và inspection theo phạm vi công việc, không nhận Room Detail toàn chi nhánh. Yêu cầu vật tư cá nhân và đồ phòng tiếp tục đến thủ kho trực tiếp.
 
 ## Quyết định 14/12/2026 — xuất kho và vật tư cá nhân theo ca
 
-Sau khi duyệt yêu cầu vật tư cá nhân đầu ca/bổ sung, thủ kho bấm **Xác nhận xuất kho**. Hệ thống xuất toàn bộ lượng đã duyệt còn lại, trừ kho và cộng ngay vào vật tư nhân viên trong cùng giao dịch. Thiếu tồn khả dụng/lô hợp lệ thì không xuất một phần, thông báo lỗi; thành công có thông báo và liên kết về yêu cầu vật tư. Nhân viên không cần xác nhận nhận lần nữa cho luồng này. Yêu cầu cấp cho phòng và bảo trì giữ luồng hiện có.
+Với yêu cầu vật tư cá nhân đầu ca/bổ sung đã duyệt riêng trước đó, thủ kho bấm **Xác nhận xuất kho**. Hệ thống xuất toàn bộ lượng đã duyệt còn lại, trừ kho và cộng ngay vào vật tư nhân viên trong cùng giao dịch. Thiếu tồn khả dụng/lô hợp lệ thì không xuất một phần, thông báo lỗi; thành công có thông báo và liên kết về yêu cầu vật tư. Nhân viên không cần xác nhận nhận lần nữa cho luồng này.
 
 Nhân viên buồng phòng có mục **Vật tư của tôi** (`#my-materials`), chỉ hiện số đang giữ của ca buồng phòng WORKING hiện tại. Yêu cầu đầu ca/bổ sung tiếp tục mở được từ Yêu cầu nội bộ và lời nhắc đầu ca. Vật tư tiêu hao có **Ghi nhận sử dụng**: nhân viên nhập số thực dùng, không vượt lượng khả dụng; không gắn bắt buộc với phòng và không ảnh hưởng điều kiện hoàn thành dọn phòng bằng ảnh. Đồ tái sử dụng giữ theo tình trạng, không ghi như tiêu hao.
 
