@@ -87,6 +87,9 @@ export default function Insights({
   const branchRoles = profile.roles.filter(
     (r) => r.branchId === null || r.branchId === branch,
   );
+  const managesBranch = branchRoles.some(
+    (r) => r.code === "OPERATION_MANAGER" && r.branchId === branch,
+  );
   const available = [
     ["operations-events", "Hoạt động khách sạn", "REPORT_VIEW"],
     ["tasks", "Công việc", "TASK_VIEW"],
@@ -102,22 +105,22 @@ export default function Insights({
     ["stocktake-differences", "Chênh lệch kiểm kê", "INVENTORY_VIEW"],
     ["rooms", "Phòng hiện tại", "ROOM_VIEW"],
     ["assets", "Tài sản hiện tại", "ASSET_VIEW"],
-  ].filter((r) => can(r[2], false));
-  const [report, setReport] = useState(() => {
-      const requested = new URLSearchParams(
-        location.hash.split("?")[1] || "",
-      ).get("type");
-      return (
-        available.find(([key]) => key === requested)?.[0] ||
-        available[0]?.[0] ||
-        "tasks"
-      );
-    }),
+  ].filter(
+    ([key, , permission]) =>
+      can(permission, false) && !(key === "tasks" && managesBranch),
+  );
+  const [requestedReport, setReport] = useState(() =>
+      new URLSearchParams(location.hash.split("?")[1] || "").get("type"),
+    ),
     [from, setFrom] = useState(dateKey(new Date(Date.now() - 30 * 86400000))),
     [to, setTo] = useState(dateKey()),
     [revision, bump] = useState(0),
     [error, setError] = useState(""),
     [pending, setPending] = useState(false);
+  const report =
+    available.find(([key]) => key === requestedReport)?.[0] ||
+    available[0]?.[0] ||
+    "";
   const [reportPage, setReportPage] = useState(1);
   const operationsManager =
     branchRoles.length > 0 &&
@@ -130,9 +133,17 @@ export default function Insights({
     mode === "notifications"
       ? `notifications?${readScope === 0 ? "" : `branchId=${readScope ?? branch}&`}page=${notificationPage}`
       : mode === "reports"
-        ? `insights/reports/${report}?branchId=${branch}&from=${from}T00:00:00Z&to=${to}T23:59:59Z${report === "operations-events" ? "&localDates=true" : ""}`
+        ? report
+          ? `insights/reports/${report}?branchId=${branch}&from=${from}T00:00:00Z&to=${to}T23:59:59Z${report === "operations-events" ? "&localDates=true" : ""}`
+          : null
         : `insights/${mode}?branchId=${branch}${mode === "audit" ? `&page=${auditPage}&search=${encodeURIComponent(auditSearch)}` : operationsManager && can("TASK_VIEW", false) ? `&taskPeriod=${taskPeriod}` : ""}`;
   const query = useQuery(path, revision);
+  if (mode === "reports" && !report)
+    return (
+      <p role="status">
+        Bạn chưa được cấp quyền xem báo cáo tại chi nhánh này.
+      </p>
+    );
   const titles = {
     dashboard: "Tổng quan vận hành",
     reports: "Báo cáo",
@@ -276,7 +287,12 @@ export default function Insights({
         {mode === "dashboard" ? (
           query.data && (
             <>
-              {operationsManager && <><MaterialMetrics /><OperationsMetrics data={query.data} /></>}
+              {operationsManager && (
+                <>
+                  <MaterialMetrics />
+                  <OperationsMetrics data={query.data} />
+                </>
+              )}
               {!operationsManager && <OperationalCharts data={query.data} />}
             </>
           )

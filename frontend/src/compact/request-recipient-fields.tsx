@@ -3,10 +3,12 @@ import type { Row } from "./api";
 
 export default function RequestRecipientFields({
   catalog,
+  creatorId,
   departments,
   onTypeChange,
 }: {
   catalog: Row;
+  creatorId: number;
   departments: Row[];
   onTypeChange?: (type: Row | undefined) => void;
 }) {
@@ -120,6 +122,7 @@ export default function RequestRecipientFields({
           </optgroup>
           <optgroup label="Người nhận phù hợp vai trò">
             {(catalog.recipients || [])
+              .filter((u: Row) => u.userId !== creatorId)
               .filter((u: Row) =>
                 selected?.recipientRoleIds != null
                   ? u.roleIds?.some((roleId: number) =>

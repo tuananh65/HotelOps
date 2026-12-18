@@ -13,6 +13,7 @@ const catalog = {
     { departmentId: 20, name: "Buồng phòng" },
   ],
   recipients: [
+    { userId: 1, fullName: "Người tạo", employeeCode: "NV1", roleIds: [2] },
     { userId: 7, fullName: "Nguyễn An", employeeCode: "NV7", roleIds: [2] },
   ],
   items: [
@@ -33,7 +34,7 @@ const bundle = await build({
   stdin: {
     resolveDir: process.cwd(),
     loader: "tsx",
-    contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import Settings from './src/compact/internal-settings';import Fields from './src/compact/request-recipient-fields';createRoot(document.getElementById('root')).render(location.hash==='#fields'?<form><Fields catalog={${JSON.stringify(catalog)}} departments={${JSON.stringify(catalog.departments)}}/></form>:<Auth><Settings section="requests"/></Auth>);`,
+    contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import Settings from './src/compact/internal-settings';import Fields from './src/compact/request-recipient-fields';createRoot(document.getElementById('root')).render(location.hash==='#fields'?<form><Fields creatorId={1} catalog={${JSON.stringify(catalog)}} departments={${JSON.stringify(catalog.departments)}}/></form>:<Auth><Settings section="requests"/></Auth>);`,
   },
   bundle: true,
   write: false,
@@ -129,6 +130,9 @@ test("OM edits sender department, recipient mode and required content without lo
     await expect(
       page.locator('select[name=requestRecipient] option[value="user:7"]'),
     ).toHaveCount(1);
+    await expect(
+      page.locator('select[name=requestRecipient] option[value="user:1"]'),
+    ).toHaveCount(0);
     await expect(
       page.locator(
         'select[name=requestRecipient] option[value="department:10"]',

@@ -24,7 +24,7 @@ public sealed partial class WorkService
         var actorRoles=await db.UserRoles.AsNoTracking().Where(r=>r.UserId==actor.Id&&(r.BranchId==branch||r.BranchId==null)&&r.RevokedAt==null&&r.AssignedAt<=Now&&(r.ExpiresAt==null||r.ExpiresAt>Now)).Select(r=>r.RoleId).ToArrayAsync(ct);
         var departments=await db.Departments.AsNoTracking().Where(d=>d.BranchId==branch&&d.IsActive).Select(d=>new{d.DepartmentId,d.Name}).ToArrayAsync(ct);
         var actorDepartments=await db.Memberships.AsNoTracking().Where(m=>m.UserId==actor.Id&&m.BranchId==branch&&m.Kind=="EMPLOYMENT"&&m.DepartmentId!=null&&m.ValidFrom<=Now&&(m.ValidTo==null||m.ValidTo>Now)).Select(m=>m.DepartmentId!.Value).ToArrayAsync(ct);
-        var recipients=await CandidateRows(branch,"INTERNAL_REQUEST",ct);
+        var recipients=await CandidateRows(branch,"INTERNAL_REQUEST",ct,excludeUserId:actor.Id);
         var recipientRoles=await RequestRecipientRoles().Select(r=>new{r.RoleId,r.Name,r.Code}).ToArrayAsync(ct);
         var candidateIds=recipients.Select(u=>u.UserId).ToArray();
         var recipientMemberships=await db.UserRoles.AsNoTracking().Where(r=>candidateIds.Contains(r.UserId)&&(r.BranchId==branch||r.BranchId==null)&&r.RevokedAt==null&&r.AssignedAt<=Now&&(r.ExpiresAt==null||r.ExpiresAt>Now))
@@ -111,7 +111,7 @@ public sealed partial class WorkService
             var allowedRoles=RequestRecipientRoles();
             var roleRecipient=settings.RecipientRoleIds!=null&&await db.UserRoles.AnyAsync(r=>r.UserId==recipientUserId&&settings.RecipientRoleIds.Contains(r.RoleId)&&(r.BranchId==work.BranchId||r.BranchId==null)&&r.RevokedAt==null&&r.AssignedAt<=Now&&(r.ExpiresAt==null||r.ExpiresAt>Now)&&allowedRoles.Any(role=>role.RoleId==r.RoleId),ct);
             Output.Require(work.DepartmentId==null&&(roleRecipient||settings.RecipientRoleIds==null&&settings.RecipientUserIds?.Contains(recipientUserId.Value)==true),"REQUEST_RECIPIENT_NOT_ALLOWED",403);
-            Output.Require((await CandidateRows(work.BranchId,"INTERNAL_REQUEST",ct)).Any(u=>u.UserId==recipientUserId),"REQUEST_RECIPIENT_UNAVAILABLE",409);
+            Output.Require((await CandidateRows(work.BranchId,"INTERNAL_REQUEST",ct,excludeUserId:actor.Id)).Any(u=>u.UserId==recipientUserId),"REQUEST_RECIPIENT_UNAVAILABLE",409);
         }else{
             Output.Require(settings.RecipientRoleIds==null,"REQUEST_RECIPIENT_REQUIRED",400);
             work.DepartmentId??=settings.DefaultDepartmentId;

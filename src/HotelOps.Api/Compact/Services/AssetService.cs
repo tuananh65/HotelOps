@@ -62,14 +62,24 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
         var e=new AssetEvent{AssetId=id,BranchId=a.BranchId,EventType=action.ToUpperInvariant(),FromLocationId=a.LocationId,FromRoomId=a.RoomId,FromUserId=a.CustodianUserId,OldCondition=a.ConditionCode,ActorUserId=actor.Id,OperationKey=r.OperationKey,Note=r.Reason,OccurredAt=clock.GetUtcNow().UtcDateTime};
         if(action=="move"){
             Output.Require((r.RoomId!=null)^(r.LocationId!=null),"ONE_LOCATION_REQUIRED",400);
+            Output.Require(a.ConditionCode!="LOST","LOST_ASSET_CANNOT_MOVE");
             if(r.RoomId!=null)Output.Require(await db.Rooms.AnyAsync(x=>x.RoomId==r.RoomId&&x.BranchId==a.BranchId&&x.IsActive,ct),"ROOM_UNAVAILABLE");
             if(r.LocationId!=null)Output.Require(await db.Locations.AnyAsync(x=>x.LocationId==r.LocationId&&x.BranchId==a.BranchId&&x.IsActive,ct),"LOCATION_UNAVAILABLE");
             a.RoomId=r.RoomId;a.LocationId=r.LocationId;
         }else if(action=="condition"){
             Output.Require(r.Condition is "GOOD" or "FAIR" or "POOR" or "FAULTY" or "UNDER_REPAIR" or "LOST","INVALID_CONDITION",400);
-            if(a.ConditionCode is "FAULTY" or "UNDER_REPAIR" && r.Condition is "GOOD" or "FAIR" or "POOR")
-                Output.Require(await db.WorkItems.AnyAsync(w=>w.AssetId==id&&w.Kind=="MAINTENANCE"&&w.Status=="CLOSED"&&w.VerifiedBy!=null,ct),"VERIFIED_REPAIR_REQUIRED");
+            if(a.ConditionCode is "FAULTY" or "UNDER_REPAIR" && r.Condition is "GOOD" or "FAIR" or "POOR"){
+                // Older verified repairs have no result. Replacement inspection also closes failed attempts.
+                Output.Require(await db.WorkItems.AnyAsync(w=>w.AssetId==id&&w.BranchId==a.BranchId&&w.Kind=="MAINTENANCE"
+                    &&w.Status=="CLOSED"&&w.VerifiedBy!=null&&(w.Result=="PASS"||w.Result==null),ct),"VERIFIED_REPAIR_REQUIRED");
+            }
             a.ConditionCode=r.Condition!;
+            if(a.ConditionCode=="LOST"){
+                // The condition event retains the last known location. A lost asset
+                // must no longer count as physically present in that room or area.
+                a.RoomId=null;
+                a.LocationId=null;
+            }
         }else if(action=="handover"){
             Output.Require(r.UserId!=null&&r.UserId!=a.CustodianUserId,"NEW_CUSTODIAN_REQUIRED",400);await access.Eligible(r.UserId!.Value,a.BranchId,ct);
             await access.EligibleFor(r.UserId.Value,a.BranchId,"ASSET_VIEW",ct);

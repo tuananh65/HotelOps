@@ -46,29 +46,52 @@ async function complete(page,id,mode){
   activePage=page;
   const preview=await send(page,`work/${id}/material-checklist`);
   await page.goto(`${base.href}#work?kind=${mode==="REWORK"?"REWORK":"CLEANING"}&id=${id}`);
-  await page.getByRole("button",{name:"Thêm ảnh bằng chứng",exact:true}).click();
-  const form=page.locator("form.action-form");await expect(form.getByRole("heading",{name:"Vật tư thực tế của phòng",exact:true})).toBeVisible();
-  for(const row of preview.lines){
-    await form.getByRole("checkbox",{name:`Đã kiểm tra ${row.name}`,exact:true}).check();
-    let actual=mode==="FIRST"&&row.code==="DEMO-ITEM-2"?2:0;
-    if(row.purpose==="LINEN"&&mode==="FIRST")actual=row.code==="LIN-SHEET"?1:2;
-    if(row.code==="LIN-SHEET"&&mode==="REWORK")actual=1;
-    await form.getByRole("spinbutton",{name:`Thực tế ${row.name}`,exact:true}).fill(String(actual));
-    if(row.purpose==="LINEN"&&actual>0){
-      await form.getByLabel(`Thao tác ${row.name}`,{exact:true}).selectOption(mode==="FIRST"?"FIRST":"REPLACE");
-      if(mode==="REWORK")await form.getByLabel(`Thu hồi bẩn ${row.name}`,{exact:true}).fill("1");
-    }
+  await page.getByRole("button", { name: "Gửi hoàn thành", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const form = page.locator("form.action-form");
+  const next = form.getByRole("button", { name: "Tiếp tục", exact: true });
+  await expect(form.getByRole("heading", { name: "Vật tư tiêu hao" })).toBeVisible();
+  await expect(page.getByRole("dialog").locator("form.action-form")).toHaveCount(0);
+  for (const row of preview.lines.filter(row => row.purpose === "CONSUMABLE")) {
+    const actual = mode === "FIRST" && row.code === "DEMO-ITEM-2" ? 2 : 0;
+    await form.getByLabel(`Thực tế ${row.name}`, { exact: true }).fill(String(actual));
+    await form.getByLabel(`Đã kiểm tra ${row.name}`, { exact: true }).check();
   }
-  await page.setViewportSize({width:390,height:844});
-  await form.getByRole("heading",{name:"Vật tư thực tế của phòng",exact:true}).scrollIntoViewIfNeeded();await screenshot(page,`checklist-${mode}-mobile-top`);
-  const linen=preview.lines.find(r=>r.code==="LIN-SHEET");await form.getByLabel(`Thao tác ${linen.name}`,{exact:true}).scrollIntoViewIfNeeded();await screenshot(page,`checklist-${mode}-mobile-recovery`);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await page.setViewportSize({width:1440,height:1000});await screenshot(page,`checklist-${mode}-desktop`);
+  await form.getByRole("heading", { name: "Vật tư tiêu hao" }).scrollIntoViewIfNeeded();
+  await screenshot(page, `checklist-${mode}-mobile-top`);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await next.click();
+
+  await expect(form.getByRole("heading", { name: "Đồ vải" })).toBeVisible();
+  for (const row of preview.lines.filter(row => row.purpose === "LINEN")) {
+    const actual = row.code === "LIN-SHEET" ? 1 : mode === "FIRST" ? 2 : 0;
+    await form.getByLabel(`Thực tế ${row.name}`, { exact: true }).fill(String(actual));
+    if (actual > 0) {
+      await form.getByLabel(`Thao tác ${row.name}`, { exact: true }).selectOption(mode === "FIRST" ? "FIRST" : "REPLACE");
+      if (mode === "REWORK") await form.getByLabel(`Thu hồi bẩn ${row.name}`, { exact: true }).fill("1");
+    }
+    await form.getByLabel(`Đã kiểm tra ${row.name}`, { exact: true }).check();
+  }
+  const linen = preview.lines.find(row => row.code === "LIN-SHEET");
+  await form.getByLabel(`Thao tác ${linen.name}`, { exact: true }).scrollIntoViewIfNeeded();
+  await screenshot(page, `checklist-${mode}-mobile-recovery`);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await screenshot(page, `checklist-${mode}-desktop`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await next.click();
+
+  await expect(form.getByRole("heading", { name: "Ảnh và gửi" })).toBeVisible();
+  const submit = form.getByRole("button", { name: "Xác nhận hoàn thành", exact: true });
+  await expect(submit).toBeDisabled();
   await form.locator('input[type="file"][multiple]').setInputFiles({name:"synthetic-room.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAQSURBVChTY/jPwPCfYRQAAAobAf8DJmCxAAAAAElFTkSuQmCC","base64")});
+  await expect(submit).toBeEnabled();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const response=page.waitForResponse(r=>r.url().endsWith(`/work/${id}/actions/complete`)&&r.request().method()==="POST");
-  await form.getByRole("button",{name:"Xác nhận",exact:true}).click();
+  await submit.click();
   const result=await response;checks.push({path:`work/${id}/actions/complete`,method:"UI_POST",expected:200,actual:result.status()});
-  assert.equal(result.status(),200,await result.text());
+  assert.equal(result.status(), 200, await result.text());
+  await page.setViewportSize({ width: 1440, height: 1000 });
 }
 try{
   const hk=await login("HK_STAFF"),keeper=await login("STOREKEEPER"),supervisor=await login("HOUSEKEEPING_SUPERVISOR"),om=await login("OPERATION_MANAGER");

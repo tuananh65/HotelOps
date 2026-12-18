@@ -56,7 +56,7 @@ export default function Assets({
       Number(new URLSearchParams(location.hash.split("?")[1]).get("id")) ||
         null,
     ),
-    [command, setCommand] = useState(""),
+    [requestedCommand, setCommand] = useState(""),
     [error, setError] = useState(""),
     [pending, setPending] = useState(false);
   const typeOptions = useQuery(readScope === undefined ? `assets/types?branchId=${branch}` : null, revision, false);
@@ -96,6 +96,8 @@ export default function Assets({
     revision,
   );
   const asset = detail.data?.asset?.fields;
+  const lost = asset?.conditionCode === "LOST";
+  const command = lost && requestedCommand === "move" ? "" : requestedCommand;
   const replacements = useQuery<Row[]>(
     profile.roles.some(
       (r) =>
@@ -441,10 +443,18 @@ export default function Assets({
                       {assetConditionLabel(asset.conditionCode)} ·{" "}
                       {asset.conditionCode === "PENDING_INSPECTION"
                         ? "Chưa đưa vào sử dụng"
-                        : asset.isActive
-                          ? "Đang sử dụng"
-                          : "Đã ngừng sử dụng"}
+                        : !asset.isActive
+                          ? "Đã ngừng sử dụng"
+                          : lost
+                            ? "Chưa thể bố trí"
+                            : "Đang sử dụng"}
                     </p>
+                    {lost && asset.isActive && can("ASSET_MANAGE") && (
+                      <p>
+                        Khi tìm thấy tài sản, hãy cập nhật tình trạng trước khi
+                        di chuyển.
+                      </p>
+                    )}
                     {asset.conditionCode === "PENDING_INSPECTION" && (
                       <p>
                         Hồ sơ chuyển từ sổ vật tư, đang chờ kiểm kê thực tế.
@@ -510,7 +520,10 @@ export default function Assets({
                           ["condition", "Cập nhật tình trạng", "ASSET_MANAGE"],
                           ["retire", "Ngừng sử dụng", "ASSET_RETIRE"],
                         ]
-                          .filter((x) => can(x[2]))
+                          .filter(
+                            ([name, , permission]) =>
+                              can(permission) && !(lost && name === "move"),
+                          )
                           .map(([a, n]) => (
                             <button key={a} onClick={() => setCommand(a)}>
                               {n}
@@ -592,7 +605,7 @@ export default function Assets({
                                   ["POOR", "Kém"],
                                   ["FAULTY", "Hỏng"],
                                   ["UNDER_REPAIR", "Đang sửa"],
-                                  ["LOST", "Thất lạc"],
+                                  ["LOST", "Thất lạc (gỡ vị trí hiện tại)"],
                                 ].map(([v, n]) => (
                                   <option key={v} value={v}>
                                     {n}

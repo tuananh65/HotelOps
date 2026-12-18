@@ -202,7 +202,7 @@ public sealed partial class V3IntegrationTests
         var assetAuthorityBefore = await f.Access.Allows("ASSET_MANAGE", f.Branch, ct: Ct);
         Assert.False(await f.Db.WorkdayAssignments.AnyAsync(a => a.UserId == user.UserId, Ct));
         Assert.False(await f.Db.WorkAssignments.AnyAsync(a => a.AssigneeUserId == user.UserId, Ct));
-        RoomService Rooms() => new(f.Db, f.Access, f.Actor, f.Atomic, f.Audit, f.Clock, new(f.Db, f.Actor, f.Clock));
+        RoomService Rooms() => new(f.Db, f.Access, f.Actor, f.Atomic, f.Audit, f.Clock, new(f.Db, f.Actor, f.Clock), f.Work);
         var rooms = await f.Db.Rooms.Where(r => r.BranchId == f.Branch && r.IsActive).OrderBy(r => r.RoomId).ToArrayAsync(Ct);
         Assert.NotEmpty(rooms);
         foreach (var room in rooms)

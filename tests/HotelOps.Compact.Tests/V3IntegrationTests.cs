@@ -103,7 +103,7 @@ public sealed partial class V3IntegrationTests
     [V3DatabaseFact]
     public async Task RoomHistoryReadsActualFixedAssetsAndReusablePositions(){
         await using var f=await Open();await f.Login("OPERATION_MANAGER");var room=await f.Room();
-        var service=new RoomService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,new RoomReadinessService(f.Db,f.Actor,f.Clock));
+        var service=new RoomService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,new RoomReadinessService(f.Db,f.Actor,f.Clock),f.Work);
         var result=JsonSerializer.SerializeToElement(await service.History(room,Ct));
         Assert.True(result.GetProperty("canViewAssets").GetBoolean());Assert.True(result.GetProperty("canViewSupplies").GetBoolean());
         Assert.Equal(await f.Db.Assets.CountAsync(a=>a.RoomId==room&&a.BranchId==f.Branch&&a.IsActive),result.GetProperty("assets").GetArrayLength());

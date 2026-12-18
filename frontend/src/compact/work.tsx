@@ -1,5 +1,4 @@
 import { AlertPopup } from "./alert-popup";
-import CleaningMaterialChecklist from "./cleaning-material-checklist";
 import CleaningCompletionReport, {
   CleaningReportHistory,
   RelatedCleaningReport,
@@ -93,6 +92,15 @@ export default function Work({
   onCloseDetail?: () => void;
 }) {
   const { branch, can, profile } = useAuth();
+  const currentHash = location.hash;
+  const [route, searchParams] = currentHash.split("?");
+  const params = new URLSearchParams(searchParams);
+  const requestedKind = params.get("kind");
+  const completingCleaning =
+    params.get("action") === "complete" &&
+    (cleaningCurrent ||
+      (route === "#work" &&
+        ["CLEANING", "REWORK"].includes(requestedKind || "")));
   const branchRoles = profile.roles.filter(
     (r) => r.branchId === null || r.branchId === branch,
   );
@@ -139,11 +147,7 @@ export default function Work({
         (onlyKind && visible.some((k) => k[0] === onlyKind)
           ? onlyKind
           : null) ||
-        visible.find(
-          (k) =>
-            k[0] ===
-            new URLSearchParams(location.hash.split("?")[1]).get("kind"),
-        )?.[0] ||
+        visible.find((k) => k[0] === requestedKind)?.[0] ||
         (can("MAINTENANCE_EXECUTE") && !can("MAINTENANCE_ASSIGN")
           ? "MAINTENANCE"
           : null) ||
@@ -152,12 +156,9 @@ export default function Work({
     ),
     [page, setPage] = useState(1),
     [revision, bump] = useState(0),
-    [id, setId] = useState<number | null>(
-      Number(new URLSearchParams(location.hash.split("?")[1]).get("id")) ||
-        null,
-    ),
+    [id, setId] = useState<number | null>(Number(params.get("id")) || null),
     [creating, setCreating] = useState(
-      new URLSearchParams(location.hash.split("?")[1]).get("create") === "1",
+      !completingCleaning && params.get("create") === "1",
     ),
     [command, setCommand] = useState(
       housekeeping &&
@@ -221,7 +222,7 @@ export default function Work({
           : ["CLEANING", "REWORK"].includes(kind) &&
               command === "assign" &&
               assignments.some((a) => a.assignmentStatus === "ACTIVE")
-            ? "Phân công lại"
+            ? "Hỗ trợ dọn phòng"
             : coordinator && kind === "MAINTENANCE"
               ? command === "verify"
                 ? "Chấp nhận"
@@ -306,17 +307,39 @@ export default function Work({
     !mine;
   const requestPersonal = kind === "INTERNAL_REQUEST" && !requestCoordinator;
   const technicalQuery = `${cleaningCurrent ? "&cleaningCurrent=true" : ""}${historyMine ? "&historyMine=true" : ""}${priority ? `&priorityId=${priority}` : ""}${queue && kind === "MAINTENANCE" ? `&queue=${queue}` : ""}`;
+  const [cleaningRefresh, refreshCleaning] = useState(0);
+  useEffect(() => {
+    if (completingCleaning || (!supervisor && !(cleaningCurrent && housekeepingStaff)))
+      return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") refreshCleaning((value) => value + 1);
+    };
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [cleaningCurrent, completingCleaning, housekeepingStaff, supervisor]);
   const query = useQuery<Page>(
-      supervisor || detailOnly
+      supervisor || detailOnly || completingCleaning
         ? null
         : `work?${readScope === 0 ? "" : `branchId=${readScope ?? branch}&`}kind=${kind}&page=${page}${technicalQuery}&mine=${requestPersonal ? true : assignedOnly || historyMine ? false : mine}${assignedOnly ? "&assignedToMe=true" : ""}${serverFilters ? `&search=${encodeURIComponent(search)}&sort=${sort}${from ? `&from=${dateFilter(from)}` : ""}${to ? `&to=${dateFilter(to, 1)}` : ""}${department ? `&departmentId=${department}` : ""}${status === "OVERDUE" ? "&overdue=true" : status ? `&status=${status}` : ""}` : ""}`,
-      revision,
+      revision, true, cleaningRefresh,
     ),
     detail = useQuery(id ? `work/${id}` : null, revision),
-    options = useQuery(`workspace/options?branchId=${branch}`, revision);
-  const related = useQuery(id ? `work/${id}/related` : null, revision);
+    options = useQuery(
+      completingCleaning ? null : `workspace/options?branchId=${branch}`,
+      revision,
+    );
+  const related = useQuery(
+    id && !completingCleaning ? `work/${id}/related` : null,
+    revision,
+  );
   const ownTime = useQuery(
-    can("TASK_VIEW") ? `insights/time?branchId=${branch}` : null,
+    !completingCleaning && can("TASK_VIEW")
+      ? `insights/time?branchId=${branch}`
+      : null,
     revision,
   );
   const activeTimer = fields(ownTime.data).find((t) => !t.closedAt);
@@ -341,7 +364,7 @@ export default function Work({
     id &&
       ["assign", "handover-offer"].includes(command) &&
       !(command === "assign" && ["CLEANING", "REWORK"].includes(kind))
-      ? `work/candidates?branchId=${branch}&kind=${kind}${command === "handover-offer" ? "&workId=" + id : ""}`
+      ? `work/candidates?branchId=${branch}&kind=${kind}${command === "handover-offer" || kind === "INTERNAL_REQUEST" ? "&workId=" + id : ""}`
       : null,
   );
   const cleaningOptions = useQuery<{ canCreate: boolean; candidates: Row[] }>(
@@ -375,7 +398,7 @@ export default function Work({
         a.assignmentStatus === "ACTIVE",
     );
   const assigningCleaning = command === "assign" && ["CLEANING", "REWORK"].includes(w?.kind);
-  const canReassign = ["PENDING_ASSIGNMENT", "ASSIGNED", "PENDING_ACCEPTANCE", "ACCEPTED", "IN_PROGRESS", "ON_HOLD"].includes(w?.status);
+  const canReassign = ["PENDING_ASSIGNMENT", "ASSIGNED", "PENDING_ACCEPTANCE", "ACCEPTED"].includes(w?.status) && !w?.actualStartAt;
   const assignmentBlocked = assigningCleaning && (detail.loading || !canReassign || !dispatchReady);
   const events = fields(detail.data?.events);
   const handoverLink = useRef(
@@ -433,9 +456,14 @@ export default function Work({
           ["HANDOVER_ACCEPTED", "HANDOVER_REJECTED"].includes(x.eventType),
       ),
   );
+  const requestConflict =
+    w?.kind === "INTERNAL_REQUEST" &&
+    detail.data?.capabilities?.requestAssignmentConflict === true;
   const readOnlyWork =
-    operationsManager &&
-    ["INCIDENT", "INTERNAL_REQUEST"].includes(w?.kind || kind);
+    (operationsManager &&
+      ["INCIDENT", "INTERNAL_REQUEST"].includes(w?.kind || kind)) ||
+    (w?.kind === "INTERNAL_REQUEST" &&
+      branchRoles.some((r) => r.code === "OWNER"));
   const choices =
     w && !readOnlyWork
       ? nextCommands(
@@ -446,6 +474,7 @@ export default function Work({
               detail.data?.capabilities?.canClaimMaintenance === true),
           !!ownAssignment?.acceptedAt,
           w.createdBy === profile.user.fields.userId,
+          requestConflict,
         )
           .map((a) =>
             ["CLEANING", "REWORK"].includes(kind) && a === "accept"
@@ -478,11 +507,7 @@ export default function Work({
               !(
                 a === "assign" &&
                 ((["CLEANING", "REWORK"].includes(w.kind) &&
-                  [
-                    "PENDING_INSPECTION",
-                    "REWORK_REQUIRED",
-                    "PENDING_REINSPECTION",
-                  ].includes(w.status)) ||
+                  (!canReassign || assignments.some((x) => x.assignmentStatus === "ACTIVE"))) ||
                   (w.kind === "INSPECTION" &&
                     w.status === "PENDING_CONCLUSION"))
               ) &&
@@ -537,6 +562,7 @@ export default function Work({
     can(permission(w.kind, "execute"), true);
   if (
     canExecute &&
+    !requestConflict &&
     !paperHousekeeping &&
     w.kind !== "MAINTENANCE" &&
     ["IN_PROGRESS", "INSPECTING"].includes(w.status)
@@ -551,6 +577,7 @@ export default function Work({
   ) {
     if (
       ownAssignment &&
+      !requestConflict &&
       can(permission(kind, "handover-offer")) &&
       !(
         ["MAINTENANCE", "INCIDENT"].includes(kind) &&
@@ -568,8 +595,17 @@ export default function Work({
           kind === "MAINTENANCE" ? "MAINTENANCE_ASSIGN" : "INCIDENT_TRIAGE",
           false,
         ))
-    )
-      choices.push("handover-accept", "handover-reject");
+    ) {
+      if (
+        !requestConflict &&
+        !(
+          w.kind === "INTERNAL_REQUEST" &&
+          w.createdBy === profile.user.fields.userId
+        )
+      )
+        choices.push("handover-accept");
+      choices.push("handover-reject");
+    }
   }
   const roomIssue =
     w?.kind === "INCIDENT" &&
@@ -588,6 +624,68 @@ export default function Work({
   if (detail.data?.capabilities?.canAcceptHandover)
     choices.push("accept-handover-request");
   if (roomIssue) choices.length = 0;
+  const cleaningList = cleaningCurrent ? "#cleaning" : "#work";
+  const cleaningDetail = `${cleaningList}?kind=${kind}&id=${id}`;
+  const isCleaning = ["CLEANING", "REWORK"].includes(w?.kind);
+  const cleaningInProgress = isCleaning && w.status === "IN_PROGRESS";
+  const openIssueNotice =
+    cleaningInProgress && detail.data?.hasOpenRoomIssues && (
+      <p role="status">
+        Sự cố đã phát hiện. Bạn có thể hoàn thành phần vệ sinh để gửi giám sát
+        kiểm tra.
+      </p>
+    );
+  if (completingCleaning) {
+    const matchesWork =
+      isCleaning &&
+      w.workId === id &&
+      w.branchId === branch &&
+      w.kind === requestedKind &&
+      w.kind === kind &&
+      can("CLEANING_VIEW");
+    const canComplete =
+      matchesWork && cleaningInProgress && choices.includes("complete");
+    const returnToDetail = () => {
+      if (location.hash !== currentHash) return;
+      if (history.state?.cleaningDetail === cleaningDetail) history.back();
+      else location.replace(matchesWork ? cleaningDetail : cleaningList);
+    };
+    return (
+      <>
+        <PageTitle>
+          <h1>Hoàn thành dọn phòng</h1>
+        </PageTitle>
+        <State {...detail} retry={() => bump((value) => value + 1)}>
+          {canComplete ? (
+            <>
+              {openIssueNotice}
+              <CleaningCompletionReport
+                key={`${w.workId}-${ownAssignment?.assignmentId}-${w.actualStartAt}`}
+                work={w}
+                room={detail.data.context?.room}
+                pending={pending}
+                busy={setPending}
+                canContinueAfterShift={
+                  detail.data.capabilities?.canContinueCleaning === true
+                }
+                cancel={() => {
+                  if (!pending) returnToDetail();
+                }}
+                saved={returnToDetail}
+              />
+            </>
+          ) : (
+            <Empty>Không thể gửi hoàn thành cho công việc này.</Empty>
+          )}
+        </State>
+        {!canComplete && (
+          <button type="button" onClick={returnToDetail}>
+            Quay lại
+          </button>
+        )}
+      </>
+    );
+  }
   async function mutate(path: string, body: Row, method = "POST") {
     if (pending || actionLocked.current) return;
     actionLocked.current = true;
@@ -920,9 +1018,9 @@ export default function Work({
           {supervisor ? (
             <CleaningQueue
               revision={revision}
+              refresh={cleaningRefresh}
               search={search}
               onSearch={setSearch}
-              actions={createAction}
               sort={sort}
               onSort={setSort}
               dispatch={(room, support) => {
@@ -960,16 +1058,15 @@ export default function Work({
                 setError("");
                 setCreating(true);
               }}
-              open={(r) => {
-                setDispatchSupport(false);
+              open={(r, support = false) => {
+                setDispatchSupport(support);
+                setDispatchReady(false);
                 setKind(r.kind || "CLEANING");
                 setId(r.workId);
                 setError("");
-                setCommand(
-                  ["PENDING_ASSIGNMENT", "ASSIGNED"].includes(r.status)
-                    ? "assign"
-                    : "",
-                );
+                const awaitingOwner = r.status === "PENDING_ASSIGNMENT" ||
+                  (r.kind === "REWORK" && r.status === "PENDING_ACCEPTANCE" && !r.assignee);
+                setCommand(support || awaitingOwner ? "assign" : "");
               }}
             />
           ) : (
@@ -1238,6 +1335,7 @@ export default function Work({
                     {requestTypes.data && (
                       <RequestRecipientFields
                         catalog={requestTypes.data}
+                        creatorId={profile.user.fields.userId}
                         departments={options.data?.departments || []}
                         onTypeChange={(type) =>
                           setRequestDescriptionRequired(
@@ -1395,7 +1493,7 @@ export default function Work({
                       </AlertPopup>
                     )}
                     {kind === "REWORK" && (
-                      <p>Người dự kiến làm lại được chọn theo tầng và thời gian còn trong ca. Khi giao ca, chọn trong danh sách nếu có nhiều người rảnh. Tích Hỗ trợ dọn phòng để chọn người khác tầng đủ điều kiện.</p>
+                      <p>Hệ thống chọn người làm lại theo tầng và thời gian còn trong ca. Chọn Hỗ trợ dọn phòng để gọi nhân viên khác tầng.</p>
                     )}
                     <CleaningDispatchFields
                       key={`create-${cleaningRoom?.roomId ?? creationParent?.workId ?? "empty"}`}
@@ -1673,15 +1771,7 @@ export default function Work({
                       chữa, ghi lý do để trưởng đội xác nhận yêu cầu mua mới.
                     </p>
                   )}
-                  {!command && choices.includes("complete") && ["CLEANING","REWORK"].includes(w.kind) && w.status === "IN_PROGRESS" && <CleaningMaterialChecklist workId={w.workId} />}
-                  {detail.data?.hasOpenRoomIssues &&
-                    ["CLEANING", "REWORK"].includes(w.kind) &&
-                    w.status === "IN_PROGRESS" && (
-                      <p>
-                        Sự cố đã phát hiện. Bạn có thể hoàn thành phần vệ sinh
-                        để gửi giám sát kiểm tra.
-                      </p>
-                    )}
+                  {openIssueNotice}
                   {detail.data?.roomIssues?.length > 0 && (
                     <CleaningIncidents
                       work={w}
@@ -1884,6 +1974,16 @@ export default function Work({
                       : "Đang chờ bàn giao. Việc này đang chặn kết thúc ca. Bạn không thể nhận hoặc bắt đầu việc này."}
                   </p>
                 )}
+                {requestConflict &&
+                  (choices.includes("reopen") || choices.includes("cancel")) && (
+                    <p className="panel" role="status">
+                      Người tạo từng được phân công nên không thể xác nhận kết
+                      quả.{" "}
+                      {choices.includes("reopen")
+                        ? "Mở lại yêu cầu và ghi lý do để người đang xử lý hoặc bộ phận phụ trách có thể hủy."
+                        : "Hủy yêu cầu và ghi lý do để kết thúc phân công. Nếu vẫn cần hỗ trợ, hãy tạo yêu cầu mới và chọn người khác."}
+                    </p>
+                  )}
                 <div className="work-detail-actions">
                   <div className="work-detail-action-row work-detail-support">
                     {w.kind !== "CLEANING" ||
@@ -1892,27 +1992,6 @@ export default function Work({
                     )
                       ? reportIncident
                       : null}
-                    {["CLEANING", "REWORK"].includes(w.kind) &&
-                      w.status === "IN_PROGRESS" &&
-                      choices.includes("complete") && (
-                        <button
-                          type="button"
-                          className="work-evidence-action"
-                          disabled={pending}
-                          data-cleaning-continuation={
-                            detail.data?.capabilities?.canContinueCleaning ===
-                            true
-                              ? "true"
-                              : undefined
-                          }
-                          onClick={() => {
-                            setCommand("complete");
-                            setError("");
-                          }}
-                        >
-                          Thêm ảnh bằng chứng
-                        </button>
-                      )}
                   </div>
                   <div className="work-detail-action-row work-detail-decisions">
                     {w.kind === "MAINTENANCE" &&
@@ -1978,6 +2057,13 @@ export default function Work({
                                 (w.kind === "MAINTENANCE" && a === "accept")))
                           }
                           onClick={() => {
+                            if (a === "complete" && isCleaning) {
+                              // The drawer may have opened from local state only.
+                              history.replaceState(null, "", cleaningDetail);
+                              location.hash = `${cleaningDetail}&action=complete`;
+                              history.replaceState({ cleaningDetail }, "");
+                              return;
+                            }
                             if (
                               w.kind === "MAINTENANCE" &&
                               ["accept", "start", "resume"].includes(a)
@@ -2013,26 +2099,6 @@ export default function Work({
                         pending={pending}
                         busy={setPending}
                         canReplace={choices.includes("unrepairable")}
-                        cancel={() => {
-                          if (!pending) setCommand("");
-                        }}
-                        saved={() => {
-                          setCommand("");
-                          setError("");
-                          bump((value) => value + 1);
-                        }}
-                      />
-                    ) : command === "complete" &&
-                      ["CLEANING", "REWORK"].includes(w.kind) ? (
-                      <CleaningCompletionReport
-                        key={w.workId}
-                        work={w}
-                        pending={pending}
-                        busy={setPending}
-                        canContinueAfterShift={
-                          detail.data?.capabilities?.canContinueCleaning ===
-                          true
-                        }
                         cancel={() => {
                           if (!pending) setCommand("");
                         }}
@@ -2167,14 +2233,20 @@ export default function Work({
                                   : "Nhân viên"}
                                 <select name="userId" required defaultValue="">
                                   <option value="">Chọn nhân viên</option>
-                                  {candidates.data?.map((u) => (
-                                    <option key={u.userId} value={u.userId}>
-                                      {u.fullName}
-                                      {w.kind === "MAINTENANCE"
-                                        ? ` · ${u.busy ? "Đang làm việc" : "Đang rảnh"} · ${u.open ?? 0} việc đang mở`
-                                        : ""}
-                                    </option>
-                                  ))}
+                                  {candidates.data
+                                    ?.filter(
+                                      (u) =>
+                                        w.kind !== "INTERNAL_REQUEST" ||
+                                        u.userId !== w.createdBy,
+                                    )
+                                    .map((u) => (
+                                      <option key={u.userId} value={u.userId}>
+                                        {u.fullName}
+                                        {w.kind === "MAINTENANCE"
+                                          ? ` · ${u.busy ? "Đang làm việc" : "Đang rảnh"} · ${u.open ?? 0} việc đang mở`
+                                          : ""}
+                                      </option>
+                                    ))}
                                 </select>
                               </label>
                             </State>

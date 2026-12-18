@@ -56,7 +56,7 @@ public sealed partial class InsightService
                 m["ready"]=rooms.Count(r=>r.Readiness=="READY"&&r.IsOccupied==false&&r.OperationalStatus!="RESERVED"&&!r.blocked);
                 m["reserved"]=rooms.Count(r=>r.OperationalStatus=="RESERVED");
                 m["occupied"]=rooms.Count(r=>r.IsOccupied==true);
-                m["needCleaning"]=rooms.Count(r=>r.cleaning==null||r.cleaning is "PENDING_ASSIGNMENT" or "ASSIGNED" or "IN_PROGRESS" or "ON_HOLD" or "REWORK_REQUIRED"||r.Readiness=="REWORK_REQUIRED");
+                m["needCleaning"]=rooms.Count(r=>r.Readiness is "PENDING_CLEANING" or "CLEANING_IN_PROGRESS" or "REWORK_REQUIRED");
                 m["pendingInspection"]=rooms.Count(r=>r.cleaning=="PENDING_INSPECTION");
                 m["blocked"]=rooms.Count(r=>r.blocked||r.Readiness=="BLOCKED");
             }

@@ -25,6 +25,8 @@ public sealed partial class WorkService
         if(info.Kind=="MISSING"&&(info.DirtySources!=null||work.AssetId!=null))
             return await ActVerifiedMissing(work,info,stage,command,request,payloadHash,ct);
         if(info.Reusable)return await ActReusableIncident(work,info,stage,command,request,payloadHash,ct);
+        if(command=="reconcile-repair")
+            return await ReconcileAcceptedReplacement(work,info,stage,request,payloadHash,ct);
         var expectedRole=command is "create-repair" or "start-repair"||command=="report-remedy"&&info.Kind=="BROKEN"?"MAINTENANCE_SUPERVISOR":command=="report-remedy"?"STOREKEEPER":"HOUSEKEEPING_SUPERVISOR";
         // Older fully posted deliveries did not record the warehouse handoff. An
         // on-duty supervisor can receive these for inspection from delivery evidence.
@@ -144,9 +146,8 @@ public sealed partial class WorkService
                 next="INSPECTION_REQUESTED";recipient="HOUSEKEEPING_SUPERVISOR";break;
             case "inspection-fail":
             case "inspection-pass":
-                await RequireRoomIssueSupervisor(work.BranchId,ct);await access.Require("INSPECTION_PERFORM",work.BranchId,ct:ct);
+                await RequireIndependentRoomInspector(work,ct);
                 Output.Require(stage=="ROOM_ISSUE_INSPECTION_REQUESTED","ROOM_ISSUE_WRONG_STAGE");
-                Output.Require(!await db.WorkAssignments.AnyAsync(a=>a.AssigneeUserId==actor.Id&&db.WorkItems.Any(w=>w.WorkId==a.WorkId&&w.ParentWorkId==id&&w.Kind=="MAINTENANCE"),ct),"INDEPENDENT_VERIFIER_REQUIRED",403);
                 if(command=="inspection-fail"){
                     RequireInspectionNote(request.Note);work.Status="IN_PROGRESS";
                     if(info.Kind=="BROKEN"){
@@ -171,6 +172,10 @@ public sealed partial class WorkService
                         Output.Require(await db.WorkEvents.AnyAsync(e=>e.WorkId==verified.WorkId&&e.EventType=="TECHNICAL_REVIEW_PASSED"&&e.OccurredAt>=verified.CompletedAt,ct),"TECHNICAL_REVIEW_REQUIRED");
                         await EndAssignments(verified,Now,ct);verified.Status="CLOSED";verified.VerifiedBy=actor.Id;verified.VerifiedAt=Now;verified.ClosedAt=Now;
                         Event(verified,"VERIFY",request.OperationKey,request.Note,"COMPLETED");
+                        if(verified.Result=="PASS"){
+                            var attempts=await ReplacedRepairs(work,verified.WorkId,ct);
+                            await CloseReplacedRepairs(work,attempts,request,ct);
+                        }
                     }
                     work.Status="CLOSED";work.VerifiedBy=actor.Id;work.VerifiedAt=Now;work.ClosedAt=Now;
                     next="INSPECTION_PASSED";recipient="HOUSEKEEPING_SUPERVISOR";finished=true;
@@ -199,6 +204,14 @@ public sealed partial class WorkService
         }
         return (object)Output.Record(work);
     },ct);
+
+    private async Task RequireIndependentRoomInspector(WorkItem issue,CancellationToken ct)
+    {
+        await RequireRoomIssueSupervisor(issue.BranchId,ct);
+        await access.Require("INSPECTION_PERFORM",issue.BranchId,ct:ct);
+        Output.Require(!await db.WorkAssignments.AnyAsync(a=>a.AssigneeUserId==actor.Id&&db.WorkItems.Any(w=>w.WorkId==a.WorkId
+            &&w.ParentWorkId==issue.WorkId&&w.Kind=="MAINTENANCE"),ct),"INDEPENDENT_VERIFIER_REQUIRED",403);
+    }
 
     private async Task<WorkItem> CurrentRepair(WorkItem work,CancellationToken ct)=>
         await db.WorkItems.Where(w=>w.ParentWorkId==work.WorkId&&w.BranchId==work.BranchId&&w.Kind=="MAINTENANCE"&&w.Status!="CANCELLED")

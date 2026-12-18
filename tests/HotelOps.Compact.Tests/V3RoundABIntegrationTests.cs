@@ -11,7 +11,7 @@ namespace HotelOps.Compact.Tests;
 public sealed partial class V3IntegrationTests
 {
     private static JsonElement ABJson(object value) => JsonSerializer.SerializeToElement(value,new JsonSerializerOptions(JsonSerializerDefaults.Web));
-    private static RoomService ABRooms(Fixture f) => new(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,new(f.Db,f.Actor,f.Clock));
+    private static RoomService ABRooms(Fixture f) => new(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,new(f.Db,f.Actor,f.Clock),f.Work);
 
     [PersonalKitDatabaseFact]
     public async Task RoundABInitialKitCoveredCustodyAndAssignmentIndependence()

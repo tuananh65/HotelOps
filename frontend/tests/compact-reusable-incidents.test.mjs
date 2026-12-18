@@ -7,17 +7,20 @@ import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 const require = createRequire(import.meta.url);
-const source = fs.readFileSync(
-  new URL("../src/compact/room-issues.tsx", import.meta.url),
-  "utf8",
-);
-const compiled = ts.transpileModule(source, {
-  compilerOptions: {
-    jsx: ts.JsxEmit.ReactJSX,
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText;
+function compile(file) {
+  const source = fs.readFileSync(
+    new URL(`../src/compact/${file}`, import.meta.url),
+    "utf8",
+  );
+  return ts.transpileModule(source, {
+    compilerOptions: {
+      jsx: ts.JsxEmit.ReactJSX,
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+    },
+  }).outputText;
+}
+const compiled = compile("room-issues.tsx");
 function render(overrides = {}) {
   const data = {
     info: { reusable: true, kind: "BROKEN", quantity: 3, objectName: "Linen" },
@@ -106,7 +109,9 @@ test("failed inspection allows remaining returns without a second stock issue", 
     canIssueReusable: false,
     reusableRemedy: { issuedQuantity: 3, returnedQuantity: 1 },
   });
-  const returnInput = html.match(/<input\b[^>]*\bname="returnedQuantity"[^>]*>/)?.[0];
+  const returnInput = html.match(
+    /<input\b[^>]*\bname="returnedQuantity"[^>]*>/,
+  )?.[0];
   assert.ok(returnInput);
   assert.match(returnInput, /\bmax="2"/);
   assert.match(html, /Chỉ gửi kiểm tra sau khi phiếu đã được duyệt và xuất đủ/);
@@ -141,4 +146,72 @@ test("ordinary reports retain supervisor approval without reusable controls", ()
   });
   assert.match(html, /Xác nhận báo cáo/);
   assert.doesNotMatch(html, /Thay thế đồ tái sử dụng/);
+});
+test("a previously inspected replacement can reconcile pending repair orders only when authorized", () => {
+  const detail = {
+    info: { reusable: false, kind: "BROKEN" },
+    work: { fields: { status: "CLOSED" } },
+    stage: "ROOM_ISSUE_INSPECTION_PASSED",
+    canIssueReusable: false,
+    store: false,
+  };
+  const action = /Đóng lệnh sửa cũ sau thay thế/;
+  assert.doesNotMatch(render(detail), action);
+  const html = render({ ...detail, canReconcileRepair: true });
+  assert.match(html, action);
+  assert.doesNotMatch(html, /Gửi kết quả kiểm tra/);
+});
+test("lost assets offer condition recovery before a room move", () => {
+  const assets = compile("assets.tsx");
+  const pass = ({ children }) => children;
+  function detail(conditionCode) {
+    const asset = {
+      fields: { assetId: 9, name: "TV", conditionCode, isActive: true },
+    };
+    const exports = {};
+    vm.runInNewContext(assets, {
+      exports,
+      location: { hash: "#assets?id=9" },
+      URLSearchParams,
+      require: (id) => {
+        if (id === "react" || id === "react/jsx-runtime") return require(id);
+        if (id === "./auth")
+          return {
+            useAuth: () => ({
+              branch: 1,
+              can: () => true,
+              profile: {
+                roles: [{ code: "OPERATION_MANAGER", branchId: 1 }],
+                branches: [],
+              },
+            }),
+          };
+        if (id === "./ui")
+          return {
+            Dialog: pass,
+            State: pass,
+            History: () => null,
+            Empty: () => null,
+            useQuery: (path) => ({
+              data: path === "assets/9" ? { asset } : [],
+            }),
+          };
+        if (id === "./use-catalog-rows")
+          return { useCatalogRows: () => ({ data: [] }) };
+        if (id === "./api") return { fields: () => [] };
+        if (id === "./asset-presentation")
+          return { assetConditionLabel: String };
+        if (id === "lucide-react") return { SlidersHorizontal: () => null };
+        return { default: () => null };
+      },
+    });
+    return renderToStaticMarkup(React.createElement(exports.default));
+  }
+  const lost = detail("LOST");
+  assert.doesNotMatch(lost, />Di chuyển<|Đang sử dụng/);
+  assert.match(lost, />Cập nhật tình trạng</);
+  assert.match(lost, /Khi tìm thấy tài sản/);
+  const found = detail("GOOD");
+  assert.match(found, />Di chuyển</);
+  assert.doesNotMatch(found, /Khi tìm thấy tài sản/);
 });

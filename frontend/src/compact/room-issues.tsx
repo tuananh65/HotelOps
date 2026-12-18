@@ -29,6 +29,7 @@ const stages: Record<string, string> = {
   INSPECTION_REQUESTED: "Giám sát cần kiểm tra lại",
   INSPECTION_FAILED: "Kiểm tra không đạt, cần khắc phục tiếp",
   INSPECTION_PASSED: "Đã kiểm tra đạt",
+  REPLACEMENT_RECONCILED: "Đã đóng lệnh sửa cũ sau thay thế",
   REJECTED: "Đã từ chối báo cáo",
   ASSET_PURCHASE_REQUESTED: "Chờ OM mua bổ sung",
   ASSET_PURCHASE_APPROVED: "Đã duyệt mua bổ sung",
@@ -491,9 +492,10 @@ export default function RoomIssues({
                         }}
                       >
                         <p>
-                          Đăng ký và bố trí tài sản mới trong phòng, đồng thời
-                          cập nhật tài sản bị thiếu ra khỏi phòng ở màn Tài sản
-                          &amp; Thiết bị, trước khi ghi nhận bàn giao.
+                          Trong Tài sản &amp; Thiết bị, đánh dấu tài sản bị mất
+                          là “Thất lạc” và bố trí tài sản cùng loại vào phòng.
+                          Nếu tài sản thất lạc vẫn còn gắn với phòng, hệ thống
+                          sẽ gỡ vị trí cũ khi bạn xác nhận bàn giao.
                         </p>
                         <label>
                           Tài sản đã bổ sung thực tế
@@ -1091,6 +1093,15 @@ export default function RoomIssues({
                       Gửi kết quả kiểm tra
                     </button>
                   )}
+                {isHead && data.canReconcileRepair && (
+                  <button
+                    className="primary"
+                    disabled={pending}
+                    onClick={() => setConfirmation("reconcile-repair")}
+                  >
+                    Đóng lệnh sửa cũ sau thay thế
+                  </button>
+                )}
                 <section className="room-issue-history">
                   <h3>Lịch sử xử lý</h3>
                   {data.events.map((e: Row, i: number) => (
@@ -1185,7 +1196,9 @@ export default function RoomIssues({
             <label>
               {confirmation === "reject"
                 ? "Lý do từ chối"
-                : "Kết quả xác minh / ghi chú"}
+                : confirmation === "reconcile-repair"
+                  ? "Ghi chú đóng lệnh sửa cũ theo kết quả kiểm tra đã đạt"
+                  : "Kết quả xác minh / ghi chú"}
               <textarea
                 name="note"
                 required={[
@@ -1194,6 +1207,7 @@ export default function RoomIssues({
                   "reject-replacement",
                   "approve-purchase",
                   "reject-purchase",
+                  "reconcile-repair",
                 ].includes(confirmation)}
                 maxLength={2000}
               />
@@ -1203,6 +1217,10 @@ export default function RoomIssues({
               pending={pending}
               disabled={
                 !canHandle &&
+                !(
+                  confirmation === "reconcile-repair" &&
+                  data?.canReconcileRepair
+                ) &&
                 !(
                   confirmation === "request-inspection" &&
                   data?.canRequestInspection

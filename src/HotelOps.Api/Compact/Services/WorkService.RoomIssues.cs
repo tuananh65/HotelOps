@@ -168,6 +168,7 @@ public sealed partial class WorkService
         var room=await db.Rooms.AsNoTracking().SingleAsync(r=>r.RoomId==work.RoomId,ct);
         return new{work=Output.Record(work),info,stage,canCreateRepair,canRequestInspection=stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)&&await access.Allows("INSPECTION_PERFORM",work.BranchId,ct:ct)&&await MaterialDelivered(await CurrentIssueMaterial(id,ct),ct),canReplaceMaterial=stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await CanReplaceMaterial(id,ct),room=new{room.Code,rowVersion=Convert.ToBase64String(room.RowVersion)},
             canIssueReusable=info.Reusable&&info.DirtySources==null&&stage is "ROOM_ISSUE_REPORTED" or "ROOM_ISSUE_REPLACEMENT_REOPENED"&&await access.HasRole("STOREKEEPER",work.BranchId,ct)&&await access.Allows("MR_FULFILL",work.BranchId,ct:ct),
+            canReconcileRepair=await CanReconcileReplacement(work,info,stage,ct),
             canReviewReusable=info.Reusable&&stage=="ROOM_ISSUE_INSPECTION_REQUESTED"&&await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)&&await access.Allows("INSPECTION_PERFORM",work.BranchId,ct:ct),
             canVerifyMissingReusable=info.DirtySources!=null&&stage=="ROOM_ISSUE_REPORTED"&&await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)&&await access.Allows("INSPECTION_PERFORM",work.BranchId,ct:ct),
             canVerifyMissingAsset=work.AssetId!=null&&info.Kind=="MISSING"&&(stage is "ROOM_ISSUE_REPORTED" or "ROOM_ISSUE_ASSET_PURCHASE_REJECTED")&&await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)&&await access.Allows("INSPECTION_PERFORM",work.BranchId,ct:ct),
@@ -189,7 +190,7 @@ public sealed partial class WorkService
                 currentAssignee=db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE"),
                 technicalReviewed=db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="TECHNICAL_REVIEW_PASSED"&&e.OccurredAt>=w.CompletedAt)}).ToArrayAsync(ct),
             materials=await db.InventoryDocuments.AsNoTracking().Where(d=>d.SourceWorkId==id&&d.Kind=="MATERIAL_REQUEST").Select(d=>new{d.DocumentId,d.Status}).ToArrayAsync(ct),
-            events=await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&(e.EventType.StartsWith("ROOM_ISSUE_")||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED")).OrderByDescending(e=>e.WorkEventId)
+            events=await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&(e.EventType.StartsWith("ROOM_ISSUE_")||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"||e.EventType=="REPLACEMENT_RECONCILED")).OrderByDescending(e=>e.WorkEventId)
                 .Select(e=>new{e.EventType,e.Reason,e.OccurredAt}).ToArrayAsync(ct)};
     }
     private async Task NotifyIssueRole(WorkItem work,string code,string type,Guid key,CancellationToken ct)

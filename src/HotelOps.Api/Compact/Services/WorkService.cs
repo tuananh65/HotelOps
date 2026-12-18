@@ -91,7 +91,10 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
                 floor=(from r in db.Rooms join l in db.Locations on r.LocationId equals l.LocationId where r.RoomId==w.RoomId select l.Name).FirstOrDefault()}).SingleAsync(ct);
         var canCoordinate=w.Kind=="INTERNAL_REQUEST"&&await RequestAuthority(w,ct);
         var readOnlyActor=await IsReadOnlyWorkActor(w.Kind,w.BranchId,ct);
-        var canHandle=!readOnlyActor&&(canCoordinate||await db.WorkAssignments.AnyAsync(a=>a.WorkId==id&&a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE",ct));
+        var assignments=await db.WorkAssignments.AsNoTracking().Where(x=>x.WorkId==id).ToArrayAsync(ct);
+        var canHandle=!readOnlyActor&&(canCoordinate||assignments.Any(a=>a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE"));
+        var requestAssignmentConflict=w.Kind=="INTERNAL_REQUEST"&&assignments.Any(a=>a.AssigneeUserId==w.CreatedBy)
+            &&!await requests.IsManagedRequest(id,ct);
         var canRequestHandover=await CleaningContinuationAccess.CanRequestHandover(db,actor,clock,id,w.BranchId,ct);
         var hasPendingHandover=w.Kind is "CLEANING" or "REWORK"&&await CleaningContinuationAccess.HasPendingHandover(db,id,ct);
         var canAcceptHandover=hasPendingHandover&&await access.HasRole("HOUSEKEEPING_SUPERVISOR",w.BranchId,ct)
@@ -114,9 +117,9 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             supportAssignments=w.Kind is "CLEANING" or "REWORK" ? await SupportDuties([id],false,ct) : [],
             suppliesConsumed=await db.SupplyReservations.AsNoTracking().AnyAsync(r=>r.WorkId==id&&r.Status=="CONSUMED",ct)
                 ||await db.AuditLogs.AsNoTracking().AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==id.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED",ct),
-            assignments=(await db.WorkAssignments.AsNoTracking().Where(x=>x.WorkId==id).ToArrayAsync(ct)).Select(Output.Record),
+            assignments=assignments.Select(Output.Record),
             context,reviews,roomIssues=await CleaningIssueDetails(w,ct),hasOpenRoomIssues=openIssues,maintenance=await MaintenanceContext(w,ct),capabilities=new{canContinueCleaning=w.Kind is "CLEANING" or "REWORK"&&await HotelOps.Api.Compact.Security.CleaningContinuationAccess.CanFinishExisting(db,actor,clock,id,w.BranchId,ct),canRecordPaperInspection,canConfirmRoomIssue,canReportRoomIssue=await CanReportDuringHousekeeping(w,ct),
-                canRequestHandover,canAcceptHandover,hasPendingHandover,canCoordinateRequest=canCoordinate,canHandleRequest=canHandle,canCoordinateIncident=!readOnlyActor&&w.Kind=="INCIDENT"&&await access.Allows("INCIDENT_TRIAGE",w.BranchId,ct:ct)},
+                canRequestHandover,canAcceptHandover,hasPendingHandover,requestAssignmentConflict,canCoordinateRequest=canCoordinate,canHandleRequest=canHandle,canCoordinateIncident=!readOnlyActor&&w.Kind=="INCIDENT"&&await access.Allows("INCIDENT_TRIAGE",w.BranchId,ct:ct)},
             attachments=await db.Attachments.AsNoTracking().Where(a=>a.WorkId==id&&a.InvalidatedAt==null).OrderByDescending(a=>a.AttachmentId).Select(a=>new{a.AttachmentId,a.OriginalName,a.MimeType,a.ByteLength,a.CreatedAt}).ToArrayAsync(ct),
             assignmentDetails=await (from a in db.WorkAssignments.AsNoTracking() join u in db.Users on a.AssignedBy equals u.UserId join recipient in db.Users on a.AssigneeUserId equals recipient.UserId where a.WorkId==id orderby a.AssignedAt descending select new{a.AssignmentId,assignedBy=u.FullName,assignee=recipient.FullName,a.AssignedAt,a.AcceptedAt,a.EndedAt,a.AssignmentStatus}).ToArrayAsync(ct),
             checklist=(await db.WorkChecklistItems.AsNoTracking().Where(x=>x.WorkId==id).OrderBy(x=>x.WorkChecklistItemId).ToArrayAsync(ct)).Select(Output.Record),
@@ -192,13 +195,25 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             "due"=>rows.OrderBy(r=>r.DueAt==null).ThenBy(r=>r.DueAt).ThenBy(r=>r.Room),
             "title"=>rows.OrderBy(r=>r.Title).ThenBy(r=>r.Room),
             _=>throw new ApiException(400,"INVALID_WORK_SORT")};
+        // Calculate alerts across the filtered list before paging so an overloaded floor is never hidden on a later page.
+        var workloads=await CleaningWorkloads(branchId,rows.Where(w=>w.WorkId!=null &&
+            HousekeepingDispatchEvaluator.OccupiesSlot(w.Kind,w.Status,null)).Select(w=>w.WorkId!.Value).ToArray(),ct);
+        var allIds=rows.Where(w=>w.WorkId!=null).Select(w=>w.WorkId!.Value).ToArray();
+        var assignees=await (from a in db.WorkAssignments.AsNoTracking() join u in db.Users on a.AssigneeUserId equals u.UserId
+            where allIds.Contains(a.WorkId)&&a.AssignmentStatus=="ACTIVE" select new{a.WorkId,u.UserId,u.FullName}).ToArrayAsync(ct);
+        var timeZone=await db.Branches.AsNoTracking().Where(b=>b.BranchId==branchId).Select(b=>b.Timezone).SingleAsync(ct);
+        var overloadAlerts=rows.Where(w=>w.WorkId is long id && workloads.GetValueOrDefault(id) is { OverCapacity:true } or { EstimateUncertain:true })
+            .GroupBy(w=>workloads[w.WorkId!.Value].AssigneeUserId)
+            .Select(group=>new {
+                assignee=assignees.FirstOrDefault(a=>a.UserId==group.Key)?.FullName,
+                floors=string.Join(", ",group.Select(w=>w.Floor).Where(f=>f!=null).Distinct()),
+                workload=workloads[group.First().WorkId!.Value]
+            }).ToArray();
         rows=ordered.Skip((page-1)*50).Take(50).ToArray();
         var ids=rows.Where(w=>w.WorkId!=null).Select(w=>w.WorkId!.Value).ToArray();
-        var assignees=await (from a in db.WorkAssignments.AsNoTracking() join u in db.Users on a.AssigneeUserId equals u.UserId
-            where ids.Contains(a.WorkId)&&a.AssignmentStatus=="ACTIVE" select new{a.WorkId,u.FullName}).ToArrayAsync(ct);
         var incidentIds=incidentWork.Where(i=>ids.Contains(i)).ToArray();
         var support=await SupportDuties(ids,true,ct);
-        return new{floors,reworkCount,items=rows.Select(w=>new{w.WorkId,w.Kind,w.ParentWorkId,w.Title,w.RoomId,room=w.Room,supportFloors=support.FirstOrDefault(a=>a.WorkId==w.WorkId)?.Floors,w.Status,w.DueAt,w.RowVersion,w.Floor,w.RoomType,w.Capacity,isRoom=w.WorkId==null,inspectionVariant=w.WorkId!=null&&afterRemediation.Contains(w.WorkId.Value)?"SC":w.WorkId!=null&&afterRework.Contains(w.WorkId.Value)&&!incidentIds.Contains(w.WorkId.Value)?"DL":null,hasRoomIssue=w.WorkId!=null&&incidentIds.Contains(w.WorkId.Value),assignee=string.Join(", ",assignees.Where(a=>a.WorkId==w.WorkId).Select(a=>a.FullName))}),counts=counts.Concat([new{status="PENDING_CLEANING",count=roomCount}]),total,page,pageSize=50};
+        return new{floors,timeZone,overloadAlerts,reworkCount,items=rows.Select(w=>new{w.WorkId,w.Kind,w.ParentWorkId,w.Title,w.RoomId,room=w.Room,workload=w.WorkId is long id?workloads.GetValueOrDefault(id):null,supportFloors=support.FirstOrDefault(a=>a.WorkId==w.WorkId)?.Floors,w.Status,w.DueAt,w.RowVersion,w.Floor,w.RoomType,w.Capacity,isRoom=w.WorkId==null,inspectionVariant=w.WorkId!=null&&afterRemediation.Contains(w.WorkId.Value)?"SC":w.WorkId!=null&&afterRework.Contains(w.WorkId.Value)&&!incidentIds.Contains(w.WorkId.Value)?"DL":null,hasRoomIssue=w.WorkId!=null&&incidentIds.Contains(w.WorkId.Value),assignee=string.Join(", ",assignees.Where(a=>a.WorkId==w.WorkId).Select(a=>a.FullName))}),counts=counts.Concat([new{status="PENDING_CLEANING",count=roomCount}]),total,page,pageSize=50};
     }
     private sealed record CleaningQueueEntry(long? WorkId,string Title,long? RoomId,string? Room,string Status,DateTime? DueAt,byte[]? RowVersion,string? Floor,string? RoomType,int? Capacity,string Kind,long? ParentWorkId);
     public async Task<object> Related(long id,CancellationToken ct)
@@ -212,6 +227,7 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
     public async Task<object> Candidates(long branchId,string kind,CancellationToken ct,long? workId=null)
     {
         await RequireWorkMutation(kind,branchId,ct);
+        long? requesterId=null;
         if(kind is "MAINTENANCE" or "INCIDENT")
             await access.Require(kind=="MAINTENANCE"?"MAINTENANCE_ASSIGN":"INCIDENT_TRIAGE",branchId,ct:ct);
         if(workId==null)await access.Require(WorkRules.Permission(kind,"assign"),branchId,ct:ct);
@@ -222,24 +238,25 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         else {
             var work=await Load(workId.Value,"handover-offer",ct);
             Output.Require(work.BranchId==branchId&&work.Kind==kind,"WORK_SCOPE_MISMATCH",403);
-            Output.Require(await db.WorkAssignments.AnyAsync(a=>a.WorkId==workId&&a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE",ct),"CURRENT_ASSIGNEE_REQUIRED",403);
+            if(kind=="INTERNAL_REQUEST")requesterId=work.CreatedBy;
+            Output.Require(await db.WorkAssignments.AnyAsync(a=>a.WorkId==workId&&a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE",ct)
+                ||kind=="INTERNAL_REQUEST"&&await RequestAuthority(work,ct),"CURRENT_ASSIGNEE_REQUIRED",403);
         }
-        return await CandidateRows(branchId,kind,ct,onShiftOnly:kind is "CLEANING" or "REWORK" or "MAINTENANCE");
+        return await CandidateRows(branchId,kind,ct,onShiftOnly:kind is "CLEANING" or "REWORK" or "MAINTENANCE",excludeUserId:requesterId);
     }
     private sealed record WorkCandidate(long UserId,string EmployeeCode,string FullName,bool Busy=false,int Open=0);
-    private async Task<WorkCandidate[]> CandidateRows(long branchId,string kind,CancellationToken ct,bool onShiftOnly=false){
+    private async Task<WorkCandidate[]> CandidateRows(long branchId,string kind,CancellationToken ct,bool onShiftOnly=false,long? excludeUserId=null){
         var now=Now;var code=WorkRules.Permission(kind,"execute");
         var onShift=onShiftOnly?(kind=="MAINTENANCE"?await CurrentMaintenanceShift(branchId,ct):await CurrentCleaningShift(branchId,ct)):db.WorkdayAssignments.AsNoTracking();
         var housekeepers=HousekeepingStaffIds(branchId);
         var rows=await (from ur in db.UserRoles join role in db.Roles on ur.RoleId equals role.RoleId join grant in db.RolePermissions on role.RoleId equals grant.RoleId join p in db.Permissions on grant.PermissionId equals p.PermissionId join user in db.Users on ur.UserId equals user.UserId
             where ur.RevokedAt==null&&ur.AssignedAt<=now&&(ur.ExpiresAt==null||ur.ExpiresAt>now)&&role.IsActive&&p.Code==code&&p.IsActive
             &&((ur.BranchId==null&&grant.DataScope=="ALL")||(ur.BranchId==branchId&&(grant.DataScope=="ALL"||grant.DataScope=="BRANCH"||grant.DataScope=="OWN")))
-            &&user.AccountStatus=="ACTIVE"&&user.EmploymentStatus=="ACTIVE"&&user.DeletedAt==null
+            &&user.UserId!=excludeUserId&&user.AccountStatus=="ACTIVE"&&user.EmploymentStatus=="ACTIVE"&&user.DeletedAt==null
             &&(kind!="MAINTENANCE"||role.Code=="MAINTENANCE_STAFF")
             &&!db.UserRoles.Any(blocked=>blocked.UserId==user.UserId&&blocked.RevokedAt==null&&blocked.AssignedAt<=now&&(blocked.ExpiresAt==null||blocked.ExpiresAt>now)
                 &&(blocked.BranchId==null||blocked.BranchId==branchId)&&db.Roles.Any(br=>br.RoleId==blocked.RoleId&&br.IsActive
                     &&(br.Code=="OWNER"||(kind=="MAINTENANCE"&&br.Code=="MAINTENANCE_SUPERVISOR")||((kind=="INCIDENT"||kind=="INTERNAL_REQUEST")&&br.Code=="OPERATION_MANAGER"))))
-            &&((kind!="CLEANING"&&kind!="REWORK")||!HousekeepersWithNextWork().Contains(user.UserId))
             &&(!onShiftOnly||(onShift.Any(a=>a.UserId==user.UserId)&&(kind=="MAINTENANCE"||housekeepers.Contains(user.UserId))))
             &&db.Memberships.Any(m=>m.UserId==user.UserId&&m.BranchId==branchId&&m.Kind=="BRANCH_ACCESS"&&m.ValidFrom<=now&&(m.ValidTo==null||m.ValidTo>now))
             select new{user.UserId,user.EmployeeCode,user.FullName,
@@ -269,6 +286,7 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             DepartmentId=r.DepartmentId,RequesterDepartmentId=r.RequesterDepartmentId,RoomId=r.RoomId,LocationId=r.LocationId,AssetId=r.AssetId,ParentWorkId=r.ParentWorkId,ChecklistTemplateId=r.ChecklistTemplateId,
             PriorityId=r.PriorityId,SeverityId=r.SeverityId,CategoryId=r.CategoryId,DueAt=r.DueAt,CreatedBy=actor.Id,CreatedAt=Now};
         if(w.Kind=="INTERNAL_REQUEST"){
+            Output.Require(r.AssigneeUserId!=w.CreatedBy,"INDEPENDENT_VERIFIER_REQUIRED",403);
             await ApplyInternalRequestType(w,ct,r.AssigneeUserId);
             var departments=await db.Memberships.Where(m=>m.UserId==actor.Id&&m.BranchId==r.BranchId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=Now&&(m.ValidTo==null||m.ValidTo>Now)).Select(m=>m.DepartmentId).Distinct().ToArrayAsync(ct);
             w.RequesterDepartmentId??=departments.Length==1?departments[0]:null;
@@ -390,6 +408,9 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             else if(action is "accept" or "reject" or "start" or "complete" or "cancel" or "progress"){
                 Output.Require(a?.AssigneeUserId==actor.Id||await RequestAuthority(w,ct),"RECEIVING_DEPARTMENT_AUTHORITY_REQUIRED",403);
             }
+            // Only the requester can verify. Reassignment cannot erase a prior assignment to the requester.
+            if(action is "assign" or "submit" or "accept" or "start" or "progress" or "complete")
+                await RequireIndependentRequester(w,action=="assign"?r.UserId:null,ct);
         }
         if(action is "triage" or "escalate"){
             Output.Require(!WorkRules.Terminal.Contains(w.Status),"WORK_ALREADY_TERMINAL");Output.Reason(r.Reason);
@@ -425,7 +446,13 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             }
             db.WorkAssignments.Add(new WorkAssignment{WorkId=id,BranchId=w.BranchId,AssigneeUserId=r.UserId.Value,AssignedBy=actor.Id,AssignedAt=now,AssignmentStatus="ACTIVE",Reason=r.Reason,
                 WorkdayAssignmentId=dispatch?.WorkdayAssignmentId,IsCrossFloorSupport=dispatch==null?null:r.IsCrossFloorSupport});
-            w.Status=w.Kind switch{"CLEANING" or "OPERATIONAL" or "INSPECTION"=>"ASSIGNED","REWORK"=>"PENDING_ACCEPTANCE","MAINTENANCE"=>"PENDING",_=>w.Status};
+            w.Status=w.Kind switch{
+                "CLEANING" or "OPERATIONAL" or "INSPECTION"=>"ASSIGNED",
+                "REWORK"=>"PENDING_ACCEPTANCE",
+                "INTERNAL_REQUEST" when w.Status is "ACCEPTED" or "IN_PROGRESS"=>"PENDING_ACCEPTANCE",
+                "MAINTENANCE"=>"PENDING",
+                _=>w.Status
+            };
             notifications.Add(w.BranchId,r.UserId.Value,"WORK_ASSIGNED",w.Title,id,null,r.OperationKey,true);
         } else if(action=="progress"){
             Output.Require(w.Kind is not ("CLEANING" or "REWORK"),"HOUSEKEEPING_PROGRESS_NOT_SUPPORTED",403);
@@ -438,6 +465,7 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             Output.Require(!WorkRules.Terminal.Contains(w.Status),"WORK_ALREADY_TERMINAL");Output.Reason(r.Reason);
             if(action=="handover-offer"){
                 Output.Require(a?.AssigneeUserId==actor.Id&&r.UserId!=null,"ASSIGNEE_REQUIRED",403);await access.Eligible(r.UserId!.Value,w.BranchId,ct);
+                if(w.Kind=="INTERNAL_REQUEST")await RequireIndependentRequester(w,r.UserId,ct);
                 await access.EligibleFor(r.UserId.Value,w.BranchId,WorkRules.Permission(w.Kind,"execute"),ct);
                 Event(w,"HANDOVER_OFFERED",r.OperationKey,r.Reason,before,r.UserId);notifications.Add(w.BranchId,r.UserId.Value,"HANDOVER_OFFERED",w.Title,id,null,r.OperationKey,true);
             }else{
@@ -445,10 +473,13 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
                 var offer=await db.WorkEvents.SingleOrDefaultAsync(e=>e.WorkEventId==r.RelatedId&&e.WorkId==id&&e.EventType=="HANDOVER_OFFERED"&&e.RecipientUserId==actor.Id,ct)??throw new ApiException(403,"HANDOVER_RECIPIENT_REQUIRED");
                 if(action=="handover-accept"){
                     await access.Eligible(actor.Id,w.BranchId,ct);Output.Require(a!=null&&a.AssigneeUserId==offer.ActorUserId,"HANDOVER_ASSIGNMENT_CHANGED");
+                    if(w.Kind=="INTERNAL_REQUEST")await RequireIndependentRequester(w,actor.Id,ct);
                     await access.EligibleFor(actor.Id,w.BranchId,WorkRules.Permission(w.Kind,"execute"),ct);
                     if(w.Kind=="CLEANING")await supplies.Release(id,r.OperationKey,ct);
                     await CloseTime(w,"REASSIGN",ct);now=Now;a!.EndedAt=now;a.AssignmentStatus="REASSIGNED";await db.SaveChangesAsync(ct);
                     db.WorkAssignments.Add(new WorkAssignment{WorkId=id,BranchId=w.BranchId,AssigneeUserId=actor.Id,AssignedBy=actor.Id,AssignedAt=now,AcceptedAt=now,AssignmentStatus="ACTIVE",Reason=r.Reason});
+                    if(w.Kind=="INTERNAL_REQUEST"&&w.Status=="PENDING_ACCEPTANCE")
+                        w.Status=WorkRules.Transition(w.Kind,w.Status,"accept");
                     if(w.Status=="IN_PROGRESS")w.Status=w.Kind=="OPERATIONAL"?"PAUSED":w.Kind is "CLEANING" or "REWORK" or "MAINTENANCE"?"ON_HOLD":w.Status;
                     if(w.Kind=="CLEANING"){
                         await db.SaveChangesAsync(ct);
@@ -563,6 +594,11 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         if(action=="pass"&&w.RoomId!=null)await readiness.Reevaluate(w.RoomId.Value,id,r.OperationKey,"INSPECTION_PASSED",ct);
         return (object)Output.Record(w);
     },ct);
+    private async Task RequireIndependentRequester(WorkItem work,long? recipientId,CancellationToken ct)
+    {
+        Output.Require(recipientId!=work.CreatedBy&&!await db.WorkAssignments.AnyAsync(a=>
+            a.WorkId==work.WorkId&&a.AssigneeUserId==work.CreatedBy,ct),"INDEPENDENT_VERIFIER_REQUIRED",403);
+    }
     private async Task EndAssignments(WorkItem w,DateTime now,CancellationToken ct){
         await CloseTime(w,w.Status=="CANCELLED"?"CANCEL":"COMPLETE",ct);
         foreach(var a in await db.WorkAssignments.Where(x=>x.WorkId==w.WorkId&&x.AssignmentStatus=="ACTIVE").ToArrayAsync(ct)){a.AssignmentStatus=w.Status=="CANCELLED"?"CANCELLED":"COMPLETED";a.EndedAt=Now;}

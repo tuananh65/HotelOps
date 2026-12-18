@@ -107,6 +107,8 @@ const errors: Record<string, string> = {
   ASSET_TYPE_IN_USE: "Loại tài sản đang được tham chiếu, không thể ngừng sử dụng.",
   ASSET_TYPE_UNAVAILABLE: "Loại tài sản không còn hoạt động hoặc không hợp lệ.",
   ASSET_CODE_IMMUTABLE: "Mã tài sản đã lưu không được thay đổi.",
+  LOST_ASSET_CANNOT_MOVE:
+    "Tài sản đang thất lạc. Khi tìm thấy, hãy cập nhật tình trạng trước khi di chuyển.",
   ASSET_CODE_EXHAUSTED: "Không thể cấp thêm mã trong dải này. Vui lòng kiểm tra danh mục.",
   ASSET_DEPARTMENT_REQUIRED: "Chọn bộ phận hợp lệ cho phòng chưa có liên kết bộ phận.",
   ASSET_BATCH_TOO_LARGE: "Mỗi lần chỉ được đăng ký tối đa 100 tài sản.",
@@ -321,6 +323,8 @@ const errors: Record<string, string> = {
     "Hoàn tất các mục checklist bắt buộc trước khi gửi hoặc kết luận đạt.",
   INVALID_CREDENTIALS: "Tên đăng nhập hoặc mật khẩu chưa đúng.",
   ACCOUNT_LOCKED: "Tài khoản tạm khóa. Vui lòng thử lại sau 15 phút.",
+  ACCOUNT_ALREADY_ACTIVATED:
+    "Tài khoản đã được kích hoạt. Không cần gửi lại lời mời.",
   STALE_ROW_VERSION: "Dữ liệu đã thay đổi. Tải lại trước khi thao tác tiếp.",
   ROOM_NO_LONGER_NEEDS_CLEANING:
     "Phòng không còn đủ điều kiện tạo yêu cầu dọn. Hãy chọn lại phòng từ danh sách mới.",
@@ -329,6 +333,8 @@ const errors: Record<string, string> = {
   SHIFT_EMPLOYEE_NOT_ELIGIBLE: "Nhân viên không còn đủ điều kiện cho ca này.",
   USER_HAS_WORKDAY_RESPONSIBILITIES:
     "Nhân viên còn ca đã phân hoặc đang làm. Hãy xử lý lịch trước khi thay đổi quyền truy cập.",
+  USER_HAS_ACTIVE_ASSIGNMENTS:
+    "Nhân viên còn công việc đang được phân công. Hãy kết thúc hoặc chuyển phân công trước khi thay đổi quyền truy cập.",
   ROLE_HAS_WORKDAY_RESPONSIBILITIES:
     "Vai trò đang được dùng cho nhân viên còn lịch làm việc. Hãy xử lý lịch trước khi đổi quyền.",
   OWN_SHIFT_REQUIRED: "Bạn chỉ được thao tác ca của mình.",

@@ -160,6 +160,111 @@ function cleaningApi(path) {
   if(path==="work/cleaning-dispatch") return dispatchResult([person(2)]);
   if(path.endsWith("/related")) return [];
 }
+
+for (const width of [320, 390]) {
+  test(`HK staff opens cleaning completion as a three-step page at ${width}px`, async t => {
+    const kind = width === 320 ? "REWORK" : "CLEANING";
+    const hash = `#cleaning?kind=${kind}&id=71`;
+    const work = {
+      workId: 71, kind, title: "Dọn phòng 101", branchId: 1, roomId: 1,
+      status: "IN_PROGRESS", rowVersion: "v1", actualStartAt: "2026-12-19T02:50:00Z",
+    };
+    const assignment = { assignmentId: 15, assigneeUserId: 9, assignmentStatus: "ACTIVE", acceptedAt: work.actualStartAt };
+    const consumables = [
+      ["DEMO-ITEM-2", "Dầu gội", "Chai", 10],
+      ["P0-FILL-BODYWASH", "Sữa tắm", "Chai", 10],
+      ["P0-FILL-TOOTHBRUSH", "Bàn chải đánh răng", "Cái", 10],
+      ["P0-FILL-TOOTHPASTE", "Kem đánh răng", "Tuýp", 10],
+      ["DEMO-ITEM-4", "Nước uống đóng chai", "Chai", 10],
+      ["P0-FILL-TOILETPAPER", "Giấy vệ sinh", "Cuộn", 5],
+    ].map(([code, name, unit, available], index) => ({
+      itemId: index + 1, code, name, unit, available, purpose: "CONSUMABLE", recorded: 0, reference: 2,
+    }));
+    const linen = [
+      ["LIN-SHEET", "Ga giường", 1], ["LIN-PILLOWCASE", "Vỏ gối", 2], ["DEMO-ITEM-3", "Khăn tắm", 2],
+    ].map(([code, name, roomQuantity], index) => ({
+      itemId: index + 7, code, name, unit: "Cái", available: roomQuantity * 5, purpose: "LINEN",
+      recorded: 0, reference: null, roomQuantity, recoverable: roomQuantity,
+    }));
+    const page = await render(t, "app", {
+      hash, role: "HK_STAFF", grants: ["CLEANING_VIEW", "CLEANING_EXECUTE", "ATTENDANCE_RECORD"],
+      setup: page => page.setViewportSize({ width, height: width === 320 ? 568 : 844 }),
+      respond: path => {
+        if (path === "workday/command-access") return { canOperate: true };
+        if (path === "workday") return {
+          today: "2026-12-19", currentMinute: 600,
+          shifts: [{ shiftId: 1, roleCode: "HK_STAFF", startMinute: 360, endMinute: 840 }],
+          active: { shiftId: 1, assignmentId: 12, name: "Ca sáng", status: "WORKING", workDate: "2026-12-19", canEnd: false },
+        };
+        if (path === "work") return list([work]);
+        if (path === "work/71") return {
+          work: resource(work), assignments: [resource(assignment)],
+          context: { branch: "Chi nhánh A", floor: "Tầng 1", room: "101" },
+        };
+        if (path === "work/71/material-checklist") return {
+          workId: work.workId, roomId: work.roomId, assignmentId: assignment.assignmentId, userId: assignment.assigneeUserId,
+          executionStartedAt: work.actualStartAt, version: "preview-v1", lines: [...consumables, ...linen],
+        };
+        if (path === "evidence") return resource({ attachmentId: 91 });
+        if (path === "work/71/actions/complete") {
+          work.status = "PENDING_INSPECTION";
+          return resource(work);
+        }
+        return cleaningApi(path);
+      },
+    });
+    const button = name => page.getByRole("button", { name, exact: true });
+    const checks = page.getByRole("checkbox", { name: /^Đã kiểm tra / });
+    const open = button("Gửi hoàn thành");
+    await expect(open).toBeVisible();
+    await expect(checks).toHaveCount(0);
+    await open.click();
+    await expect(page).toHaveURL("https://operations.test/" + hash + "&action=complete");
+    const expectStep = async (name, lines) => {
+      const heading = page.getByRole("heading", { name, exact: true });
+      await expect(heading).toBeVisible();
+      await expect.poll(() => heading.evaluate(element =>
+        element.getBoundingClientRect().top >= document.querySelector("header.topbar").getBoundingClientRect().bottom
+      ), { message: name + " must be below the sticky header" }).toBe(true);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(checks).toHaveCount(lines.length);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
+      for (const line of lines) {
+        await page.getByLabel(`Đã kiểm tra ${line.name}`, { exact: true }).check();
+      }
+    };
+    await expectStep("Vật tư tiêu hao", consumables);
+    for (const name of ["Tăng Dầu gội", "Giảm Dầu gội"]) {
+      const bounds = await button(name).boundingBox();
+      assert.ok(bounds.width >= 44 && bounds.height >= 44, name);
+    }
+    await button("Tiếp tục").click();
+    await expectStep("Đồ vải", linen);
+    await button("Tiếp tục").click();
+    await expectStep("Ảnh và gửi", []);
+    await expect(button("Xác nhận hoàn thành")).toBeDisabled();
+    if (kind === "CLEANING") {
+      await page.locator('input[type="file"][multiple]').setInputFiles({
+        name: "101.png", mimeType: "image/png",
+        buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl2MAAAAASUVORK5CYII=", "base64"),
+      });
+      await button("Xác nhận hoàn thành").click();
+      await expect(page).toHaveURL("https://operations.test/" + hash);
+      await expect(page.getByRole("dialog").locator(".work-status")).toContainText("Chờ kiểm tra");
+      await expect(open).toHaveCount(0);
+      return;
+    }
+    await button("Quay lại").click();
+    await expect(page.getByLabel("Đã kiểm tra Ga giường", { exact: true })).toBeChecked();
+    await button("Quay lại").click();
+    await expect(page.getByLabel("Đã kiểm tra Dầu gội", { exact: true })).toBeChecked();
+    await button("Quay lại").click();
+    await expect(page).toHaveURL("https://operations.test/" + hash);
+    await expect(open).toBeVisible();
+    await expect(checks).toHaveCount(0);
+  });
+}
+
 test("04 · stale room creation reloads the picker and sends only a fresh version", async t=>{
   const writes=[];
   const page=await render(t,"work",{props:workProps,hash:"#work?kind=CLEANING&create=1&room=1",
@@ -199,6 +304,28 @@ test("05 · floor filter precedes paging, one current room entry and compact boa
   await page.getByText("Điều phối theo cặp tầng",{exact:true}).click();
   await expect(page.getByText("Không có phòng chờ phù hợp.")).toBeVisible();
   await expect(page.getByText(/Tầng trống/)).toHaveCount(0);
+});
+
+test("06 · supervisor sees one workload alert and can call help only for an unstarted room",async t=>{
+  const workload={assigneeUserId:2,queuedCount:1,remainingMinutes:48,availableMinutes:35,
+    expectedEndAt:"2026-12-18T08:58:00Z",cutoffAt:"2026-12-18T08:45:00Z",overCapacity:true,canTransfer:true};
+  const waiting={...room,isRoom:false,workId:9,kind:"CLEANING",title:"Dọn 101",status:"ASSIGNED",assignee:"Lan",workload};
+  const running={...waiting,roomId:2,room:"102",workId:10,status:"IN_PROGRESS",workload:{...workload,canTransfer:false}};
+  const page=await render(t,"work",{props:workProps,respond:(path,req,params)=>{
+    if(path==="work/cleaning-queue")return {...queue([running,waiting]),timeZone:"Asia/Ho_Chi_Minh",overloadAlerts:[{assignee:"Lan",floors:"Tầng 1",workload}]};
+    if(path==="work/9")return {work:resource({...waiting,rowVersion:"v1"}),context:{room:"101"},
+      assignments:[resource({assignmentId:1,assignmentStatus:"ACTIVE"})],assignmentDetails:[{assignmentId:1,assignmentStatus:"ACTIVE",assignee:"Lan"}]};
+    if(path==="work/cleaning-dispatch" && params.get("workId")==="9" && params.get("support")==="true")
+      return dispatchResult([person(3,true)]);
+    return cleaningApi(path);
+  }});
+  await expect(page.locator(".cleaning-overload li")).toHaveCount(1);
+  await expect(page.locator(".cleaning-overload")).toContainText(/Lan · Tầng 1.*48 phút.*35 phút.*15:58.*15:45.*15 phút cuối ca/);
+  const assist=page.getByRole("button",{name:"Hỗ trợ dọn phòng",exact:true});
+  await expect(assist).toHaveCount(1);
+  await assist.click({timeout:3000});
+  await expect(page.locator(".action-form")).toContainText("Phòng 101 · Người nhận hiện tại: Lan");
+  await expect(page.getByLabel("Nhân viên hỗ trợ khác tầng").locator("option")).toHaveCount(2);
 });
 
 test("07 · reassignment explains blockers and refreshes the current recipient after conflict",async t=>{

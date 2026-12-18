@@ -143,7 +143,7 @@ public sealed partial class V3IntegrationTests
         await f.Login("OPERATION_MANAGER");var service=AssetServiceFor(f);var p=(await AssetPlan(f)) with{AssetTypeId=type};var preview=await service.PreviewRegistration(p,Ct);
         await service.RegisterAutomatic(new(p,preview.Version,Guid.NewGuid()),AssetCatalogFor(f),Ct);
         Assert.True(await f.Db.Assets.AnyAsync(a=>a.AssetTypeId==type&&a.RoomId==p.RoomIds[0]));
-        var roomService=new RoomService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,new(f.Db,f.Actor,f.Clock));
+        var roomService=new RoomService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,new(f.Db,f.Actor,f.Clock),f.Work);
         var detail=JsonSerializer.SerializeToElement(await roomService.History(p.RoomIds[0],Ct));
         Assert.Contains(detail.GetProperty("assets").EnumerateArray(),a=>a.GetProperty("AssetTypeId").GetInt64()==type);
         Assert.Equal(stock,await AssetInventorySnapshot(f));

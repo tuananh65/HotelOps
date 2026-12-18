@@ -90,8 +90,8 @@ public sealed partial class WorkService
     private sealed record ReplacementAssetOption(long AssetId,string Name);
     private async Task<ReplacementAssetOption[]> MissingReplacementOptions(WorkItem work,CancellationToken ct)
     {
-        var missing=await db.Assets.AsNoTracking().SingleAsync(a=>a.AssetId==work.AssetId,ct);
-        if(missing.AssetTypeId==null||missing.RoomId==work.RoomId)return [];
+        var missing=await db.Assets.AsNoTracking().SingleAsync(a=>a.AssetId==work.AssetId&&a.BranchId==work.BranchId,ct);
+        if(missing.AssetTypeId==null||!CanDeliverMissingAsset(work,missing))return [];
         var claimed=await ClaimedMissingReplacements(work.WorkId,ct);
         return await db.Assets.AsNoTracking().Where(a=>a.AssetId!=missing.AssetId&&a.BranchId==work.BranchId&&a.RoomId==work.RoomId
             &&a.AssetTypeId==missing.AssetTypeId&&a.IsActive&&a.RetiredAt==null&&(a.ConditionCode=="GOOD"||a.ConditionCode=="FAIR")&&!claimed.Contains(a.AssetId)

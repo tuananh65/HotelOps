@@ -142,15 +142,34 @@ public sealed partial class WorkService
         return events.GroupBy(e=>e.WorkId).Select(g=>JsonSerializer.Deserialize<MissingAssetDelivery>(g.MaxBy(e=>e.WorkEventId)!.SnapshotJson!)!.ReplacementAssetId).Distinct().ToArray();
     }
 
-    private async Task ValidateMissingReplacement(WorkItem work,long replacementId,CancellationToken ct)
+    private static bool CanDeliverMissingAsset(WorkItem work,Asset missing)=>
+        work.RoomId!=null&&(missing.RoomId!=work.RoomId||
+            missing.ConditionCode=="LOST"&&missing.IsActive&&missing.RetiredAt==null);
+
+    private async Task ValidateMissingReplacement(WorkItem work,long replacementId,RoomIssueActionRequest? delivery,CancellationToken ct)
     {
-        var missing=await db.Assets.AsNoTracking().SingleAsync(a=>a.AssetId==work.AssetId&&a.BranchId==work.BranchId,ct);
-        Output.Require(missing.RoomId!=work.RoomId,"MISSING_ASSET_STILL_ASSIGNED_TO_ROOM");
+        var missing=await db.Assets.SingleAsync(a=>a.AssetId==work.AssetId&&a.BranchId==work.BranchId,ct);
+        Output.Require(delivery==null?missing.RoomId!=work.RoomId:CanDeliverMissingAsset(work,missing),"MISSING_ASSET_STILL_ASSIGNED_TO_ROOM");
         Output.Require(missing.AssetTypeId!=null&&await db.Assets.AnyAsync(a=>a.AssetId==replacementId&&a.AssetId!=missing.AssetId
             &&a.BranchId==work.BranchId&&a.RoomId==work.RoomId&&a.AssetTypeId==missing.AssetTypeId&&a.IsActive&&a.RetiredAt==null
             &&(a.ConditionCode=="GOOD"||a.ConditionCode=="FAIR")),"INVALID_REPLACEMENT_ASSET");
         Output.Require(!(await ClaimedMissingReplacements(work.WorkId,ct)).Contains(replacementId),"REPLACEMENT_ASSET_ALREADY_USED");
-        Output.Require(!await db.WorkItems.AnyAsync(w=>w.AssetId==replacementId&&w.Kind=="INCIDENT"&&w.Status!="CANCELLED"&&w.Status!="CLOSED"),"REPLACEMENT_ASSET_HAS_OPEN_INCIDENT");
+        Output.Require(!await db.WorkItems.AnyAsync(w=>w.AssetId==replacementId&&w.Kind=="INCIDENT"&&w.Status!="CANCELLED"&&w.Status!="CLOSED",ct),"REPLACEMENT_ASSET_HAS_OPEN_INCIDENT");
+
+        // Older LOST records retained the room. Only the manager's validated
+        // handover can detach one, never the inspector or a read of the options.
+        if(delivery!=null&&missing.RoomId==work.RoomId){
+            var before=new{missing.RoomId,missing.ConditionCode};
+            db.AssetEvents.Add(new AssetEvent{
+                BranchId=work.BranchId,AssetId=missing.AssetId,EventType="REPLACEMENT_OUT",
+                FromRoomId=missing.RoomId,SourceWorkId=work.WorkId,ActorUserId=actor.Id,
+                OldCondition=missing.ConditionCode,NewCondition=missing.ConditionCode,
+                OperationKey=delivery.OperationKey,Note=delivery.Note,OccurredAt=Now
+            });
+            missing.RoomId=null;
+            audit.Add("Asset",missing.AssetId,"REPLACEMENT_OUT",work.BranchId,before,
+                new{missing.RoomId,missing.ConditionCode,work.WorkId,ReplacementAssetId=replacementId},delivery.OperationKey);
+        }
     }
 
     private async Task<object> ActMissingAssetDelivery(WorkItem work,IssueData info,string? stage,string command,RoomIssueActionRequest request,string hash,CancellationToken ct)
@@ -174,7 +193,7 @@ public sealed partial class WorkService
         Output.Require(request.RoomRowVersion!=null,"ROOM_VERSION_REQUIRED",400);
         var room=await db.Rooms.SingleAsync(r=>r.RoomId==work.RoomId&&r.BranchId==work.BranchId,ct);
         Output.Version(room.RowVersion,request.RoomRowVersion!);
-        if(command!="inspection-fail")await ValidateMissingReplacement(work,replacementId,ct);
+        if(command!="inspection-fail")await ValidateMissingReplacement(work,replacementId,delivery?request:null,ct);
         var before=work.Status;var passed=command=="inspection-pass";
         var next=delivery?"ASSET_DELIVERED":passed?"INSPECTION_PASSED":"ASSET_DELIVERY_REJECTED";
         if(passed){work.Status="CLOSED";work.VerifiedBy=actor.Id;work.VerifiedAt=Now;work.ClosedAt=Now;}

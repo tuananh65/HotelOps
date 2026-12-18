@@ -74,7 +74,12 @@ export function nextCommands(
   assigned: boolean,
   accepted: boolean,
   creator: boolean,
+  requestAssignmentConflict = assigned && creator,
 ) {
+  if (kind === "INTERNAL_REQUEST" && requestAssignmentConflict) {
+    if (status === "COMPLETED" && creator) return ["reopen"];
+    return terminal.includes(status) ? [] : ["cancel"];
+  }
   const result: string[] = [];
   if (assigned) {
     if (

@@ -5,6 +5,7 @@ import { api, fields, message, type Page, type Row } from "./api";
 import { useAuth } from "./auth";
 import { Dialog, Empty, Pager, State, useQuery } from "./ui";
 import { catalogs, type Field } from "./catalog-specs";
+import { suggestAssetTypeCode } from "./asset-types";
 import RolePermissions from "./role-permissions";
 import HotelSelector from "./hotel-selector";
 import { readCatalogRows, useCatalogRows } from "./use-catalog-rows";
@@ -213,6 +214,9 @@ export default function Catalog({
       ? can(spec.write, false)
       : canGlobal(spec.write));
   if (!spec) return <Empty>Không có danh mục trong phạm vi được cấp.</Empty>;
+  const assetType = spec.id === "references" && editing?.kind === "ASSET_TYPE";
+  const generatedCode = (key: string) =>
+    !editing?.[spec.key] && !assetType && ["code", "assetCode"].includes(key);
   const simpleStructureList = ["room-types", "departments"].includes(spec.id);
   const showStatus =
     spec.id !== "roles" &&
@@ -290,7 +294,7 @@ export default function Catalog({
         continue;
       if (isAdmin && f.key === "isActive") continue;
       if (spec.id === "permissions" && f.key !== "isActive") continue;
-      if (!editing[spec.key] && ["code", "assetCode"].includes(f.key)) continue;
+      if (generatedCode(f.key)) continue;
       if (spec.id === "references" && editing[spec.key] && f.key === "kind")
         continue;
       if (spec.id === "roles" && editing[spec.key] && f.key === "code")
@@ -866,8 +870,7 @@ export default function Catalog({
                     !(spec.id === "locations" && f.key === "floorNumber") &&
                     !(isAdmin && f.key === "isActive") &&
                     (spec.id !== "permissions" || f.key === "isActive") &&
-                    (editing[spec.key] ||
-                      !["code", "assetCode"].includes(f.key)) &&
+                    !generatedCode(f.key) &&
                     !(
                       spec.id === "assets" &&
                       editing[spec.key] &&
@@ -876,8 +879,29 @@ export default function Catalog({
                 )
                 .map((f) => (
                   <label key={f.key}>
-                    {f.label}
-                    {f.lookup ? (
+                    {assetType && f.key === "code"
+                      ? "Mã loại tài sản"
+                      : f.label}
+                    {assetType && f.key === "code" ? (
+                      <input
+                        name="code"
+                        required
+                        readOnly={!!editing[spec.key]}
+                        maxLength={60}
+                        pattern="[A-Za-z0-9][A-Za-z0-9_\-]*"
+                        title="Bắt đầu bằng chữ cái hoặc số, chỉ dùng chữ cái không dấu, số, dấu gạch dưới và gạch ngang."
+                        value={
+                          editing.code ??
+                          suggestAssetTypeCode(editing.name ?? "")
+                        }
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            code: e.target.value.toUpperCase(),
+                          })
+                        }
+                      />
+                    ) : f.lookup ? (
                       <Lookup
                         field={f}
                         onReady={onReady}
@@ -901,6 +925,12 @@ export default function Catalog({
                           f.key === "kind"
                         }
                         defaultValue={editing[f.key] || f.choices[0][0]}
+                        onChange={
+                          spec.id === "references" && f.key === "kind"
+                            ? (e) =>
+                                setEditing({ ...editing, kind: e.target.value })
+                            : undefined
+                        }
                       >
                         {f.choices.map(([v, n]) => (
                           <option key={v} value={v}>
@@ -919,6 +949,14 @@ export default function Catalog({
                         }
                         required={f.required}
                         maxLength={f.max}
+                        onChange={
+                          spec.id === "references" &&
+                          f.key === "name" &&
+                          !editing[spec.key]
+                            ? (e) =>
+                                setEditing({ ...editing, name: e.target.value })
+                            : undefined
+                        }
                         defaultValue={
                           f.type === "checkbox"
                             ? undefined

@@ -64,7 +64,19 @@ public sealed class TemplateService(HotelOpsCompactDbContext db,Access access,Ac
         Output.Require(!await db.ChecklistTemplates.AnyAsync(t=>t.BranchId==r.BranchId&&t.Code==r.Code&&t.Kind!=r.Kind,ct),"CHECKLIST_KIND_MISMATCH");
         var version=(await db.ChecklistTemplates.Where(t=>t.BranchId==r.BranchId&&t.Code==r.Code).MaxAsync(t=>(int?)t.VersionNo,ct)??0)+1;
         var t=new ChecklistTemplate{BranchId=r.BranchId,Code=r.Code,Name=r.Name,Kind=r.Kind,VersionNo=version,CreatedBy=actor.Id,IsActive=true};db.ChecklistTemplates.Add(t);await db.SaveChangesAsync(ct);
-        db.ChecklistItems.AddRange(r.Items.Select((i,n)=>new ChecklistItem{ChecklistTemplateId=t.ChecklistTemplateId,LineNo=n+1,Description=i.Description,IsRequired=i.IsRequired,Weight=i.Weight}));await db.SaveChangesAsync(ct);
+        var items=r.Items.Select((i,n)=>new ChecklistItem{
+            ChecklistTemplateId=t.ChecklistTemplateId,LineNo=n+1,Description=i.Description,
+            IsRequired=i.IsRequired,Weight=i.Weight
+        }).ToArray();
+        db.ChecklistItems.AddRange(items);
+        await db.SaveChangesAsync(ct);
+        // The database-first model treats decimal zero as an unset default on insert.
+        // Restore explicit zeroes while the draft is still editable in this transaction.
+        var zeroWeights=items.Where(i=>r.Items[i.LineNo-1].Weight==0m&&i.Weight!=0m).ToArray();
+        if(zeroWeights.Length>0){
+            foreach(var item in zeroWeights)item.Weight=0m;
+            await db.SaveChangesAsync(ct);
+        }
         t.PublishedAt=clock.GetUtcNow().UtcDateTime;await db.SaveChangesAsync(ct);audit.Add("ChecklistTemplate",t.ChecklistTemplateId,"PUBLISH",r.BranchId);return (object)Output.Record(t);
     },ct);
     public Task<object> Schedule(TemplateRequest r,CancellationToken ct)=>atomic.Run(async()=>{

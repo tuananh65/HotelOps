@@ -65,3 +65,14 @@ test("internal requests verify only for creator", () => {
     ),
   );
 });
+test("a requester with assignment history can reopen for cancellation but never verify", () => {
+  const actions = (status, assigned, creator) =>
+    nextCommands("INTERNAL_REQUEST", status, assigned, true, creator, true);
+  assert.deepEqual(actions("COMPLETED", true, true), ["reopen"]);
+  assert.deepEqual(actions("COMPLETED", false, true), ["reopen"]);
+  assert.deepEqual(actions("COMPLETED", true, false), []);
+  assert.deepEqual(actions("ACCEPTED", true, true), ["cancel"]);
+  assert.deepEqual(actions("CANCELLED", false, true), []);
+  assert.equal(permission("INTERNAL_REQUEST", "reopen"), "IR_CREATE");
+  assert.equal(permission("INTERNAL_REQUEST", "cancel"), "IR_PROCESS");
+});
