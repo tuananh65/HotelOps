@@ -12,11 +12,12 @@ import "./housekeeping-mobile.css";
 import "./housekeeping-workspace.css";
 import "./maintenance-detail.css";
 import PageToolbar from "./page-toolbar";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import {
   action,
   api,
+  ApiError,
   fields,
   message,
   type Row,
@@ -50,6 +51,12 @@ import {
   permission,
   terminal,
 } from "./workflow";
+function InspectionReason({ reviews = [], before }: { reviews?: Row[]; before?: number }) {
+  const failure = reviews.find((review) => review.result === "FAIL" && (!before || review.workId < before));
+  if (!failure) return null;
+  return <p>Lý do không đạt: {failure.completionNote || failure.findings?.[0]?.description || "Chưa có ghi chú"}</p>;
+}
+
 export default function Work({
   onlyKind,
   allowedKinds,
@@ -167,6 +174,7 @@ export default function Work({
   const materialDraft = useRef<WorkMaterialDraft | null>(null);
   const [cleaningRoom, setCleaningRoom] = useState<Row | null>(null);
   const [dispatchReady, setDispatchReady] = useState(false);
+  const [dispatchHint, setDispatchHint] = useState("");
   const [dispatchSupport, setDispatchSupport] = useState(false);
   const requestTypes = useQuery(
     kind === "INTERNAL_REQUEST" && creating
@@ -305,7 +313,7 @@ export default function Work({
       revision,
     ),
     detail = useQuery(id ? `work/${id}` : null, revision),
-    options = useQuery(`workspace/options?branchId=${branch}`);
+    options = useQuery(`workspace/options?branchId=${branch}`, revision);
   const related = useQuery(id ? `work/${id}/related` : null, revision);
   const ownTime = useQuery(
     can("TASK_VIEW") ? `insights/time?branchId=${branch}` : null,
@@ -351,8 +359,8 @@ export default function Work({
     new URLSearchParams(location.hash.split("?")[1]).get("parent"),
   );
   const exactParent = useQuery(
-    creating && parentId && ["INSPECTION", "REWORK"].includes(kind)
-      ? `work/${parentId}`
+    creating && (parentDraft?.workId || parentId) && ["INSPECTION", "REWORK"].includes(kind)
+      ? `work/${parentDraft?.workId || parentId}`
       : null,
   );
   const creationParent = parentDraft || exactParent.data?.work?.fields;
@@ -366,7 +374,49 @@ export default function Work({
         a.assigneeUserId === profile.user.fields.userId &&
         a.assignmentStatus === "ACTIVE",
     );
+  const assigningCleaning = command === "assign" && ["CLEANING", "REWORK"].includes(w?.kind);
+  const canReassign = ["PENDING_ASSIGNMENT", "ASSIGNED", "PENDING_ACCEPTANCE", "ACCEPTED", "IN_PROGRESS", "ON_HOLD"].includes(w?.status);
+  const assignmentBlocked = assigningCleaning && (detail.loading || !canReassign || !dispatchReady);
   const events = fields(detail.data?.events);
+  const handoverLink = useRef(
+    housekeeping && new URLSearchParams(location.hash.split("?")[1]).get("handover") === "1" ? id : null,
+  );
+  useEffect(() => {
+    if (!id || handoverLink.current !== id || !detail.data) return;
+    handoverLink.current = null;
+    if (detail.data.capabilities?.canAcceptHandover)
+      setCommand("accept-handover-request");
+  }, [id, detail.data]);
+  const waitingDetail = useRef<number | null>(null);
+  useEffect(() => {
+    if (!cleaningCurrent || !housekeepingStaff || !id) {
+      waitingDetail.current = null;
+      return;
+    }
+    if (detail.data?.capabilities?.hasPendingHandover) waitingDetail.current = id;
+    if (waitingDetail.current === id && detail.error &&
+        [403, 404].includes((detail.error as { status?: number }).status ?? 0)) {
+      setId(null);
+      setCommand("");
+      setError("");
+    }
+  }, [cleaningCurrent, housekeepingStaff, id, detail.data, detail.error]);
+  const awaitingHandover = cleaningCurrent && housekeepingStaff &&
+    (detail.data?.capabilities?.hasPendingHandover ||
+      query.data?.items.some((item) => item.fields.handoverRequestedAt));
+  useEffect(() => {
+    if (!awaitingHandover || pending) return;
+    // A reassigned employee can lose access to both the detail and its notification.
+    const refresh = () => {
+      if (document.visibilityState === "visible") bump((value) => value + 1);
+    };
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [awaitingHandover, pending]);
   const maintenanceReports = events.filter((e) =>
     ["COMPLETE", "MAINTENANCE_UNREPAIRABLE"].includes(e.eventType),
   );
@@ -567,7 +617,21 @@ export default function Work({
       }
       bump((x) => x + 1);
     } catch (e) {
-      setError(message(e));
+      const assigning = ["CLEANING", "REWORK"].includes(kind) &&
+        (path === "work" || path.endsWith("/actions/assign"));
+      const conflict = assigning && e instanceof ApiError && e.status === 409 &&
+        /^(STALE_ROW_VERSION|CONCURRENCY_CONFLICT|HOUSEKEEPING_WORK_ALREADY_ACTIVE|ROOM_NO_LONGER_NEEDS_CLEANING|ROOM_CYCLE_NO_LONGER_CURRENT|ROOM_UNAVAILABLE|ASSIGNMENT_NOT_ALLOWED|CLEANING_(ASSIGNEE|NEXT_SLOT|UNFINISHED|SHIFT_TIME|SUPPORT|NO_ELIGIBLE))/.test(e.code);
+      if (conflict) {
+        setDispatchReady(false);
+        if (creating && kind === "CLEANING") {
+          setCleaningRoom(null);
+          setRequestedRoom(undefined);
+          setDispatchSupport(false);
+        }
+        setError("Dữ liệu vừa thay đổi. Vui lòng kiểm tra và chọn lại.");
+      } else {
+        setError(message(e));
+      }
       if (!creating || ["CLEANING", "REWORK"].includes(kind))
         bump((x) => x + 1);
     } finally {
@@ -976,6 +1040,12 @@ export default function Work({
                       >
                         <td>
                           <strong>{r.title}</strong>
+                          {r.kind === "REWORK" && <small className="cleaning-round">Lần làm lại #{r.workId}</small>}
+                          {r.status === "REWORK_REQUIRED" && <small className="cleaning-round">Lượt dọn gốc đã kết thúc</small>}
+                          {r.supportFloors && <small><strong>Hỗ trợ khác tầng</strong> · Phụ trách {r.supportFloors} → Phòng {r.roomCode || r.roomId}</small>}
+                          {r.handoverRequestedAt && (
+                            <small role="status">Đang chờ bàn giao · Chặn kết thúc ca</small>
+                          )}
                           <small>
                             {r.roomId
                               ? "Phòng " +
@@ -1239,6 +1309,7 @@ export default function Work({
                           value={creationParent.workId}
                         />
                         <p>{creationParent.title}</p>
+                        {kind === "REWORK" && <InspectionReason reviews={exactParent.data?.reviews} />}
                       </>
                     ) : (
                       <select
@@ -1323,6 +1394,9 @@ export default function Work({
                         nhánh này để tạo yêu cầu dọn phòng.
                       </AlertPopup>
                     )}
+                    {kind === "REWORK" && (
+                      <p>Người dự kiến làm lại được chọn theo tầng và thời gian còn trong ca. Khi giao ca, chọn trong danh sách nếu có nhiều người rảnh. Tích Hỗ trợ dọn phòng để chọn người khác tầng đủ điều kiện.</p>
+                    )}
                     <CleaningDispatchFields
                       key={`create-${cleaningRoom?.roomId ?? creationParent?.workId ?? "empty"}`}
                       roomId={cleaningRoom?.roomId ?? creationParent?.roomId}
@@ -1333,6 +1407,7 @@ export default function Work({
                       pending={pending || !cleaningOptions.data?.canCreate}
                       initialSupport={dispatchSupport}
                       onReady={setDispatchReady}
+                      onHint={setDispatchHint}
                     />
                   </State>
                 ) : (
@@ -1414,6 +1489,15 @@ export default function Work({
                     Hạn hoàn thành
                     <input type="datetime-local" name="dueAt" />
                   </label>
+                )}
+                {["CLEANING", "REWORK"].includes(kind) && !pending && (
+                  <p className="hint" aria-live="polite">
+                    {cleaningOptions.loading || (parentId > 0 && exactParent.loading)
+                      ? "Đang kiểm tra phòng và ca làm việc…"
+                      : cleaningOptions.error ? "Chưa tải được thông tin ca làm việc."
+                      : !cleaningOptions.data?.canCreate ? "Bạn cần có ca đang làm tại chi nhánh này."
+                      : dispatchHint}
+                  </p>
                 )}
                 <button
                   className="primary"
@@ -1519,6 +1603,12 @@ export default function Work({
                   )}
                 </div>
                 <p>{w.description}</p>
+                {(w.kind === "REWORK" || w.status === "REWORK_REQUIRED") && (
+                  <>
+                    <strong>{w.kind === "REWORK" ? `Lần làm lại #${w.workId}` : "Lượt dọn gốc đã kết thúc"}</strong>
+                    <InspectionReason reviews={detail.data?.reviews} before={w.kind === "REWORK" ? w.workId : undefined} />
+                  </>
+                )}
                 {(personal ||
                   coordinator ||
                   housekeeping ||
@@ -1553,7 +1643,7 @@ export default function Work({
                           Người giao: {a.assignedBy} · {timestamp(a.assignedAt)}
                         </p>
                         <p>
-                          Người nhận: {a.assignee || "—"} ·{" "}
+                          {a.assignmentStatus === "REASSIGNED" ? "Người nhận trước" : "Người nhận"}: {a.assignee || "—"} ·{" "}
                           {a.acceptedAt
                             ? `Giờ nhận: ${timestamp(a.acceptedAt)}`
                             : "Chưa nhận việc"}
@@ -1561,7 +1651,12 @@ export default function Work({
                         {assignments.find(
                           (entry) => entry.assignmentId === a.assignmentId,
                         )?.isCrossFloorSupport === true && (
-                          <p>Giao hỗ trợ ngoài cặp tầng phụ trách.</p>
+                          <p>
+                            <strong>Hỗ trợ khác tầng</strong> · Phụ trách{" "}
+                            {detail.data?.supportAssignments?.find((s: Row) => s.assignmentId === a.assignmentId)?.floors || "chưa rõ tầng"}
+                            {" → "}{detail.data?.context?.floor} · Phòng {detail.data?.context?.room || w.roomId}
+                            {" · "}{a.assignmentStatus === "ACTIVE" ? label(w.status) : a.assignmentStatus === "REASSIGNED" ? "Đã giao lại" : label(a.assignmentStatus)}
+                          </p>
                         )}
                         {!paperHousekeeping && w.kind !== "MAINTENANCE" && (
                           <p>{label(a.assignmentStatus)}</p>
@@ -1637,6 +1732,8 @@ export default function Work({
                             detail.data?.capabilities
                               ?.canRecordPaperInspection === true && (
                               <PaperInspection
+                                key={w.workId}
+                                room={detail.data.context?.room}
                                 work={w}
                                 related={fields(related.data)}
                                 reviews={detail.data?.reviews || []}
@@ -1755,6 +1852,7 @@ export default function Work({
                             setError("");
                           }}
                         >
+                          {r.kind === "REWORK" ? `Làm lại #${r.workId} · ` : r.kind === "CLEANING" ? `Việc gốc #${r.workId} · ` : ""}
                           {r.title} · <Badge value={r.status} />
                         </button>
                       ))}
@@ -1781,8 +1879,9 @@ export default function Work({
                 )}
                 {detail.data?.capabilities?.hasPendingHandover && (
                   <p className="panel" role="status">
-                    Đang chờ giám sát tiếp nhận bàn giao. Bạn không thể nhận
-                    hoặc bắt đầu công việc này.
+                    {detail.data.capabilities.canAcceptHandover
+                      ? "Nhân viên đang chờ bạn tiếp nhận bàn giao."
+                      : "Đang chờ bàn giao. Việc này đang chặn kết thúc ca. Bạn không thể nhận hoặc bắt đầu việc này."}
                   </p>
                 )}
                 <div className="work-detail-actions">
@@ -1959,12 +2058,7 @@ export default function Work({
                         onSubmit={(e) => {
                           e.preventDefault();
                           if (pending || actionLocked.current) return;
-                          if (
-                            command === "assign" &&
-                            ["CLEANING", "REWORK"].includes(w.kind) &&
-                            !dispatchReady
-                          )
-                            return;
+                          if (assignmentBlocked) return;
                           if (
                             otherActiveWork &&
                             ["start", "resume"].includes(command)
@@ -2085,19 +2179,28 @@ export default function Work({
                               </label>
                             </State>
                           )}
-                        {command === "assign" &&
-                          ["CLEANING", "REWORK"].includes(kind) && (
-                            <CleaningDispatchFields
-                              key={`assign-${w.workId}`}
-                              roomId={w.roomId}
-                              workId={w.workId}
-                              name="userId"
-                              revision={revision}
-                              pending={pending}
-                              initialSupport={dispatchSupport}
-                              onReady={setDispatchReady}
-                            />
-                          )}
+                        {assigningCleaning && (
+                          <>
+                            <p>
+                              <strong>Phòng {detail.data?.context?.room || w.roomCode || w.roomId}</strong>
+                              {" · Người nhận hiện tại: "}
+                              {detail.data?.assignmentDetails?.find((a: Row) => a.assignmentStatus === "ACTIVE")?.assignee || "Chưa phân công"}
+                            </p>
+                            {!detail.loading && canReassign && (
+                              <CleaningDispatchFields
+                                key={`assign-${w.workId}-${w.rowVersion}`}
+                                roomId={w.roomId}
+                                workId={w.workId}
+                                name="userId"
+                                revision={0}
+                                pending={pending}
+                                initialSupport={dispatchSupport}
+                                onReady={setDispatchReady}
+                                onHint={setDispatchHint}
+                              />
+                            )}
+                          </>
+                        )}
                         {command === "route" && (
                           <label>
                             Bộ phận nhận
@@ -2182,14 +2285,19 @@ export default function Work({
                             />
                           </label>
                         )}
+                        {assignmentBlocked && !pending && (
+                          <p className="hint" aria-live="polite">
+                            {detail.loading ? "Đang cập nhật công việc…" : canReassign
+                              ? dispatchHint
+                              : `Công việc ở trạng thái ${label(w.status)}, không thể phân công lại.`}
+                          </p>
+                        )}
                         <ConfirmationActions
                           pending={pending}
                           disabled={
                             (otherActiveWork &&
                               ["start", "resume"].includes(command)) ||
-                            (command === "assign" &&
-                              ["CLEANING", "REWORK"].includes(w.kind) &&
-                              !dispatchReady)
+                            assignmentBlocked
                           }
                           cancel={() => setCommand("")}
                         />
@@ -2200,7 +2308,7 @@ export default function Work({
                     )}
                   </WorkActionModal>
                 )}
-                {error && !(modalActions && command) && (
+                {error && !creating && !deriving && !(modalActions && command) && (
                   <AlertPopup tone="error">{error}</AlertPopup>
                 )}
                 {technical && detail.data?.maintenance && (

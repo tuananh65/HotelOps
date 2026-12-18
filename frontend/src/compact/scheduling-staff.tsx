@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState } from "react";
+import { calendarDate } from "./date-display";
 import { Users } from "lucide-react";
 import { dateKey, type Row } from "./api";
 import { useAuth } from "./auth";
@@ -222,7 +223,7 @@ export default function SchedulingStaff() {
                       );
                       return (
                         <tr key={a.assignmentId}>
-                          <td>{a.workDate}</td>
+                          <td>{calendarDate(a.workDate)}</td>
                           <td>
                             {shift?.name}
                             <small>

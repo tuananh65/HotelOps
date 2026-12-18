@@ -6,7 +6,7 @@ import { chromium, expect } from "@playwright/test";
 
 async function fixture(component, props, respond, role = "HK_STAFF", granted = null) {
   const bundle = await build({
-    stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import {useVietnameseValidation} from './src/compact/form-validation';import Component from './src/compact/${component}';function Fixture(){useVietnameseValidation();return <Auth><Component {...${JSON.stringify(props)}} close={()=>{}} saved={id=>window.saved=id}/></Auth>;}createRoot(document.getElementById('root')).render(<Fixture/>);` },
+    stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import {useVietnameseValidation} from './src/compact/form-validation';import Component from './src/compact/${component}';function Fixture(){useVietnameseValidation(); const [revision,reopen] = React.useState(0); return <Auth><Component key={revision} {...${JSON.stringify(props)}} close={()=>{}} saved={id=>{window.saved=id;reopen(n=>n+1)}}/></Auth>;}createRoot(document.getElementById('root')).render(<Fixture/>);` },
     bundle: true, write: false, outfile: "test.js", format: "iife", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"test"', "import.meta.env": "{}" },
   });
@@ -85,7 +85,7 @@ test("merged additional form accepts short reasons and rejects whitespace with V
     assert.equal(writes[0].reason, "X");
     await reason.fill("Hủy");
     await submit.click();
-    await expect.poll(() => f.page.evaluate(() => window.saved)).toBe(44);
+    await closeReceipt(f.page, 44);
     assert.equal(writes.length, 2);
     assert.deepEqual(writes[1].items, [{ itemId: 22, quantity: 1 }]);
     assert.deepEqual(f.errors, []);
@@ -109,7 +109,7 @@ test("zero holdings initial request uses MR endpoint and uncertain retry freezes
     await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
     await expect(f.page.getByRole("button",{name:"Thử gửi lại",exact:true})).toBeEnabled();
     await f.page.getByRole("button",{name:"Thử gửi lại",exact:true}).click();
-    await expect.poll(()=>f.page.evaluate(()=>window.saved)).toBe(44);
+    await closeReceipt(f.page, 44);
     assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);
     assert.equal(writes[0].initial,true);assert.equal(writes[0].branchId,7);assert.equal(writes[0].warehouseId,31);
     assert.equal(writes[0].allocationId,undefined);assert.deepEqual(writes[0].items,[{itemId:22,quantity:3},{itemId:24,quantity:4}]);
@@ -177,9 +177,9 @@ test("mixed intent requires assigned room and keeper, retries the entire atomic 
     await expect(f.page.getByRole("checkbox",{name:"Chọn tất cả vật tư trong nhóm hiện tại"})).toBeDisabled();
     await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
     await f.page.getByRole("button",{name:"Thử gửi lại",exact:true}).click();
-    await expect(f.page.getByRole("region",{name:"Kết quả gửi yêu cầu"})).toContainText("#102");
+    await expect(f.page.getByRole("status",{name:"Kết quả gửi yêu cầu"})).toContainText("#102");
     assert.deepEqual(writes[0],writes[1]);assert.equal(writes[0].items.length,3);assert.equal(writes[0].roomWorkId,71);assert.equal(writes[0].roomRecipientId,undefined);
-    await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toBeDisabled();
+    await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toHaveCount(0);
     assert.equal(await f.page.evaluate(()=>window.saved),undefined);assert.deepEqual(f.errors,[]);
   }finally{await f.browser.close();}
 });
@@ -201,6 +201,13 @@ test("definitive business rejection unlocks correction and additional request ke
     assert.equal(writes[1].items[0].quantity,3);
   }finally{await f.browser.close();}
 });
+
+async function closeReceipt(page, id) {
+  await expect(page.getByRole("status", {name:"Kết quả gửi yêu cầu"})).toContainText("#" + id);
+  await expect(page.getByRole("button", {name:"Gửi yêu cầu", exact:true})).toHaveCount(0);
+  await page.getByRole("button", {name:"Đóng", exact:true}).click();
+  await expect.poll(() => page.evaluate(() => window.saved)).toBe(id);
+}
 
 test("category selection, indeterminate select-all, summaries and reset preserve only chosen items",async()=>{
   const writes=[];
@@ -227,7 +234,7 @@ test("category selection, indeterminate select-all, summaries and reset preserve
     await expect(all).toBeDisabled();await expect(f.page.getByText(/Dành cho bộ phận bảo trì/)).toBeVisible();
     await f.page.getByRole("textbox",{name:"Lý do yêu cầu"}).fill("Bổ sung đúng vật tư đã chọn");
     await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
-    await expect.poll(()=>f.page.evaluate(()=>window.saved)).toBe(55);
+    await closeReceipt(f.page, 55);
     assert.deepEqual(writes[0].items,[{itemId:23,quantity:2}]);assert.equal(writes.length,1);
     await expect(f.page.getByRole("heading",{name:"Đã chọn 0 loại vật tư"})).toBeVisible();
     await expect(f.page.getByRole("textbox",{name:"Lý do yêu cầu"})).toHaveValue("");

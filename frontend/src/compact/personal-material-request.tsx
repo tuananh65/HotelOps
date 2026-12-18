@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { calendarDate } from "./date-display";
 import { api, ApiError, message, type Row } from "./api";
 import { useAuth } from "./auth";
 import { AlertPopup } from "./alert-popup";
@@ -9,7 +10,6 @@ import "./personal-material-request.css";
 
 const sections: Record<string, string> = { TOOLS: "Dụng cụ vệ sinh", ROOM: "Vật tư tiêu hao phòng", LINEN: "Đồ vải sạch" };
 const purposes: Record<string,string> = { PERSONAL: "Vật tư cá nhân", LINEN: "Đồ vải · yêu cầu phối hợp", ROOM: "Cấp đồ dùng phòng" };
-const originalDate = (date: string) => date?.split("-").reverse().join("/");
 
 export default function PersonalMaterialRequest({ initial, close, saved }: {
   initial: boolean; close: () => void; saved: (id: number) => void;
@@ -53,6 +53,20 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
   const hasLinen = initial ? required.some(i => i.section === "LINEN") : chosen.some(i => i.purpose === "LINEN"), hasRoom = chosen.some(i => i.purpose === "ROOM");
   const roomOptions = useQuery(permitted && hasRoom ? `requests/materials/rooms?branchId=${branch}` : null, revision, false);
   if (!permitted) return <Dialog title="Vật tư cá nhân" close={close}><p>Chức năng yêu cầu đầu và giữa ca dành cho nhân viên buồng phòng đủ quyền. Kỹ thuật viên yêu cầu vật tư tại công việc bảo trì được giao.</p></Dialog>;
+  if (results.length) {
+    const finish = () => saved(results.find(g => g.documentId)?.documentId || 0);
+    return <Dialog title="Đã gửi yêu cầu vật tư" close={finish}>
+      <section aria-label="Kết quả gửi yêu cầu" role="status">
+        {results.map(g => <p key={g.purpose}>
+          {purposes[g.purpose]} · <strong>{g.documentNo || `#${g.documentId || g.id}`}</strong>{" "}
+          <Badge value={g.status || (g.documentId ? "PENDING_APPROVAL" : "SUBMITTED")} />{" "}
+          <a onClick={finish} href={g.documentId
+            ? `#requests?tab=materials&kind=MATERIAL_REQUEST&id=${g.documentId}`
+            : `#requests?tab=ordinary&kind=INTERNAL_REQUEST&id=${g.id}`}>Xem phiếu</a>
+        </p>)}
+      </section>
+    </Dialog>;
+  }
   const coordination = options.data?.coordination;
   const linenTypes: Row[] = coordination?.linenTypes || [];
   const selectedLinenType = linenTypes.find(t => String(t.referenceId) === linenType) || (!linenType && linenTypes.length === 1 ? linenTypes[0] : null);
@@ -65,12 +79,12 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
 
   const invalidSelection = Object.keys(selected).some(id => selected[Number(id)] && !items.some(i => i.itemId === Number(id) && i.selectable !== false && i.categoryCode !== "MAINTENANCE"));
   const contextValid = (!hasLinen || !!linenRecipients.some((u: Row) => String(u.userId) === linenRecipient)) && (!hasRoom || !!roomOptions.data?.some((r: Row) => String(r.workId) === roomWork) && !roomOptions.loading && !roomOptions.error);
-  const canSubmit = !results.length && !invalidSelection && !pending && !options.loading && !options.error && !!options.data &&
+  const canSubmit = !invalidSelection && !pending && !options.loading && !options.error && !!options.data &&
     (submitted || (initial ? !!kit && !kit.warnings?.length && !kit.pendingDocumentId && required.length > 0 && contextValid : chosen.length > 0 && contextValid));
   return <Dialog title={initial ? "Yêu cầu vật tư đầu ca" : "Bổ sung vật tư giữa ca"} close={() => { if (!locked.current) close(); }}>
     <div className="personal-material-form">
       <State {...options} retry={() => refresh(n => n + 1)}>
-        {options.data && <p className="personal-material-duty"><strong>{options.data.shiftName}</strong> · {originalDate(options.data.workDate)}</p>}
+        {options.data && <p className="personal-material-duty"><strong>{options.data.shiftName}</strong> · {calendarDate(options.data.workDate)}</p>}
         <form onSubmit={async event => {
           event.preventDefault();
           if (locked.current || !canSubmit) return;
@@ -86,7 +100,11 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
           try {
             const result = await api("requests/materials", payload.current);
             payload.current = null; setSelected({}); setQuantities({}); setReason(""); setSubmitted(false);
-            if (result.groups?.some((g: Row) => g.resource === "work" || g.purpose === "ROOM")) setResults(result.groups); else saved(result.documentId);
+            const groups = result.groups?.length ? result.groups : [{ purpose: "PERSONAL", id: result.documentId, resource: "document" }];
+            setResults(groups.map((group: Row) => {
+              const documentId = group.resource === "document" ? group.id : group.documentId;
+              return { ...group, documentId, ...result.receipts?.find((r: Row) => r.documentId === documentId) };
+            }));
           } catch (err) {
             setError(message(err));
             if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
@@ -109,7 +127,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
             })}
             {kit && !kit.warnings?.length && !required.length && !kit.pendingDocumentId && <p role="status">{kitLines.length ? "Đã đủ vật tư đầu ca." : "Chưa có bộ vật tư đầu ca hợp lệ."}</p>}
             {kit?.warnings?.map((warning: string) => <p role="status" key={warning}>{warning}</p>)}
-          </> : <fieldset disabled={pending || submitted || results.length > 0}>
+          </> : <fieldset disabled={pending || submitted}>
             <div className="personal-material-categories" aria-label="Nhóm vật tư">
               {categories.map(c => <button key={c.id} type="button" aria-pressed={activeCategory === String(c.id)} onClick={() => setCategory(String(c.id))}>
                 {c.code === "MAINTENANCE" && "🔒 "}{categoryLabels[c.code] || c.name} ({chosen.filter(i => i.categoryId === c.id).length})
@@ -135,14 +153,20 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
               {chosen.map(i => <div key={i.itemId}><span>{purposes[i.purpose || "PERSONAL"]} · {i.name}: {quantities[i.itemId] ?? "1"} {i.unit}</span><button type="button" aria-label={`Bỏ ${i.name}`} onClick={() => setSelected(old => ({ ...old, [i.itemId]: false }))}>Bỏ</button></div>)}
             </section>
             {linenTypeControl}
-            {hasLinen && <label>Người nhận yêu cầu đồ vải<select required value={linenRecipient} onChange={e => setLinenRecipient(e.target.value)}><option value="">Chọn thủ kho đang trong ca</option>{linenRecipients.map((u: Row) => <option key={u.userId} value={u.userId}>{u.fullName}</option>)}</select>{!linenRecipients.length && <small>Chưa có thủ kho đang trong ca để nhận yêu cầu.</small>}</label>}
+            {hasLinen && <label>Người nhận yêu cầu đồ vải<select required value={linenRecipient} onChange={e => setLinenRecipient(e.target.value)}><option value="">Chọn thủ kho đang trong ca</option>{linenRecipients.map((u: Row) => <option key={u.userId} value={u.userId}>{u.fullName}</option>)}</select></label>}
             {hasRoom && <State {...roomOptions} retry={() => refresh(n => n + 1)}><label>Phòng thuộc công việc được giao<select required value={roomWork} onChange={e => setRoomWork(e.target.value)}><option value="">Chọn công việc/phòng</option>{roomOptions.data?.map((r: Row) => <option key={r.workId} value={r.workId}>Phòng {r.code} · #{r.workId}</option>)}</select></label><small>Gửi thẳng hàng đợi thủ kho duyệt và xuất vào phòng.</small>{!roomOptions.loading && !roomOptions.error && !roomOptions.data?.length && <p>Chưa có công việc/phòng được giao hợp lệ trong ca.</p>}</State>}
             {hasLinen && <p role="status">Đồ vải là yêu cầu phối hợp với thủ kho; hoàn tất yêu cầu chưa xác nhận bàn giao vật lý.</p>}
             {invalidSelection && <p role="alert">Một vật tư đã chọn không còn khả dụng. Bỏ lựa chọn hoặc tải lại vật tư trước khi gửi.</p>}
             <label>Lý do yêu cầu<textarea required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)}/></label>
           </fieldset>}
-          {results.length > 0 && <section aria-label="Kết quả gửi yêu cầu"><h3>Đã gửi các nhóm yêu cầu</h3>{results.map(g => <p key={g.purpose}>{purposes[g.purpose]}: #{g.id}</p>)}<p>Xem tại Yêu cầu nội bộ. Yêu cầu phối hợp chưa phải bàn giao vật lý.</p><button type="button" onClick={() => { saved(results.find(g => g.resource === "document")?.id || 0); close(); }}>Đóng</button></section>}
-          {submitted && <p role="status">Chưa rõ kết quả: thử lại giữ nguyên nội dung và mã yêu cầu. Kiểm tra lịch sử trước khi tạo yêu cầu khác.</p>}
+          {!submitted && hasLinen && !linenRecipients.some((u: Row) => String(u.userId) === linenRecipient) && (
+            <p role="status">{coordination?.linenConfigured && !selectedLinenType
+              ? "Chọn loại yêu cầu đồ vải trước khi chọn thủ kho."
+              : linenRecipients.length ? "Chọn thủ kho đang trong ca tại ô Người nhận yêu cầu đồ vải để gửi."
+              : "Chưa có thủ kho đang trong ca để nhận yêu cầu."}</p>
+          )}
+          {!submitted && hasRoom && !roomWork && <p role="status">Chọn phòng thuộc công việc được giao để gửi.</p>}
+          {submitted && !pending && <p role="status">Chưa rõ kết quả: thử lại giữ nguyên nội dung và mã yêu cầu. Kiểm tra lịch sử trước khi tạo yêu cầu khác.</p>}
           <div className="personal-material-actions">
             <button type="button" disabled={pending} onClick={close}>Hủy</button>
             {error && !submitted && <button type="button" onClick={() => { setError(""); refresh(n => n + 1); }}>Tải lại vật tư</button>}

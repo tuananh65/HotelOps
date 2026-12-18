@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { calendarDate } from "./date-display";
 import { useAuth } from "./auth";
 import { timestamp } from "./api";
 import { State, useQuery } from "./ui";
@@ -71,11 +72,9 @@ function AttendanceSummaryContent() {
         {selected && (
           <>
             <small>
-              {new Date(selected.from + "T12:00:00").toLocaleDateString(
-                "vi-VN",
-              )}{" "}
+              {calendarDate(selected.from)}{" "}
               –{" "}
-              {new Date(selected.to + "T12:00:00").toLocaleDateString("vi-VN")}
+              {calendarDate(selected.to)}
             </small>
             <div className="attendance-chart-grid">
               <StatChart

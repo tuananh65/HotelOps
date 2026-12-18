@@ -32,7 +32,7 @@ await build({
               ? "export const useRef=x=>({current:x}), useState=x=>[x,()=>{}], useEffect=()=>{};"
               : path === "api"
                 ? 'export const api=(...args)=>globalThis.photoHarness.api(...args), action=(rowVersion,body)=>({rowVersion,...body}), message=e=>e.message, fields=x=>x||[], sessionToken=()=>"", timestamp=x=>x; export class ApiError extends Error {}'
-                : "export const ConfirmationActions=()=>null, State=()=>null, useQuery=()=>({});",
+                : "export const ConfirmationActions=()=>null, State=()=>null, useQuery=()=>({}), personName=(name,id)=>name || ('#'+id);",
         }));
       },
     },

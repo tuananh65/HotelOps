@@ -9,16 +9,105 @@ namespace HotelOps.Compact.Tests;
 
 public sealed partial class V3IntegrationTests
 {
-    private static async Task<InventoryDocument> ApprovedPersonalRequest(Fixture f,decimal quantity,bool reusable=false)
+    private static async Task<InventoryDocument> PendingPersonalRequest(Fixture f,decimal quantity,bool reusable=false)
     {
         await PersonalDuty(f);
         var item=await f.Db.InventoryItems.SingleAsync(i=>i.Code==(reusable?"CL-MOP":"DEMO-ITEM-5"));
         var result=JsonSerializer.SerializeToElement(await PersonalRequests(f).RequestPersonalMaterials(
             new(f.Branch,f.Warehouse,[new(item.ItemId,quantity)],"Vật tư bổ sung kiểm thử",Guid.NewGuid(),false),Ct));
         var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==result.GetProperty("documentId").GetInt64());
+        var receipt = Assert.Single(result.GetProperty("receipts").EnumerateArray());
+        Assert.Equal(request.DocumentNo, receipt.GetProperty("DocumentNo").GetString());
+        Assert.Equal("PENDING_APPROVAL", receipt.GetProperty("Status").GetString());
         await f.Login("STOREKEEPER");
+        var inbox = Assert.IsType<PageDto<ResourceDto>>(await f.Documents.List(f.Branch, "MATERIAL_REQUEST", 1, 25, Ct,
+            status: "PENDING_APPROVAL", search: request.DocumentNo, sort: "waiting"));
+        var row = Assert.Single(inbox.Items);
+        Assert.NotNull(row.Fields["requester"]);
+        Assert.NotNull(row.Fields["shiftName"]);
+        Assert.NotNull(row.Fields["submittedAt"]);
+        var metrics = JsonSerializer.SerializeToElement(await f.Documents.MaterialCounts(f.Branch, Ct)).GetProperty("counts");
+        foreach (var status in new[] { "PENDING_APPROVAL", "APPROVED", "PARTIALLY_ISSUED" })
+        {
+            var page = Assert.IsType<PageDto<ResourceDto>>(await f.Documents.List(f.Branch, "MATERIAL_REQUEST", 1, 1, Ct, status: status));
+            Assert.Equal(page.Total, metrics.TryGetProperty(status, out var value) ? value.GetInt32() : 0);
+        }
+        return request;
+    }
+
+    private static async Task<InventoryDocument> ApprovedPersonalRequest(Fixture f,decimal quantity,bool reusable=false)
+    {
+        var request=await PendingPersonalRequest(f,quantity,reusable);
         await f.Documents.Act(request.DocumentId,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
         return request;
+    }
+
+    [PersonalKitDatabaseFact]
+    public async Task KeeperApprovalIssuesOnceAndUpdatesRequestAndEmployeeBalance()
+    {
+        await using var f=await Open();
+        var request=await PendingPersonalRequest(f,3);
+        var id=request.DocumentId;
+        var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==id);
+        var stock=f.Db.StockMovements.Where(m=>m.WarehouseId==f.Warehouse&&m.ItemId==line.ItemId);
+        var before=await stock.SumAsync(m=>m.SignedBaseQty);
+        var input=new ActionRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),"Cấp đủ");
+        var detail=JsonSerializer.SerializeToElement(await f.Documents.Detail(id,Ct));
+        Assert.True(detail.GetProperty("canApproveAndIssue").GetBoolean());
+        Assert.True(detail.GetProperty("canApprove").GetBoolean());
+
+        await f.Work.ActDocument(id,"approve-and-issue",input,Ct);
+        await f.Work.ActDocument(id,"approve-and-issue",input,Ct);
+        Assert.Equal("FULLY_ISSUED",request.Status);
+        Assert.Equal(f.Actor.Id,request.ApprovedBy);
+        Assert.Equal(before-3*line.ConversionFactor,await stock.SumAsync(m=>m.SignedBaseQty));
+        var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.SourceDocumentId==id&&d.Kind=="ISSUE");
+        Assert.Equal("POSTED",issue.Status);
+        Assert.Equal(f.Actor.Id,issue.PostedBy);
+        var issuedLine=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==issue.DocumentId);
+        Assert.Equal(line.LineId,issuedLine.SourceLineId);
+        Assert.Equal(3,(await f.Db.StaffSupplyLedgers.SingleAsync(l=>l.DocumentLineId==issuedLine.LineId)).Quantity);
+        Assert.Equal(1,await f.Db.Notifications.CountAsync(n=>n.DocumentId==id&&n.RecipientUserId==request.CreatedBy&&n.EventKey==input.OperationKey));
+        Assert.False(JsonSerializer.SerializeToElement(await f.Documents.Detail(id,Ct)).GetProperty("canApproveAndIssue").GetBoolean());
+        var repeated=new ActionRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid());
+        Assert.Equal("INVALID_DOCUMENT_TRANSITION",(await Assert.ThrowsAsync<ApiException>(()=>f.Work.ActDocument(id,"approve-and-issue",repeated,Ct))).Code);
+    }
+
+    [PersonalKitDatabaseFact]
+    public async Task KeeperShortageLeavesPendingRequestRejectableWithoutPosting()
+    {
+        await using var f=await Open();
+        var request=await PendingPersonalRequest(f,999999);
+        var id=request.DocumentId;
+        var input=new ActionRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid());
+        var movements=await f.Db.StockMovements.CountAsync();
+        await f.Login("HK_STAFF");
+        Assert.False(JsonSerializer.SerializeToElement(await f.Documents.Detail(id,Ct)).GetProperty("canApproveAndIssue").GetBoolean());
+        Assert.Equal(403,(await Assert.ThrowsAsync<ApiException>(()=>f.Work.ActDocument(id,"approve-and-issue",input,Ct))).Status);
+        await f.Login("STOREKEEPER");
+        var stale=input with { RowVersion=Convert.ToBase64String(new byte[8]) };
+        Assert.Equal("STALE_ROW_VERSION",(await Assert.ThrowsAsync<ApiException>(()=>f.Work.ActDocument(id,"approve-and-issue",stale,Ct))).Code);
+        // The fixture owns the enclosing transaction, so use its savepoint as the HTTP rollback boundary.
+        var transaction=f.Db.Database.CurrentTransaction!;
+        await transaction.CreateSavepointAsync("before_approval",Ct);
+        var shortage=await Assert.ThrowsAsync<ApiException>(()=>f.Work.ActDocument(id,"approve-and-issue",input,Ct));
+        Assert.Equal("STOCK_INSUFFICIENT",shortage.Code);
+        await transaction.RollbackToSavepointAsync("before_approval",Ct);
+        f.Db.ChangeTracker.Clear();
+        var pending=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id);
+        Assert.Equal("PENDING_APPROVAL",pending.Status);
+        Assert.Null(pending.ApprovedBy);
+        Assert.False(await f.Db.InventoryDocuments.AnyAsync(d=>d.SourceDocumentId==id));
+        Assert.False(await f.Db.DocumentEvents.AnyAsync(e=>e.DocumentId==id&&e.OperationKey==input.OperationKey));
+        Assert.Equal(400,(await Assert.ThrowsAsync<ApiException>(()=>f.Work.ActDocument(id,"reject",input,Ct))).Status);
+        var rejection=input with { Reason="Không đủ vật tư" };
+        await f.Work.ActDocument(id,"reject",rejection,Ct);
+        await f.Work.ActDocument(id,"reject",rejection,Ct);
+        Assert.Single(await f.Db.DocumentEvents.Where(e=>e.DocumentId==id&&e.EventType=="REJECT").ToListAsync());
+        Assert.Equal("IDEMPOTENCY_KEY_REUSED",(await Assert.ThrowsAsync<ApiException>(()=>
+            f.Work.ActDocument(id,"reject",rejection with { Reason="Lý do khác" },Ct))).Code);
+        Assert.Equal("REJECTED",pending.Status);
+        Assert.Equal(movements,await f.Db.StockMovements.CountAsync());
     }
 
     [PersonalKitDatabaseFact]
@@ -128,7 +217,12 @@ public sealed partial class V3IntegrationTests
     }
 
     [PersonalKitDatabaseFact]
-    public async Task PersonalInitialKitConfirmationCreditsEveryApprovedLineInOneIssue()
+    public Task PersonalInitialKitConfirmationCreditsEveryApprovedLineInOneIssue() => VerifyInitialKitIssue(false);
+
+    [PersonalKitDatabaseFact]
+    public Task KeeperApprovalCreditsEveryInitialKitLineInOneIssue() => VerifyInitialKitIssue(true);
+
+    private static async Task VerifyInitialKitIssue(bool issueOnApproval)
     {
         await using var f=await Open();await PersonalDuty(f);var service=PersonalRequests(f);
         var preview=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,true,f.Work));
@@ -148,8 +242,12 @@ public sealed partial class V3IntegrationTests
         await f.Login("STOREKEEPER");
         foreach(var id in documents){
             var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id);
-            await f.Documents.Act(id,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
-            await f.Documents.Act(id,"confirm-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
+            if(issueOnApproval){
+                await f.Work.ActDocument(id,"approve-and-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
+            }else{
+                await f.Documents.Act(id,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
+                await f.Documents.Act(id,"confirm-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
+            }
             var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.SourceDocumentId==id&&d.Kind=="ISSUE");
             foreach(var line in await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==issue.DocumentId).ToArrayAsync()){
                 var consumable=await f.Db.StaffSupplyLedgers.Where(l=>l.DocumentLineId==line.LineId&&l.Kind=="ADDITIONAL").SumAsync(l=>(decimal?)l.Quantity)??0;

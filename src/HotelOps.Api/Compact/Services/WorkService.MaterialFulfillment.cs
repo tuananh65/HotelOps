@@ -11,8 +11,10 @@ public sealed partial class WorkService
     {
         await StaffSupplyService.Lock(db, ct);
         var result = await documents.Act(id, command, input, ct);
-        if (command != "post") return result;
-        var document = await db.InventoryDocuments.SingleAsync(d => d.DocumentId == id, ct);
+        if (command is not ("post" or "approve-and-issue")) return result;
+        var document = command == "approve-and-issue"
+            ? await documents.PostedIssueFor(id, input.OperationKey).SingleAsync(ct)
+            : await db.InventoryDocuments.SingleAsync(d => d.DocumentId == id, ct);
         if (document.Kind != "ISSUE" || document.SourceDocumentId == null) return result;
         var source = await db.InventoryDocuments.SingleAsync(d => d.DocumentId == document.SourceDocumentId, ct);
         if (source.Kind != "MATERIAL_REQUEST" || source.Status != "FULLY_ISSUED" || source.SourceWorkId == null) return result;

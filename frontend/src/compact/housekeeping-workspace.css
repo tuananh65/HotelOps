@@ -1,3 +1,34 @@
+.housekeeping-history details a {
+  display: block;
+  margin-top: 6px;
+}
+.housekeeping-history .badge,
+.workflow-next .badge,
+.work-status .badge,
+tr:has(.cleaning-round) .badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  height: auto;
+}
+.cleaning-dispatch-fields .dispatch-support-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dispatch-support-choice input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.queue-overdue {
+  display: block;
+  color: #a1261c;
+}
 .housekeeping-filter-panel {
   display: flex;
   flex-wrap: wrap;

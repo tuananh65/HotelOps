@@ -290,7 +290,7 @@ test(
       const period = page.getByRole("combobox", { name: "Phạm vi phân ca" });
       await expect(period).toHaveValue("day");
       await expect(period.locator("option:checked")).toHaveText(
-        "Ngày 7/12/2026",
+        "Ngày 07/12/2026",
       );
       await expect(
         page.getByRole("group", { name: "Ngày phân ca", exact: true }),

@@ -68,7 +68,12 @@ public sealed partial class RequestWorkflowService
         await Lock(ct);
         var payload=JsonSerializer.Serialize(input);
         var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>(a.EntityType=="PersonalMaterialRequest"||a.EntityType=="PersonalMaterialSubmission")&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
-        if(prior!=null){Output.Require(PersonalMaterialPayloadMatches(prior.BeforeJson,input),"IDEMPOTENCY_KEY_REUSED");return MaterialResult(JsonSerializer.Deserialize<PersonalRequestContext>(prior.AfterJson!)?.Groups??[new("PERSONAL",long.Parse(prior.EntityKey),"document")],true);}
+        if(prior!=null){
+            Output.Require(PersonalMaterialPayloadMatches(prior.BeforeJson,input),"IDEMPOTENCY_KEY_REUSED");
+            var previous = JsonSerializer.Deserialize<PersonalRequestContext>(prior.AfterJson!)?.Groups
+                ?? [new("PERSONAL",long.Parse(prior.EntityKey),"document")];
+            return await MaterialResult(previous,true,input.BranchId,ct);
+        }
         var shift=await PersonalMaterialShift(input.BranchId,ct);
         var catalog=await ResolveRequestCatalog(input.BranchId,input.Initial,ct);
         var options=input.Initial?catalog.Items:(await PersonalMaterialItems(input.BranchId).ToArrayAsync(ct))
@@ -109,7 +114,7 @@ public sealed partial class RequestWorkflowService
         foreach(var group in coordination)groups.Add(await CreateCoordination(work!,input,shift.DepartmentId,options,group,ct));
         audit.Add("PersonalMaterialSubmission",groups[0].Id,"REQUESTED",input.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),after:new PersonalRequestContext(shift.AssignmentId,input.Initial,groups.ToArray()),key:input.OperationKey);
         await db.SaveChangesAsync(ct);
-        return MaterialResult(groups.ToArray(),false);
+        return await MaterialResult(groups.ToArray(),false,input.BranchId,ct);
     },ct);
 
     public async Task<object> PersonalMaterialHistory(long branch,int page,CancellationToken ct)

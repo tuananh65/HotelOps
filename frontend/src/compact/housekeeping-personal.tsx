@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calendarDate } from "./date-display";
 import PersonalMaterials from "./personal-materials";
 import { shiftTime as time } from "./workday-scheduling";
 import AttendanceSummary from "./attendance-summary";
@@ -123,7 +124,7 @@ export default function HousekeepingPersonal() {
                     >
                       <strong>{shift.name}</strong>
                       <small>
-                        {shift.workDate} · {time(shift.startMinute)}–
+                        {calendarDate(shift.workDate)} · {time(shift.startMinute)}–
                         {time(shift.endMinute)}
                       </small>
                       <Badge value={shift.status} />

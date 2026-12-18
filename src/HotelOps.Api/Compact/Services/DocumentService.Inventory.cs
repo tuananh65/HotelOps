@@ -95,14 +95,17 @@ public sealed partial class DocumentService
             destinationWarehouse=await db.Warehouses.AsNoTracking().Where(w=>w.WarehouseId==d.DestinationWarehouseId).Select(w=>w.Name).SingleOrDefaultAsync(ct),children};
     }
 
-    // Create a linked draft and all selected lines atomically; posting remains a separate confirmation.
-    public Task<object> Derive(long id,DeriveDocumentRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+    public Task<object> Derive(long id,DeriveDocumentRequest r,CancellationToken ct)=>
+        DeriveDraft(id,r,100,ct);
+
+    // Limit client selections to 100 lines. Internal full issuance uses the persisted request's line count.
+    private Task<object> DeriveDraft(long id,DeriveDocumentRequest r,int maxLines,CancellationToken ct)=>atomic.Run(async()=>{
         await StaffSupplyService.Lock(db,ct);
         var source=await Load(id,"read",ct);Output.Version(source.RowVersion,r.RowVersion);Output.Key(r.OperationKey);
         await GuardWorkflowDocumentMutation(source,ct);
         Output.Require(!await db.DocumentEvents.AnyAsync(e=>e.DocumentId==id&&e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey,ct),"OPERATION_ALREADY_APPLIED");
         Output.Require((await Derivations(source,ct)).Contains(r.Kind),"DERIVATION_NOT_ALLOWED",403);
-        Output.Require(r.Lines is {Count:>0 and <=100}&&r.Lines.Select(x=>x.LineId).Distinct().Count()==r.Lines.Count,"DOCUMENT_LINES_REQUIRED",400);
+        Output.Require(r.Lines is {Count:>0}&&r.Lines.Count<=maxLines&&r.Lines.Select(x=>x.LineId).Distinct().Count()==r.Lines.Count,"DOCUMENT_LINES_REQUIRED",400);
         Output.Reason(r.Reason);
         long? from=null,to=null;
         if(r.Kind=="ISSUE")from=source.SourceWarehouseId??r.WarehouseId;

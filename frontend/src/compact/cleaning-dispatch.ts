@@ -1,3 +1,5 @@
+import { displayTime } from "./date-display";
+
 export type FloorPair = {
   key: string;
   label: string;
@@ -26,6 +28,10 @@ export type DispatchCandidate = {
 };
 export type DispatchResult = {
   candidates: DispatchCandidate[];
+  excludedCandidates?: (Pick<DispatchCandidate, "userId" | "employeeCode" | "fullName"> & {
+    code: string;
+    message: string;
+  })[];
   rejectionReasons: { code: string; message: string; count: number }[];
   serverNow: string;
   timeZone: string;
@@ -116,12 +122,6 @@ export const dispatchReason = (reason: string) =>
   dispatchErrors[reason] || reason;
 export function dispatchTime(value: string | null, timeZone: string) {
   return value
-    ? new Intl.DateTimeFormat("vi-VN", {
-        timeZone,
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(value))
+    ? displayTime(value, false, timeZone)
     : "Chưa có ước tính hợp lệ";
 }

@@ -97,10 +97,13 @@ public static class CleaningContinuationAccess
         work.Kind is "CLEANING" or "REWORK" && work.Status is "ASSIGNED" or "PENDING_ACCEPTANCE"
         &&assignment is {AssignmentStatus:"ACTIVE",AcceptedAt:null}&&work.ActualStartAt==null&&!hasStarted;
 
+    public static IQueryable<WorkEvent> PendingHandovers(HotelOpsCompactDbContext db) =>
+        db.WorkEvents.AsNoTracking().Where(e=>e.EventType=="SUPERVISOR_HANDOVER_REQUESTED"
+            &&db.WorkAssignments.Any(a=>a.WorkId==e.WorkId&&a.AssignmentStatus=="ACTIVE"&&a.AssigneeUserId==e.ActorUserId&&a.AssignedAt<=e.OccurredAt)
+            &&!db.WorkEvents.Any(d=>d.WorkId==e.WorkId&&d.RelatedEventId==e.WorkEventId&&d.EventType=="SUPERVISOR_HANDOVER_ACCEPTED"));
+
     public static Task<bool> HasPendingHandover(HotelOpsCompactDbContext db,long workId,CancellationToken ct) =>
-        db.WorkEvents.AsNoTracking().AnyAsync(e=>e.WorkId==workId&&e.EventType=="SUPERVISOR_HANDOVER_REQUESTED"
-            &&db.WorkAssignments.Any(a=>a.WorkId==workId&&a.AssignmentStatus=="ACTIVE"&&a.AssigneeUserId==e.ActorUserId&&a.AssignedAt<=e.OccurredAt)
-            &&!db.WorkEvents.Any(d=>d.WorkId==workId&&d.RelatedEventId==e.WorkEventId&&d.EventType=="SUPERVISOR_HANDOVER_ACCEPTED"),ct);
+        PendingHandovers(db).AnyAsync(e=>e.WorkId==workId,ct);
 
     public static async Task<bool> CanRequestHandover(HotelOpsCompactDbContext db,Actor actor,TimeProvider clock,long workId,long branch,CancellationToken ct)
     {

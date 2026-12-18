@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { calendarDate } from "./date-display";
 import AttendanceSummary from "./attendance-summary";
+import MaterialMetrics from "./material-metrics";
 import { metricClass } from "./metric-tone";
 import {
   Boxes,
@@ -30,7 +32,6 @@ export default function InventoryDashboard() {
     ["stockedItems", "Mặt hàng có tồn", PackageCheck],
     ["emptyItems", "Mặt hàng hết tồn", PackageX],
     ["lowStock", "Dưới định mức tồn tối thiểu", TriangleAlert],
-    ["pendingRequests", "Yêu cầu chờ cấp phát", ClipboardList],
     ["receipts", "Phiếu nhập · 30 ngày", ArrowDownToLine],
     ["issues", "Phiếu xuất · 30 ngày", ArrowUpFromLine],
     ["transfers", "Phiếu chuyển · 30 ngày", ArrowLeftRight],
@@ -47,6 +48,7 @@ export default function InventoryDashboard() {
       <State {...query} retry={() => bump((x) => x + 1)}>
         {data && (
           <>
+            <MaterialMetrics />
             <div className="branch-metrics">
               {metrics
                 .filter(([key]) => data.metrics[key] !== null)
@@ -76,7 +78,7 @@ export default function InventoryDashboard() {
                     {data.timeline.map((row: Row) => (
                       <div key={`${row.day}-${row.kind}`}>
                         <span>
-                          {new Date(row.day).toLocaleDateString("vi-VN")} ·{" "}
+                          {calendarDate(row.day)} ·{" "}
                           {documentNames[row.kind]}
                         </span>
                         <meter
@@ -123,7 +125,7 @@ export default function InventoryDashboard() {
               {data.pending && (
                 <section className="panel">
                   <MetricHeading icon={ClipboardList}>
-                    Yêu cầu chờ cấp phát
+                    Đã duyệt hoặc đã xuất một phần · Tối đa 10 phiếu cũ nhất
                   </MetricHeading>
                   {data.pending.map((row: Row) => (
                     <a

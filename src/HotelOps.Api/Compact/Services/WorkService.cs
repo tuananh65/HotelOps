@@ -111,6 +111,7 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             ? (await CleaningAfterRemediation(w.BranchId,ct)).Contains(id)?"SC":!openIssues&&await CleaningAfterRework(w.BranchId).ContainsAsync(id,ct)?"DL":null
             :w.Kind=="REWORK"&&w.Status=="PENDING_REINSPECTION"?"DL":null;
         return new {work=Output.Record(w),inspectionVariant,
+            supportAssignments=w.Kind is "CLEANING" or "REWORK" ? await SupportDuties([id],false,ct) : [],
             suppliesConsumed=await db.SupplyReservations.AsNoTracking().AnyAsync(r=>r.WorkId==id&&r.Status=="CONSUMED",ct)
                 ||await db.AuditLogs.AsNoTracking().AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==id.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED",ct),
             assignments=(await db.WorkAssignments.AsNoTracking().Where(x=>x.WorkId==id).ToArrayAsync(ct)).Select(Output.Record),
@@ -122,44 +123,67 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             findings=(await db.InspectionFindings.AsNoTracking().Where(x=>x.InspectionWorkId==id).ToArrayAsync(ct)).Select(Output.Record),
             links=(await db.WorkLinks.AsNoTracking().Where(x=>x.SourceWorkId==id).ToArrayAsync(ct)).Select(Output.Record),
             time=(await db.WorkIntervals.AsNoTracking().Where(x=>x.WorkId==id).ToArrayAsync(ct)).Select(Output.Record),
-            events=(await db.WorkEvents.AsNoTracking().Where(x=>x.WorkId==id).OrderByDescending(x=>x.WorkEventId).Take(200).ToArrayAsync(ct)).Select(Output.Record)};
+            events=(await db.WorkEvents.AsNoTracking().Where(x=>x.WorkId==id).OrderByDescending(x=>x.WorkEventId).Take(200)
+                .Select(e=>new { Event=e, Actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault() })
+                .ToArrayAsync(ct)).Select(row=>new ResourceDto(nameof(WorkEvent),
+                    new Dictionary<string,object?>(Output.Record(row.Event).Fields){["actor"]=row.Actor}))};
     }
     private async Task<bool> RequestAuthority(WorkItem w,CancellationToken ct) =>
         !await IsReadOnlyWorkActor(w.Kind,w.BranchId,ct)
         &&await access.Allows("IR_PROCESS",w.BranchId,ct:ct)
         &&await db.Memberships.AnyAsync(m=>m.UserId==actor.Id&&m.BranchId==w.BranchId&&m.Kind=="DEPARTMENT_AUTHORITY"&&m.DepartmentId==w.DepartmentId&&m.ValidFrom<=Now&&(m.ValidTo==null||m.ValidTo>Now),ct);
-    public async Task<object> CleaningQueue(long branchId,string queue,int page,CancellationToken ct,string? search=null,string sort="due")
+    public async Task<object> CleaningQueue(long branchId,string queue,int page,CancellationToken ct,string? search=null,string sort="due",long? floorId=null)
     {
         await access.Require("CLEANING_ASSIGN",branchId,ct:ct);
         await access.Require("CLEANING_VIEW",branchId,ct:ct);
-        var query=db.WorkItems.AsNoTracking().Where(w=>w.BranchId==branchId&&w.Kind=="CLEANING"&&!WorkRules.Terminal.Contains(w.Status));
+        var active=db.WorkItems.AsNoTracking().Where(w=>w.BranchId==branchId&&!WorkRules.Terminal.Contains(w.Status));
+        var roots=active.Where(w=>w.Kind=="CLEANING");
+        // Submitted rework is inspected on the original cleaning. Until then the child owns the room.
+        var rounds=active.Where(w=>w.Kind=="CLEANING" ||
+            w.Kind=="REWORK" && w.Status!="PENDING_REINSPECTION" &&
+            roots.Any(root=>root.WorkId==w.ParentWorkId && root.RoomId==w.RoomId && root.TurnoverNo==w.TurnoverNo));
+        var currentIds=rounds.Where(w=>w.RoomId!=null).GroupBy(w=>w.RoomId).Select(group=>group.Max(w=>w.WorkId));
+        var query=rounds.Where(w=>w.RoomId==null || currentIds.Contains(w.WorkId));
+        var branchRooms=db.Rooms.AsNoTracking().Where(r=>r.BranchId==branchId);
+        var floors=await db.Locations.AsNoTracking().Where(f=>f.BranchId==branchId&&branchRooms.Any(r=>r.LocationId==f.LocationId))
+            .OrderBy(f=>f.FloorNumber).ThenBy(f=>f.Name).Select(f=>new{f.LocationId,f.Name}).ToArrayAsync(ct);
+        var roomsQuery=RoomsNeedingCleaning(branchId);
+        if(floorId!=null){
+            query=query.Where(w=>branchRooms.Any(r=>r.RoomId==w.RoomId&&r.LocationId==floorId));
+            roomsQuery=roomsQuery.Where(r=>r.LocationId==floorId);
+        }
+        if(!string.IsNullOrWhiteSpace(search)){
+            var term=search.Trim();
+            query=query.Where(w=>w.Title.Contains(term)||branchRooms.Any(r=>r.RoomId==w.RoomId&&r.Code.Contains(term)));
+            roomsQuery=roomsQuery.Where(r=>r.Code.Contains(term));
+        }
         var incidentWork=await CleaningWithOpenIssues(branchId).ToArrayAsync(ct);
         var afterRemediation=await CleaningAfterRemediation(branchId,ct);
         var afterRework=await CleaningAfterRework(branchId).ToArrayAsync(ct);
         var awaitingRemedy=await CleaningAwaitingRemedy(branchId,ct);
         query=query.Where(w=>!awaitingRemedy.Contains(w.WorkId)||!(w.Status=="PENDING_INSPECTION"||w.Status=="REWORK_REQUIRED"));
-        var countRows=await query.Select(w=>new{w.WorkId,w.Status}).ToArrayAsync(ct);
+        var countRows=await query.Select(w=>new{w.WorkId,w.Status,w.Kind}).ToArrayAsync(ct);
+        var reworkCount=countRows.Count(w=>w.Kind=="REWORK" || w.Status=="REWORK_REQUIRED" &&
+            !incidentWork.Contains(w.WorkId) && !afterRework.Contains(w.WorkId) && !afterRemediation.Contains(w.WorkId));
         var counts=countRows.GroupBy(w=>(w.Status=="PENDING_INSPECTION"||w.Status=="REWORK_REQUIRED")&&afterRemediation.Contains(w.WorkId)?"PENDING_INSPECTION_SC":(w.Status=="PENDING_INSPECTION"||w.Status=="REWORK_REQUIRED")&&incidentWork.Contains(w.WorkId)?"INCIDENT_INSPECTION":afterRework.Contains(w.WorkId)?"PENDING_INSPECTION_DL":w.Status).Select(g=>new{status=g.Key,count=g.Count()}).ToArray();
         query=queue switch {
             "unassigned"=>query.Where(w=>w.Status=="PENDING_ASSIGNMENT"),
-            "assigned"=>query.Where(w=>w.Status=="ASSIGNED"),
+            "assigned"=>query.Where(w=>w.Status=="ASSIGNED"||w.Status=="PENDING_ACCEPTANCE"||w.Status=="ACCEPTED"),
             "doing"=>query.Where(w=>w.Status=="IN_PROGRESS"||w.Status=="ON_HOLD"),
             "inspect"=>query.Where(w=>(w.Status=="PENDING_INSPECTION"||w.Status=="REWORK_REQUIRED")&&(afterRemediation.Contains(w.WorkId)||!incidentWork.Contains(w.WorkId)&&(w.Status=="PENDING_INSPECTION"||afterRework.Contains(w.WorkId)))),
             "incidents"=>query.Where(w=>(w.Status=="PENDING_INSPECTION"||w.Status=="REWORK_REQUIRED")&&incidentWork.Contains(w.WorkId)&&!afterRemediation.Contains(w.WorkId)),
-            "rework"=>query.Where(w=>w.Status=="REWORK_REQUIRED"&&!incidentWork.Contains(w.WorkId)&&!afterRework.Contains(w.WorkId)),
+            "rework"=>query.Where(w=>w.Kind=="REWORK"||w.Status=="REWORK_REQUIRED"&&!incidentWork.Contains(w.WorkId)&&!afterRework.Contains(w.WorkId)&&!afterRemediation.Contains(w.WorkId)),
             "all"=>query,
             "rooms"=>query.Where(w=>false),
             _=>throw new ApiException(400,"INVALID_QUEUE")};
-        if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();query=query.Where(w=>w.Title.Contains(term)||db.Rooms.Any(r=>r.RoomId==w.RoomId&&r.Code.Contains(term)));}
         page=Math.Clamp(page,1,1000000);
-        var rows=await query.Select(w=>new CleaningQueueEntry(w.WorkId,w.Title,w.RoomId,db.Rooms.Where(r=>r.RoomId==w.RoomId).Select(r=>r.Code).FirstOrDefault(),w.Status,w.DueAt,null,null,null,null)).ToArrayAsync(ct);
-        var roomsQuery=RoomsNeedingCleaning(branchId);
+        var rows=await query.Select(w=>new CleaningQueueEntry(w.WorkId,w.Title,w.RoomId,branchRooms.Where(r=>r.RoomId==w.RoomId).Select(r=>r.Code).FirstOrDefault(),w.Status,w.DueAt,null,
+            (from room in branchRooms join floor in db.Locations on room.LocationId equals floor.LocationId where room.RoomId==w.RoomId select floor.Name).FirstOrDefault(),null,null,w.Kind,w.ParentWorkId)).ToArrayAsync(ct);
         var roomCount=await roomsQuery.CountAsync(ct);
-        if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();roomsQuery=roomsQuery.Where(r=>r.Code.Contains(term));}
         if(queue is "all" or "rooms"){
             var rooms=await (from room in roomsQuery join type in db.RoomTypes on room.RoomTypeId equals type.RoomTypeId
                 join floor in db.Locations on room.LocationId equals floor.LocationId
-                select new CleaningQueueEntry(null,"Phòng cần dọn",room.RoomId,room.Code,"PENDING_CLEANING",null,room.RowVersion,floor.Name,type.Name,type.Capacity)).ToArrayAsync(ct);
+                select new CleaningQueueEntry(null,"Phòng cần dọn",room.RoomId,room.Code,"PENDING_CLEANING",null,room.RowVersion,floor.Name,type.Name,type.Capacity,"CLEANING",null)).ToArrayAsync(ct);
             rows=rows.Concat(rooms).ToArray();
         }
         var total=rows.Length;
@@ -173,9 +197,10 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         var assignees=await (from a in db.WorkAssignments.AsNoTracking() join u in db.Users on a.AssigneeUserId equals u.UserId
             where ids.Contains(a.WorkId)&&a.AssignmentStatus=="ACTIVE" select new{a.WorkId,u.FullName}).ToArrayAsync(ct);
         var incidentIds=incidentWork.Where(i=>ids.Contains(i)).ToArray();
-        return new{items=rows.Select(w=>new{w.WorkId,w.Title,w.RoomId,room=w.Room,w.Status,w.DueAt,w.RowVersion,w.Floor,w.RoomType,w.Capacity,isRoom=w.WorkId==null,inspectionVariant=w.WorkId!=null&&afterRemediation.Contains(w.WorkId.Value)?"SC":w.WorkId!=null&&afterRework.Contains(w.WorkId.Value)&&!incidentIds.Contains(w.WorkId.Value)?"DL":null,hasRoomIssue=w.WorkId!=null&&incidentIds.Contains(w.WorkId.Value),assignee=string.Join(", ",assignees.Where(a=>a.WorkId==w.WorkId).Select(a=>a.FullName))}),counts=counts.Concat([new{status="PENDING_CLEANING",count=roomCount}]),total,page,pageSize=50};
+        var support=await SupportDuties(ids,true,ct);
+        return new{floors,reworkCount,items=rows.Select(w=>new{w.WorkId,w.Kind,w.ParentWorkId,w.Title,w.RoomId,room=w.Room,supportFloors=support.FirstOrDefault(a=>a.WorkId==w.WorkId)?.Floors,w.Status,w.DueAt,w.RowVersion,w.Floor,w.RoomType,w.Capacity,isRoom=w.WorkId==null,inspectionVariant=w.WorkId!=null&&afterRemediation.Contains(w.WorkId.Value)?"SC":w.WorkId!=null&&afterRework.Contains(w.WorkId.Value)&&!incidentIds.Contains(w.WorkId.Value)?"DL":null,hasRoomIssue=w.WorkId!=null&&incidentIds.Contains(w.WorkId.Value),assignee=string.Join(", ",assignees.Where(a=>a.WorkId==w.WorkId).Select(a=>a.FullName))}),counts=counts.Concat([new{status="PENDING_CLEANING",count=roomCount}]),total,page,pageSize=50};
     }
-    private sealed record CleaningQueueEntry(long? WorkId,string Title,long? RoomId,string? Room,string Status,DateTime? DueAt,byte[]? RowVersion,string? Floor,string? RoomType,int? Capacity);
+    private sealed record CleaningQueueEntry(long? WorkId,string Title,long? RoomId,string? Room,string Status,DateTime? DueAt,byte[]? RowVersion,string? Floor,string? RoomType,int? Capacity,string Kind,long? ParentWorkId);
     public async Task<object> Related(long id,CancellationToken ct)
     {
         var w=await Load(id,"read",ct);var root=w.ParentWorkId??w.WorkId;

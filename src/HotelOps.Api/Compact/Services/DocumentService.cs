@@ -65,7 +65,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         page=Math.Max(page,1);pageSize=Math.Clamp(pageSize,1,100);
         if(!string.IsNullOrWhiteSpace(status)&&!(kind=="TRANSFER"&&status is "IN_TRANSIT" or "PARTIALLY_RECEIVED" or "RECEIVED"))query=query.Where(d=>d.Status==status);
         if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();query=query.Where(d=>d.DocumentNo.Contains(term)||(d.Reason!=null&&d.Reason.Contains(term)));}
-        Output.Require(sort is "latest" or "oldest" or "number","INVALID_SORT",400);
+        Output.Require(sort is "latest" or "oldest" or "number" || kind=="MATERIAL_REQUEST" && sort is "waiting" or "status","INVALID_SORT",400);
         Output.Require(from==null||to==null||from<=to,"INVALID_DATE_RANGE",400);
         if(from!=null)query=query.Where(d=>d.CreatedAt>=from);if(to!=null)query=query.Where(d=>d.CreatedAt<=to);
         if(kind=="TRANSFER"&&status is "IN_TRANSIT" or "PARTIALLY_RECEIVED" or "RECEIVED"){
@@ -73,21 +73,38 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             var ids=projected.Where(x=>x.Value==status).Select(x=>x.Key).ToArray();query=query.Where(d=>ids.Contains(d.DocumentId));
         }
         var ordered=sort=="oldest"?query.OrderBy(d=>d.DocumentId):sort=="number"?query.OrderBy(d=>d.DocumentNo).ThenBy(d=>d.DocumentId):query.OrderByDescending(d=>d.DocumentId);
+        if(sort=="waiting") ordered=query.OrderByDescending(d=>d.Status=="PENDING_APPROVAL")
+            .ThenBy(d=>db.DocumentEvents.Where(e=>e.DocumentId==d.DocumentId&&e.EventType=="SUBMIT")
+                .Max(e=>(DateTime?)e.OccurredAt)??d.CreatedAt).ThenBy(d=>d.DocumentId);
+        if(sort=="status") ordered=query.OrderBy(d=>d.Status).ThenBy(d=>d.DocumentId);
         var rows=await ordered.Skip((page-1)*pageSize).Take(pageSize).ToArrayAsync(ct);
+        if(kind=="MATERIAL_REQUEST")return new PageDto<ResourceDto>(await MaterialRows(rows,ct),await query.CountAsync(ct),page,pageSize);
         var statuses=await TransferStatusProjection.Read(db,rows.Where(d=>d.Kind=="TRANSFER").Select(d=>d.DocumentId).ToArray(),ct);
         return new PageDto<ResourceDto>(rows.Select(d=>TransferStatusProjection.Record(d,d.DocumentId,statuses)).ToArray(),await query.CountAsync(ct),page,pageSize);
     }
     public async Task<object> Detail(long id,CancellationToken ct){var d=await Load(id,"read",ct);
         var statuses=await TransferStatusProjection.Read(db,d.Kind=="TRANSFER"?[id]:[],ct);
         var canApprove=false;
+        var canApproveAndIssue=false;
         if(d.Kind=="MATERIAL_REQUEST"){
-            try{await ApprovalAuthority(d,ct);canApprove=true;}
-            catch(ApiException e) when(e.Status is 403 || e.Code=="REQUESTER_DEPARTMENT_REQUIRED"){ }
+            try{
+                await ApprovalAuthority(d,ct);
+                if(d.Status=="PENDING_APPROVAL")await GuardWorkflowDocumentMutation(d,ct);
+                canApprove=true;
+                if(d.Status=="PENDING_APPROVAL"&&d.ApprovedBy==null&&d.ClosedAt==null&&d.SourceWarehouseId!=null){
+                    await RequireIssueAuthority(d.BranchId,ct);
+                    canApproveAndIssue=true;
+                }
+            }
+            catch(ApiException e) when(e.Status is 403 || e.Code is "REQUESTER_DEPARTMENT_REQUIRED" or "ROOM_ISSUE_MATERIAL_NOT_FULFILLABLE"){ }
         }
-        return new{history=d.Kind=="MATERIAL_REQUEST"?await MaterialHistoryRecord(d,ct):null,document=TransferStatusProjection.Record(d,id,statuses),canApprove,transfer=TransferKind(d.Kind)?await TransferContext(d,ct):null,inventory=await InventoryContext(d,ct),
+        return new{history=d.Kind=="MATERIAL_REQUEST"?await MaterialHistoryRecord(d,ct):null,document=TransferStatusProjection.Record(d,id,statuses),canApprove,canApproveAndIssue,transfer=TransferKind(d.Kind)?await TransferContext(d,ct):null,inventory=await InventoryContext(d,ct),
         lines=(await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct)).Select(Output.Record),
         fulfillment=(await db.VMaterialFulfillments.AsNoTracking().Where(f=>f.DocumentId==id).ToArrayAsync(ct)).Select(Output.Record),
-        events=(await db.DocumentEvents.AsNoTracking().Where(e=>e.DocumentId==id).OrderByDescending(e=>e.DocumentEventId).Take(200).ToArrayAsync(ct)).Select(Output.Record)};}
+        events=(await db.DocumentEvents.AsNoTracking().Where(e=>e.DocumentId==id).OrderByDescending(e=>e.DocumentEventId).Take(200)
+            .Select(e=>new { Event=e, Actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault() })
+            .ToArrayAsync(ct)).Select(row=>new ResourceDto(nameof(DocumentEvent),
+                new Dictionary<string,object?>(Output.Record(row.Event).Fields){["actor"]=row.Actor}))};}
     public Task<object> Create(CreateDocumentRequest r,CancellationToken ct)=>CreateCore(r,ct);
     private Task<object> CreateCore(CreateDocumentRequest r,CancellationToken ct,bool assignedRoom=false)=>atomic.Run(async()=>{
         Output.Require(r.Kind!="REPLENISHMENT","USE_REQUEST_WORKFLOW",403);
@@ -127,6 +144,8 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         var d=new InventoryDocument{DocumentNo=Guid.NewGuid().ToString("N"),BranchId=r.BranchId,Kind=r.Kind,Status=r.Kind=="REPLENISHMENT"?"REQUESTED":r.Kind=="STOCKTAKE"?"IN_PROGRESS":"DRAFT",
             DepartmentId=r.DepartmentId,SourceWarehouseId=r.SourceWarehouseId,DestinationWarehouseId=r.DestinationWarehouseId,DestinationBranchId=r.DestinationWarehouseId==null?null:r.DestinationBranchId??r.BranchId,
             SourceDocumentId=r.SourceDocumentId,SourceWorkId=r.SourceWorkId,ReceivingRoomId=receivingRoomId,SupplierName=r.SupplierName,Reason=r.Reason,ExpectedOn=r.ExpectedOn,CreatedBy=actor.Id};
+        // SQL requires posted_at >= created_at. Use the posting clock for issue drafts too.
+        if(d.Kind=="ISSUE")d.CreatedAt=clock.GetUtcNow().UtcDateTime;
         db.InventoryDocuments.Add(d);await db.SaveChangesAsync(ct);await Event(d,"CREATED",r.OperationKey??Guid.NewGuid(),r.Reason,ct);
         if(assignedRoom){audit.Add("AssignedRoomSupply",d.DocumentId,"REQUESTED",d.BranchId,after:new{d.SourceWorkId,d.ReceivingRoomId,d.DepartmentId});await db.SaveChangesAsync(ct);}
         return (object)Output.Record(d);
@@ -182,7 +201,17 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
     public Task<object> Act(long id,string action,ActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         if(action=="confirm-issue")return await ConfirmPersonalIssue(id,r,ct);
         await StaffSupplyService.Lock(db,ct);
-        var d=await Load(id,action,ct);Output.Key(r.OperationKey);
+        var issueOnApproval=action=="approve-and-issue";
+        var d=await Load(id,issueOnApproval?"read":action,ct);Output.Key(r.OperationKey);
+        if(issueOnApproval){
+            Output.Require(d.Kind=="MATERIAL_REQUEST","INVALID_DOCUMENT_TRANSITION");
+            await ApprovalAuthority(d,ct);
+            await RequireIssueAuthority(d.BranchId,ct);
+            Output.Require(r.ApprovedLines==null,"FULL_APPROVAL_REQUIRED",400);
+        }
+        if(d.Kind=="MATERIAL_REQUEST"&&(issueOnApproval||action=="reject")
+            &&await WasMaterialDecisionApplied(d,r,issueOnApproval,ct))return (object)Output.Record(d);
+        if(issueOnApproval)await GuardWorkflowDocumentMutation(d,ct);
         if(action=="post"&&d.Kind=="ISSUE"&&d.PostedAt!=null&&d.SourceDocumentId is long requestId
             &&await IsPersonalRequest(await db.InventoryDocuments.SingleAsync(x=>x.DocumentId==requestId,ct),ct)
             &&await db.DocumentEvents.AnyAsync(e=>e.DocumentId==id&&e.ActorUserId==actor.Id&&e.OperationKey==r.OperationKey&&e.EventType=="POST",ct))return (object)Output.Record(d);
@@ -203,8 +232,10 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
                         notifications.Add(d.BranchId,recipient,"PENDING_APPROVAL",d.DocumentNo,null,id,r.OperationKey);
                 }else if(d.Kind!="TRANSFER_REQUEST")await notifications.ForPermission(d.BranchId,"MR_APPROVE_L1","PENDING_APPROVAL",d.DocumentNo,null,id,r.OperationKey,ct);
                 break;
+            case "approve-and-issue":
             case "approve":
                 Output.Require(d.Kind is "MATERIAL_REQUEST" or "TRANSFER_REQUEST" or "ADJUSTMENT" or "RETURN" or "REVERSAL"&&d.Status is "PENDING_APPROVAL" or "DRAFT","INVALID_DOCUMENT_TRANSITION");
+                if(d.Kind=="MATERIAL_REQUEST")Output.Require(d.Status=="PENDING_APPROVAL"&&d.ApprovedBy==null&&d.ClosedAt==null,"INVALID_DOCUMENT_TRANSITION");
                 Output.Require(d.CreatedBy!=actor.Id,"INDEPENDENT_APPROVER_REQUIRED",403);
                 if(d.Kind=="ADJUSTMENT")Output.Require(d.ApprovedBy==null,"DOCUMENT_ALREADY_APPROVED");
                 if(d.Kind=="ADJUSTMENT"&&await (from l in db.InventoryDocumentLines join s in db.InventoryDocumentLines on l.SourceLineId equals s.LineId
@@ -220,6 +251,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
                 if(d.Kind=="TRANSFER_REQUEST"){Output.Require(lines.Any(l=>l.ApprovedQty>0),"APPROVAL_QUANTITY_REQUIRED",400);await ValidateTransferApprovalStock(d,lines,ct);}
                 break;
             case "reject":
+                if(d.Kind=="MATERIAL_REQUEST")Output.Require(d.ApprovedBy==null&&d.ClosedAt==null,"INVALID_DOCUMENT_TRANSITION");
                 Output.Reason(r.Reason);Output.Require(d.Status=="PENDING_APPROVAL"||d.Status=="DRAFT"&&d.ApprovedBy==null&&await ConsumableReduction(d,ct),"INVALID_DOCUMENT_TRANSITION");
                 Output.Require(d.CreatedBy!=actor.Id,"INDEPENDENT_APPROVER_REQUIRED",403);d.Status="REJECTED";d.Reason=r.Reason;break;
             case "request-information":
@@ -234,7 +266,13 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             case "post":await Post(d,lines,r,ct);break;
             default:throw new ApiException(400,"UNKNOWN_ACTION");
         }
-        await db.SaveChangesAsync(ct);await Event(d,action.ToUpperInvariant(),r.OperationKey,r.Reason,ct);
+        await db.SaveChangesAsync(ct);
+        if(issueOnApproval){
+            await Event(d,"APPROVE",r.OperationKey,r.Reason,ct);
+            await IssueApprovedRequest(d,lines,r,ct);
+            return (object)Output.Record(d);
+        }
+        await Event(d,action.ToUpperInvariant(),r.OperationKey,r.Reason,ct);
         if(TransferKind(d.Kind))await NotifyTransfer(d,action,r.OperationKey,ct);
         else notifications.Add(d.BranchId,d.CreatedBy,"DOCUMENT_"+action.ToUpperInvariant(),d.DocumentNo,null,id,r.OperationKey);
         await db.SaveChangesAsync(ct);return (object)Output.Record(d);
@@ -246,12 +284,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         Output.Require(d.Status=="DRAFT"&&d.PostedAt==null,"DOCUMENT_ALREADY_POSTED");
         Output.Require(d.Kind is "RECEIPT" or "ISSUE" or "RETURN" or "TRANSFER" or "TRANSFER_RECEIPT" or "ADJUSTMENT" or "REVERSAL","DOCUMENT_NOT_POSTABLE");
         if(d.Kind is "ADJUSTMENT" or "RETURN" or "REVERSAL")Output.Require(d.ApprovedBy!=null&&d.ApprovedBy!=actor.Id,"INDEPENDENT_APPROVAL_REQUIRED");
-        if(d.Kind=="ISSUE"){
-            await access.Require("MR_FULFILL",d.BranchId,ct:ct);
-            Output.Require(await access.HasRole("STOREKEEPER",d.BranchId,ct),"STOREKEEPER_REQUIRED",403);
-            await access.RequireRolePermission("STOREKEEPER","STOCK_ISSUE_POST",d.BranchId,ct);
-            await access.RequireRolePermission("STOREKEEPER","MR_FULFILL",d.BranchId,ct);
-        }
+        if(d.Kind=="ISSUE")await RequireIssueAuthority(d.BranchId,ct);
         var incoming=d.Kind is "RECEIPT" or "RETURN" or "TRANSFER_RECEIPT";
         var warehouse=incoming?d.DestinationWarehouseId:d.SourceWarehouseId;
         Output.Require(warehouse!=null,"WAREHOUSE_REQUIRED",400);
@@ -364,6 +397,11 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         if(d.Kind=="TRANSFER_RECEIPT"&&source!=null)alertBranches.Add(source.BranchId);
         var lowStock=new LowStockService(db,notifications,clock,configuration);
         foreach(var branch in alertBranches.Order())await lowStock.Reconcile(ct,branch);
+    }
+    private async Task RequireIssueAuthority(long branch,CancellationToken ct)
+    {
+        await access.RequireRolePermission("STOREKEEPER","MR_FULFILL",branch,ct);
+        await access.RequireRolePermission("STOREKEEPER","STOCK_ISSUE_POST",branch,ct);
     }
     private async Task ApprovalAuthority(InventoryDocument d,CancellationToken ct)
     {

@@ -124,7 +124,7 @@ export default function CleaningDispatchBoard({
             thời gian hoàn thành trước mốc bàn giao.
           </p>
         )}
-        {data?.groups.map((group) => (
+        {data?.groups.filter((group) => personal || group.waitingRooms.some(roomMatches)).map((group) => (
           <section className="panel dispatch-floor-group" key={group.key}>
             <h3>
               {group.label} · {group.waitingRooms.length} phòng chờ
@@ -167,6 +167,9 @@ export default function CleaningDispatchBoard({
             )}
           </section>
         ))}
+        {data && !personal && data.groups.length > 0 &&
+          !data.groups.some((group) => group.waitingRooms.some(roomMatches)) &&
+          !data.unmappedRooms.some(roomMatches) && <Empty>Không có phòng chờ phù hợp.</Empty>}
         {!data?.groups.length && (
           <Empty>
             {personal
@@ -174,7 +177,7 @@ export default function CleaningDispatchBoard({
               : "Chưa có cặp tầng để điều phối."}
           </Empty>
         )}
-        {!!data?.unmappedRooms.length && (
+        {data?.unmappedRooms.some(roomMatches) && (
           <section className="panel">
             <h3>Phòng chưa xác định được cặp tầng</h3>
             <p>Cần kiểm tra cấu trúc tầng trước khi điều phối.</p>

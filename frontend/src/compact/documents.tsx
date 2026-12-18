@@ -1,6 +1,8 @@
 import Transfers from "./transfers";
+import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
 import MaterialRequestHistory from "./material-request-history";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
+import MaterialRequestDecision from "./material-request-decision";
 import RoomAllocation from "./room-allocation";
 import { MaterialReturns } from "./material-handovers";
 import { AlertPopup } from "./alert-popup";
@@ -20,6 +22,7 @@ import {
 import { useAuth } from "./auth";
 import {
   Badge,
+  itemName,
   ConfirmationActions,
   Dialog,
   Empty,
@@ -108,13 +111,13 @@ function DocumentList({
     [error, setError] = useState(""),
     [pending, setPending] = useState(false);
   const [search, setSearch] = useState(""),
-    [pendingOnly, setPendingOnly] = useState(false),
-    [filters, setFilters] = useState(false);
+    [filterStatus, setFilterStatus] = useState(() => materialStatusFilter(kind)),
+    [filters, setFilters] = useState(() => !!materialStatusFilter(kind));
   const [sort, setSort] = useState("latest");
   const [notice, setNotice] = useState("");
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID());
   const query = useQuery<Page>(
-      `documents?${readScope === 0 ? "" : `branchId=${readScope ?? branch}&`}kind=${kind}&page=${page}${historyTitle || materialOnly || readScope !== undefined ? `&search=${encodeURIComponent(search)}&sort=${sort}${pendingOnly ? "&status=PENDING_APPROVAL" : ""}` : ""}`,
+      `documents?${readScope === 0 ? "" : `branchId=${readScope ?? branch}&`}kind=${kind}&page=${page}${historyTitle || materialOnly || readScope !== undefined ? `&search=${encodeURIComponent(search)}&sort=${sort}${filterStatus ? `&status=${filterStatus}` : ""}` : ""}`,
       revision,
     ),
     options = useQuery(`workspace/options?branchId=${branch}`),
@@ -125,6 +128,10 @@ function DocumentList({
   const roomOptions = useQuery(kind === "MATERIAL_REQUEST" && roomCreator && doc?.receivingRoomId
     ? `documents/room-allocation/options?branchId=${branch}` : null);
   const lineItems = roomOptions.data?.items ?? options.data?.items ?? [];
+  const materialLines =
+    doc?.kind === "MATERIAL_REQUEST"
+      ? detail.data?.inventory?.lines ?? detail.data?.history?.lines
+      : undefined;
   const maintenanceSources = useQuery<Page>(
     creating && kind === "MATERIAL_REQUEST" && can("MAINTENANCE_VIEW")
       ? `work?branchId=${branch}&kind=MAINTENANCE&assignedToMe=true&pageSize=100`
@@ -163,23 +170,17 @@ function DocumentList({
       actions.push(["submit", "Gửi duyệt"]);
     if (
       doc.createdBy !== profile.user.fields.userId &&
-      ((kind === "MATERIAL_REQUEST" && detail.data?.canApprove === true) ||
-        (kind !== "MATERIAL_REQUEST" && write)) &&
+      write &&
+      doc.kind !== "MATERIAL_REQUEST" &&
       ["PENDING_APPROVAL", "DRAFT"].includes(doc.status) &&
-      [
-        "MATERIAL_REQUEST",
-        "TRANSFER_REQUEST",
-        "RETURN",
-        "ADJUSTMENT",
-        "REVERSAL",
-      ].includes(kind)
+      ["TRANSFER_REQUEST", "RETURN", "ADJUSTMENT", "REVERSAL"].includes(kind)
     )
       actions.push(["approve", "Duyệt"]);
     if (
       doc.status === "PENDING_APPROVAL" &&
-      (kind === "MATERIAL_REQUEST"
-        ? detail.data?.canApprove === true
-        : can(visible.find((t) => t[0] === kind)?.[3] || ""))
+      doc.kind !== "MATERIAL_REQUEST" &&
+      kind !== "MATERIAL_REQUEST" &&
+      genericWrite
     )
       actions.push(["reject", "Từ chối"]);
     if (
@@ -212,7 +213,8 @@ function DocumentList({
     if (
       ["MATERIAL_REQUEST", "REPLENISHMENT"].includes(kind) &&
       (kind === "MATERIAL_REQUEST"
-        ? detail.data?.canApprove === true
+        ? detail.data?.canApprove === true &&
+          ["APPROVED", "PARTIALLY_ISSUED"].includes(doc.status)
         : can("REPLENISHMENT_CLOSE") && !detail.data?.inventory?.workflowLinked) &&
       !["CLOSED", "REMAINDER_CLOSED", "CANCELLED"].includes(doc.status)
     )
@@ -247,7 +249,9 @@ function DocumentList({
                 ? "Yêu cầu vật tư"
                 : "Vật tư & chứng từ"}
           </h1>
-          <p>Duyệt yêu cầu và ghi sổ kho là hai bước riêng biệt</p>
+          {kind !== "MATERIAL_REQUEST" && (
+            <p>Duyệt yêu cầu và ghi sổ kho là hai bước riêng biệt</p>
+          )}
         </PageTitle>
       </div>
       {!materialOnly &&
@@ -299,7 +303,8 @@ function DocumentList({
                 setKind(e.target.value);
                 setPage(1);
                 setId(null);
-                setPendingOnly(false);
+                setFilterStatus("");
+                setSort("latest");
               }}
             >
               {visible.map(([v, n]) => (
@@ -327,7 +332,7 @@ function DocumentList({
               aria-expanded={filters}
               onClick={() => setFilters(!filters)}
             >
-              <SlidersHorizontal size={18} /> Bộ lọc{pendingOnly ? " •" : ""}
+              <SlidersHorizontal size={18} /> Bộ lọc{filterStatus ? " •" : ""}
             </button>
           </>
         ) : (
@@ -353,14 +358,14 @@ function DocumentList({
           <label>
             Trạng thái
             <select
-              value={pendingOnly ? "pending" : "all"}
+              value={filterStatus}
               onChange={(e) => {
-                setPendingOnly(e.target.value === "pending");
+                setFilterStatus(e.target.value);
                 setPage(1);
               }}
             >
-              <option value="all">Tất cả yêu cầu</option>
-              <option value="pending">Chờ phê duyệt</option>
+              <option value="">Tất cả yêu cầu</option>
+              {kind === "MATERIAL_REQUEST" ? <MaterialStatuses /> : <option value="PENDING_APPROVAL">Chờ phê duyệt</option>}
             </select>
           </label>
           <label>
@@ -374,11 +379,15 @@ function DocumentList({
             >
               <option value="latest">Mới nhất</option>
               <option value="oldest">Cũ nhất</option>
+              {kind === "MATERIAL_REQUEST" && <>
+                <option value="waiting">Chờ duyệt lâu nhất</option>
+                <option value="status">Trạng thái</option>
+              </>}
             </select>
           </label>
           <button
             onClick={() => {
-              setPendingOnly(false);
+              setFilterStatus("");
               setSort("latest");
               setSearch("");
               setPage(1);
@@ -404,7 +413,7 @@ function DocumentList({
               {fields(query.data?.items).map((d) => (
                 <tr key={d.documentId}>
                   <td>
-                    <strong>#{d.documentId}</strong>
+                    {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> : <strong>#{d.documentId}</strong>}
                     <small>
                       {d.supplierName ||
                         d.reason ||
@@ -588,6 +597,14 @@ function DocumentList({
             if (!pending) setId(null);
           }}
         >
+          {kind === "MATERIAL_REQUEST" && readScope === undefined && (
+            <MaterialRequestDecision
+              key={id}
+              detail={detail.data}
+              disabled={pending || detail.loading}
+              refresh={() => bump((value) => value + 1)}
+            />
+          )}
           <State {...detail}>
             {doc && (
               <>
@@ -628,11 +645,19 @@ function DocumentList({
                       {fields(detail.data?.lines).map((l) => (
                         <tr key={l.lineId}>
                           <td>
-                            {lineItems.find(
-                              (i: Row) => i.itemId === l.itemId,
-                            )?.name || `Vật tư #${l.itemId}`}
+                            {itemName(
+                              materialLines?.find((line: Row) => line.lineId === l.lineId)?.name ||
+                                lineItems.find((i: Row) => i.itemId === l.itemId)?.name,
+                              materialLines?.find((line: Row) => line.lineId === l.lineId)?.code ||
+                                lineItems.find((i: Row) => i.itemId === l.itemId)?.code,
+                              l.itemId,
+                            )}
                           </td>
-                          <td>{l.actualQty}</td>
+                          <td>
+                            {doc.kind === "MATERIAL_REQUEST"
+                              ? l.requestedQty ?? l.actualQty
+                              : l.actualQty}
+                          </td>
                           <td>{l.approvedQty ?? "—"}</td>
                           {materialOnly && (
                             <>

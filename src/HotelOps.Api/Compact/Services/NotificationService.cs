@@ -80,6 +80,15 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
         if(n.WorkId!=null){var requestAccess=await RequestWorkflowVisibility.CanRead(db,access,actor.Id,n.WorkId.Value,clock.GetUtcNow().UtcDateTime,ct);
             if(requestAccess!=null)return requestAccess.Value;
             var w=await db.WorkItems.AsNoTracking().SingleAsync(w=>w.WorkId==n.WorkId,ct);
+            // The employee no longer owns the work once the supervisor accepts it.
+            if(n.NotificationType=="WORK_HANDOVER_ACCEPTED"&&w.Kind is "CLEANING" or "REWORK"
+                &&n.RecipientUserId==actor.Id&&w.BranchId==n.BranchId
+                &&await checks.Allows("CLEANING_VIEW",w.BranchId,true,ct:ct)
+                &&await (from accepted in db.WorkEvents.AsNoTracking()
+                    join request in db.WorkEvents on accepted.RelatedEventId equals request.WorkEventId
+                    where accepted.WorkId==w.WorkId&&accepted.OperationKey==n.EventKey&&accepted.EventType=="SUPERVISOR_HANDOVER_ACCEPTED"
+                        &&request.WorkId==w.WorkId&&request.ActorUserId==actor.Id&&request.EventType=="SUPERVISOR_HANDOVER_REQUESTED"
+                    select accepted.WorkEventId).AnyAsync(ct))return true;
             if(n.NotificationType.StartsWith("ROOM_ISSUE_")&&w.CreatedBy==actor.Id&&await checks.Allows("IR_VIEW",n.BranchId,true,ct:ct))return true;
             if(n.NotificationType.StartsWith("ROOM_ISSUE_")&&await checks.HasRole("STOREKEEPER",n.BranchId,ct)
                 &&await checks.Allows("MR_FULFILL",n.BranchId,ct:ct)

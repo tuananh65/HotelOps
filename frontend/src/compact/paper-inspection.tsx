@@ -2,22 +2,25 @@ import { AlertPopup } from "./alert-popup";
 import { useRef, useState } from "react";
 import { api, message, type Row } from "./api";
 import { useAuth } from "./auth";
-import { Dialog } from "./ui";
+import { ConfirmationActions, Dialog } from "./ui";
 
 export default function PaperInspection({
   work,
+  room,
   related,
   reviews,
   saved,
 }: {
   work: Row;
+  room?: string;
   related: Row[];
   reviews: Row[];
   saved: () => void;
 }) {
   const { can } = useAuth();
   const [open, setOpen] = useState(false),
-    [result, setResult] = useState("PASS"),
+    [result, setResult] = useState(""),
+    [note, setNote] = useState(""),
     [pending, setPending] = useState(false),
     [error, setError] = useState("");
   const lock = useRef(false),
@@ -47,6 +50,8 @@ export default function PaperInspection({
       reworks.some(
         (r) => r.completedAt && new Date(r.completedAt).getTime() > lastFailure,
       ));
+  const canSave = result === "FAIL" ? !!note.trim() :
+    result === "PASS" && (!findings.length || can("DEFECT_RESOLVE"));
   if (!can("INSPECTION_PERFORM") || !ready) return null;
   return (
     <>
@@ -55,7 +60,8 @@ export default function PaperInspection({
         onClick={() => {
           setOpen(true);
           setError("");
-          setResult("PASS");
+          setResult("");
+          setNote("");
           key.current = crypto.randomUUID();
         }}
       >
@@ -73,18 +79,17 @@ export default function PaperInspection({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (lock.current) return;
+              if (!canSave || lock.current) return;
               lock.current = true;
               setPending(true);
               setError("");
-              const data = new FormData(e.currentTarget);
               try {
                 await api(`work/${work.workId}/inspection-result`, {
                   rowVersion: work.rowVersion,
                   inspectionRowVersion: activeInspection?.rowVersion || null,
                   operationKey: key.current,
                   result,
-                  note: String(data.get("note") || "").trim() || null,
+                  note: note.trim() || null,
                 });
                 setOpen(false);
                 saved();
@@ -100,10 +105,12 @@ export default function PaperInspection({
               Kết quả
               <select
                 aria-label="Kết quả"
+                required
                 value={result}
                 disabled={pending}
                 onChange={(e) => setResult(e.target.value)}
               >
+                <option value="" disabled>Chọn kết quả kiểm tra</option>
                 <option value="PASS">Đạt</option>
                 <option value="FAIL">Không đạt — cần làm lại</option>
               </select>
@@ -131,23 +138,19 @@ export default function PaperInspection({
                 : " (không bắt buộc)"}
               <textarea
                 name="note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
                 disabled={pending}
                 maxLength={2000}
                 required={result === "FAIL"}
               />
             </label>
+            <strong aria-live="polite">
+              {room ? `Phòng ${room}` : work.title} · {result === "PASS" ? "Đạt" : result === "FAIL" ? "Không đạt" : "Chưa chọn kết quả"}
+            </strong>
             {error && <AlertPopup>{error}</AlertPopup>}
-            <button
-              className="primary"
-              disabled={
-                pending ||
-                (result === "PASS" &&
-                  findings.length > 0 &&
-                  !can("DEFECT_RESOLVE"))
-              }
-            >
-              {pending ? "Đang lưu…" : "Lưu kết quả"}
-            </button>
+            <ConfirmationActions confirmLabel="Lưu kết quả" pending={pending}
+              disabled={!canSave} cancel={() => setOpen(false)} />
           </form>
         </Dialog>
       )}

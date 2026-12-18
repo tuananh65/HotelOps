@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { auditTime } from "./date-display";
 import { timestamp, type Row } from "./api";
-import { Badge, Empty, Pager, State, useQuery } from "./ui";
+import { Badge, Empty, Pager, State, useQuery, itemName, personName } from "./ui";
 
 const eventLabels: Record<string,string> = { CREATED:"Tạo yêu cầu", LINE_SAVED:"Cập nhật vật tư", SUBMIT:"Gửi thủ kho duyệt", APPROVE:"Thủ kho duyệt", REJECT:"Từ chối", "REQUEST-INFORMATION":"Yêu cầu bổ sung thông tin", CANCEL:"Hủy yêu cầu", CLOSE:"Đóng phần còn lại", POST:"Ghi sổ kho", DERIVED:"Tạo phiếu liên quan", ROOM_ALLOCATION_TARGET:"Ghi mục tiêu cấp phòng" };
 
@@ -11,15 +12,15 @@ export function MaterialHistoryEntry({ request: d }: { request: Row }) {
     <p>{d.reason} · {timestamp(d.createdAt)}</p>
     {d.approvedAt && <p>Người duyệt: {d.approver} · {timestamp(d.approvedAt)}</p>}
     {(d.lines || []).map((i: Row) => <div key={i.lineId || i.itemId}>
-      <p>{i.code} · {i.name} ({i.unit}): Yêu cầu {i.requested ?? 0} · Được duyệt {i.approved ?? "Chờ duyệt"} · Đã xuất {i.issued ?? 0} · Còn được cấp {i.outstanding ?? 0}
+      <p>{itemName(i.name, i.code, i.itemId)} ({i.unit}): Yêu cầu {i.requested ?? 0} · Được duyệt {i.approved ?? "Chờ duyệt"} · Đã xuất {i.issued ?? 0} · Còn được cấp {i.outstanding ?? 0}
         {i.received != null && <> · Thực nhận {i.received} · Chờ nhận {i.awaitingReceipt}</>}</p>
-      {[...(i.receipts || []), ...(i.reusableReceipts || [])].map((r: Row, index) => <small key={index}>Nhận {r.quantity} đơn vị cơ sở · {timestamp(r.occurredAt)} · người nhận #{r.actorUserId} </small>)}
+      {[...(i.receipts || []), ...(i.reusableReceipts || [])].map((r: Row, index) => <small key={index}>Nhận {r.quantity} đơn vị cơ sở · {auditTime(r.occurredAt)} · {personName(r.actor, r.actorUserId)} </small>)}
       {!!(i.balanceReturns?.length || i.custodyReturns?.length) && <details><summary>Hoàn trả từ số dư chung, có thể gồm nhiều yêu cầu</summary>
-        {[...(i.balanceReturns || []), ...(i.custodyReturns || [])].map((r: Row, index) => <p key={index}>Đã xác nhận trả {r.quantity} đơn vị cơ sở · {r.actor} · {timestamp(r.occurredAt)} {r.reason}</p>)}
+        {[...(i.balanceReturns || []), ...(i.custodyReturns || [])].map((r: Row, index) => <p key={index}>Đã xác nhận trả {r.quantity} đơn vị cơ sở · {r.actor} · {auditTime(r.occurredAt)} {r.reason}</p>)}
       </details>}
     </div>)}
     {(d.issues || []).map((i: Row) => <p key={i.documentId}>Phiếu xuất {i.documentNo} · {i.issuer} · {timestamp(i.postedAt)}</p>)}
-    {!!d.events?.length && <details><summary>Lịch sử xử lý</summary>{d.events.map((e: Row) => <p key={e.documentEventId}>{eventLabels[e.eventType?.toUpperCase()] || "Cập nhật chứng từ"} · {e.actor} · {timestamp(e.occurredAt)} {e.reason && `· ${e.reason}`}</p>)}</details>}
+    {!!d.events?.length && <details><summary>Lịch sử xử lý</summary>{d.events.map((e: Row) => <p key={e.documentEventId}>{eventLabels[e.eventType?.toUpperCase()] || "Cập nhật chứng từ"} · {e.actor} · {auditTime(e.occurredAt)} {e.reason && `· ${e.reason}`}</p>)}</details>}
   </article>;
 }
 

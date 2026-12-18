@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calendarDate } from "./date-display";
 import { type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
 import { Badge, Empty, Pager, State, useQuery } from "./ui";
@@ -76,7 +77,7 @@ export default function HousekeepingStaff() {
       </PageToolbar>
       <State {...query} retry={() => bump((x) => x + 1)}>
         <p>
-          Ca ngày {query.data?.date} · {query.data?.timezone}. Số công việc là
+          Ca ngày {calendarDate(query.data?.date)} · {query.data?.timezone}. Số công việc là
           tổng các phân công hiện hành; trạng thái ca dựa trên giờ ghi nhận.
         </p>
         <div className="table-scroll">
@@ -108,7 +109,7 @@ export default function HousekeepingStaff() {
                             {shiftTime(s.endMinute)}{" "}
                             {s.workDate &&
                               s.workDate !== query.data?.date &&
-                              `· bắt đầu ngày ${s.workDate} `}
+                              `· bắt đầu ngày ${calendarDate(s.workDate)} `}
                             <Badge value={s.status} />
                             <small>
                               {s.startedAt && `Vào ${timestamp(s.startedAt)}`}

@@ -63,7 +63,7 @@ export default function RoomAllocation({
     >
       <p>
         Chọn vật tư tái sử dụng từ danh mục kho. Hệ thống kiểm tra phân loại và
-        số lượng; thủ kho duyệt rồi xác nhận xuất thực tế theo từng phòng.
+        số lượng. Khi Thủ kho duyệt từng phiếu, hệ thống xuất kho cho phòng tương ứng.
       </p>
       {result !== null ? (
         <div role="status">

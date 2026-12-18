@@ -3,7 +3,9 @@ import { useAuth } from "./auth";
 import { Empty, State, useQuery } from "./ui";
 import {
   dispatchPath,
+  dispatchReason,
   dispatchTime,
+  type DispatchCandidate,
   type DispatchResult,
 } from "./cleaning-dispatch";
 
@@ -16,6 +18,7 @@ export default function CleaningDispatchFields({
   pending,
   initialSupport = false,
   onReady,
+  onHint,
 }: {
   roomId?: number;
   workId?: number;
@@ -25,6 +28,7 @@ export default function CleaningDispatchFields({
   pending: boolean;
   initialSupport?: boolean;
   onReady: (ready: boolean) => void;
+  onHint?: (message: string) => void;
 }) {
   const { branch } = useAuth();
   const [duration, setDuration] = useState(30);
@@ -70,7 +74,8 @@ export default function CleaningDispatchFields({
         Lịch dự kiến tính sau công việc đang làm; dành riêng 10 phút cuối ca để
         bàn giao.
       </p>
-      <label>
+      <strong>{support ? "Giao cho nhân viên hỗ trợ khác tầng" : "Giao cho nhân viên phụ trách tầng"}</strong>
+      <label className="dispatch-support-choice">
         <input
           type="checkbox"
           checked={support}
@@ -94,11 +99,20 @@ export default function CleaningDispatchFields({
         name={name}
         pending={pending}
         onReady={onReady}
+        onHint={onHint}
         retry={() => refresh((n) => n + 1)}
       />
       <input type="hidden" name="isCrossFloorSupport" value={String(support)} />
     </section>
   );
+}
+
+function workload(person: DispatchCandidate) {
+  const count = [person.currentWorkId, person.nextWorkId].filter((id) => id != null).length;
+  const remaining = Number.isFinite(person.remainingMinutes)
+    ? ` · Còn ${Math.floor(person.remainingMinutes)} phút từ lúc bắt đầu đến mốc bàn giao`
+    : "";
+  return `${person.floorPair.label} · ${count} việc chưa xong · ${person.shiftName}${remaining}`;
 }
 
 function DispatchAssignee({
@@ -107,6 +121,7 @@ function DispatchAssignee({
   name,
   pending,
   onReady,
+  onHint,
   retry,
 }: {
   path: string | null;
@@ -114,6 +129,7 @@ function DispatchAssignee({
   name: string;
   pending: boolean;
   onReady: (ready: boolean) => void;
+  onHint?: (message: string) => void;
   retry: () => void;
 }) {
   const query = useQuery<DispatchResult>(path);
@@ -122,7 +138,8 @@ function DispatchAssignee({
     userId: number;
   } | null>(null);
   const data = !query.loading && !query.error ? query.data : undefined;
-  const candidates = data?.candidates ?? [];
+  const pool = data?.candidates.filter((person) => person.isSupport === support) ?? [];
+  const candidates = pool.filter((person) => !person.unavailableReason);
   const idle = candidates.filter((person) => !person.isBusy);
   const chooseOverlap = !!data?.overlapActive && idle.length >= 2;
   const manual = support || chooseOverlap;
@@ -132,9 +149,17 @@ function DispatchAssignee({
       ? choices.find((person) => person.userId === selection?.userId)
       : undefined
     : (idle[0] ?? candidates[0]);
+  const hint = !path ? "Chọn phòng trước khi phân công."
+    : query.loading ? "Đang kiểm tra nhân viên trong ca…"
+    : query.error ? "Chưa tải được nhân viên. Hãy thử lại."
+    : !candidates.length ? data?.rejectionReasons.map((reason) => reason.message).join(" ") ||
+      "Không có nhân viên đủ điều kiện trong ca."
+    : support ? "Chọn nhân viên hỗ trợ để xác nhận."
+    : "Chọn nhân viên trong giờ giao ca để xác nhận.";
   useEffect(() => {
     onReady(!!selected);
-  }, [selected, onReady]);
+    onHint?.(selected ? "" : hint);
+  }, [selected, onReady, onHint, hint]);
   useEffect(() => () => onReady(false), [onReady]);
   return (
     <>
@@ -167,10 +192,10 @@ function DispatchAssignee({
                 {choices.map((person) => (
                   <option key={person.userId} value={person.userId}>
                     {person.fullName} · {person.employeeCode} ·{" "}
-                    {person.shiftName} ·{" "}
+                    {workload(person)} ·{" "}
                     {person.isBusy
                       ? "Đang bận — có thể nhận việc tiếp theo"
-                      : "Đang rảnh"}{" "}
+                      : "Đang rảnh"} · Đủ thời gian trong ca{" "}
                     · {dispatchTime(person.expectedStartAt, data!.timeZone)} →{" "}
                     {dispatchTime(person.expectedEndAt, data!.timeZone)}
                   </option>
@@ -181,15 +206,17 @@ function DispatchAssignee({
           {selected && (
             <p role="status">
               <strong>
+                {name === "userId" && "Người nhận mới: "}
                 {selected.fullName} · {selected.employeeCode}
               </strong>
               {!manual && " · Tự chọn nhân viên phụ trách"}
+              {support && " · Người hỗ trợ khác tầng"}
               <br />
               {selected.isBusy
                 ? "Đang bận — có thể nhận việc tiếp theo"
                 : "Đang rảnh"}
-              <br />
-              {selected.floorPair.label} · {selected.shiftName} (đến{" "}
+              {" · Đủ thời gian trong ca"}<br />
+              {workload(selected)} (kết ca lúc{" "}
               {dispatchTime(selected.shiftEndAt, data!.timeZone)})<br />
               Bắt đầu dự kiến:{" "}
               {dispatchTime(selected.expectedStartAt, data!.timeZone)} · Kết
@@ -200,14 +227,26 @@ function DispatchAssignee({
           {!candidates.length && (
             <Empty>
               Không có nhân viên phù hợp cho phòng và thời lượng này.
-              {data?.rejectionReasons.map((reason) => (
-                <p key={reason.code}>
-                  {reason.message}
-                  {reason.count > 0 ? ` (${reason.count} người)` : ""}
-                </p>
-              ))}
             </Empty>
           )}
+          {pool.filter((person) => person.unavailableReason).map((person) => (
+            <p key={person.userId} className="hint">
+              {person.fullName} · {person.employeeCode} · {dispatchReason(person.unavailableReason!)}
+            </p>
+          ))}
+          {data?.excludedCandidates?.map((person) => (
+            <p key={person.userId} className="hint">
+              {person.fullName} · {person.employeeCode} · {person.message}
+            </p>
+          ))}
+          {data?.rejectionReasons.filter((reason) =>
+            !data.excludedCandidates?.some((person) => person.code === reason.code)
+          ).map((reason) => (
+            <p className="hint" key={reason.code}>
+              {reason.message}
+              {reason.count > 0 ? ` (${reason.count} người)` : ""}
+            </p>
+          ))}
         </State>
       )}
     </>

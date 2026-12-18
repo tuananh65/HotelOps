@@ -26,6 +26,27 @@ public sealed partial class WorkService
         await access.Require("CLEANING_VIEW", branchId, ct: ct);
     }
 
+    private sealed record SupportDuty(long WorkId, long AssignmentId, string Floors);
+
+    private async Task<SupportDuty[]> SupportDuties(long[] workIds, bool activeOnly, CancellationToken ct)
+    {
+        if (workIds.Length == 0) return [];
+        var rows = await (from a in db.WorkAssignments.AsNoTracking()
+            where workIds.Contains(a.WorkId) && a.IsCrossFloorSupport == true
+                && (!activeOnly || a.AssignmentStatus == "ACTIVE")
+            join day in db.WorkdayAssignments on a.WorkdayAssignmentId equals day.AssignmentId into days
+            from duty in days.DefaultIfEmpty()
+            select new {
+                a.WorkId, a.AssignmentId,
+                First = db.Locations.Where(l => l.BranchId == a.BranchId && l.LocationId == duty.FirstFloorLocationId)
+                    .Select(l => l.Name).FirstOrDefault(),
+                Second = db.Locations.Where(l => l.BranchId == a.BranchId && l.LocationId == duty.SecondFloorLocationId)
+                    .Select(l => l.Name).FirstOrDefault()
+            }).ToArrayAsync(ct);
+        return rows.Select(row => new SupportDuty(row.WorkId, row.AssignmentId,
+            row.First == null ? "Chưa rõ tầng phụ trách" : row.Second == null ? row.First : $"{row.First} – {row.Second}")).ToArray();
+    }
+
     private async Task<DispatchSnapshot> DispatchState(long branchId, long? exceptWorkId, CancellationToken ct)
     {
         var now = Now;
@@ -278,7 +299,13 @@ public sealed partial class WorkService
         var pair = snapshot.Pairs.SingleOrDefault(p => p.Floors.Any(f => f.LocationId == floorId));
         var canSupport = pair != null;
         var reasons = new Dictionary<string, int>();
-        void Reject(string code) => reasons[code] = reasons.GetValueOrDefault(code) + 1;
+        var excluded = new List<ExcludedDispatchCandidateDto>();
+        void Reject(string code, DispatchStaff? staff = null)
+        {
+            reasons[code] = reasons.GetValueOrDefault(code) + 1;
+            if (staff != null && selectedUserId == null)
+                excluded.Add(new(staff.UserId, staff.EmployeeCode, staff.FullName, code, DispatchReason(code)));
+        }
         var candidates = new List<CleaningDispatchCandidateDto>();
         if (pair == null) Reject("CLEANING_ROOM_FLOOR_UNKNOWN");
         else foreach (var staff in snapshot.Staff)
@@ -287,9 +314,9 @@ public sealed partial class WorkService
             if (support ? staff.Pair.Key == pair.Key : staff.Pair.Key != pair.Key) continue;
             var load = support ? HousekeepingDispatchEvaluator.EvaluateSupportLoad(snapshot.Now, staff.Jobs)
                 : HousekeepingDispatchEvaluator.EvaluateLoad(snapshot.Now, staff.Jobs);
-            if (load.Blocker != null) { Reject(load.Blocker); continue; }
+            if (load.Blocker != null) { Reject(load.Blocker, staff); continue; }
             var projection = HousekeepingDispatchEvaluator.Project(snapshot.Now, staff.Start, staff.End, load.AvailableAt!.Value, durationMinutes);
-            if (projection == null) { Reject("CLEANING_SHIFT_TIME_INSUFFICIENT"); continue; }
+            if (projection == null) { Reject("CLEANING_SHIFT_TIME_INSUFFICIENT", staff); continue; }
             candidates.Add(Readiness(snapshot, staff, load, projection, support));
         }
         if (candidates.Count == 0 && reasons.Count == 0) Reject("CLEANING_NO_ELIGIBLE_FLOOR_STAFF");
@@ -297,7 +324,7 @@ public sealed partial class WorkService
         return new(candidates.OrderBy(c => c.ExpectedEndAt).ThenBy(c => targetNumber == null ? int.MaxValue :
                 c.FloorPair.Floors.Min(f => f.FloorNumber == null ? int.MaxValue : Math.Abs(f.FloorNumber.Value - targetNumber.Value)))
             .ThenBy(c => c.UserId).ToArray(), reasons.Select(r => new CleaningDispatchRejectionDto(r.Key, DispatchReason(r.Key), r.Value)).ToArray(),
-            snapshot.Now, snapshot.Zone, snapshot.Overlap, canSupport);
+            snapshot.Now, snapshot.Zone, snapshot.Overlap, canSupport, excluded.ToArray());
     }
 
     private async Task<CleaningDispatchCandidateDto> RequireDispatchAssignee(long userId, long branchId, long? roomId,

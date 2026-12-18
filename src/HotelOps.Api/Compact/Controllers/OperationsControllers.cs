@@ -30,7 +30,7 @@ public sealed class WorkController(WorkService service):ControllerBase
     [HttpPost("{id:long}/inspection-result")]public Task<object> InspectionResult(long id,PaperInspectionRequest request,CancellationToken ct)=>service.PaperInspection(id,request,ct);
     [HttpPost("{id:long}/confirm-room-issue")]public Task<object> ConfirmRoomIssue(long id,ActionRequest request,CancellationToken ct)=>service.ConfirmCleaningIssue(id,request,ct);
     [HttpGet("housekeeping-history")]public Task<object> HousekeepingHistory(long branchId,CancellationToken ct,DateOnly? date=null,int page=1,string? search=null,string period="day",bool mine=false,string? status=null,string sort="latest")=>service.HousekeepingHistory(branchId,date,page,search,ct,period,mine,status,sort);
-    [HttpGet("cleaning-queue")]public Task<object> CleaningQueue(long branchId,CancellationToken ct,string queue="all",int page=1,string? search=null,string sort="due")=>service.CleaningQueue(branchId,queue,page,ct,search,sort);
+    [HttpGet("cleaning-queue")]public Task<object> CleaningQueue(long branchId,CancellationToken ct,string queue="all",int page=1,string? search=null,string sort="due",long? floorId=null)=>service.CleaningQueue(branchId,queue,page,ct,search,sort,floorId);
     [HttpGet("cleaning-rooms")]public Task<object> CleaningRooms(long branchId,CancellationToken ct,int page=1,string? search=null,long? roomId=null)=>service.CleaningRooms(branchId,page,search,roomId,ct);
     [HttpGet("housekeepers")]public Task<object> Housekeepers(long branchId,CancellationToken ct,DateOnly? date=null)=>service.Housekeepers(branchId,date,ct);
     [HttpGet("inspection-queue")]public Task<object> InspectionQueue(long branchId,CancellationToken ct,int page=1,string? search=null,string sort="oldest")=>service.InspectionQueue(branchId,page,search,ct,sort);
@@ -65,6 +65,7 @@ public sealed class DocumentsController(DocumentService service,WorkService work
 {
     [HttpGet("room-allocation/options")]public Task<object> RoomAllocationOptions(long branchId,CancellationToken ct)=>service.RoomSupplyOptions(branchId,ct);
     [HttpGet("material-history")]public Task<object> MaterialHistory(long branchId,CancellationToken ct,int page=1)=>service.MaterialHistory(branchId,page,ct);
+    [HttpGet("material-counts")]public Task<object> MaterialCounts(long branchId,CancellationToken ct)=>service.MaterialCounts(branchId,ct);
     [HttpPost("room-allocation")]public Task<object> RoomAllocation(RoomAllocationRequest request,CancellationToken ct)=>service.RequestRoomAllocation(request,ct);
     [HttpGet("transfer-catalog")]public Task<object> TransferCatalog(long branchId,CancellationToken ct)=>service.TransferCatalog(branchId,ct);
     [HttpGet]public Task<object> List(long? branchId,string kind,CancellationToken ct,int page=1,int pageSize=50,string? status=null,string? search=null,string sort="latest",DateTime? from=null,DateTime? to=null)=>service.List(branchId,kind,page,pageSize,ct,status,search,sort,from,to);

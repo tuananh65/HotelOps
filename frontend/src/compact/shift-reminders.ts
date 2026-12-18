@@ -14,6 +14,7 @@ export type ActiveShift = {
   rowVersion: string;
   canEnd: boolean;
   endBlockedReason?: string | null;
+  blockingWork?: {workId: number; kind: string; title: string; status: string; room?: string; waitingHandover: boolean}[];
 };
 export type WorkdaySnapshot = {
   today: string;

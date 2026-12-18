@@ -1,4 +1,5 @@
 import { AlertPopup } from "./alert-popup";
+import { calendarDate, weekdayDate } from "./date-display";
 import PageTitle from "./page-title";
 import { useEffect, useState } from "react";
 import ShiftSupplyBalances from "./shift-supply-balances";
@@ -10,13 +11,13 @@ import { api, action, dateKey, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
 import {
   Badge,
-  ConfirmPopup,
   Dialog,
   Empty,
   History,
   State,
   useQuery,
 } from "./ui";
+import { ShiftBlockers, ShiftEndConfirmation } from "./shift-end-confirmation";
 const audienceKey = (shift: Row) => `${shift.departmentId}:${shift.roleId}`;
 const visibleAssignment = (assignment: Row) =>
   assignment.status !== "CANCELLED" || assignment.expiredWithoutStart === true;
@@ -227,7 +228,7 @@ export default function Workday() {
       <State {...query} retry={() => bump((x) => x + 1)}>
         {data && (
           <>
-            {(data.active ? [data.active] : []).map((shift: Row) => (
+            {(data.active ? [data.active] : []).map((shift) => (
               <section
                 key={shift.assignmentId}
                 className="active-shift shift-working"
@@ -249,33 +250,24 @@ export default function Workday() {
                   </button>
                 )}
                 {!shift.canEnd && (
-                  <p role="status">
-                    Hoàn tất hoặc bàn giao công việc trước khi kết thúc ca.
-                  </p>
+                  <ShiftBlockers shift={shift} />
                 )}
               </section>
             ))}
-            {ending && (
-              <ConfirmPopup
-                title="Kết thúc ca"
-                disabled={!ending.canEnd}
+            {ending && data.active?.assignmentId === ending.assignmentId && (
+              <ShiftEndConfirmation
+                shift={data.active}
+                error={error}
                 pending={pending}
                 cancel={() => setEnding(null)}
                 confirm={() => {
-                  if (ending.canEnd)
+                  if (data.active.canEnd)
                     mutate(
                       `workday/assignments/${ending.assignmentId}/end`,
-                      action(ending.rowVersion),
+                      action(data.active.rowVersion),
                     );
                 }}
-              >
-                <p>
-                  Ghi nhận giờ kết thúc thực tế khi xác nhận; yêu cầu bổ sung
-                  chưa cấp sẽ dừng. Phần vật tư còn giữ được hoàn về kho khi
-                  kết thúc ca buồng phòng thành công.
-                </p>
-                {error && <AlertPopup>{error}</AlertPopup>}
-              </ConfirmPopup>
+              />
             )}
             {(data.pendingReconciliations ?? []).map((shift: Row) => (
               <section key={shift.assignmentId} className="panel" role="status">
@@ -307,9 +299,7 @@ export default function Workday() {
               <h2>{data.canManage ? "Lịch theo đối tượng" : "Công việc"}</h2>
               <span>
                 {data.canManage ? "Tuần bắt đầu " : "Ngày "}
-                {new Date(
-                  (data.canManage ? data.weekStart : date) + "T12:00:00",
-                ).toLocaleDateString("vi-VN")}
+                {calendarDate(data.canManage ? data.weekStart : date)}
               </span>
             </div>
             <p className="muted">
@@ -326,14 +316,7 @@ export default function Workday() {
                       <th>Nhóm / ca</th>
                       {days(data.weekStart).map((d) => (
                         <th key={d} className={d === data.today ? "today" : ""}>
-                          {new Date(d + "T12:00:00").toLocaleDateString(
-                            "vi-VN",
-                            {
-                              weekday: "short",
-                              day: "2-digit",
-                              month: "2-digit",
-                            },
-                          )}
+                          {weekdayDate(d)}
                           {calendar.data?.markers
                             .filter((m) => m.date === d)
                             .map((m) => (
@@ -377,13 +360,7 @@ export default function Workday() {
                           return (
                             <td
                               key={d}
-                              data-label={new Date(
-                                d + "T12:00:00",
-                              ).toLocaleDateString("vi-VN", {
-                                weekday: "long",
-                                day: "2-digit",
-                                month: "2-digit",
-                              })}
+                              data-label={weekdayDate(d, "long")}
                               className={d === data.today ? "today" : ""}
                             >
                               <span className="capacity">
@@ -453,13 +430,7 @@ export default function Workday() {
                     <article className="panel" key={a.assignmentId}>
                       <div>
                         <span className="eyebrow">
-                          {new Date(
-                            a.workDate + "T12:00:00",
-                          ).toLocaleDateString("vi-VN", {
-                            weekday: "long",
-                            day: "2-digit",
-                            month: "2-digit",
-                          })}
+                          {weekdayDate(a.workDate, "long")}
                         </span>
                         <h3>{s?.name}</h3>
                         {a.workDate !== date && <p>Ca bắt đầu từ ngày trước</p>}
@@ -534,7 +505,7 @@ export default function Workday() {
             </p>
           )}
           <p>
-            {detail.workDate} · <Badge value={assignmentStatus(detail)} />
+            {calendarDate(detail.workDate)} · <Badge value={assignmentStatus(detail)} />
           </p>
           {detail.expiredWithoutStart === true && (
             <p>

@@ -1,10 +1,31 @@
 import { useState } from "react";
-import { type Row, timestamp } from "./api";
+import { calendarDate } from "./date-display";
+import { fields, type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
 import { Badge, Empty, Pager, State, useQuery } from "./ui";
 import PageTitle from "./page-title";
 import "./housekeeping-history.css";
 import "./housekeeping-workspace.css";
+
+function CleaningLinks({ work, personal }: { work: Row; personal: boolean }) {
+  const [open, setOpen] = useState(false);
+  const related = useQuery(open ? `work/${work.workId}/related` : null);
+  const links = fields(related.data).filter((row) =>
+    row.workId !== work.workId && ["CLEANING", "REWORK"].includes(row.kind));
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Việc gốc và các lần làm lại</summary>
+      {open && <State {...related}>
+        {links.map((row) => (
+          <a key={row.workId} href={`#${personal ? "cleaning" : "work"}?kind=${row.kind}&id=${row.workId}`}>
+            {row.kind === "REWORK" ? "Làm lại" : "Việc gốc"} #{row.workId} · <Badge value={row.status} />
+          </a>
+        ))}
+        {!links.length && <small>Chưa có việc liên quan trong phạm vi được xem.</small>}
+      </State>}
+    </details>
+  );
+}
 
 export default function HousekeepingHistory({
   personal = false,
@@ -134,8 +155,8 @@ export default function HousekeepingHistory({
       )}
       <State {...query} retry={() => bump((n) => n + 1)}>
         <p>
-          {query.data?.date}{" "}
-          {period === "week" ? `– ${query.data?.endDate}` : ""} ·{" "}
+          {calendarDate(query.data?.date)}{" "}
+          {period === "week" ? `– ${calendarDate(query.data?.endDate)}` : ""} ·{" "}
           {query.data?.timezone} · {query.data?.total || 0} công việc
         </p>
         <div className="table-scroll">
@@ -153,11 +174,14 @@ export default function HousekeepingHistory({
               {query.data?.items.map((r: Row) => (
                 <tr key={r.workId}>
                   <td data-label="Công việc">
+                    <div>
                     <a
                       href={`#${personal ? "cleaning" : "work"}?kind=${r.kind}&id=${r.workId}`}
                     >
-                      {r.title}
+                      {r.kind === "REWORK" ? "Làm lại" : "Việc gốc"} #{r.workId} · {r.title}
                     </a>
+                    <CleaningLinks work={r} personal={personal} />
+                    </div>
                   </td>
                   <td data-label="Phòng">{r.room || "—"}</td>
                   <td data-label="Người hoàn thành">{r.performer || "—"}</td>

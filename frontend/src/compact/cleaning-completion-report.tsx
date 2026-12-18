@@ -9,7 +9,7 @@ import {
   timestamp,
   type Row,
 } from "./api";
-import { ConfirmationActions, State, useQuery } from "./ui";
+import { ConfirmationActions, State, useQuery, personName } from "./ui";
 import "./cleaning-completion-report.css";
 import CleaningMaterialChecklist, { type MaterialSubmission } from "./cleaning-material-checklist";
 
@@ -343,7 +343,7 @@ export function CleaningReportHistory({ detail }: { detail: Row }) {
               · {timestamp(event.occurredAt || event.createdAt)}
             </h4>
             {event.reason && <p>{event.reason}</p>}
-            {materials && <p>Phòng {detail.context?.room || execution.roomId} · Nhân viên #{execution.userId} · Phân công #{execution.assignmentId} · Lần thực hiện #{execution.executionEventId}</p>}
+            {materials && <p>Phòng {detail.context?.room || execution.roomId} · {personName(detail.assignmentDetails?.find((a: Row) => a.assignmentId === execution.assignmentId)?.assignee, execution.userId)} · Phân công #{execution.assignmentId} · Lần thực hiện #{execution.executionEventId}</p>}
             {materials ? <MaterialReportRows materials={materials}/> : <p>Báo cáo này chưa ghi checklist vật tư.</p>}
             <div className="cleaning-photo-grid">
               {images.map((file) => (

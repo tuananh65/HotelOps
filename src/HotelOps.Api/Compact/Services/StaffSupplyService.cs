@@ -65,6 +65,12 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
         throw new ApiException(409,"USE_APPROVED_MATERIAL_REQUEST","Gửi yêu cầu vật tư, chờ thủ kho duyệt và xuất; nhân viên xác nhận nhận thực tế.");
     },ct);
 
+    internal IQueryable<WorkItem> BlockingWork(long userId, long branchId) =>
+        db.WorkItems.AsNoTracking().Where(work => work.BranchId == branchId
+            && !WorkRules.Terminal.Contains(work.Status)
+            && work.Status != "PENDING_INSPECTION" && work.Status != "PENDING_REINSPECTION" && work.Status != "PENDING_VERIFICATION"
+            && db.WorkAssignments.Any(a => a.WorkId == work.WorkId && a.AssigneeUserId == userId && a.AssignmentStatus == "ACTIVE"));
+
     internal async Task<string?> EndBlocker(long assignmentId,CancellationToken ct)
     {
         var shift=await (from assignment in db.WorkdayAssignments.AsNoTracking()
@@ -73,10 +79,7 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
             where assignment.AssignmentId==assignmentId select new {assignment.UserId,assignment.Status,template.BranchId,role.Code}).SingleAsync(ct);
         if(shift.Status!="WORKING")return "SHIFT_NOT_WORKING";
         if(shift.Code!="HK_STAFF")return null;
-        if(await (from assignment in db.WorkAssignments.AsNoTracking() join work in db.WorkItems on assignment.WorkId equals work.WorkId
-            where assignment.AssigneeUserId==shift.UserId&&assignment.AssignmentStatus=="ACTIVE"&&work.BranchId==shift.BranchId
-                &&!WorkRules.Terminal.Contains(work.Status)&&work.Status!="PENDING_INSPECTION"&&work.Status!="PENDING_REINSPECTION"&&work.Status!="PENDING_VERIFICATION"
-            select work.WorkId).AnyAsync(ct))return "SHIFT_WORK_OPEN";
+        if(await BlockingWork(shift.UserId,shift.BranchId).AnyAsync(ct))return "SHIFT_WORK_OPEN";
         return null;
     }
 

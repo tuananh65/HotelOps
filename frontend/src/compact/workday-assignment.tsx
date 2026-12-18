@@ -1,4 +1,5 @@
 import { AlertPopup } from "./alert-popup";
+import { calendarDate, weekdayDate } from "./date-display";
 import { useEffect, useState } from "react";
 import { action, api, type Row } from "./api";
 import { ConfirmPopup, Dialog, Empty, State, useQuery } from "./ui";
@@ -181,7 +182,7 @@ export default function WorkdayAssignment({
       }}
     >
       <p>
-        {slot.name} · {slot.date} · {shiftTime(slot.startMinute)}–
+        {slot.name} · {calendarDate(slot.date)} · {shiftTime(slot.startMinute)}–
         {shiftTime(slot.endMinute)}
       </p>
       <p className="muted">
@@ -240,7 +241,7 @@ export default function WorkdayAssignment({
             >
               <option value="day">
                 Ngày{" "}
-                {new Date(`${slot.date}T12:00:00`).toLocaleDateString("vi-VN")}
+                {calendarDate(slot.date)}
               </option>
               <option value="week">Theo tuần (thứ Hai – Chủ nhật)</option>
               <option value="month">
@@ -331,14 +332,7 @@ export default function WorkdayAssignment({
                           }
                         />
                         <span>
-                          {new Date(`${d}T12:00:00`).toLocaleDateString(
-                            "vi-VN",
-                            {
-                              weekday: "short",
-                              day: "2-digit",
-                              month: "2-digit",
-                            },
-                          )}
+                          {weekdayDate(d)}
                           {markers
                             .filter((m) => m.date === d)
                             .map((m) => (
@@ -409,7 +403,7 @@ export default function WorkdayAssignment({
                 <summary>Sức chứa theo ngày</summary>
                 {candidates.data?.slots.map((s) => (
                   <p key={s.workDate}>
-                    {s.workDate}: còn {s.remaining} chỗ
+                    {calendarDate(s.workDate)}: còn {s.remaining} chỗ
                   </p>
                 ))}
               </details>
@@ -447,7 +441,7 @@ export default function WorkdayAssignment({
                     );
                     return (
                       <label key={key}>
-                        {userName} · {date}
+                        {userName} · {calendarDate(date)}
                         <select
                           aria-label={`${userName} · ${date}`}
                           required

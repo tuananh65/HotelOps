@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calendarDate } from "./date-display";
 import { useAuth } from "./auth";
 import { dateKey, type Row } from "./api";
 import { Badge, Dialog, State, useQuery } from "./ui";
@@ -38,10 +39,7 @@ export default function WeeklyCalendar({ close }: { close: () => void }) {
                 <section key={key}>
                   <h3>
                     {index === 6 ? "Chủ nhật" : `Thứ ${index + 2}`} ·{" "}
-                    {day.toLocaleDateString("vi-VN", {
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
+                    {calendarDate(key)}
                   </h3>
                   {assignments.length ? (
                     assignments.map((row: Row) => {

@@ -34,6 +34,7 @@ export function Auth({ children }: { children: ReactNode }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [forgotPassword, setForgotPassword] = useState(false);
+  const [missing, setMissing] = useState({ username: false, password: false });
   const [profile, setProfile] = useState<Profile | null>(null),
     [branch, setBranch] = useState(0),
     [loading, setLoading] = useState(true),
@@ -93,12 +94,23 @@ export function Auth({ children }: { children: ReactNode }) {
               : "Đăng nhập bằng tên đăng nhập và mật khẩu của bạn."}
           </p>
           <form
+            noValidate={!profile}
             onSubmit={async (e) => {
               e.preventDefault();
               if (pending) return;
-              setPending(true);
               setError("");
               const f = new FormData(e.currentTarget);
+              if (!profile) {
+                const username = !String(f.get("username") ?? "").trim();
+                const password = !f.get("password");
+                setMissing({ username, password });
+                if (username || password) {
+                  const first = username ? "username" : "password";
+                  e.currentTarget.querySelector<HTMLInputElement>(`input[name="${first}"]`)?.focus();
+                  return;
+                }
+              }
+              setPending(true);
               try {
                 if (profile) {
                   await api("auth/password", {
@@ -131,12 +143,18 @@ export function Auth({ children }: { children: ReactNode }) {
                   <UserRound aria-hidden="true" size={20} />
                   <input
                     name="username"
+                    aria-invalid={missing.username}
+                    aria-describedby={missing.username ? "username-error" : undefined}
+                    onChange={e => {
+                      if (missing.username && e.target.value.trim()) setMissing(m => ({ ...m, username: false }));
+                    }}
                     autoComplete="username"
                     required
                     maxLength={100}
                     placeholder="Nhập tên đăng nhập"
                   />
                 </span>
+                {missing.username && <small role="alert" id="username-error">Vui lòng nhập tên đăng nhập.</small>}
               </label>
             )}
             <label>
@@ -146,7 +164,12 @@ export function Auth({ children }: { children: ReactNode }) {
                 <input
                   id="login-password"
                   name="password"
-                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  aria-invalid={!profile && missing.password}
+                  aria-describedby={!profile && missing.password ? "password-error" : undefined}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value);
+                    if (missing.password && e.target.value) setMissing(m => ({ ...m, password: false }));
+                  }}
                   type={showPassword ? "text" : "password"}
                   placeholder="Nhập mật khẩu"
                   autoComplete="current-password"
@@ -167,6 +190,7 @@ export function Auth({ children }: { children: ReactNode }) {
                   )}
                 </button>
               </span>
+              {!profile && missing.password && <small role="alert" id="password-error">Vui lòng nhập mật khẩu.</small>}
             </label>
             {!profile && (
               <button

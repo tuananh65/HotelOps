@@ -1,11 +1,12 @@
 import { Bf04Create, Bf04Command, Bf04History } from "./bf04-replenishment";
+import { auditTime } from "./date-display";
 import PersonalMaterials from "./personal-materials";
 import PersonalMaterialRequest from "./personal-material-request";
 import { usePagedRows } from "./use-paged-rows";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
-import { ConfirmationActions, Dialog, Empty, State, useQuery } from "./ui";
+import { ConfirmationActions, Dialog, Empty, State, useQuery, itemName, personName } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import PageTitle, { PageTitleTarget } from "./page-title";
 import Work from "./work";
@@ -17,6 +18,7 @@ import ReusableInventory from "./reusable-inventory";
 import ReplacementQueue, { ReplacementPanel } from "./asset-replacement";
 import { useDomainRequests } from "./use-domain-requests";
 import { materialRequestRepresented } from "./material-request-inbox";
+import MaterialRequestSummary, { MaterialStatuses, waitStart } from "./material-request-summary";
 import "./requests.css";
 
 const types: Record<string, string> = {
@@ -233,6 +235,7 @@ export default function Requests() {
     [error, setError] = useState(""),
     [pending, setPending] = useState(false);
   const [sort, setSort] = useState("latest");
+  const [materialStatus, setMaterialStatus] = useState("");
   const [requestType, setRequestType] = useState("");
   useEffect(() => {
     const refresh = () => bump((n) => n + 1);
@@ -240,9 +243,11 @@ export default function Requests() {
       if (!pending && document.visibilityState === "visible") refresh();
     }, 30000);
     window.addEventListener("focus", refresh);
+    window.addEventListener("compact:materials-changed", refresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("compact:materials-changed", refresh);
     };
   }, [pending]);
   const list = usePagedRows(
@@ -297,8 +302,12 @@ export default function Requests() {
     ),
   ]
     .filter((row) => !requestType || row.requestType === requestType)
+    .filter((row) => !materialStatus || (row.domain === "materials" && row.status === materialStatus))
     .sort((a, b) =>
-      sort === "title"
+      sort === "waiting" ? Number(b.status === "PENDING_APPROVAL") - Number(a.status === "PENDING_APPROVAL") ||
+        waitStart(a) - waitStart(b)
+      : sort === "status" ? a.status.localeCompare(b.status)
+      : sort === "title"
         ? a.title.localeCompare(b.title, "vi")
         : (sort === "oldest" ? 1 : -1) *
           (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()),
@@ -433,7 +442,7 @@ export default function Requests() {
           <>
             <p className="request-context">
               Yêu cầu vật tư cá nhân và cấp đồ dùng cho phòng theo chứng từ.
-              Thủ kho duyệt trước, xác nhận xuất thực tế sau; nhân viên xác nhận thực nhận riêng.
+              Khi thủ kho xác nhận duyệt, hệ thống xuất đủ vật tư và trừ tồn kho ngay.
             </p>
             {housekeeping && !Number(params.get("id")) ? <PersonalMaterials key={branch} /> : storekeeper ? (
               <InventoryDocuments key={branch} group="fulfillment" />
@@ -526,6 +535,8 @@ export default function Requests() {
                     value={requestType}
                     onChange={(e) => {
                       setRequestType(e.target.value);
+                      setMaterialStatus("");
+                      setSort("latest");
                       setPage(1);
                     }}
                   >
@@ -542,6 +553,14 @@ export default function Requests() {
                       ))}
                   </select>
                 </label>
+                {requestType === "MATERIAL_REQUEST" && (
+                  <label>Trạng thái phiếu
+                    <select value={materialStatus} onChange={e => { setMaterialStatus(e.target.value); setPage(1); }}>
+                      <option value="">Tất cả trạng thái</option>
+                      <MaterialStatuses />
+                    </select>
+                  </label>
+                )}
                 <label>
                   Sắp xếp
                   <select
@@ -554,6 +573,10 @@ export default function Requests() {
                     <option value="latest">Mới nhất</option>
                     <option value="oldest">Cũ nhất</option>
                     <option value="title">Tên yêu cầu</option>
+                    {requestType === "MATERIAL_REQUEST" && <>
+                      <option value="waiting">Chờ duyệt lâu nhất</option>
+                      <option value="status">Trạng thái</option>
+                    </>}
                   </select>
                 </label>
                 <button
@@ -562,6 +585,7 @@ export default function Requests() {
                     setQueue(defaultQueue);
                     setSort("latest");
                     setRequestType("");
+                    setMaterialStatus("");
                     setPage(1);
                   }}
                 >
@@ -595,6 +619,7 @@ export default function Requests() {
                           >
                             {r.title}
                           </button>
+                          {r.domain === "materials" && <MaterialRequestSummary row={r} />}
                         </td>
                         <td data-label="Loại">
                           {types[r.requestType] || r.requestType}
@@ -764,7 +789,7 @@ export default function Requests() {
                   <div className="request-lines">
                     {data.items.map((r: Row) => (
                       <div className="panel" key={r.itemId}>
-                        <strong>{r.name}</strong>
+                        <strong>{itemName(r.name, r.code, r.itemId)}</strong>
                         <p>
                           {data.replenishment
                             ? `Yêu cầu: ${r.requestedQuantity} · Đã nhận: ${r.receivedQuantity} · Còn chờ: ${Math.max(0, r.requestedQuantity - r.receivedQuantity)}`
@@ -804,9 +829,8 @@ export default function Requests() {
                       <li key={h.eventId}>
                         <strong>{textStatus(h.newStatus, data.request.requestType)}</strong>
                         <small>
-                          {timestamp(h.at)} ·{" "}
-                          {roles[h.actorRole] || h.actorRole} · Nhân viên{" "}
-                          {h.actorUserId}
+                          {auditTime(h.at)} ·{" "}
+                          {roles[h.actorRole] || h.actorRole} · {personName(h.actorName, h.actorUserId)}
                         </small>
                         {h.newQueue && (
                           <p>Chuyển đến: {roles[h.newQueue] || h.newQueue}</p>

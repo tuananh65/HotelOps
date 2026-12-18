@@ -25,7 +25,7 @@ for (const initial of [true,false]) for (const count of [0,1,2]) test(`configure
     await expect(f.page.getByLabel("Người nhận yêu cầu đồ vải").locator("option")).toHaveCount(2);
     await f.page.getByLabel("Người nhận yêu cầu đồ vải").selectOption(String(chosen));
     await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
-    await expect(f.page.getByRole("heading",{name:"Đã gửi các nhóm yêu cầu"})).toBeVisible();
+    await expect(f.page.getByRole("heading",{name:"Đã gửi yêu cầu vật tư"})).toBeVisible();
     assert.equal(writes[0].linenRequestTypeId,chosen+20);assert.equal(writes[0].linenRecipientId,chosen);
     assert.equal(writes[0].initial,initial);assert.deepEqual(f.errors,[]);
   }finally{await f.browser.close();}
@@ -129,7 +129,7 @@ test("additional linen combo preserves other selections and allows individual qu
     await f.page.getByLabel("Người nhận yêu cầu đồ vải").selectOption("20");
     await f.page.getByLabel("Lý do yêu cầu").fill("Bổ sung đồ vải cho phòng");
     await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
-    await expect(f.page.getByRole("heading",{name:"Đã gửi các nhóm yêu cầu"})).toBeVisible();
+    await expect(f.page.getByRole("heading",{name:"Đã gửi yêu cầu vật tư"})).toBeVisible();
     assert.deepEqual(writes[0].items,[{itemId:2,quantity:1},{itemId:3,quantity:2},{itemId:4,quantity:3}]);
     assert.equal(writes[0].linenRecipientId,20);
     assert.deepEqual(f.errors,[]);

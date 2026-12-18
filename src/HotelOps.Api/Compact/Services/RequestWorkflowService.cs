@@ -83,7 +83,7 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
         Output.Require(await (await Visible(work.BranchId,ct)).AnyAsync(w=>w.WorkId==id,ct),"REQUEST_VISIBILITY_DENIED",403);
         var flow=await db.RequestWorkflows.AsNoTracking().SingleOrDefaultAsync(r=>r.WorkId==id,ct);
         if(flow==null)return new(await Summary(work,null,ct),work.Description,null,null,null,null,[],[],[]);
-        var rows=await (from l in db.RequestWorkflowLines.AsNoTracking() join i in db.InventoryItems on l.ItemId equals i.ItemId where l.WorkId==id orderby i.Name select new{l,i.Name}).ToArrayAsync(ct);
+        var rows=await (from l in db.RequestWorkflowLines.AsNoTracking() join i in db.InventoryItems on l.ItemId equals i.ItemId where l.WorkId==id orderby i.Name select new{l,i.Name,i.Code}).ToArrayAsync(ct);
         var items=new List<RequestWorkflowLineDto>();
         var maySeeStock=await access.Allows("INVENTORY_VIEW",work.BranchId,ct:ct);
         foreach(var row in rows){
@@ -103,11 +103,13 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
                 join position in db.ReusablePositions on movement.DestinationPositionId equals position.PositionId
                 where movement.WorkId==id&&movement.ItemId==row.l.ItemId&&movement.Kind=="HANDOVER"&&position.UserId==work.CreatedBy&&position.Status=="STAFF_HOLDING"
                 select (decimal?)movement.Quantity).SumAsync(ct)??0;
-            items.Add(new(row.l.ItemId,row.Name,row.l.UnitId,row.l.RequestedQuantity,row.l.ApprovedQuantity,row.l.StockAtRequest,row.l.MinimumAtRequest,stock,received));
+            items.Add(new(row.l.ItemId,row.Name,row.l.UnitId,row.l.RequestedQuantity,row.l.ApprovedQuantity,row.l.StockAtRequest,row.l.MinimumAtRequest,stock,received,row.Code));
         }
         var events=await db.RequestWorkflowEvents.AsNoTracking().Where(e=>e.WorkId==id).OrderBy(e=>e.RequestEventId).ToArrayAsync(ct);
         var roleNames=await db.Roles.AsNoTracking().ToDictionaryAsync(r=>r.RoleId,r=>r.Code,ct);
-        var history=events.Select(e=>new RequestWorkflowHistoryDto(e.RequestEventId,e.Action,e.PreviousStatus,e.NewStatus,e.PreviousQueueRoleId is long oldRole?roleNames.GetValueOrDefault(oldRole):null,e.NewQueueRoleId is long newRole?roleNames.GetValueOrDefault(newRole):null,e.PreviousHandlerUserId,e.NewHandlerUserId,e.ActorUserId,roleNames.GetValueOrDefault(e.ActorRoleId,""),e.OccurredAt,e.Reason,e.RelatedDocumentId,e.CorrelationId,e.PreviousVersion==null?null:Convert.ToBase64String(e.PreviousVersion))).ToArray();
+        var actorIds = events.Select(e => e.ActorUserId).Distinct().ToArray();
+        var actors = await db.Users.AsNoTracking().Where(u => actorIds.Contains(u.UserId)).ToDictionaryAsync(u => u.UserId, u => u.FullName, ct);
+        var history=events.Select(e=>new RequestWorkflowHistoryDto(e.RequestEventId,e.Action,e.PreviousStatus,e.NewStatus,e.PreviousQueueRoleId is long oldRole?roleNames.GetValueOrDefault(oldRole):null,e.NewQueueRoleId is long newRole?roleNames.GetValueOrDefault(newRole):null,e.PreviousHandlerUserId,e.NewHandlerUserId,e.ActorUserId,roleNames.GetValueOrDefault(e.ActorRoleId,""),e.OccurredAt,e.Reason,e.RelatedDocumentId,e.CorrelationId,e.PreviousVersion==null?null:Convert.ToBase64String(e.PreviousVersion),actors.GetValueOrDefault(e.ActorUserId))).ToArray();
         var actions=await Actions(flow,work,ct);
         string? blockedReason=null;
         if(!Finished.Contains(flow.Status)&&!actions.Any(a=>a is "claim" or "release")){

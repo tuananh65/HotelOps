@@ -1,4 +1,5 @@
 import { AlertPopup } from "./alert-popup";
+import { auditTime } from "./date-display";
 import OperationsActionCenter from "./operations-action-center";
 import AttendanceSummary from "./attendance-summary";
 import PageTitle from "./page-title";
@@ -8,6 +9,7 @@ import { api, dateKey, fields, message, type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
 import { Badge, Empty, Pager, State, useQuery, label } from "./ui";
 import OperationalCharts from "./operational-charts";
+import MaterialMetrics from "./material-metrics";
 import OperationsMetrics, {
   OperationsMetricDetails,
 } from "./operations-metrics";
@@ -274,7 +276,7 @@ export default function Insights({
         {mode === "dashboard" ? (
           query.data && (
             <>
-              {operationsManager && <OperationsMetrics data={query.data} />}
+              {operationsManager && <><MaterialMetrics /><OperationsMetrics data={query.data} /></>}
               {!operationsManager && <OperationalCharts data={query.data} />}
             </>
           )
@@ -410,7 +412,7 @@ export default function Insights({
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.auditId}>
-                      <td data-label="Thời điểm">{timestamp(r.occurredAt)}</td>
+                      <td data-label="Thời điểm">{auditTime(r.occurredAt)}</td>
                       <td data-label="Hành động">{r.action}</td>
                       <td data-label="Đối tượng">
                         {r.entityType} · {r.entityKey}

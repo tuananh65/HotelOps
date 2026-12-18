@@ -1,3 +1,5 @@
+using System.Text.Json;
+using HotelOps.Api.Compact.Contracts;
 using HotelOps.Api.Compact.Entities;
 using HotelOps.Api.Compact.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +8,53 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class DocumentService
 {
+    private sealed record RequestDuty(long AssignmentId, bool Initial);
+
+    private static RequestDuty? ReadDuty(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<RequestDuty>(json); }
+        catch (JsonException) { return null; }
+    }
+
+    private async Task<ResourceDto[]> MaterialRows(InventoryDocument[] rows, CancellationToken ct)
+    {
+        if (rows.Length == 0) return [];
+        var ids = rows.Select(d => d.DocumentId).ToArray();
+        var metadata = await (from d in db.InventoryDocuments.AsNoTracking()
+            where ids.Contains(d.DocumentId)
+            let roomId = d.ReceivingRoomId ?? db.WorkItems.Where(w => w.WorkId == d.SourceWorkId && w.BranchId == d.BranchId)
+                .Select(w => w.RoomId).FirstOrDefault()
+            join room in db.Rooms on roomId equals room.RoomId into rooms
+            from room in rooms.DefaultIfEmpty()
+            select new {
+                d.DocumentId,
+                Requester = db.Users.Where(u => u.UserId == d.CreatedBy).Select(u => u.FullName).FirstOrDefault(),
+                Room = room.BranchId == d.BranchId ? room.Code : null,
+                Floor = db.Locations.Where(l => l.BranchId == d.BranchId && l.LocationId == room.LocationId).Select(l => l.Name).FirstOrDefault(),
+                Submitted = db.DocumentEvents.Where(e => e.DocumentId == d.DocumentId && e.EventType == "SUBMIT").Max(e => (DateTime?)e.OccurredAt),
+                Duty = db.AuditLogs.Where(a => a.BranchId == d.BranchId && a.EntityType == "PersonalMaterialRequest"
+                    && a.EntityKey == d.DocumentId.ToString() && a.Action == "REQUESTED" && a.ActorUserId == d.CreatedBy)
+                    .Select(a => a.AfterJson).FirstOrDefault()
+            }).ToDictionaryAsync(d => d.DocumentId, ct);
+        var duties = metadata.ToDictionary(pair => pair.Key, pair => ReadDuty(pair.Value.Duty));
+        var dutyIds = duties.Values.OfType<RequestDuty>().Select(d => d.AssignmentId).Distinct().ToArray();
+        var shifts = await (from a in db.WorkdayAssignments.AsNoTracking()
+            join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
+            where dutyIds.Contains(a.AssignmentId)
+            select new { a.AssignmentId, a.UserId, s.BranchId, s.Name }).ToDictionaryAsync(s => s.AssignmentId, ct);
+        return rows.Select(d => {
+            var info = metadata[d.DocumentId];
+            var duty = duties[d.DocumentId];
+            var shift = duty == null ? null : shifts.GetValueOrDefault(duty.AssignmentId);
+            return new ResourceDto(nameof(InventoryDocument), new Dictionary<string,object?>(Output.Record(d).Fields) {
+                ["requester"] = info.Requester, ["room"] = info.Room, ["floor"] = info.Floor,
+                ["submittedAt"] = info.Submitted, ["initial"] = duty?.Initial,
+                ["shiftName"] = shift?.BranchId == d.BranchId && shift.UserId == d.CreatedBy ? shift.Name : null
+            });
+        }).ToArray();
+    }
+
     private async Task<IQueryable<InventoryDocument>> MaterialHistoryScope(long branch,CancellationToken ct)
     {
         var query=db.InventoryDocuments.AsNoTracking().Where(d=>d.BranchId==branch&&d.Kind=="MATERIAL_REQUEST");
@@ -30,6 +79,16 @@ public sealed partial class DocumentService
         return query.Where(d=>d.CreatedBy==actor.Id&&db.WorkItems.Any(w=>w.WorkId==d.SourceWorkId&&w.BranchId==branch&&w.Kind=="MAINTENANCE"
             &&db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id)));
     }
+    public async Task<object> MaterialCounts(long branchId, CancellationToken ct)
+    {
+        await access.Require("MR_VIEW", branchId, ct: ct);
+        var scope = await MaterialHistoryScope(branchId, ct);
+        var counts = await scope.Where(d => d.Status == "PENDING_APPROVAL" || d.Status == "APPROVED" || d.Status == "PARTIALLY_ISSUED")
+            .GroupBy(d => d.Status).Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Status, g => g.Count, ct);
+        return new { branchId, asOf = clock.GetUtcNow(), counts };
+    }
+
     public async Task<object> MaterialHistory(long branch,int page,CancellationToken ct,bool ownOnly=false)
     {
         var query=await MaterialHistoryScope(branch,ct);if(ownOnly)query=query.Where(d=>d.CreatedBy==actor.Id);
@@ -49,9 +108,9 @@ public sealed partial class DocumentService
                 where l.SourceLineId==line.LineId&&issue.Kind=="ISSUE"&&issue.PostedAt!=null select l.LineId;
             var issued=await db.StockMovements.Where(m=>issueLines.Contains(m.LineId)&&!db.StockMovements.Any(r=>r.ReversalOfMovementId==m.MovementId)).SumAsync(m=>(decimal?)-m.SignedBaseQty,ct)??0;
             var receipts=await db.StaffSupplyLedgers.AsNoTracking().Where(l=>l.DocumentLineId!=null&&issueLines.Contains(l.DocumentLineId.Value)&&l.Kind=="ADDITIONAL")
-                .Select(l=>new{l.Quantity,l.ActorUserId,l.OccurredAt}).ToArrayAsync(ct);
+                .Select(l=>new{l.Quantity,l.ActorUserId,l.OccurredAt,actor=db.Users.Where(u=>u.UserId==l.ActorUserId).Select(u=>u.FullName).FirstOrDefault()}).ToArrayAsync(ct);
             var reusableReceipts=await db.ReusableMovements.AsNoTracking().Where(m=>m.DocumentLineId!=null&&issueLines.Contains(m.DocumentLineId.Value)&&m.Kind=="RECEIPT")
-                .Select(m=>new{m.Quantity,m.ActorUserId,m.OccurredAt}).ToArrayAsync(ct);
+                .Select(m=>new{m.Quantity,m.ActorUserId,m.OccurredAt,actor=db.Users.Where(u=>u.UserId==m.ActorUserId).Select(u=>u.FullName).FirstOrDefault()}).ToArrayAsync(ct);
             decimal? received=d.ReceivingRoomId!=null?null:(receipts.Sum(r=>r.Quantity)+reusableReceipts.Sum(r=>r.Quantity))/line.ConversionFactor;
             // Returns belong to a pooled balance/custody position, not uniquely to an MR.
             // Expose their actual events separately; never subtract them from this request's receipts.

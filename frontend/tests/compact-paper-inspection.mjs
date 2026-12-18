@@ -45,6 +45,8 @@ try {
       url = new URL(req.url()),
       path = url.pathname.replace("/api/v2/", "");
     let json = {};
+    if (path === "realtime/notifications/negotiate")
+      return route.fulfill({ status: 503, json: {} });
     if (req.method() !== "GET") {
       assert.equal(path, "work/7/inspection-result");
       const body = req.postDataJSON();
@@ -85,9 +87,11 @@ try {
           })),
           requiresPasswordChange: false,
         };
+      else if (path === "workday/command-access") json = { canOperate: true };
       else if (path === "work/7")
         json = {
           work: { fields: work },
+          capabilities: { canRecordPaperInspection: ["PENDING_INSPECTION", "REWORK_REQUIRED"].includes(work.status) },
           assignments: [],
           assignmentDetails: [],
           checklist: [],
@@ -96,6 +100,8 @@ try {
           attachments: [],
           context: { room: "101", floor: "Tầng 1", branch: "Bùi Viện" },
         };
+      else if (path === "work/9")
+        json = { work: { fields: relatedWork[0] }, attachments: [], events: [], assignmentDetails: [] };
       else if (path === "work/7/related")
         json = [{ fields: work }, ...relatedWork.map((fields) => ({ fields }))];
       else if (path === "work/housekeeping-history")
@@ -128,6 +134,7 @@ try {
     await route.fulfill({ json });
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${base}/#work?kind=CLEANING&id=7`);
   const drawer = page.locator("dialog.room-drawer");
@@ -144,6 +151,9 @@ try {
     name: "Ghi kết quả kiểm tra phòng",
   });
   await expect(modal).toContainText("checklist giấy");
+  await expect(modal.getByLabel("Kết quả", { exact: true })).toHaveValue("");
+  await expect(modal.getByRole("button", { name: "Lưu kết quả" })).toBeDisabled();
+  await modal.getByLabel("Kết quả", { exact: true }).selectOption("PASS");
   await modal.getByRole("button", { name: "Lưu kết quả" }).click();
   await expect(modal.getByRole("alert")).toContainText("Dữ liệu đã thay đổi");
   assert.equal(work.status, "PENDING_INSPECTION");
@@ -164,19 +174,18 @@ try {
   await expect(
     page.getByRole("heading", { name: "Lịch sử vệ sinh" }),
   ).toBeVisible();
-  await page.goto(`${base}/#staff`);
+  await page.reload();
   await expect(
     page.getByRole("heading", { name: "Lịch sử vệ sinh" }),
   ).toBeVisible();
-  await expect(page.locator('nav button[aria-current="page"]')).toHaveAttribute(
-    "aria-label",
-    "Lịch sử vệ sinh",
-  );
+  await expect(page.getByRole("link", { name: "Lịch sử vệ sinh", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByText("Nhân viên & Ca trực", { exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole("table")).toContainText("Nhân viên QA");
-  await page.getByRole("button", { name: "Ngày trước", exact: true }).click();
+  await page.getByRole("button", { name: "Bộ lọc", exact: true }).click();
+  const dateFilter = page.locator(".housekeeping-filter-panel").filter({ has: page.getByLabel("Ngày hoàn thành") });
+  await dateFilter.getByRole("button", { name: "Trước", exact: true }).click();
   await expect
     .poll(() =>
       reads.some(
@@ -185,7 +194,7 @@ try {
       ),
     )
     .toBe(true);
-  await page.getByRole("button", { name: "Ngày sau", exact: true }).click();
+  await dateFilter.getByRole("button", { name: "Sau", exact: true }).click();
   await expect(page.getByLabel("Ngày hoàn thành")).toHaveValue("2026-11-23");
   for (const width of [1440, 768, 375, 320]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -220,11 +229,13 @@ try {
     },
   ];
   await page.goto(`${base}/#work?kind=CLEANING&id=7`);
+  await expect(drawer).toContainText("Dọn lại và kiểm tra lại");
   await drawer
     .getByRole("button", { name: "Xác nhận hoàn thành", exact: true })
     .click();
+  await modal.getByLabel("Kết quả", { exact: true }).selectOption("PASS");
   await expect(modal).toContainText("Sàn chưa sạch");
-  await modal.getByRole("checkbox").check();
+  await expect(modal.getByRole("button", { name: "Lưu kết quả" })).toBeEnabled();
   await modal.locator("textarea").fill("Đã kiểm tra lại, sàn sạch và khô.");
   await page.screenshot({
     path: `${out}/reinspection-mobile.png`,
@@ -233,7 +244,8 @@ try {
   await modal.getByRole("button", { name: "Lưu kết quả" }).click();
   await expect(modal).toHaveCount(0);
   assert.equal(writes.length, 3);
-  assert.equal(writes[2].resolveFindings, true);
+  assert.equal(writes[2].result, "PASS");
+  assert.equal(writes[2].note, "Đã kiểm tra lại, sàn sạch và khô.");
   assert.deepEqual(errors, []);
   fs.writeFileSync(
     `${out}/verification.json`,

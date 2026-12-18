@@ -5,6 +5,7 @@ import ReceiptDraftHeader, {
 } from "./receipt-draft-header";
 import ReceiptMaterialPicker from "./receipt-material-picker";
 import DocumentListActions from "./document-list-actions";
+import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
 import "./document-actions.css";
 import { StocktakeItems, StocktakeCount } from "./stocktake-items";
 import { SlidersHorizontal, Plus } from "lucide-react";
@@ -12,6 +13,7 @@ import { useAuth } from "./auth";
 import { api, fields, message, timestamp, type Row, type Page } from "./api";
 import {
   Badge,
+  itemName,
   Dialog,
   Empty,
   History,
@@ -33,6 +35,7 @@ import {
 import InventoryDocumentForm from "./inventory-document-form";
 import BatchAdjustment from "./batch-adjustment";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
+import MaterialRequestDecision from "./material-request-decision";
 
 const staffIssueKind = "STAFF_ISSUE";
 const kindName = (kind: string) =>
@@ -73,8 +76,8 @@ export default function InventoryDocuments({
   const [issueId, setIssueId] = useState<string | null>(null);
   const staffIssues = kind === staffIssueKind;
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState(false);
-  const [status, setStatus] = useState("");
+  const [filters, setFilters] = useState(() => !!materialStatusFilter(kind));
+  const [status, setStatus] = useState(() => materialStatusFilter(kind));
   const [sort, setSort] = useState("latest");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -182,9 +185,9 @@ export default function InventoryDocuments({
   const commands: [string, string][] = [];
   if (doc && context) {
     const hasLines = activeDetail.lines.length > 0;
-    if (context.canApprove && hasLines)
+    if (doc.kind !== "MATERIAL_REQUEST" && context.canApprove && hasLines)
       commands.push(["approve", "Duyệt chứng từ"]);
-    if (context.canReject && hasLines)
+    if (doc.kind !== "MATERIAL_REQUEST" && context.canReject && hasLines)
       commands.push(["reject", "Từ chối đề nghị"]);
     if (context.canPost && hasLines) commands.push(["post", "Xác nhận ghi sổ"]);
     if (
@@ -335,7 +338,7 @@ export default function InventoryDocuments({
               }}
             >
               <option value="">Tất cả trạng thái</option>
-              {(staffIssues
+              {kind === "MATERIAL_REQUEST" ? <MaterialStatuses /> : (staffIssues
                 ? ["POSTED"]
                 : [
                     "DRAFT",
@@ -396,6 +399,10 @@ export default function InventoryDocuments({
             >
               <option value="latest">Mới nhất</option>
               <option value="oldest">Cũ nhất</option>
+              {kind === "MATERIAL_REQUEST" && <>
+                <option value="waiting">Chờ duyệt lâu nhất</option>
+                <option value="status">Trạng thái</option>
+              </>}
               <option value="number">Mã chứng từ</option>
             </select>
           </label>
@@ -430,7 +437,7 @@ export default function InventoryDocuments({
               {fields(query.data?.items).map((d) => (
                 <tr key={d.documentId}>
                   <td>
-                    <strong>{documentTitle(d)}</strong>
+                    {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> : <strong>{documentTitle(d)}</strong>}
                     <small>{d.reason || kindName(d.kind)}</small>
                   </td>
                   <td>
@@ -501,6 +508,17 @@ export default function InventoryDocuments({
             }
           }}
         >
+          {kind === "MATERIAL_REQUEST" && (
+            <MaterialRequestDecision
+              key={id}
+              detail={detail.data}
+              disabled={pending || detail.loading}
+              refresh={() => {
+                setActionDetail(null);
+                bump((value) => value + 1);
+              }}
+            />
+          )}
           {staffIssues ? (
             <State {...issueDetail} retry={() => bump((x) => x + 1)}>
               {issueDetail.data && (
@@ -677,22 +695,18 @@ export default function InventoryDocuments({
                       </thead>
                       <tbody>
                         {fields(detail.data?.lines).map((line) => {
-                          const info = context?.lines.find(
-                            (l: Row) => l.lineId === line.lineId,
-                          );
+                          const info = (
+                            context?.lines ?? detail.data?.history?.lines
+                          )?.find((l: Row) => l.lineId === line.lineId);
                           const fulfill = fields(detail.data?.fulfillment).find(
                             (l) => l.lineId === line.lineId,
                           );
                           return (
                             <tr key={line.lineId}>
                               <td>
-                                {info?.name ||
-                                  options.data?.items.find(
-                                    (i: Row) => i.itemId === line.itemId,
-                                  )?.name}
-                                <small>
-                                  {info?.code} · {info?.unit || "—"}
-                                </small>
+                                {itemName(info?.name || options.data?.items.find((i: Row) => i.itemId === line.itemId)?.name,
+                                  info?.code || options.data?.items.find((i: Row) => i.itemId === line.itemId)?.code, line.itemId)}
+                                <small>{info?.unit || "—"}</small>
                               </td>
                               {doc.kind !== "STOCKTAKE" && (
                                 <td>{line.requestedQty ?? line.actualQty}</td>

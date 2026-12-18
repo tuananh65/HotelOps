@@ -7,6 +7,38 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class DocumentService
 {
+    private async Task<bool> WasMaterialDecisionApplied(InventoryDocument request,ActionRequest input,bool issue,CancellationToken ct)
+    {
+        var prior=await db.DocumentEvents.AsNoTracking().SingleOrDefaultAsync(e=>e.DocumentId==request.DocumentId
+            &&e.ActorUserId==actor.Id&&e.OperationKey==input.OperationKey,ct);
+        if(prior==null)return false;
+        Output.Require(prior.EventType==(issue?"APPROVE":"REJECT")&&prior.Reason==input.Reason,"IDEMPOTENCY_KEY_REUSED");
+        if(issue)Output.Require(await PostedIssueFor(request.DocumentId,input.OperationKey).AnyAsync(ct),"IDEMPOTENCY_KEY_REUSED");
+        return true;
+    }
+
+    internal IQueryable<InventoryDocument> PostedIssueFor(long requestId,Guid key)=>
+        db.InventoryDocuments.Where(i=>i.SourceDocumentId==requestId&&i.Kind=="ISSUE"&&i.PostedAt!=null
+            &&db.DocumentEvents.Any(e=>e.DocumentId==i.DocumentId&&e.EventType=="POST"&&e.ActorUserId==actor.Id&&e.OperationKey==key));
+
+    private async Task IssueApprovedRequest(InventoryDocument source,InventoryDocumentLine[] lines,ActionRequest input,CancellationToken ct)
+    {
+        // Preserve the source work, room and warehouse and revalidate every line.
+        var quantities=lines.Select(l=>new DerivedLineRequest(l.LineId,l.ApprovedQty!.Value)).ToArray();
+        var derived=(ResourceDto)await DeriveDraft(source.DocumentId,new(Convert.ToBase64String(source.RowVersion),
+            Guid.NewGuid(),"ISSUE",source.SourceWarehouseId,"Thủ kho duyệt và xuất vật tư",quantities),lines.Length,ct);
+        var issueId=Convert.ToInt64(derived.Fields["documentId"]);
+        var issue=await Load(issueId,"post",ct);
+        var issueLines=await db.InventoryDocumentLines.Where(l=>l.DocumentId==issueId).OrderBy(l=>l.LineNo).ToArrayAsync(ct);
+        await Post(issue,issueLines,input,ct);
+        Output.Require(source.Status=="FULLY_ISSUED","SOURCE_QUANTITY_EXCEEDED");
+        await Event(issue,"POST",input.OperationKey,null,ct);
+        if(!await IsPersonalRequest(source,ct)){
+            notifications.Add(source.BranchId,source.CreatedBy,"DOCUMENT_POST","Yêu cầu vật tư đã được duyệt và xuất đủ",null,source.DocumentId,input.OperationKey);
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
     // Persisted request provenance keeps manual technician and room issues on their existing routes.
     private Task<bool> IsPersonalRequest(InventoryDocument request,CancellationToken ct)=>
         request.Kind!="MATERIAL_REQUEST"||request.ReceivingRoomId!=null||request.SourceWorkId!=null?Task.FromResult(false):

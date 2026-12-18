@@ -6,9 +6,10 @@ public sealed record CleaningDispatchCandidateDto(long UserId, string EmployeeCo
     DateTime? ExpectedStartAt, DateTime? ExpectedEndAt, double RemainingMinutes, bool IsSupport,
     string? UnavailableReason = null);
 public sealed record CleaningDispatchRejectionDto(string Code, string Message, int Count);
+public sealed record ExcludedDispatchCandidateDto(long UserId, string EmployeeCode, string FullName, string Code, string Message);
 public sealed record CleaningDispatchDto(CleaningDispatchCandidateDto[] Candidates,
     CleaningDispatchRejectionDto[] RejectionReasons, DateTime ServerNow, string TimeZone,
-    bool OverlapActive, bool CanRequestAssistance);
+    bool OverlapActive, bool CanRequestAssistance, ExcludedDispatchCandidateDto[] ExcludedCandidates);
 public sealed record CleaningDispatchRoomDto(long RoomId, string Code, string Name, long? WorkId,
     string Kind, DateTime QueueEnteredAt, int DurationMinutes, bool EstimatedDuration,
     bool OverCapacity, bool CanRequestAssistance, string? Reason, DateTime? ExpectedStartAt, DateTime? ExpectedEndAt,

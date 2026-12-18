@@ -4,11 +4,13 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build, stop } from "esbuild";
 import { chromium, expect } from "@playwright/test";
-import {
-  dispatchPath,
-  canAssist,
-  dispatchTime,
-} from "../src/compact/cleaning-dispatch.ts";
+const dispatchBundle = await build({
+  entryPoints: [fileURLToPath(new URL("../src/compact/cleaning-dispatch.ts", import.meta.url))],
+  bundle: true, platform: "node", format: "esm", write: false,
+});
+const { dispatchPath, canAssist, dispatchTime } = await import(
+  `data:text/javascript;base64,${Buffer.from(dispatchBundle.outputFiles[0].text).toString("base64")}`
+);
 
 test("candidate request carries room, duration, reassignment and support context", () => {
   assert.equal(dispatchPath({ branchId: 1, durationMinutes: 30 }), null);
@@ -203,7 +205,10 @@ test(
             : url.searchParams.get("support") === "true"
               ? helpers
               : local;
-        const json = { ...base, candidates, rejectionReasons: rejections };
+        const excludedCandidates = rejections
+          .filter((reason) => reason.code === "CLEANING_SUPPORT_ALREADY_ASSIGNED")
+          .map(({code, message}) => ({userId: 3, fullName: "Lê An", employeeCode: "HK03", code, message}));
+        const json = { ...base, candidates, rejectionReasons: rejections, excludedCandidates };
         if (holdNext) {
           holdNext = false;
           await new Promise((resolve) => {
@@ -230,6 +235,7 @@ test(
 
       await open();
       await expect(support).not.toBeChecked();
+      await expect(page.getByText("Giao cho nhân viên phụ trách tầng")).toBeVisible();
       await expect(assignee()).toHaveValue("2");
       await expect(
         page.locator(".cleaning-dispatch-fields select"),
@@ -279,8 +285,15 @@ test(
       await expect(page.getByRole("status")).toContainText("04:30");
 
       // Support is explicit even during overlap and does not automatically pick a helper.
+      await expect(helperSelect).toHaveCount(0);
       await support.check();
+      await expect(page.getByText("Giao cho nhân viên hỗ trợ khác tầng")).toBeVisible();
+      await expect(helperSelect.locator('option[value="3"]')).toContainText("Đủ thời gian trong ca");
       await expect(helperSelect.locator("option")).toHaveCount(3);
+      await expect(helperSelect.locator('option[value="3"]')).toContainText(
+        /Tầng 3 – Tầng 4 · 0 việc chưa xong.*Còn 20 phút từ lúc bắt đầu đến mốc bàn giao/,
+      );
+      await expect(helperSelect.locator('option[value="4"]')).toContainText("1 việc chưa xong");
       await expect(helperSelect).toHaveValue("");
       await expect(save).toBeDisabled();
       await expect(helperSelect.locator('option[value="1"]')).toHaveCount(0);
@@ -316,7 +329,7 @@ test(
       await expect(assignee()).toHaveValue("");
       await expect(save).toBeDisabled();
       await expect(
-        page.getByText("Nhân viên đã có một việc hỗ trợ chưa hoàn thành.", {
+        page.getByText("Lê An · HK03 · Nhân viên đã có một việc hỗ trợ chưa hoàn thành.", {
           exact: false,
         }),
       ).toBeVisible();

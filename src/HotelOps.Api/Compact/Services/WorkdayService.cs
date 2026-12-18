@@ -52,7 +52,14 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         var pendingReconciliations=new List<object>();
         foreach(var row in activeRows){
             var endBlockedReason=await supplies.EndBlocker(row.AssignmentId,ct);
-            var view=new {row.AssignmentId,row.ShiftId,row.BranchId,row.Name,row.WorkDate,row.Status,row.StartedAt,row.EndedAt,row.RowVersion,returnDueAt=(DateTime?)null,canEnd=row.Status=="WORKING"&&endBlockedReason==null,endBlockedReason};
+            var handovers = CleaningContinuationAccess.PendingHandovers(db);
+            var blockingWork = endBlockedReason == "SHIFT_WORK_OPEN"
+                ? await supplies.BlockingWork(actor.Id, branch).OrderBy(w => w.WorkId).Select(w => new {
+                    w.WorkId, w.Kind, w.Title, w.Status,
+                    room = db.Rooms.Where(r => r.BranchId == branch && r.RoomId == w.RoomId).Select(r => r.Code).FirstOrDefault(),
+                    waitingHandover = handovers.Any(e => e.WorkId == w.WorkId)
+                }).ToArrayAsync(ct) : [];
+            var view=new {row.AssignmentId,row.ShiftId,row.BranchId,row.Name,row.WorkDate,row.Status,row.StartedAt,row.EndedAt,row.RowVersion,returnDueAt=(DateTime?)null,canEnd=row.Status=="WORKING"&&endBlockedReason==null,endBlockedReason,blockingWork};
             if(row.Status=="WORKING")active=view;else pendingReconciliations.Add(view);
         }
         var zone=await db.Branches.Where(b=>b.BranchId==branch).Select(b=>b.Timezone).SingleAsync(ct);

@@ -86,6 +86,10 @@ function Shell() {
   );
   const ownerOnly =
     profile.roles.length > 0 && profile.roles.every((r) => r.code === "OWNER");
+  const currentBranch = profile.branches.find(b => b.branchId === (ownerOnly ? ownerScope : branch));
+  const branchLabel = ownerOnly && !ownerScope ? "Tất cả chi nhánh"
+    : profile.roles.some(role => role.code === "SYS_ADMIN") ? null
+    : currentBranch && [currentBranch.name, currentBranch.code].filter(Boolean).join(" · ");
   const branchRoles = profile.roles.filter(
     (r) => r.branchId === null || r.branchId === branch,
   );
@@ -818,7 +822,15 @@ function Shell() {
             >
               <Menu size={21} />
             </button>
-            <div className="topbar-heading" ref={setTitleTarget} />
+            <div className="topbar-heading">
+              {branchLabel && (
+                <div className="topbar-branch" aria-label={ownerOnly ? "Phạm vi giám sát hiện tại" : "Chi nhánh hiện tại"}>
+                  <Building2 size={15} aria-hidden="true" />
+                  <span>{branchLabel}</span>
+                </div>
+              )}
+              <div ref={setTitleTarget} />
+            </div>
             <div className="topbar-account">
               {branchRoles.some((role) => role.code === "HK_STAFF") && (
                 <Suspense fallback={null}>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { instant } from "./date-display";
 import { type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
 import { Badge, Empty, Pager, State, useQuery } from "./ui";
@@ -7,7 +8,7 @@ import type { WaitingRoom } from "./cleaning-dispatch";
 const groups = [
   ["all", "Tất cả", []],
   ["rooms", "Phòng cần dọn", ["PENDING_CLEANING"]],
-  ["assigned", "Đã giao", ["ASSIGNED"]],
+  ["assigned", "Đã giao", ["ASSIGNED", "PENDING_ACCEPTANCE", "ACCEPTED"]],
   ["doing", "Đang dọn", ["IN_PROGRESS", "ON_HOLD"]],
   [
     "inspect",
@@ -39,14 +40,24 @@ export default function CleaningQueue({
   dispatch: (room: WaitingRoom, support: boolean) => void;
 }) {
   const { branch, can } = useAuth();
+  const [floor, setFloor] = useState("");
+  const [board, setBoard] = useState(false);
   const [queue, setQueue] = useState("all"),
     [page, setPage] = useState(1),
     [retry, bump] = useState(0);
   const query = useQuery(
-    `work/cleaning-queue?branchId=${branch}&queue=${queue}&page=${page}&search=${encodeURIComponent(search)}&sort=${sort}`,
+    `work/cleaning-queue?branchId=${branch}&queue=${queue}&page=${page}&search=${encodeURIComponent(search)}&sort=${sort}${floor ? "&floorId=" + floor : ""}`,
     revision + retry,
   );
   useEffect(() => setPage(1), [search, sort, branch]);
+  useEffect(() => { setFloor(""); setBoard(false); }, [branch]);
+  const rooms = new Map<number | string, Row>();
+  for (const row of query.data?.items ?? []) {
+    const key = row.roomId ?? `work-${row.workId}`;
+    const previous = rooms.get(key);
+    if (!previous || (row.workId && (!previous.workId || row.workId > previous.workId)))
+      rooms.set(key, row);
+  }
   return (
     <section aria-label="Điều phối buồng phòng">
       <div
@@ -60,12 +71,13 @@ export default function CleaningQueue({
             aria-pressed={queue === key}
             onClick={() => {
               setQueue(key);
+              setBoard(false);
               setPage(1);
             }}
           >
             {name}{" "}
             <b>
-              {query.data?.counts
+              {key === "rework" && query.data?.reworkCount != null ? query.data.reworkCount : query.data?.counts
                 ?.filter(
                   (r: Row) =>
                     key === "all" ||
@@ -86,7 +98,16 @@ export default function CleaningQueue({
             onChange={(e) => onSearch?.(e.target.value)}
           />
         </label>
-        {onSort && (
+        {!board && <label>
+          Tầng
+          <select value={floor} onChange={(e) => { setFloor(e.target.value); setPage(1); }}>
+            <option value="">Tất cả các tầng</option>
+            {query.data?.floors?.map((item: Row) => (
+              <option key={item.locationId} value={item.locationId}>{item.name}</option>
+            ))}
+          </select>
+        </label>}
+        {onSort && !board && (
           <label>
             Sắp xếp công việc
             <select value={sort} onChange={(e) => onSort(e.target.value)}>
@@ -97,15 +118,21 @@ export default function CleaningQueue({
           </label>
         )}
         {actions}
+        {queue === "all" && (
+          <button type="button" aria-pressed={board} onClick={() => {
+            setPage(1);
+            setFloor("");
+            setBoard(!board);
+          }}>{board ? "Danh sách phòng" : "Điều phối theo cặp tầng"}</button>
+        )}
       </div>
-      {["all", "rooms"].includes(queue) && (
+      {board ? (
         <CleaningDispatchBoard
           revision={revision}
           search={search}
           dispatch={dispatch}
         />
-      )}
-      {
+      ) : (
         <State {...query} retry={() => bump((n) => n + 1)}>
           <div className="table-scroll">
             <table>
@@ -118,10 +145,16 @@ export default function CleaningQueue({
                 </tr>
               </thead>
               <tbody>
-                {query.data?.items?.map((r: Row) => (
+                {Array.from(rooms.values()).map((r) => (
                   <tr key={r.isRoom ? `room-${r.roomId}` : `work-${r.workId}`}>
                     <td>
                       <strong>Phòng {r.room}</strong>
+                      {r.kind === "REWORK" && <small className="cleaning-round">Lượt dọn lại</small>}
+                      {r.status === "REWORK_REQUIRED" && <small className="cleaning-round">Lượt dọn gốc đã kết thúc</small>}
+                      {r.floor && <small>{r.floor}</small>}
+                      {r.supportFloors && <small><strong>Hỗ trợ khác tầng</strong> · Phụ trách {r.supportFloors}</small>}
+                      {r.dueAt && instant(r.dueAt) < Date.now() &&
+                        <strong className="queue-overdue">Quá hạn</strong>}
                       <small>
                         {r.isRoom
                           ? `${r.roomType} · ${r.capacity} người`
@@ -186,7 +219,7 @@ export default function CleaningQueue({
           )}
           <Pager page={page} total={query.data?.total || 0} onPage={setPage} />
         </State>
-      }
+      )}
     </section>
   );
 }

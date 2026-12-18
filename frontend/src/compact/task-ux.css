@@ -27,6 +27,19 @@
 .page-heading:has(> .toolbar:first-child) {
   justify-content: flex-end;
 }
+.topbar-branch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.topbar-branch svg {
+  flex: none;
+}
 .topbar-heading h1 {
   margin: 0;
   font-size: 20px;

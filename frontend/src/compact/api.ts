@@ -400,9 +400,4 @@ export function message(error: unknown) {
 export const fields = (items: Resource[] = []) => items.map((x) => x.fields);
 export const dateKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-export const timestamp = (s?: string) =>
-  s
-    ? new Date(/Z$|[+-]\d\d:\d\d$/.test(s) ? s : `${s}Z`).toLocaleString(
-        "vi-VN",
-      )
-    : "—";
+export { displayTime as timestamp } from "./date-display";

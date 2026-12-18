@@ -21,8 +21,15 @@ public sealed partial class RequestWorkflowService
             return (0,[]);
         }
     }
-    private static object MaterialResult(MaterialRequestGroup[] groups,bool applied)=>new{
-        documentId=groups.FirstOrDefault(g=>g.Resource=="document")?.Id,groups,alreadyApplied=applied,atomic=true};
+    private async Task<object> MaterialResult(MaterialRequestGroup[] groups, bool applied, long branch, CancellationToken ct)
+    {
+        var ids = groups.Select(g => g.Resource == "document" ? g.Id : g.DocumentId).ToArray();
+        var receipts = await db.InventoryDocuments.AsNoTracking()
+            .Where(d => d.BranchId == branch && ids.Contains(d.DocumentId))
+            .Select(d => new { d.DocumentId, d.DocumentNo, d.Status }).ToArrayAsync(ct);
+        return new { documentId = groups.FirstOrDefault(g => g.Resource == "document")?.Id,
+            groups, receipts, alreadyApplied = applied, atomic = true };
+    }
 
     private async Task<object[]> AdditionalMaterialOptions(long branch,(long WarehouseId,PersonalMaterialOption[] Items) catalog,CancellationToken ct)
     {

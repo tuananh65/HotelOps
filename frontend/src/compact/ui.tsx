@@ -2,7 +2,8 @@ import { AlertPopup } from "./alert-popup";
 import { assetConditions } from "./asset-presentation";
 import "./shift-status.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api, message, type Row, timestamp } from "./api";
+import { api, message, type Row } from "./api";
+import { auditTime } from "./date-display";
 export function useQuery<T = any>(
   path: string | null,
   revision = 0,
@@ -103,6 +104,7 @@ export function Empty({
   return <div className="empty">{children}</div>;
 }
 const labels: Record<string, string> = {
+  OVERDUE: "Quá hạn",
   ...assetConditions,
   DAMAGED: "Hỏng",
   EXPIRED: "Hết hạn",
@@ -136,6 +138,19 @@ const labels: Record<string, string> = {
   NEEDS_CLEANING: "Cần dọn dẹp",
   PLANNED: "Đã phân ca",
   WORKING: "Đang trong ca",
+  ACTIVE: "Đang hoạt động",
+  INACTIVE: "Ngừng hoạt động",
+  REASSIGNED: "Đã phân công lại",
+  SUPERVISOR_HANDOVER_REQUESTED: "Đã đề nghị giám sát tiếp nhận bàn giao",
+  SUPERVISOR_HANDOVER_ACCEPTED: "Giám sát đã tiếp nhận bàn giao",
+  HANDOVER_OFFERED: "Đã đề nghị bàn giao",
+  HANDOVER_ACCEPTED: "Đã nhận bàn giao",
+  HANDOVER_REJECTED: "Đã từ chối bàn giao",
+  CLEANING_WITH_INCIDENT: "Hoàn thành vệ sinh có sự cố",
+  SUBMIT: "Đã gửi duyệt",
+  REJECT: "Đã từ chối",
+  CLOSE: "Đã đóng",
+  "REQUEST-INFORMATION": "Yêu cầu bổ sung thông tin",
   ENDED: "Đã kết thúc",
   CANCELLED: "Đã hủy",
   READY: "Sẵn sàng",
@@ -195,6 +210,12 @@ const labels: Record<string, string> = {
   COUNT: "Đã kiểm đếm",
 };
 export const label = (s: string) => labels[s] || s;
+export const personName = (name?: string, id?: number) =>
+  name?.trim() || (id ? `Chưa có tên nhân viên (mã ${id})` : "Chưa rõ người thực hiện");
+export const itemName = (name?: string, code?: string, id?: number) => {
+  const title = name?.trim() && name !== code ? name : "Chưa có tên vật tư";
+  return code ? `${title} · ${code}` : !name && id ? `${title} (mã ${id})` : title;
+};
 export function Badge({ value }: { value: string }) {
   return (
     <span
@@ -270,11 +291,13 @@ export function Dialog({
   );
 }
 export function ConfirmationActions({
+  confirmLabel = "Xác nhận",
   cancel,
   confirm,
   pending = false,
   disabled = false,
 }: {
+  confirmLabel?: string;
   cancel: () => void;
   confirm?: () => void;
   pending?: boolean;
@@ -288,7 +311,7 @@ export function ConfirmationActions({
         disabled={pending || disabled}
         onClick={confirm}
       >
-        {pending ? "Đang xử lý…" : "Xác nhận"}
+        {pending ? "Đang xử lý…" : confirmLabel}
       </button>
       <button
         type="button"
@@ -341,7 +364,7 @@ export function History({ rows }: { rows: Row[] }) {
         <li key={i}>
           <strong>{label(r.action || r.eventType || "Cập nhật")}</strong>
           <span>
-            {r.actor || ""} · {timestamp(r.occurredAt || r.createdAt)}
+            {personName(r.actor, r.actorUserId)} · {auditTime(r.occurredAt || r.createdAt)}
           </span>
           {(r.reason || r.note) && <p>{r.reason || r.note}</p>}
         </li>

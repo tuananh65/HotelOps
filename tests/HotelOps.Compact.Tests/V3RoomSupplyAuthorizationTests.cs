@@ -90,6 +90,26 @@ public sealed partial class V3IntegrationTests
     }
 
     [V3DatabaseFact]
+    public async Task KeeperApprovalDeliversRoomItemsOnceWithoutCreditToStaff()
+    {
+        await using var f=await Open();
+        await f.Login("OPERATION_MANAGER");
+        var request=await ManagedRoomRequest(f,1);
+        var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);
+        var room=f.Db.ReusablePositions.Where(p=>p.RoomId==request.ReceivingRoomId&&p.ItemId==line.ItemId&&p.Status=="IN_USE");
+        var before=await room.SumAsync(p=>p.Quantity);
+        var holdings=await f.Db.StaffSupplyBalances.CountAsync();
+        await f.Login("STOREKEEPER");
+        var input=new ActionRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid());
+        await f.Work.ActDocument(request.DocumentId,"approve-and-issue",input,Ct);
+        await f.Work.ActDocument(request.DocumentId,"approve-and-issue",input,Ct);
+        Assert.Equal("FULLY_ISSUED",request.Status);
+        Assert.Equal(before+1,await room.SumAsync(p=>p.Quantity));
+        Assert.Equal(holdings,await f.Db.StaffSupplyBalances.CountAsync());
+        Assert.Equal(1,await f.Db.Notifications.CountAsync(n=>n.DocumentId==request.DocumentId&&n.EventKey==input.OperationKey));
+    }
+
+    [V3DatabaseFact]
     public async Task RoomSupplyKeeperFullPartialRejectPhysicalRoomAndHistory()
     {
         await using var f=await Open();await f.Login("OPERATION_MANAGER");

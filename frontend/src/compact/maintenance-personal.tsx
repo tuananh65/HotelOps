@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calendarDate } from "./date-display";
 import AttendanceSummary from "./attendance-summary";
 import { metricClass } from "./metric-tone";
 import {
@@ -135,7 +136,7 @@ export default function MaintenancePersonal() {
                     <article className="personal-shift" key={s.assignmentId}>
                       <strong>{s.name}</strong>
                       <small>
-                        {s.workDate} · {time(s.startMinute)}–{time(s.endMinute)}
+                        {calendarDate(s.workDate)} · {time(s.startMinute)}–{time(s.endMinute)}
                       </small>
                       <Badge value={s.status} />
                       {(s.startedAt || s.endedAt) && (

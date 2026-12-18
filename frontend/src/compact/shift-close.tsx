@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./auth";
-import { action, api, ApiError, dateKey, message, timestamp } from "./api";
+import { action, api, dateKey, message, timestamp } from "./api";
+import { ShiftBlockers, ShiftEndConfirmation } from "./shift-end-confirmation";
 import { AlertPopup } from "./alert-popup";
-import { ConfirmPopup, Dialog, State, useQuery } from "./ui";
+import { Dialog, State, useQuery } from "./ui";
 import {
   activeHousekeepingShift,
   isShiftClosingSoon,
@@ -169,11 +170,7 @@ export default function ShiftClose() {
                     Xác nhận kết thúc ca
                   </button>
                 ) : (
-                  <p role="status">
-                    {shift.endBlockedReason
-                      ? message(new ApiError(409, shift.endBlockedReason))
-                      : "Hãy hoàn tất công việc đang thực hiện trước khi kết thúc ca."}
-                  </p>
+                  <ShiftBlockers shift={shift} navigate={() => setOpen(false)} />
                 )}
               </>
             ) : (
@@ -187,24 +184,18 @@ export default function ShiftClose() {
               ),
             )}
           </State>
-          {error && <AlertPopup tone="error">{error}</AlertPopup>}
+          {error && !confirm && <AlertPopup tone="error">{error}</AlertPopup>}
         </Dialog>
       )}
-      {confirm && (
-        <ConfirmPopup
-          title="Xác nhận kết thúc ca"
+      {confirm && shift && (
+        <ShiftEndConfirmation
+          shift={shift}
           pending={pending}
-          disabled={!shift?.canEnd}
           cancel={() => setConfirm(false)}
           confirm={endShift}
-        >
-          <p>
-            Ghi nhận giờ kết thúc thực tế; yêu cầu bổ sung chưa cấp sẽ dừng. Vật
-            tư còn giữ được hoàn về kho trong cùng lần kết thúc ca. Danh sách
-            Vật tư của tôi sẽ trống sau khi kết ca thành công.
-          </p>
-          {error && <AlertPopup tone="error">{error}</AlertPopup>}
-        </ConfirmPopup>
+          error={error}
+          navigate={() => { setOpen(false); setConfirm(false); }}
+        />
       )}
     </>
   );

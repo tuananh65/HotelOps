@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { instant } from "./date-display";
 import AttendanceSummary from "./attendance-summary";
 import { metricClass } from "./metric-tone";
 import {
@@ -16,10 +17,18 @@ import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 import MetricHeading from "./metric-heading";
 import StatChart from "./stat-chart";
+import { usePagedRows } from "./use-paged-rows";
 
 export default function HousekeepingOverview() {
   const { branch, can } = useAuth();
   const [revision, bump] = useState(0);
+  const handovers = usePagedRows(
+    can("CLEANING_ASSIGN", false) && can("CLEANING_VIEW")
+      ? `work?branchId=${branch}&kind=CLEANING&cleaningCurrent=true&sort=due`
+      : null,
+    revision,
+  );
+  const waiting = handovers.data?.filter((row) => row.handoverRequestedAt);
   const query = useQuery(`insights/housekeeping?branchId=${branch}`, revision),
     data = query.data;
   const metrics = [
@@ -58,6 +67,27 @@ export default function HousekeepingOverview() {
           </a>
         )}
       </PageToolbar>
+      {handovers.error ? (
+        <State {...handovers} retry={() => bump((value) => value + 1)}>{null}</State>
+      ) : waiting?.length ? (
+        <section className="panel" aria-label="Bàn giao cần xử lý">
+          <h2>Chờ tiếp nhận bàn giao ({waiting.length})</h2>
+          {waiting.map((row) => {
+            const link = `#work?kind=${row.kind}&id=${row.workId}`;
+            const overdue = row.dueAt && instant(row.dueAt) < Date.now();
+            return (
+              <article className="toolbar" key={row.workId}>
+                <strong>{row.roomCode ? `Phòng ${row.roomCode}` : row.title}</strong>
+                <span>{row.assigneeName || "Chưa rõ người gửi"} · {timestamp(row.handoverRequestedAt)}</span>
+                {overdue && <Badge value="OVERDUE" />}
+                {row.dueAt && <small>Hạn {timestamp(row.dueAt)}</small>}
+                <a className="button-link" href={link}>Xem</a>
+                <a className="button-link" href={link + "&handover=1"}>Tiếp nhận</a>
+              </article>
+            );
+          })}
+        </section>
+      ) : null}
       <State {...query} retry={() => bump((x) => x + 1)}>
         {data && (
           <>

@@ -17,6 +17,7 @@ const document = (documentId, status = "PENDING_APPROVAL", extra = {}) => ({
   createdBy: 21,
   departmentId: 3,
   sourceWorkId: 701,
+  sourceWarehouseId: 2,
   reason: `Vật tư bảo trì ${documentId}`,
   createdAt: "2026-12-14T08:00:00Z",
   updatedAt: "2026-12-14T08:00:00Z",
@@ -77,6 +78,11 @@ test(
         documents = [],
         permissions = grants,
         role = "STOREKEEPER",
+        canApprove = false,
+        canApproveAndIssue = false,
+        detailBranchId,
+        hasLines = true,
+        issueError,
         includeWorkflow = true,
         workflowRows = includeWorkflow ? [workflow] : [],
         actionWorkflowRows = workflowRows,
@@ -93,6 +99,12 @@ test(
         };
         page.on("pageerror", (error) => errors.push(error.message));
         page.on("console", (message) => {
+          if (
+            issueError &&
+            message.location().url.endsWith("/actions/approve-and-issue") &&
+            message.text().includes(String(issueError.status))
+          )
+            return;
           if (message.type() === "error") errors.push(message.text());
         });
         await page.addInitScript(() =>
@@ -113,6 +125,7 @@ test(
             path,
             query: Object.fromEntries(url.searchParams),
             method: route.request().method(),
+            body: route.request().postDataJSON(),
           });
           let json;
           if (path === "auth/me")
@@ -185,15 +198,64 @@ test(
               row,
               "detail resolves the document id, not its source work id",
             );
+            const issued = row.status === "FULLY_ISSUED";
+            const lines = hasLines
+              ? [{ lineId: 5, itemId: 8, requestedQty: 3, conversionFactor: 1 }]
+              : [];
             json = {
-              document: resource(row),
-              canApprove: true,
-              inventory: null,
+              document: resource({
+                ...row,
+                branchId: detailBranchId ?? row.branchId,
+              }),
+              canApprove,
+              canApproveAndIssue:
+                canApproveAndIssue && row.status === "PENDING_APPROVAL",
+              inventory: {
+                canApprove: false,
+                canReject: false,
+                children: [],
+                derivations: [],
+                lines: lines.map(({ lineId }) => ({
+                  lineId,
+                  name: "Bóng đèn",
+                  unit: "cái",
+                  remaining: {},
+                })),
+              },
               transfer: null,
-              lines: [],
-              fulfillment: [],
+              lines: lines.map((line) => ({
+                type: "InventoryDocumentLine",
+                fields: { ...line, approvedQty: issued ? 3 : null },
+              })),
+              fulfillment: lines.map(({ lineId }) => ({
+                type: "VMaterialFulfillment",
+                fields: {
+                  lineId,
+                  issuedBaseQty: issued ? 3 : 0,
+                  missingBaseQty: issued ? 0 : 3,
+                },
+              })),
               events: [],
             };
+          } else if (
+            route.request().method() === "POST" &&
+            /^documents\/\d+\/actions\/(approve-and-issue|reject)$/.test(path)
+          ) {
+            const [, id, , action] = path.split("/");
+            const row = state.documents.find(
+              (d) => d.documentId === Number(id),
+            );
+            assert.equal(row?.status, "PENDING_APPROVAL");
+            if (issueError && action === "approve-and-issue")
+              return route.fulfill({
+                status: issueError.status,
+                json: { title: issueError.code },
+              });
+            row.status = action === "reject" ? "REJECTED" : "FULLY_ISSUED";
+            if (action === "reject")
+              row.reason = route.request().postDataJSON().reason;
+            row.rowVersion = "AAAAAAAAAAI=";
+            json = resource(row);
           } else if (path === "workspace/options")
             json = {
               warehouses: [],
@@ -228,6 +290,184 @@ test(
           .getByRole("navigation", { name: "Trạng thái xử lý" })
           .getByRole("button", { name: label, exact: true })
           .click();
+
+      const writes = (calls) => calls.filter((call) => call.method !== "GET");
+      const decisions = (drawer) =>
+        drawer.getByRole("button", { name: /^(Duyệt|Từ chối)/i });
+
+      for (const { action, issueError, expected } of [
+        { action: "approve-and-issue", expected: /đã cấp đủ/i },
+        { action: "reject", expected: /từ chối/i },
+        {
+          action: "approve-and-issue",
+          issueError: {
+            status: 409,
+            code: "STOCK_INSUFFICIENT",
+            message: /không đủ|thiếu/i,
+          },
+          expected: /chờ duyệt/i,
+        },
+        {
+          action: "approve-and-issue",
+          issueError: {
+            status: 403,
+            code: "ACTIVE_SHIFT_REQUIRED",
+            message: /kho chưa bị trừ.*Thủ kho.*nhân viên/i,
+          },
+          expected: /chờ duyệt/i,
+        },
+      ]) {
+        await t.test(
+          `storekeeper ${action} ${issueError?.code ?? "updates the drawer and inbox"}`,
+          async () => {
+            const reject = action === "reject";
+            const request = document(81);
+            const { rowVersion } = request;
+            const { page, calls, errors, unexpected } = await open({
+              documents: [request],
+              permissions: reject
+                ? grants.filter((code) => code !== "STOCK_ISSUE_POST")
+                : grants,
+              canApprove: true,
+              canApproveAndIssue: !reject,
+              issueError,
+            });
+            try {
+              await row(page, request.documentNo).getByRole("button").click();
+              const drawer = page.locator("dialog.inventory-document");
+              await expect(drawer.getByText("Bóng đèn")).toBeVisible();
+              await expect(drawer.locator(".badge")).toHaveText(/chờ duyệt/i);
+              const approve = drawer.getByRole("button", { name: /^Duyệt/i });
+              const decline = drawer.getByRole("button", { name: /^Từ chối/i });
+              await expect(decline).toBeVisible();
+              await expect(approve).toHaveCount(reject ? 0 : 1);
+              await (reject ? decline : approve).click();
+              const popup = page.locator("dialog.confirmation-popup");
+              await expect(popup).toBeVisible();
+              const confirm = popup.getByRole("button", { name: /xác nhận/i });
+              const reason = "Không đúng loại vật tư";
+              if (reject) {
+                const input = popup.getByRole("textbox");
+                for (const blank of ["", "   "]) {
+                  await input.fill(blank);
+                  await expect(confirm).toBeDisabled();
+                }
+                await input.fill(reason);
+              } else {
+                await expect(popup).toContainText(/trừ tồn|xuất kho/i);
+              }
+              assert.deepEqual(writes(calls), []);
+              await confirm.click();
+              if (issueError) {
+                await expect(page.getByRole("alert")).toContainText(
+                  issueError.message,
+                );
+                await expect(drawer.getByRole("status")).toHaveCount(0);
+                if (await popup.isVisible()) await page.keyboard.press("Escape");
+                await expect(approve).toBeEnabled();
+              } else {
+                await expect(drawer.getByRole("status")).toContainText(
+                  reject ? /từ chối/i : /xuất|trừ tồn/i,
+                );
+                await expect(popup).toHaveCount(0);
+                await expect(decisions(drawer)).toHaveCount(0);
+                if (!reject)
+                  await expect(
+                    drawer.getByRole("cell", { name: "3 / 0" }),
+                  ).toBeVisible();
+              }
+              await expect(drawer.locator(".badge").first()).toHaveText(
+                expected,
+              );
+              const mutations = writes(calls);
+              assert.equal(mutations.length, 1);
+              const [mutation] = mutations;
+              assert.equal(mutation.method, "POST");
+              assert.equal(mutation.path, `documents/81/actions/${action}`);
+              assert.equal(mutation.body.rowVersion, rowVersion);
+              assert.match(
+                mutation.body.operationKey,
+                /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i,
+              );
+              if (reject) assert.equal(mutation.body.reason, reason);
+              if (!issueError) {
+                const refreshed = calls.slice(calls.indexOf(mutation) + 1);
+                assert.ok(
+                  refreshed.some((call) => call.path === "documents/81"),
+                );
+                assert.ok(
+                  refreshed.some(
+                    (call) =>
+                      call.path === "documents" && call.query.branchId === "1",
+                  ),
+                );
+              }
+              await page.keyboard.press("Escape");
+              await page.getByRole("button", { name: "Hộp yêu cầu" }).click();
+              await expect(
+                row(page, request.reason).locator(".badge"),
+              ).toHaveText(expected);
+              await queue(page, "Cần xử lý");
+              await expect(row(page, workflow.title)).toBeVisible();
+              await expect(row(page, request.reason)).toHaveCount(
+                issueError ? 1 : 0,
+              );
+              assert.deepEqual(unexpected, []);
+              assert.deepEqual(errors, []);
+            } finally {
+              await page.close();
+            }
+          },
+        );
+      }
+
+      for (const [scenario, request, options] of [
+        [
+          "missing capability",
+          document(82),
+          { canApprove: false, canApproveAndIssue: false },
+        ],
+        [
+          "own request",
+          document(83, "PENDING_APPROVAL", { createdBy: 11 }),
+          {},
+        ],
+        ["already approved", document(84, "APPROVED"), {}],
+        ["no lines", document(85), { hasLines: false }],
+        ["another branch", document(86), { detailBranchId: 2 }],
+        [
+          "a staff member viewing their submitted request",
+          document(87, "PENDING_APPROVAL", { createdBy: 11 }),
+          {
+            role: "HK_STAFF",
+            permissions: ["MR_VIEW", "MR_CREATE"],
+            canApprove: false,
+            canApproveAndIssue: false,
+          },
+        ],
+      ]) {
+        await t.test(`no storekeeper decision for ${scenario}`, async () => {
+          const { page, calls, errors, unexpected } = await open({
+            documents: [request],
+            canApprove: true,
+            canApproveAndIssue: true,
+            ...options,
+          });
+          try {
+            await row(page, request.documentNo).getByRole("button").click();
+            const drawer = page.getByRole("dialog");
+            await expect(
+              drawer.getByText(request.reason, { exact: true }),
+            ).toBeVisible();
+            await expect(decisions(drawer)).toHaveCount(0);
+            assert.deepEqual(writes(calls), []);
+            assert.deepEqual(unexpected, []);
+            assert.deepEqual(errors, []);
+          } finally {
+            await page.close();
+          }
+        });
+      }
 
       await t.test(
         "fresh, refreshed, own and terminal queues; distinct ids; existing fulfillment screen",
