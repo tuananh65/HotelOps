@@ -1,6 +1,14 @@
 # Phân ca và điều phối buồng phòng — nâng cấp FinalDB
 
-## Nguồn và phạm vi
+## Cập nhật 19/12/2026 cho DB đã có chu kỳ buồng phòng
+
+Với bản FinalDB_1 đã có marker `HotelOpsHousekeepingCycle=1.0.0`, sao lưu bằng `COPY_ONLY, CHECKSUM`, kiểm tra `RESTORE VERIFYONLY`, rồi chạy riêng [bản vá ca 8 giờ](../../database/patches/20261219_housekeeping_eight_hour_shifts.sql) bằng SQLCMD với `-b -d` và tên DB đích. Thử trên bản sao trước khi cập nhật DB local. Các bước cài đặt bên dưới mô tả nền lịch sử có 44 trigger. Bản FinalDB_1 có 45 trigger nên dùng trực tiếp bản vá mới.
+
+Bản vá cập nhật hai trigger `TR_workday_shift_definition` và `TR_workday_floor_scope`. Mỗi nhóm HK_STAFF đang dùng mẫu ca chuyển sang các khoảng phút (0,480), (480,960), (960,1440). Bản vá ưu tiên dùng lại mẫu đã có và ghi thay đổi vào audit. Nếu có lịch PLANNED hoặc WORKING của mẫu sắp ngừng từ hai ngày trước theo UTC trở đi, giao dịch dừng để kiểm tra. Giữ nguyên lịch trực và phân tầng cũ.
+
+Đối chiếu ba mẫu mỗi nhóm, thời lượng 480 phút, số lịch trực và trạng thái trigger. Kiểm tra `DBCC CHECKDB`, `DBCC CHECKCONSTRAINTS` và `/health`. Chạy lại bản vá trên bản sao đã cập nhật phải trả `changed_templates = 0`. Xem [luồng nhận phòng và hỗ trợ](../ui/compact-ux.md).
+
+## Nguồn và phạm vi của bản nâng cấp 06–07/12/2026
 
 Chỉ dùng `FinalDB.sql` do người dùng cung cấp tại `F:/DO AN FILE/FinalDB.sql`, SHA-256 `0488C0C74E3E0456607252402DE54F2AB8EF8485B92995E5254C8CCDBED30AFA`, hoặc bản sao được kiểm chứng từ nguồn này. Không chạy lại các seed/migration V1/V2 trong tài liệu lịch sử.
 

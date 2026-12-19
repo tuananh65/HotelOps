@@ -1,5 +1,20 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Hoàn thành dọn phòng trên điện thoại — 19/12/2026
+
+Nhân viên đang dọn hoặc làm lại phòng chọn **Gửi hoàn thành** trong chi tiết công việc để mở trang riêng. Bước **Vật tư tiêu hao** ghi lượng thực dùng. Bước **Đồ vải** ghi lượng đặt sạch, thu bẩn và thu hỏng. Mỗi dòng cần xác nhận đã kiểm tra, kể cả khi số lượng bằng 0. Chọn **Tiếp tục** sẽ đưa con trỏ đến dòng đầu tiên cần sửa.
+
+Ở bước **Ảnh và gửi**, chọn ít nhất một ảnh phòng, thêm ghi chú nếu cần rồi chọn **Xác nhận hoàn thành**. Nút **Quay lại** giữa các bước giữ số lượng, dấu kiểm, lý do, ảnh và ghi chú. Chỉ lần xác nhận cuối mới tải ảnh và gửi báo cáo. Khi chưa rõ kết quả, **Thử gửi lại** dùng cùng báo cáo và mã thao tác.
+
+## Quyết định 19/12/2026 — Phòng, yêu cầu nội bộ và quản trị
+
+- Tổng quan Chủ khách sạn tính **Cần vệ sinh** từ các phòng chờ dọn, đang dọn hoặc cần dọn lại. Phòng sẵn sàng vẫn được tính đúng khi chưa có phiếu dọn. Quản lý vận hành chỉ thấy các loại báo cáo được phép trong chi nhánh đang chọn, kể cả khi mở liên kết cũ.
+- Sau khi giám sát kiểm tra đạt việc thay tài sản, hệ thống đóng cả lệnh sửa thất bại đã dẫn đến lần thay đó, giữ kết quả sửa ban đầu và xét lại tình trạng phòng. Nếu sự cố cũ đã kiểm tra đạt mà lệnh sửa còn treo, giám sát buồng phòng đang trực mở **Sự cố phòng**, chọn **Đóng lệnh sửa cũ sau thay thế** và ghi lý do. Các lý do chặn phòng khác vẫn có hiệu lực.
+- Đánh dấu tài sản **Thất lạc** sẽ gỡ vị trí và lưu vết vị trí cũ. Với tài sản thất lạc trước đây còn gắn phòng, quản lý vận hành bố trí tài sản thay thế hợp lệ cùng loại vào phòng rồi chọn **Ghi nhận đã bổ sung**. Hệ thống gỡ vị trí cũ khi bàn giao thành công. Khi tìm lại tài sản, cập nhật tình trạng trước khi di chuyển.
+- Trong **Yêu cầu thông thường**, người tạo xác nhận kết quả nên không thể nhận xử lý phiếu của mình. Khi đổi người đã nhận việc, người mới cần nhận việc trước khi bắt đầu. Thao tác **Nhận bàn giao** đã bao gồm bước nhận việc. Với phiếu cũ đã hoàn thành mà người tạo từng được phân công, người tạo chọn **Mở lại**, sau đó người xử lý hoặc người có thẩm quyền ở bộ phận nhận chọn **Hủy công việc**. Ghi lý do ở cả hai bước. Nếu vẫn cần xử lý, tạo phiếu mới và chọn người khác.
+- Trong **Danh mục dùng chung**, khi tạo loại tài sản, kiểm tra mã gợi ý theo tên hoặc nhập mã riêng trước khi lưu. Mã đã lưu được khóa. Tài khoản đã kích hoạt qua đường dẫn hoặc đổi mật khẩu tạm sẽ ẩn thao tác gửi lại lời mời.
+- Trọng số checklist bằng 0 được giữ khi công bố. Để sửa một mẫu đã công bố với trọng số khác ý định ban đầu, hãy tạo phiên bản mới.
+
 ## Quyết định 18/12/2026 — Điều phối buồng phòng, kết ca và tra cứu vật tư
 
 - Tổng quan giám sát hiển thị đề nghị bàn giao còn hiệu lực. Nhân viên thấy việc chặn kết ca và có thể mở chi tiết để xử lý. Lịch làm việc và nút kết ca dùng chung hộp xác nhận.
@@ -46,13 +61,15 @@ Nhân viên buồng phòng gửi hoàn thành CLEANING/REWORK bằng ảnh hợp
 
 Gửi hoàn thành không tự ghi tiêu hao hay xác nhận vật tư. Giữ lịch sử vật tư, quy tắc tiếp nhận công việc, quyền người đang được giao, trạng thái thực hiện, kiểm tra phiên bản, ảnh gắn đúng lần thực hiện và đóng giờ làm trước khi chuyển chờ kiểm tra. Luồng vật tư của bảo trì giữ nguyên.
 
-## Quyết định 10/12/2026 — giao phòng mặc định và hỗ trợ khác tầng
+## Quyết định 19/12/2026 — giao phòng trả theo tầng và điều phối khi quá tải
 
-Khi chọn phòng/tầng, form phân việc tự chọn nhân viên phụ trách cặp tầng đó. Checkbox **Hỗ trợ dọn phòng** mới mở danh sách người thuộc cặp tầng khác. Đây là lựa chọn chủ động của giám sát, thay điều kiện cũ chỉ hỗ trợ khi hàng chờ vượt khả năng xử lý và ngoài thời gian giao ca.
+Khi lễ tân hoặc PMS trả phòng cần dọn, hệ thống tạo một việc **Chờ nhận** cho nhân viên đang trực cặp tầng của phòng, kể cả trong giờ cuối ca. Phòng nguồn sau khi chuyển khách đang ở cũng theo quy tắc này. Mỗi lượt phòng được tính một lần, mặc định 30 phút. Nếu thiếu người trực phù hợp, phòng ở lại danh sách **Phòng cần dọn** để giám sát điều phối.
 
-Người được gọi hỗ trợ phải đang rảnh hoặc chỉ có đúng một phòng ở tầng mình đang dọn. Người dùng xác nhận phòng mới giao/nhận nhưng chưa bắt đầu dọn không đủ điều kiện hỗ trợ. Tính cả CLEANING/REWORK và mọi phân công hỗ trợ chưa hoàn thành; chỉ một phòng hỗ trợ mỗi người, tính ngay từ lúc giao, kể cả đang chờ nhận. Khi hoàn thành hoặc hủy/chuyển người theo lifecycle hiện hành, hệ thống đánh giá lại tải để cho xuất hiện trong danh sách hỗ trợ.
+Nhân viên dọn từng phòng, có thể chờ nhận nhiều phòng. Thời gian còn lại bằng thời lượng của phòng đang dọn trừ thời gian thực làm, tối thiểu bằng 0, cộng toàn bộ thời lượng các việc CLEANING và REWORK chưa bắt đầu. Phòng chờ kiểm tra đã ra khỏi tải dọn. Việc cũ thiếu thời lượng dùng ước tính dự phòng 30 phút và được đánh dấu để kiểm tra.
 
-Giao thường và hỗ trợ đều phải dự kiến xong trước mốc kết ca trừ 10 phút bàn giao, sau khi tính công việc hiện tại với thời lượng 20/25/30 phút. Giữ giới hạn một việc đang làm và một việc tiếp theo, chặn việc quá hạn/thiếu ước tính, quyền và chi nhánh. Trong 60 phút giao ca, hai người của hai ca cùng phụ trách tầng được chọn nếu cả hai đang rảnh và đủ thời gian. Khi ca trước không đủ thời gian, tự chọn ca sau và không hiện bộ chọn hai người. Nếu chỉ một người đang rảnh, ưu tiên người đó; nếu đều đang bận nhưng còn đủ điều kiện nhận việc tiếp theo, ưu tiên dự kiến hoàn thành sớm nhất.
+Trên **Công việc hiện tại**, giám sát thấy một cảnh báo theo nhân viên nếu dự kiến hoàn tất sau giờ kết ca trừ 15 phút trả đồ về kho. Cảnh báo tính trên các phòng khớp bộ lọc trước phân trang và lấy toàn bộ tải của từng người. Ví dụ ca kết thúc lúc 16:00 thì dự kiến xong đúng 15:45 vẫn kịp. Giờ hiển thị theo chi nhánh.
+
+Giám sát chọn **Hỗ trợ dọn phòng** ở phòng chưa bắt đầu để gọi nhân viên cặp tầng khác trong cùng chi nhánh. Người hỗ trợ có thể còn việc của tầng mình nếu tổng thời lượng vẫn kịp giờ trả đồ, chỉ nhận một việc hỗ trợ chưa hoàn thành. Khi cần chuyển lại cho người đang trực đúng tầng, bỏ chọn hỗ trợ khác tầng. Chọn thời lượng 20, 25 hoặc 30 phút khi điều phối. Giám sát tiếp tục kiểm tra kết quả và xử lý dọn lại.
 
 Backend kiểm tra lại trong transaction khi giao hoặc chuyển người để danh sách cũ/hai lệnh đồng thời không giao thêm phòng hỗ trợ. Giữ nguyên lịch sử phạm vi tầng của từng phân công.
 
@@ -68,7 +85,7 @@ Quản lý vận hành (`OPERATION_MANAGER`) không là đối tượng tạo/ph
 
 Form phân ca mặc định dùng ngày tại ô lịch vừa bấm, ghi rõ ngày trong lựa chọn **Phạm vi phân ca** và không hiện thêm dòng checkbox ngày ở chế độ một ngày. Chế độ tuần/tháng giữ chọn thứ, bỏ từng ngày, mốc lễ và xác nhận vượt giờ hiện có.
 
-Trong lượt phân ca, chọn đủ cặp tầng hợp lệ cho mọi nhân viên/ngày trước khi bật **Xác nhận phân ca**. Cặp đã chọn cho một người không xuất hiện ở lựa chọn của người khác trong cùng ca/ngày; các ngày khác được dùng lại cặp đó. Bỏ nhân viên giải phóng lựa chọn tầng; đổi danh sách ngày chọn lại nhân viên và tầng. Đây là kiểm tra trên form; không thay đổi lịch sử hoặc quy tắc API đã có.
+Theo cập nhật ngày 19/12, mỗi nhân viên có một ô chọn cặp tầng áp dụng cho tất cả ngày đã tích. Muốn phân tầng riêng cho một ngày, bỏ tích ngày đó rồi phân riêng. Khi thay đổi ngày trong tuần hoặc tháng, biểu mẫu giữ các lựa chọn còn hợp lệ. Hệ thống lưu từng ngày để giữ lịch sử. Danh sách chỉ hiện cặp còn trống trong ca trên toàn bộ ngày đã chọn. Bỏ chọn nhân viên giải phóng cặp tầng đang chọn trên form. Máy chủ kiểm tra lại khi lưu để chặn cả trường hợp hai người quản lý cùng phân một cặp tầng cho cùng ca, cùng ngày. Hủy phân công giải phóng cặp tầng của ngày đó.
 
 Bỏ nút **Thiết lập 3 ca buồng phòng** khỏi Cấu hình ca. Giữ tạo/sửa/ngừng từng ca và điều kiện hợp lệ của bộ ca hiện hành. Quyết định này thay thế hướng dẫn sử dụng nút thiết lập trong ghi chú ngày 07/12 bên dưới.
 
@@ -78,17 +95,21 @@ Khi HotelOps chạy cùng PMS bên ngoài (Booking Simulator), đặt `VITE_PMS_
 
 Cờ chỉ đổi giao diện: API `rooms/{id}/actions/*`, quyền và điều kiện ca lễ tân không đổi vì PMS vẫn gọi chúng bằng tài khoản lễ tân, nên lễ tân vẫn cần được phân ca. Phòng đang Đã đặt/Có khách mà PMS không có booking tương ứng sẽ không trả/hủy được trên giao diện khi cờ bật: hoàn tất chúng trước khi bật, hoặc tắt cờ tạm thời. Kiểm tra giao diện: chạy Vite có cờ tại cổng 5186 rồi `node tests/compact-pms-integrated.mjs` (API giả lập).
 
-## Quyết định 07/12/2026 — ba ca buồng phòng phủ 24 giờ
+## Quyết định 19/12/2026 — ba ca buồng phòng liên tiếp
 
-Mỗi nhóm nhân viên buồng phòng theo chi nhánh/bộ phận dùng đúng ba mẫu: **00:00–09:00**, **08:00–17:00**, **16:00–01:00 ngày hôm sau**. Giao ca 60 phút tại 00:00–01:00, 08:00–09:00 và 16:00–17:00. Cấu hình lưu nguyên bộ qua **Thiết lập 3 ca buồng phòng**; sửa riêng một ca không được phá vỡ bộ ba đã thiết lập.
+Mỗi nhóm nhân viên buồng phòng theo chi nhánh và bộ phận dùng ba ca **00:00–08:00**, **08:00–16:00**, **16:00–00:00 hôm sau**. Cấu hình lưu nguyên bộ qua **Thiết lập 3 ca buồng phòng**. Tại giờ đổi ca, người nhận phòng trả mới là nhân viên đã vào ca mới.
 
-Ngày trên lịch là ngày bắt đầu ca. Giờ kết thúc ngày sau phải có nhãn rõ, không hiển thị 25:00. Lịch cá nhân và điều phối vẫn nhận biết ca của hôm trước sau nửa đêm; một nhân viên không được phân hai ca trùng nhau dù khác ngày. Mỗi ca tính đủ 9 giờ vào ngày/tuần bắt đầu theo quy ước hiện hành. Theo quyết định ngày 08/12/2026, riêng nhân viên buồng phòng (HK_STAFF) không cảnh báo/xác nhận vượt 8 giờ/ngày; vẫn xác nhận vượt 40 giờ/tuần. Giám sát buồng phòng và các đối tượng khác giữ cả hai cảnh báo.
+Từ **Lịch làm việc**, mở **Cấu hình ca** theo đúng bộ phận và đối tượng đang xem. Khi quay lại, lịch giữ ngày đã chọn và áp dụng đối tượng cùng tùy chọn lịch sử đang xem. Mở trực tiếp từ **Cấu hình** để xem tất cả đối tượng. Ca trong từng nhóm xếp theo giờ bắt đầu và hiển thị thời lượng thực tế.
 
-Mẫu đã có lịch sử giữ nguyên giờ. Khi thay bộ, chỉ ngừng mẫu cũ nếu mọi lịch mở của mẫu đó đã qua giờ kết thúc; lịch còn trong giờ hoặc tương lai chặn thay bộ. Không tự kết/hủy lịch cũ; vẫn cho phép đóng ca, xử lý vật tư và tiếp tục công việc đã bắt đầu theo quyền hiện có. Thời gian dự phòng bàn giao công việc 10 phút không thay đổi.
+Khi lọc theo nhân viên buồng phòng, dùng **Cấu hình 3 ca** để lưu cả bộ. **Sửa** cho phép đổi tên và sức chứa từng ca. **Xóa ca** ngừng riêng mẫu được chọn và giữ lịch sử. Phải cấu hình lại đủ ba ca trước khi phân lịch mới cho nhóm. Hộp thoại khôi phục điền sẵn tên và sức chứa từ mẫu 8 giờ đã ngừng. Giám sát buồng phòng sử dụng mẫu ca riêng.
 
-Mẫu phủ 24 giờ chưa đồng nghĩa đã có người trực. Quản lý vẫn phải phân nhân viên và cặp tầng cho từng ngày; giao diện giữ số người đã phân/sức chứa thực tế, không tự gán người.
+Ngày trên lịch là ngày bắt đầu ca. Mỗi ca mới tính đủ 8 giờ vào ngày và tuần bắt đầu. Cảnh báo vượt 40 giờ mỗi tuần áp dụng cả với HK_STAFF. Lịch cũ tính theo thời lượng gốc.
 
-## Quyết định 06/12/2026 — phân ca và điều phối theo cặp tầng
+Mẫu đã có lịch sử giữ nguyên giờ. Chỉ ngừng mẫu cũ khi mọi lịch mở của mẫu đã qua giờ kết thúc. Nhân viên vẫn có thể đóng ca, xử lý vật tư và tiếp tục công việc đã bắt đầu theo quyền hiện có.
+
+Quản lý chọn nhân viên và cặp tầng cho những ngày cần trực. Giao diện hiển thị số người đã phân và sức chứa thực tế của mỗi ca.
+
+## Lịch sử 06/12/2026 — các quy tắc điều phối đã được thay thế ngày 19/12
 
 Quyết định này thay thế các quy tắc cũ về thời gian giao phòng và giới hạn việc chưa nhận. Ca HK kế tiếp giao nhau 60 phút; mỗi lịch nhân viên/ca/ngày có cặp tầng bằng ID thực. Thời gian bàn giao cuối ca là 10 phút, tính riêng và chỉ trừ một lần. Mẫu ca đã có lịch sử giữ nguyên giờ; tạo mẫu mới và lịch tương lai để chuyển sang khoảng giao nhau mới.
 
