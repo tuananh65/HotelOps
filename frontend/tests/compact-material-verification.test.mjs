@@ -23,7 +23,7 @@ test("completion validates photos and HK checklist independently of dispatch rea
   assert.match(work, /CleaningCompletionReport/);
   assert.doesNotMatch(completion, /STAFF_SUPPLIES_INSUFFICIENT/);
   assert.match(completion, /attachmentIds:\s*draft.current.map/);
-  assert.match(completion, /materialReport:materials/);
+  assert.match(completion, /materialReport:\s*materials/);
   assert.match(completion, /!maintenanceOutcome/);
   assert.doesNotMatch(completion, /CONSUMABLE_REFILL_REQUEST/);
 });

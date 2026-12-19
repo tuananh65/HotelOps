@@ -11,7 +11,12 @@ import {
 } from "./api";
 import { ConfirmationActions, State, useQuery, personName } from "./ui";
 import "./cleaning-completion-report.css";
-import CleaningMaterialChecklist, { type MaterialSubmission } from "./cleaning-material-checklist";
+import CleaningMaterialChecklist, {
+  materialIssue,
+  useCleaningMaterials,
+} from "./cleaning-material-checklist";
+
+const steps = ["Vật tư tiêu hao", "Đồ vải", "Ảnh và gửi"];
 
 type DraftPhoto = {
   key: string;
@@ -21,6 +26,7 @@ type DraftPhoto = {
 };
 export default function CleaningCompletionReport({
   work,
+  room,
   pending,
   busy,
   saved,
@@ -30,6 +36,7 @@ export default function CleaningCompletionReport({
 }: {
   maintenanceOutcome?: "complete" | "unrepairable";
   work: Row;
+  room?: string;
   canContinueAfterShift?: boolean;
   pending: boolean;
   busy: (value: boolean) => void;
@@ -42,32 +49,89 @@ export default function CleaningCompletionReport({
   const locked = useRef(false);
   const draft = useRef<DraftPhoto[]>([]);
   const operationKey = useRef(crypto.randomUUID());
-  const [materials, setMaterials] = useState<MaterialSubmission | null>(null);
+  const checklist = useCleaningMaterials(
+    maintenanceOutcome ? null : work.workId,
+  );
+  const materials = checklist.submission;
+  const [step, setStep] = useState(1);
+  const [validate, setValidate] = useState(false);
+  const [comment, setComment] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [uncertain, setUncertain] = useState(false);
   const submitted = useRef<object | null>(null);
+  const disabled = pending || uncertain;
+  const showPhotos = !!maintenanceOutcome || step === 3;
+
+  function goTo(next: number, showIssues = false) {
+    setStep(next);
+    setValidate(showIssues);
+    setError("");
+    if (!form.current) return;
+    requestAnimationFrame(() => {
+      const invalid =
+        showIssues &&
+        form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      if (invalid) {
+        invalid.focus({ preventScroll: true });
+        invalid.scrollIntoView({ block: "center" });
+      } else if (form.current) {
+        form.current.querySelector("h2")?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    });
+  }
+
+  function checkStep() {
+    if (!checklist.ready) return false;
+    for (const current of [1, 2]) {
+      if (current > step) break;
+      const purpose = current === 1 ? "CONSUMABLE" : "LINEN";
+      if (
+        checklist.lines.some(
+          (line) => line.row.purpose === purpose && materialIssue(line),
+        )
+      ) {
+        goTo(current, true);
+        return false;
+      }
+    }
+    if (step === 3) return true;
+    goTo(step + 1);
+    return false;
+  }
+
   useEffect(
     () => () => {
       draft.current.forEach((photo) => URL.revokeObjectURL(photo.url));
     },
     [],
   );
+  useEffect(() => {
+    if (!maintenanceOutcome && (error || photoError)) {
+      form.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
+    }
+  }, [error, photoError, maintenanceOutcome]);
   function update(next: DraftPhoto[]) {
     draft.current = next;
     setPhotos(next);
+    setFailedPhoto(null);
+    setPhotoError("");
   }
   function select(files: FileList | null, replace?: string) {
-    if (!files || locked.current || uncertain) return;
+    if (!files?.length || locked.current || disabled) return;
     const selected = Array.from(files);
-    if (
-      selected.some(
-        (file) =>
-          !["image/png", "image/jpeg"].includes(file.type) ||
-          file.size <= 0 ||
-          file.size > 10485760,
-      )
-    ) {
-      setError(
-        "Chỉ chọn ảnh PNG hoặc JPEG, mỗi ảnh lớn hơn 0 và không quá 10 MB.",
+    const invalid = selected.find(
+      (file) =>
+        !["image/png", "image/jpeg"].includes(file.type) ||
+        file.size <= 0 ||
+        file.size > 10485760,
+    );
+    if (invalid) {
+      setFailedPhoto(null);
+      setPhotoError(
+        `Tệp ${invalid.name} không hợp lệ. Chọn ảnh PNG hoặc JPEG, dung lượng lớn hơn 0 và tối đa 10 MB.`,
       );
       return;
     }
@@ -86,25 +150,27 @@ export default function CleaningCompletionReport({
   }
   return (
     <form
-      className="action-form"
+      ref={form}
+      noValidate={!maintenanceOutcome}
+      className={
+        maintenanceOutcome ? "action-form" : "action-form cleaning-completion"
+      }
       data-cleaning-continuation={canContinueAfterShift ? "true" : undefined}
       onSubmit={async (event) => {
         event.preventDefault();
         if (locked.current || pending) return;
-        if (!maintenanceOutcome && !submitted.current && (!materials || materials.lines.some(l=>!l.checked || !Number.isInteger(l.actual) || l.actual<0))) {
-          setError("Kiểm tra đủ các dòng vật tư và nhập số thực tế không âm.");return;
-        }
+        if (!maintenanceOutcome && !submitted.current && !checkStep()) return;
         if (!draft.current.length) {
-          setError(
+          setPhotoError(
             maintenanceOutcome
               ? "Cần ít nhất một ảnh bằng chứng kết quả sửa chữa."
               : "Cần ít nhất một ảnh phòng sau khi dọn.",
           );
           return;
         }
-        const note = String(
-          new FormData(event.currentTarget).get("reason") || "",
-        ).trim();
+        const note = maintenanceOutcome
+          ? String(new FormData(event.currentTarget).get("reason") || "").trim()
+          : comment.trim();
         if (maintenanceOutcome === "unrepairable" && !note) {
           setError("Vui lòng ghi lý do không thể sửa chữa.");
           return;
@@ -112,6 +178,8 @@ export default function CleaningCompletionReport({
         locked.current = true;
         busy(true);
         setError("");
+        setPhotoError("");
+        setFailedPhoto(null);
         try {
           for (const [index, photo] of draft.current.entries()) {
             if (photo.attachmentId) continue;
@@ -128,22 +196,46 @@ export default function CleaningCompletionReport({
           }
           setProgress("Đang gửi báo cáo hoàn thành…");
           submitted.current ??= action(work.rowVersion, {
-            operationKey: operationKey.current,reason:note || null,
-            attachmentIds:draft.current.map(photo=>photo.attachmentId),
-            ...(!maintenanceOutcome ? {materialReport:materials} : {}),
+            operationKey: operationKey.current,
+            reason: note || null,
+            attachmentIds: draft.current.map((photo) => photo.attachmentId),
+            ...(!maintenanceOutcome ? { materialReport: materials } : {}),
           });
           await api(
             `work/${work.workId}/actions/${maintenanceOutcome || "complete"}`,
             submitted.current,
           );
+          if (!maintenanceOutcome) checklist.clear();
           saved();
         } catch (failure) {
-          setError(message(failure));
+          const failedUpload = draft.current.find((photo) => !photo.attachmentId);
+          if (failedUpload && !maintenanceOutcome) {
+            setFailedPhoto(failedUpload.key);
+            setPhotoError(message(failure));
+            return;
+          }
           if (submitted.current) {
-            if (failure instanceof ApiError && failure.status>=400 && failure.status<500) {
-              submitted.current=null;setUncertain(false);operationKey.current=crypto.randomUUID();
+            if (
+              failure instanceof ApiError &&
+              failure.status >= 400 &&
+              failure.status < 500
+            ) {
+              submitted.current = null;
+              setUncertain(false);
+              operationKey.current = crypto.randomUUID();
+              if (!maintenanceOutcome) {
+                if (failure.code.startsWith("LINEN_")) goTo(2, true);
+                else if (
+                  failure.code.startsWith("CLEANING_MATERIAL_") ||
+                  failure.code === "INVALID_USAGE_QUANTITIES"
+                ) {
+                  goTo(1, true);
+                  checklist.reload();
+                }
+              }
             } else setUncertain(true);
           }
+          setError(message(failure));
         } finally {
           locked.current = false;
           busy(false);
@@ -151,88 +243,185 @@ export default function CleaningCompletionReport({
         }
       }}
     >
-      {!maintenanceOutcome && <CleaningMaterialChecklist workId={work.workId} disabled={pending || uncertain} changed={setMaterials}/>}
-      {uncertain && <p role="status">Chưa rõ kết quả. Thử lại giữ nguyên báo cáo và mã thao tác; kiểm tra lịch sử trước khi gửi báo cáo khác.</p>}
-      <p>
-        {maintenanceOutcome === "unrepairable"
-          ? "Không thể sửa chữa: gửi ảnh và kết luận để trưởng đội xác nhận, sau đó chuyển quản lý vận hành xử lý thay thế."
-          : maintenanceOutcome === "complete"
-            ? "Sửa chữa thành công: gửi trực tiếp kết quả lên hệ thống, không chờ trưởng đội duyệt hoàn thành."
-            : null}
-      </p>
-      <p>
-        Chọn ảnh bằng chứng và xem trước trước khi gửi báo cáo hoàn thành. Ảnh
-        chỉ được tải lên khi bấm Xác nhận. PNG hoặc JPEG, tối đa 10 MB mỗi ảnh.
-      </p>
-      <label>
-        Ảnh hoàn thành (bắt buộc)
-        <input
-          type="file"
-          accept="image/png,image/jpeg"
-          capture={maintenanceOutcome ? "environment" : undefined}
-          multiple
-          disabled={pending || uncertain}
-          onChange={(event) => {
-            select(event.target.files);
-            event.target.value = "";
-          }}
-        />
-      </label>
-      <div className="cleaning-photo-grid">
-        {photos.map((photo) => (
-          <figure key={photo.key}>
-            <img src={photo.url} alt={`Ảnh đã chọn: ${photo.file.name}`} />
-            <figcaption>Ảnh minh chứng đã chọn</figcaption>
-            <div className="cleaning-photo-actions">
-              <label>
-                Thay ảnh
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  disabled={pending || uncertain}
-                  onChange={(event) => {
-                    select(event.target.files, photo.key);
-                    event.target.value = "";
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                disabled={pending || uncertain}
-                onClick={() => {
-                  URL.revokeObjectURL(photo.url);
-                  update(
-                    draft.current.filter((item) => item.key !== photo.key),
-                  );
-                  operationKey.current = crypto.randomUUID();
-                }}
-              >
-                Xóa ảnh
-              </button>
-            </div>
-          </figure>
-        ))}
-      </div>
-      {maintenanceOutcome !== "complete" && (
-        <label>
-          {maintenanceOutcome === "unrepairable"
-            ? "Lý do không thể sửa chữa (bắt buộc)"
-            : "Ghi chú hoàn thành (không bắt buộc)"}
-          <textarea
-            name="reason"
-            required={maintenanceOutcome === "unrepairable"}
-            maxLength={2000}
-            disabled={pending || uncertain}
-          />
-        </label>
+      {!maintenanceOutcome && (
+        <header className="completion-header">
+          <div>
+            <h2 tabIndex={-1}>{steps[step - 1]}</h2>
+            <span>
+              {room && `Phòng ${room} · `}Bước {step}/3
+            </span>
+          </div>
+          <div className="completion-progress" aria-hidden="true">
+            {steps.map((name, index) => (
+              <span key={name} data-active={index < step} />
+            ))}
+          </div>
+        </header>
       )}
-      {progress && <p role="status">{progress}</p>}
-      {error && <p role="alert">{error}</p>}
-      <ConfirmationActions
-        pending={pending}
-        disabled={!photos.length}
-        cancel={cancel}
-      />
+      {uncertain && (
+        <p role="status">
+          Chưa rõ kết quả. Thử gửi lại để kiểm tra cùng báo cáo và tránh ghi
+          trùng.
+        </p>
+      )}
+      {error && (
+        <p className="completion-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!showPhotos && (
+        <CleaningMaterialChecklist
+          materials={checklist}
+          linen={step === 2}
+          validate={validate}
+          disabled={disabled}
+        />
+      )}
+      {showPhotos && (
+        <>
+          {maintenanceOutcome && (
+            <p>
+              {maintenanceOutcome === "unrepairable"
+                ? "Không thể sửa chữa: gửi ảnh và kết luận để trưởng đội xác nhận, sau đó chuyển quản lý vận hành xử lý thay thế."
+                : "Sửa chữa thành công: gửi trực tiếp kết quả lên hệ thống, không chờ trưởng đội duyệt hoàn thành."}
+            </p>
+          )}
+          <label
+            className={maintenanceOutcome ? undefined : "completion-picker"}
+          >
+            {maintenanceOutcome
+              ? "Ảnh hoàn thành (bắt buộc)"
+              : photos.length
+                ? "Thêm ảnh phòng"
+                : "Chọn ảnh phòng sau khi dọn"}
+            <small>
+              Ít nhất 1 ảnh PNG hoặc JPEG, tối đa 10 MB mỗi ảnh. Ảnh được tải
+              lên khi xác nhận.
+            </small>
+            <input
+              type="file"
+              accept="image/png,image/jpeg"
+              aria-invalid={photoError && !failedPhoto ? true : undefined}
+              aria-describedby={
+                photoError && !failedPhoto ? "completion-photo-error" : undefined
+              }
+              capture={maintenanceOutcome ? "environment" : undefined}
+              multiple
+              disabled={disabled}
+              onChange={(event) => {
+                select(event.target.files);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          {photoError && !failedPhoto && (
+            <p
+              className="completion-error"
+              id="completion-photo-error"
+              role="alert"
+            >
+              {photoError}
+            </p>
+          )}
+          {photos.length > 0 && (
+            <div className="cleaning-photo-grid">
+              {photos.map((photo) => (
+                <figure key={photo.key}>
+                  <img
+                    src={photo.url}
+                    alt={`Ảnh đã chọn: ${photo.file.name}`}
+                  />
+                  <figcaption>{photo.file.name}</figcaption>
+                  {failedPhoto === photo.key && (
+                    <p className="completion-error" role="alert">
+                      Chưa tải được ảnh này. {photoError}
+                    </p>
+                  )}
+                  <div className="cleaning-photo-actions">
+                    <label>
+                      Thay ảnh
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        disabled={disabled}
+                        onChange={(event) => {
+                          select(event.target.files, photo.key);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        URL.revokeObjectURL(photo.url);
+                        update(
+                          draft.current.filter(
+                            (item) => item.key !== photo.key,
+                          ),
+                        );
+                        operationKey.current = crypto.randomUUID();
+                      }}
+                    >
+                      Xóa ảnh
+                    </button>
+                  </div>
+                </figure>
+              ))}
+            </div>
+          )}
+          {maintenanceOutcome !== "complete" && (
+            <label>
+              {maintenanceOutcome === "unrepairable"
+                ? "Lý do không thể sửa chữa (bắt buộc)"
+                : "Ghi chú hoàn thành (không bắt buộc)"}
+              <textarea
+                name="reason"
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                required={maintenanceOutcome === "unrepairable"}
+                maxLength={2000}
+                disabled={disabled}
+              />
+            </label>
+          )}
+          {progress && <p role="status">{progress}</p>}
+        </>
+      )}
+      {maintenanceOutcome ? (
+        <ConfirmationActions
+          pending={pending}
+          disabled={!photos.length}
+          cancel={cancel}
+        />
+      ) : (
+        <footer className="completion-nav">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => (step === 1 ? cancel() : goTo(step - 1))}
+          >
+            Quay lại
+          </button>
+          <button
+            type="submit"
+            className="primary"
+            disabled={
+              pending ||
+              (!uncertain &&
+                (!checklist.ready || (step === 3 && !photos.length)))
+            }
+          >
+            {step < 3
+              ? "Tiếp tục"
+              : uncertain
+                ? "Thử gửi lại"
+                : pending
+                  ? "Đang gửi…"
+                  : "Xác nhận hoàn thành"}
+          </button>
+        </footer>
+      )}
     </form>
   );
 }

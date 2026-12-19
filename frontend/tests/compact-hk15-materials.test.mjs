@@ -31,25 +31,94 @@ for (const initial of [true,false]) for (const count of [0,1,2]) test(`configure
   }finally{await f.browser.close();}
 });
 
-test("linen replacement submits explicit dirty and damaged counts independently from clean placement",async()=>{
-  const writes=[];
-  const f=await fixture("cleaning-completion-report",{work:{workId:71,branchId:7,rowVersion:"v1",kind:"CLEANING"}},(route,path)=>{
-    if(path.endsWith("/material-checklist"))return route.fulfill({json:{userId:10,workId:71,roomId:8,assignmentId:15,executionStartedAt:"2026-12-15T08:00:00Z",version:"preview-v1",lines:[{itemId:2,code:"LIN-SHEET",name:"Ga giường",unit:"Cái",purpose:"LINEN",available:5,roomQuantity:4,recoverable:3,recorded:0,reference:null}]}});
-    if(path.endsWith("/evidence"))return route.fulfill({json:{fields:{attachmentId:91}}});
-    writes.push(route.request().postDataJSON());return route.fulfill({json:{}});
+const shampoo = {
+  itemId: 1, code: "DEMO-ITEM-2", name: "Dầu gội", unit: "Chai", purpose: "CONSUMABLE",
+  available: 10, recorded: 0, reference: null,
+};
+const sheet = {
+  itemId: 2, code: "LIN-SHEET", name: "Ga giường", unit: "Cái", purpose: "LINEN",
+  available: 5, roomQuantity: 4, recoverable: 3, recorded: 0, reference: null,
+};
+const roomPhoto = {
+  name: "room.png", mimeType: "image/png",
+  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl2MAAAAASUVORK5CYII=", "base64"),
+};
+
+async function completionFixture(lines, { kind = "CLEANING", failFirst = false, refreshedLines } = {}) {
+  const writes = [], reports = [];
+  const work = { workId: 71, branchId: 7, rowVersion: "v1", kind };
+  const f = await fixture("cleaning-completion-report", { work }, (route, path) => {
+    const request = route.request();
+    if (request.method() !== "GET") writes.push(path);
+    if (path.endsWith("/material-checklist")) {
+      const refreshed = reports.length > 0 && refreshedLines;
+      return route.fulfill({ json: {
+        userId: 10, workId: 71, roomId: 8, assignmentId: 15, executionStartedAt: "2026-12-15T08:00:00Z",
+        version: refreshed ? "preview-v2" : "preview-v1", lines: refreshed || lines,
+      } });
+    }
+    if (path.endsWith("/evidence")) return route.fulfill({ json: { fields: { attachmentId: 91 } } });
+    if (!path.endsWith("/work/71/actions/complete")) return route.fulfill({ status: 404 });
+    reports.push(request.postDataJSON());
+    if (refreshedLines && reports.length === 1)
+      return route.fulfill({ status: 409, json: { title: "CLEANING_MATERIAL_REPORT_CHANGED" } });
+    if (failFirst && reports.length === 1) return route.fulfill({ status: 500, json: { title: "INTERNAL_ERROR" } });
+    return route.fulfill({ json: {} });
   });
-  try{
-    await f.page.getByRole("spinbutton",{name:"Thực tế Ga giường",exact:true}).fill("2");
-    await expect(f.page.getByLabel("Thu hồi bẩn Ga giường",{exact:true})).toHaveValue("0");
-    await f.page.getByLabel("Thao tác Ga giường",{exact:true}).selectOption("REPLACE");
-    await f.page.getByLabel("Thu hồi bẩn Ga giường",{exact:true}).fill("1");
-    await f.page.getByLabel("Thu hồi hỏng Ga giường",{exact:true}).fill("1");
-    await f.page.getByRole("checkbox",{name:"Đã kiểm tra Ga giường",exact:true}).check();assert.equal(writes.length,0);
-    await f.page.locator('input[type="file"][multiple]').setInputFiles({name:"room.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl2MAAAAASUVORK5CYII=","base64")});
-    await f.page.getByRole("button",{name:"Xác nhận",exact:true}).click();await expect.poll(()=>writes.length).toBe(1);
-    assert.deepEqual(writes[0].materialReport.lines,[{itemId:2,actual:2,checked:true,reason:null,recoveredDirty:1,recoveredDamaged:1,linenAction:"REPLACE"}]);
-    assert.deepEqual(f.errors,[]);
-  }finally{await f.browser.close();}
+  await f.page.setViewportSize({ width: 390, height: 844 });
+  const form = f.page.locator("form.action-form");
+  const button = name => form.getByRole("button", { name, exact: true });
+  const next = button("Tiếp tục");
+  return {
+    ...f, writes, reports, form, next,
+    back: button("Quay lại"), submit: button("Xác nhận hoàn thành"),
+    photo: form.locator('input[type="file"][multiple]'), note: form.locator('textarea[name="reason"]'),
+    async expectBlocked(field) {
+      await next.click();
+      await expect(field).toHaveAttribute("aria-invalid", "true");
+      await expect(field).toBeVisible();
+    },
+  };
+}
+
+test("rework accepts an empty consumables step and submits independent dirty and damaged counts", async () => {
+  const f = await completionFixture([sheet], { kind: "REWORK" });
+  try {
+    const actual = f.form.getByLabel("Thực tế Ga giường", { exact: true });
+    await expect(f.form.getByRole("heading", { name: "Vật tư tiêu hao" })).toBeVisible();
+    await expect(actual).toHaveCount(0);
+    await f.next.click();
+    await actual.fill("2");
+    const dirty = f.form.getByLabel("Thu hồi bẩn Ga giường", { exact: true });
+    const damaged = f.form.getByLabel("Thu hồi hỏng Ga giường", { exact: true });
+    await expect(dirty).toHaveValue("0");
+    await expect(damaged).toHaveValue("0");
+    await f.form.getByLabel("Thao tác Ga giường", { exact: true }).selectOption("REPLACE");
+    await f.form.getByLabel("Đã kiểm tra Ga giường", { exact: true }).check();
+    await dirty.fill("1");
+    const reason = f.form.getByLabel("Lý do chênh lệch Ga giường", { exact: true });
+    await f.expectBlocked(reason);
+    await actual.fill("4");
+    await damaged.fill("3");
+    await f.expectBlocked(damaged);
+    await actual.fill("2");
+    await damaged.fill("1");
+    await expect(reason).toHaveCount(0);
+    await f.next.click();
+    await expect(f.submit).toBeDisabled();
+    await f.photo.setInputFiles(roomPhoto);
+    await expect(f.submit).toBeEnabled();
+    assert.deepEqual(f.writes, []);
+    await f.submit.click();
+    await expect.poll(() => f.reports.length).toBe(1);
+    assert.deepEqual(f.reports[0].materialReport.lines, [{
+      itemId: 2, actual: 2, checked: true, reason: null,
+      recoveredDirty: 1, recoveredDamaged: 1, linenAction: "REPLACE",
+    }]);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    await f.browser.close();
+  }
 });
 
 async function fixture(component, props, respond, role = "HK_STAFF", granted = null) {
@@ -80,33 +149,90 @@ async function fixture(component, props, respond, role = "HK_STAFF", granted = n
   return { page, browser, errors };
 }
 
-test("checklist keeps zero usage independent from checked and combo stays a draft",async()=>{
-  let writes=0;
-  const rows=[{itemId:1,code:"DEMO-ITEM-2",name:"Dầu gội",unit:"Chai",purpose:"CONSUMABLE",available:10,recorded:0,reference:null},
-    {itemId:2,code:"LIN-SHEET",name:"Ga giường",unit:"Cái",purpose:"LINEN",available:5,recorded:0,reference:null},
-    {itemId:3,code:"LIN-PILLOWCASE",name:"Vỏ gối",unit:"Cái",purpose:"LINEN",available:10,recorded:0,reference:null},
-    {itemId:4,code:"DEMO-ITEM-3",name:"Khăn tắm",unit:"Cái",purpose:"LINEN",available:10,recorded:0,reference:null}];
-  const f=await fixture("cleaning-material-checklist",{workId:71},route=>{
-    if(route.request().method()!=="GET")writes++;
-    return route.fulfill({json:{workId:71,roomId:8,assignmentId:15,executionStartedAt:"2026-12-15T08:00:00Z",version:"v1",lines:rows}});
-  });
-  try{
-    await expect(f.page.getByRole("spinbutton",{name:"Thực tế Dầu gội",exact:true})).toHaveValue("0");
-    await f.page.getByRole("checkbox",{name:"Đã kiểm tra Dầu gội",exact:true}).check();
-    await expect(f.page.getByRole("spinbutton",{name:"Thực tế Dầu gội",exact:true})).toHaveValue("0");
-    await f.page.getByRole("button",{name:"Thay đủ 1 combo",exact:true}).click();
-    for(const [name,quantity] of [["Ga giường","1"],["Vỏ gối","2"],["Khăn tắm","2"]]){
-      await expect(f.page.getByRole("spinbutton",{name:`Thực tế ${name}`,exact:true})).toHaveValue(quantity);
-      await expect(f.page.getByRole("checkbox",{name:`Đã kiểm tra ${name}`,exact:true})).not.toBeChecked();
+test("mobile checklist validates each step, keeps zero independent from checks and preserves drafts", async () => {
+  const f = await completionFixture([
+    shampoo, sheet,
+    { ...sheet, itemId: 3, code: "LIN-PILLOWCASE", name: "Vỏ gối", available: 10 },
+    { ...sheet, itemId: 4, code: "DEMO-ITEM-3", name: "Khăn tắm", available: 10 },
+  ]);
+  try {
+    const actual = name => f.form.getByLabel(`Thực tế ${name}`, { exact: true });
+    const checked = name => f.form.getByLabel(`Đã kiểm tra ${name}`, { exact: true });
+    const fitsMobile = () => f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    await expect(actual("Dầu gội")).toHaveValue("0");
+    await expect(actual("Ga giường")).toHaveCount(0);
+    await expect(f.photo).toHaveCount(0);
+    await f.expectBlocked(checked("Dầu gội"));
+    await checked("Dầu gội").check();
+    await expect(actual("Dầu gội")).toHaveValue("0");
+    await expect(f.next).toBeEnabled();
+    for (const invalid of ["", "-1", "1.5", "11"]) {
+      await actual("Dầu gội").fill(invalid);
+      await f.expectBlocked(actual("Dầu gội"));
     }
-    await f.page.getByRole("spinbutton",{name:"Thực tế Ga giường",exact:true}).fill("6");
-    await expect(f.page.getByRole("alert")).toContainText("Không đủ vật tư");
-    await f.page.setViewportSize({width:390,height:844});
-    assert.ok(await f.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await f.page.getByRole("spinbutton",{name:"Thực tế Ga giường",exact:true}).fill("1");
-    await expect(f.page.getByRole("spinbutton",{name:"Thực tế Ga giường",exact:true})).toHaveValue("1");
-    assert.equal(writes,0);assert.deepEqual(f.errors,[]);
-  }finally{await f.browser.close();}
+    await actual("Dầu gội").fill("3");
+    assert.ok(await fitsMobile());
+    await f.next.click();
+
+    await expect(f.form.getByRole("heading", { name: "Đồ vải" })).toBeVisible();
+    await expect(actual("Dầu gội")).toHaveCount(0);
+    await expect(f.photo).toHaveCount(0);
+    await f.form.getByRole("button", { name: "Thay đủ 1 combo", exact: true }).click();
+    for (const [name, quantity] of [["Ga giường", "1"], ["Vỏ gối", "2"], ["Khăn tắm", "2"]]) {
+      await expect(actual(name)).toHaveValue(quantity);
+      await expect(checked(name)).not.toBeChecked();
+      await expect(f.form.getByLabel(`Thu hồi bẩn ${name}`, { exact: true })).toHaveValue("0");
+      await expect(f.form.getByLabel(`Thu hồi hỏng ${name}`, { exact: true })).toHaveValue("0");
+      await f.form.getByLabel(`Thao tác ${name}`, { exact: true }).selectOption("REPLACE");
+      await f.form.getByLabel(`Thu hồi bẩn ${name}`, { exact: true }).fill(quantity);
+      await checked(name).check();
+    }
+    await actual("Ga giường").fill("2");
+    const reason = f.form.getByLabel("Lý do chênh lệch Ga giường", { exact: true });
+    await reason.fill("Phòng cần thêm ga");
+    await expect(f.next).toBeEnabled();
+    await actual("Ga giường").fill("6");
+    await f.expectBlocked(actual("Ga giường"));
+    await expect(f.form.getByText(/Không đủ vật tư/)).toBeVisible();
+    assert.ok(await fitsMobile());
+    await actual("Ga giường").fill("2");
+    await f.next.click();
+
+    await expect(f.form.getByRole("heading", { name: "Ảnh và gửi" })).toBeVisible();
+    await expect(actual("Ga giường")).toHaveCount(0);
+    await expect(f.submit).toBeDisabled();
+    await f.note.fill("Phòng đã sẵn sàng kiểm tra");
+    await f.photo.setInputFiles(roomPhoto);
+    await expect(f.submit).toBeEnabled();
+    assert.ok(await fitsMobile());
+    await f.back.click();
+    await expect(actual("Ga giường")).toHaveValue("2");
+    await expect(checked("Ga giường")).toBeChecked();
+    await expect(f.form.getByLabel("Thao tác Ga giường", { exact: true })).toHaveValue("REPLACE");
+    await expect(f.form.getByLabel("Thu hồi bẩn Ga giường", { exact: true })).toHaveValue("1");
+    await expect(reason).toHaveValue("Phòng cần thêm ga");
+    await f.back.click();
+    await expect(checked("Dầu gội")).toBeChecked();
+    await expect(actual("Dầu gội")).toHaveValue("3");
+    await actual("Dầu gội").fill("4");
+    await f.next.click();
+    await expect(actual("Ga giường")).toHaveValue("2");
+    await f.next.click();
+    await expect(f.note).toHaveValue("Phòng đã sẵn sàng kiểm tra");
+    await expect(f.form.getByRole("img", { name: /room\.png/ })).toBeVisible();
+    assert.deepEqual(f.writes, []);
+    await f.submit.click();
+    await expect.poll(() => f.reports.length).toBe(1);
+    const [report] = f.reports;
+    assert.equal(report.reason, "Phòng đã sẵn sàng kiểm tra");
+    assert.deepEqual(report.attachmentIds, [91]);
+    assert.equal(report.materialReport.lines.length, 4);
+    assert.equal(report.materialReport.lines.find(line => line.itemId === 1).actual, 4);
+    assert.equal(report.materialReport.lines.find(line => line.itemId === 2).reason, "Phòng cần thêm ga");
+    assert.deepEqual(f.errors, []);
+  } finally {
+    await f.browser.close();
+  }
 });
 
 test("additional linen combo preserves other selections and allows individual quantity edits",async()=>{
@@ -154,26 +280,110 @@ test("room detail displays six read-only sections without general asset or maint
   }finally{await f.browser.close();}
 });
 
-test("completion submits checked zero quantities with photos and freezes uncertain retries",async()=>{
-  const writes=[];
-  const f=await fixture("cleaning-completion-report",{work:{workId:71,branchId:7,rowVersion:"v1",kind:"CLEANING"}},(route,path)=>{
-    if(path.endsWith("/material-checklist"))return route.fulfill({json:{userId:10,workId:71,roomId:8,assignmentId:15,executionStartedAt:"2026-12-15T08:00:00Z",version:"preview-v1",lines:[{itemId:1,code:"DEMO-ITEM-2",name:"Dầu gội",unit:"Chai",purpose:"CONSUMABLE",available:10,recorded:0,reference:null}]}});
-    if(path.endsWith("/evidence"))return route.fulfill({json:{fields:{attachmentId:91}}});
-    writes.push(route.request().postDataJSON());
-    return writes.length===1?route.fulfill({status:500,json:{title:"INTERNAL_ERROR"}}):route.fulfill({json:{}});
+test("a failed upload identifies the affected image and replacing it preserves successful uploads", async () => {
+  const f = await completionFixture([shampoo]);
+  try {
+    let uploads = 0;
+    await f.page.route("**/api/v2/evidence", route => {
+      uploads++;
+      if (uploads === 2) return route.fulfill({ status: 400, json: { title: "INVALID_CLEANING_IMAGE" } });
+      return route.fulfill({ json: { fields: { attachmentId: 90 + uploads } } });
+    });
+    await f.form.getByLabel("Đã kiểm tra Dầu gội", { exact: true }).check();
+    await f.next.click();
+    await f.next.click();
+    await f.photo.setInputFiles([roomPhoto, { ...roomPhoto, name: "second.png" }]);
+    await f.submit.click();
+    const rejected = f.form.locator("figure").filter({ hasText: "second.png" });
+    await expect(rejected.getByRole("alert")).toContainText("Chưa tải được ảnh này");
+    assert.equal(f.reports.length, 0);
+    await rejected.locator('input[type="file"]').setInputFiles({ ...roomPhoto, name: "replacement.png" });
+    await f.submit.click();
+    await expect.poll(() => f.reports.length).toBe(1);
+    assert.equal(uploads, 3);
+    assert.deepEqual(f.reports[0].attachmentIds, [91, 93]);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    await f.browser.close();
+  }
+});
+
+test("changed balances revalidate the draft even when storage is full and reuse the uploaded evidence", async () => {
+  const f = await completionFixture([shampoo, sheet], {
+    refreshedLines: [sheet, { ...shampoo, available: 1 }],
   });
-  try{
-    await f.page.getByRole("checkbox",{name:"Đã kiểm tra Dầu gội",exact:true}).check();
-    await f.page.locator('input[type="file"][multiple]').setInputFiles({name:"room.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl2MAAAAASUVORK5CYII=","base64")});
-    await f.page.getByRole("button",{name:"Xác nhận",exact:true}).click();
-    await expect(f.page.getByText(/Chưa rõ kết quả/)).toBeVisible();
-    await expect(f.page.getByRole("spinbutton",{name:"Thực tế Dầu gội",exact:true})).toBeDisabled();
-    await f.page.getByRole("button",{name:"Xác nhận",exact:true}).click();
-    await expect.poll(()=>writes.length).toBe(2);
-    assert.deepEqual(writes[0],writes[1]);
-    assert.deepEqual(writes[0].materialReport,{version:"preview-v1",lines:[{itemId:1,actual:0,checked:true,reason:null}]});
-    assert.deepEqual(writes[0].attachmentIds,[91]);assert.deepEqual(f.errors,[]);
-  }finally{await f.browser.close();}
+  try {
+    const actual = f.form.getByLabel("Thực tế Dầu gội", { exact: true });
+    await expect(actual).toBeVisible();
+    await f.page.evaluate(() => {
+      Storage.prototype.setItem = () => { throw new DOMException("Full", "QuotaExceededError"); };
+    });
+    await actual.fill("3");
+    const checked = f.form.getByLabel("Đã kiểm tra Dầu gội", { exact: true });
+    await checked.check();
+    await f.next.click();
+    await f.form.getByLabel("Đã kiểm tra Ga giường", { exact: true }).check();
+    await f.next.click();
+    await f.photo.setInputFiles({ name: "empty.png", mimeType: "image/png", buffer: Buffer.alloc(0) });
+    await expect(f.photo).toHaveAttribute("aria-invalid", "true");
+    await expect(f.submit).toBeDisabled();
+    await f.photo.setInputFiles(roomPhoto);
+    await f.note.fill("Đã dọn phòng");
+    await f.submit.click();
+    await expect(actual).toHaveValue("3");
+    await expect(checked).toBeChecked();
+    await expect(actual).toHaveAttribute("aria-invalid", "true");
+    await expect(f.form.getByText(/Chỉ còn 1 Chai/)).toBeVisible();
+    await actual.fill("1");
+    await f.next.click();
+    await expect(f.form.getByLabel("Đã kiểm tra Ga giường", { exact: true })).toBeChecked();
+    await f.next.click();
+    await expect(f.note).toHaveValue("Đã dọn phòng");
+    await f.submit.click();
+    await expect.poll(() => f.reports.length).toBe(2);
+    assert.equal(f.writes.filter(path => path.endsWith("/evidence")).length, 1);
+    assert.notEqual(f.reports[1].operationKey, f.reports[0].operationKey);
+    assert.equal(f.reports[1].materialReport.version, "preview-v2");
+    assert.deepEqual(f.reports[1].materialReport.lines.map(line => [line.itemId, line.actual]), [[2, 0], [1, 1]]);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    await f.browser.close();
+  }
+});
+
+test("completion submits checked zero, skips re-upload and freezes edits on uncertain retry", async () => {
+  const f = await completionFixture([shampoo], { failFirst: true });
+  try {
+    await f.form.getByLabel("Đã kiểm tra Dầu gội", { exact: true }).check();
+    await f.next.click();
+    await expect(f.form.getByRole("heading", { name: "Đồ vải" })).toBeVisible();
+    await f.next.click();
+    await f.note.fill("Đã vệ sinh");
+    await f.photo.setInputFiles(roomPhoto);
+    await expect(f.submit).toBeEnabled();
+    assert.deepEqual(f.writes, []);
+    await f.submit.click();
+    await expect(f.form.getByText(/Chưa rõ kết quả/)).toBeVisible();
+    await expect(f.back).toBeDisabled();
+    await expect(f.note).toBeDisabled();
+    await expect(f.photo).toBeDisabled();
+    await expect(f.form.getByRole("button", { name: "Xóa ảnh" })).toBeDisabled();
+    await f.form.getByRole("button", { name: "Thử gửi lại", exact: true }).click();
+    await expect.poll(() => f.reports.length).toBe(2);
+    assert.deepEqual(f.writes, [
+      "/api/v2/evidence", "/api/v2/work/71/actions/complete", "/api/v2/work/71/actions/complete",
+    ]);
+    assert.ok(f.reports[0].operationKey);
+    assert.deepEqual(f.reports[0], f.reports[1]);
+    assert.equal(f.reports[0].reason, "Đã vệ sinh");
+    assert.deepEqual(f.reports[0].materialReport, {
+      version: "preview-v1", lines: [{ itemId: 1, actual: 0, checked: true, reason: null }],
+    });
+    assert.deepEqual(f.reports[0].attachmentIds, [91]);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    await f.browser.close();
+  }
 });
 
 test("OM room detail loading, forbidden, retry and empty history never show stale records",async()=>{

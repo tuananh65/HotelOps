@@ -96,7 +96,7 @@ async function run(
     saved: () => saved++,
     cancel: () => {},
   });
-  if (photo) {
+  if (photo && outcome) {
     const input = nodes(tree).find(
       (n) => n.type === "input" && n.props.multiple,
     );
@@ -168,8 +168,9 @@ test("retry reuses uploaded IDs and operation key instead of uploading duplicate
   assert.equal(calls[1].body.operationKey, calls[2].body.operationKey);
   assert.deepEqual(calls[2].body.attachmentIds, [81]);
 });
-test("housekeeping cannot submit a photo-only report without its material checklist", async () => {
-  const { calls, saved } = await run(undefined);
+test("housekeeping cannot reach photo upload or submit without its material checklist", async () => {
+  const { calls, saved, tree } = await run(undefined);
+  assert.equal(nodes(tree).some(n => n.type === "input" && n.props.multiple), false);
   assert.equal(saved, 0);
   assert.equal(calls.length, 0);
 });

@@ -33,3 +33,265 @@
 .cleaning-report-history {
   margin-block: 16px;
 }
+
+.cleaning-completion {
+  --control-height: 44px;
+  --control-font-size: 16px;
+  --control-padding: 6px 9px;
+  --button-height: 44px;
+  --button-font-size: 14px;
+  width: min(100%, 680px);
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.cleaning-completion button {
+  margin: 0;
+  touch-action: manipulation;
+}
+.cleaning-completion :is(h2, p) {
+  margin: 0;
+}
+.completion-header h2 {
+  outline: none;
+}
+.completion-header > div,
+.completion-instructions,
+.completion-combo,
+.completion-line-head,
+.completion-tools,
+.completion-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.completion-header span,
+.completion-instructions,
+.completion-tools {
+  color: var(--muted);
+  font-size: 13px;
+}
+.completion-header .completion-progress {
+  margin-top: 8px;
+  gap: 6px;
+}
+.completion-progress span {
+  height: 4px;
+  flex: 1;
+  border-radius: 4px;
+  background: var(--line);
+}
+.completion-progress span[data-active="true"] {
+  background: var(--accent);
+}
+.completion-instructions strong {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.completion-combo {
+  justify-content: flex-start;
+}
+.completion-combo button {
+  flex: none;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.completion-consumables,
+.completion-linen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.completion-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.completion-linen .completion-line {
+  padding-bottom: 12px;
+}
+.completion-line-head > small {
+  text-align: right;
+  flex: none;
+}
+.completion-check {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.completion-check small {
+  margin-top: 2px;
+  font-weight: 400;
+}
+.completion-check input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.completion-quantity {
+  --control-padding: 4px 1px;
+  display: grid;
+  grid-template-columns: 44px minmax(42px, 56px) 44px;
+  flex: none;
+}
+.completion-quantity button {
+  justify-self: stretch;
+  padding: 0;
+  color: var(--accent);
+  background: var(--tint);
+  font-size: 20px;
+  font-weight: 500;
+}
+.completion-quantity button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+  border-right: 0;
+}
+.completion-quantity button:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  border-left: 0;
+}
+.completion-quantity input {
+  border-radius: 0;
+}
+.cleaning-completion input[type="number"] {
+  min-width: 0;
+  text-align: center;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+.cleaning-completion input::-webkit-inner-spin-button,
+.cleaning-completion input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.completion-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.completion-counts label {
+  gap: 3px;
+  text-align: center;
+  font-weight: 500;
+}
+.completion-line[data-invalid],
+.cleaning-completion [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.cleaning-completion [aria-invalid="true"] {
+  outline: 2px solid var(--danger);
+  outline-offset: 1px;
+}
+.cleaning-completion .completion-error {
+  font-size: 13px;
+  color: var(--danger);
+  font-weight: 600;
+}
+.completion-tools a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+}
+.completion-picker,
+.cleaning-completion .cleaning-photo-actions label {
+  position: relative;
+  cursor: pointer;
+  color: var(--accent);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+  justify-content: center;
+  font-size: 14px;
+  padding: 8px 12px;
+  min-height: 44px;
+}
+.completion-picker {
+  padding: 24px 18px;
+  border: 1px dashed var(--accent);
+  font-size: 16px;
+}
+.completion-picker small {
+  font-weight: 400;
+  font-size: 13px;
+}
+.cleaning-completion input[type="file"] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.cleaning-completion label:has(input[type="file"]:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cleaning-completion .cleaning-photo-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.cleaning-completion .cleaning-photo-grid img {
+  height: clamp(150px, 28vh, 250px);
+  object-fit: contain;
+  background: var(--tint);
+}
+.cleaning-completion .cleaning-photo-actions > * {
+  flex: 1;
+}
+.cleaning-completion textarea {
+  font-size: 16px;
+}
+.cleaning-completion .completion-nav {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.completion-nav button {
+  flex: 1;
+  min-height: 48px;
+}
+.completion-nav button.primary {
+  flex: 2;
+}
+@media (max-width: 370px) {
+  .completion-line {
+    padding-inline: 8px;
+  }
+  .completion-check,
+  .completion-line-head {
+    gap: 6px;
+  }
+  .completion-quantity {
+    grid-template-columns: 44px 42px 44px;
+  }
+  .completion-header > div:first-child {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .completion-header h2 {
+    font-size: 17px;
+  }
+  .completion-nav button {
+    padding-inline: 5px;
+  }
+}

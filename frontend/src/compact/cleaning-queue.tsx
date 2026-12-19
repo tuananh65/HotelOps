@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { instant } from "./date-display";
 import { type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
@@ -26,17 +26,17 @@ export default function CleaningQueue({
   sort = "due",
   onSort,
   onSearch,
-  actions,
+  refresh,
   dispatch,
 }: {
   revision: number;
-  open: (row: Row) => void;
+  open: (row: Row, support?: boolean) => void;
   create: (room: Row) => void;
   search: string;
   sort?: string;
   onSort?: (value: string) => void;
   onSearch?: (value: string) => void;
-  actions?: ReactNode;
+  refresh?: number;
   dispatch: (room: WaitingRoom, support: boolean) => void;
 }) {
   const { branch, can } = useAuth();
@@ -48,6 +48,8 @@ export default function CleaningQueue({
   const query = useQuery(
     `work/cleaning-queue?branchId=${branch}&queue=${queue}&page=${page}&search=${encodeURIComponent(search)}&sort=${sort}${floor ? "&floorId=" + floor : ""}`,
     revision + retry,
+    true,
+    refresh,
   );
   useEffect(() => setPage(1), [search, sort, branch]);
   useEffect(() => { setFloor(""); setBoard(false); }, [branch]);
@@ -58,8 +60,26 @@ export default function CleaningQueue({
     if (!previous || (row.workId && (!previous.workId || row.workId > previous.workId)))
       rooms.set(key, row);
   }
+  const alerts: Row[] = query.data?.overloadAlerts ?? [];
+  const branchTime = (value: string) => timestamp(value, false, query.data?.timeZone);
   return (
     <section aria-label="Điều phối buồng phòng">
+      {alerts.length > 0 && (
+        <div role="status" className="cleaning-overload">
+          <strong>{alerts.some((a) => a.workload.overCapacity) ? "Có nguy cơ quá giờ dọn phòng" : "Cần kiểm tra thời lượng dọn phòng"}</strong>
+          <ul>
+            {alerts.map(({ assignee, floors, workload }) => (
+              <li key={workload.assigneeUserId}>
+                <strong>{assignee} · {floors}</strong> — {workload.queuedCount} phòng chờ.
+                {" "}Cần {workload.remainingMinutes} phút, còn {workload.availableMinutes} phút.
+                {" "}Dự kiến xong {branchTime(workload.expectedEndAt)}, trả đồ lúc {branchTime(workload.cutoffAt)}.
+                {workload.estimateUncertain && " Dữ liệu việc cũ chưa đầy đủ, thời gian chỉ là ước tính."}
+              </li>
+            ))}
+          </ul>
+          Chừa 15 phút cuối ca để trả đồ về kho. Có thể gọi nhân viên tầng khác hỗ trợ các phòng chưa bắt đầu.
+        </div>
+      )}
       <div
         className="tabs housekeeping-tabs"
         role="group"
@@ -117,7 +137,6 @@ export default function CleaningQueue({
             </select>
           </label>
         )}
-        {actions}
         {queue === "all" && (
           <button type="button" aria-pressed={board} onClick={() => {
             setPage(1);
@@ -158,10 +177,17 @@ export default function CleaningQueue({
                       <small>
                         {r.isRoom
                           ? `${r.roomType} · ${r.capacity} người`
-                          : `${r.title} · hạn ${timestamp(r.dueAt)}`}
+                          : `${r.title} · hạn ${branchTime(r.dueAt)}`}
                       </small>
                     </td>
-                    <td>{r.assignee || "Chưa giao"}</td>
+                    <td>
+                      {r.assignee || "Chưa giao"}
+                      {r.workload && (
+                        <small className={r.workload.overCapacity ? "queue-overdue" : undefined}>
+                          Tổng còn {r.workload.remainingMinutes} phút · Dự kiến xong {branchTime(r.workload.expectedEndAt)}
+                        </small>
+                      )}
+                    </td>
                     <td>
                       <Badge
                         value={
@@ -178,6 +204,11 @@ export default function CleaningQueue({
                       />
                     </td>
                     <td>
+                      {r.workload?.canTransfer && can("CLEANING_ASSIGN") && (
+                        <button type="button" className="primary" onClick={() => open(r, true)}>
+                          Hỗ trợ dọn phòng
+                        </button>
+                      )}
                       <button
                         className={
                           [
@@ -204,9 +235,7 @@ export default function CleaningQueue({
                                 ? "Kiểm tra"
                                 : r.status === "REWORK_REQUIRED"
                                   ? "Xử lý dọn lại"
-                                  : r.status === "ASSIGNED"
-                                    ? "Phân công lại"
-                                    : "Xem chi tiết"}
+                                  : "Xem chi tiết"}
                       </button>
                     </td>
                   </tr>

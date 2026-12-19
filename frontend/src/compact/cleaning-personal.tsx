@@ -5,28 +5,32 @@ export default function CleaningPersonal({
 }: {
   historyPage?: boolean;
 }) {
-  const history =
-    historyPage ||
-    new URLSearchParams(location.hash.split("?")[1]).get("section") ===
-      "history";
+  const params = new URLSearchParams(location.hash.split("?")[1]);
+  const history = historyPage || params.get("section") === "history";
+  const completing = !history && params.get("action") === "complete";
   return (
     <>
-      <nav className="tabs housekeeping-tabs" aria-label="Công việc dọn phòng">
-        <a
-          className="button-link"
-          aria-current={!history ? "page" : undefined}
-          href="#cleaning"
+      {!completing && (
+        <nav
+          className="tabs housekeeping-tabs"
+          aria-label="Công việc dọn phòng"
         >
-          Công việc hiện tại
-        </a>
-        <a
-          className="button-link"
-          aria-current={history ? "page" : undefined}
-          href="#cleaning?section=history"
-        >
-          Lịch sử vệ sinh
-        </a>
-      </nav>
+          <a
+            className="button-link"
+            aria-current={!history ? "page" : undefined}
+            href="#cleaning"
+          >
+            Công việc hiện tại
+          </a>
+          <a
+            className="button-link"
+            aria-current={history ? "page" : undefined}
+            href="#cleaning?section=history"
+          >
+            Lịch sử vệ sinh
+          </a>
+        </nav>
+      )}
       {history ? (
         <HousekeepingHistory personal />
       ) : (

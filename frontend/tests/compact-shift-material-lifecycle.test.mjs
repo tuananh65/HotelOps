@@ -502,7 +502,7 @@ test(
             completion,
             /UsePersonalMaterial|ShiftSupplyBalances|supplies\/balances\/.*use/,
           );
-          assert.match(completion, /materialReport:materials/);
+          assert.match(completion, /materialReport:\s*materials/);
         },
       );
     } finally {
