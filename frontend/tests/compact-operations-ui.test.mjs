@@ -122,25 +122,25 @@ test("02 · explicit inspection decision, reason and fresh reopen", async t => {
     setup: page=>page.evaluate(()=>window.props.saved=()=>{}),
     respond: (path,request)=>{writes.push(request.postDataJSON());return {};},
   });
-  const open=page.getByText("Xác nhận hoàn thành");
+  const open=page.getByText("Kiểm tra phòng", {exact:true});
   await open.click();
-  const save=page.getByText("Lưu kết quả");
+  const save=page.getByText("Lưu không đạt");
+  await expect(save).toHaveCount(0);
+  await page.getByRole("button", {name:"Không đạt", exact:true}).click();
   await expect(save).toBeDisabled();
-  await page.locator("select").selectOption("FAIL");
   await page.locator("textarea").fill("   ");
   await expect(save).toBeDisabled();
   await page.locator("textarea").fill(" Sàn bẩn ");
-  await expect(page.getByText("Phòng 301 · Không đạt")).toBeVisible();
+  await expect(page.getByText("Phòng 301")).toBeVisible();
   await save.click();
   await expect(save).toHaveCount(0);
   assert.equal(writes[0].note,"Sàn bẩn");
   assert.equal(writes[0].result,"FAIL");
+  assert.equal(writes[0].autoAssignRework,true);
   await open.click();
-  await expect(page.locator("select")).toHaveValue("");
-  await page.locator("select").selectOption("PASS");
-  await expect(save).toBeEnabled();
-  await save.click();
-  await expect(save).toHaveCount(0);
+  await expect(page.locator("textarea")).toHaveValue("");
+  await page.getByRole("button", {name:"Đạt", exact:true}).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   assert.equal(writes[1].result,"PASS");
 });
 
@@ -153,6 +153,49 @@ const dispatchResult = (candidates) => ({candidates,timeZone:emptyBoard.timeZone
 const room = {roomId:1,room:"101",code:"101",floor:"Tầng 1",isRoom:true,status:"PENDING_CLEANING",rowVersion:"r1"};
 const queue = (items) => ({items,total:items.length,counts:[],pageSize:50,page:1});
 const workProps = { housekeeping:true,hideKindTabs:true,allowedKinds:["CLEANING","REWORK","INSPECTION"] };
+test("cleaning staff defaults to due order and can request room order", async t => {
+  const sorts = [];
+  const page = await render(t, "cleaning-personal", {
+    grants: ["CLEANING_VIEW", "CLEANING_EXECUTE"], role: "HK_STAFF",
+    respond(path, request, params) {
+      if (path !== "work") return cleaningApi(path);
+      sorts.push(params.get("sort"));
+      return list();
+    },
+  });
+  await expect.poll(() => sorts.at(-1)).toBe("due");
+  await page.getByRole("button", { name: "Bộ lọc" }).click();
+  await page.getByLabel("Sắp xếp").selectOption("room");
+  await expect.poll(() => sorts.at(-1)).toBe("room");
+});
+
+test("cleaning supervisor closes an outstanding job with a reason and the current version", async t => {
+  const writes = [];
+  const page = await render(t, "work", {
+    props: workProps, hash: "#work?kind=CLEANING&id=9",
+    respond(path, request) {
+      if (path === "work/9") return {
+        work: resource({kind:"CLEANING",workId:9,status:"ASSIGNED",roomId:1,title:"Dọn phòng 101",rowVersion:"v1"}),
+        assignments: [resource({assignmentId:1,assignmentStatus:"ACTIVE"})],
+        context: {room:"101"},
+      };
+      if (path === "work/9/actions/cancel") {
+        writes.push(request.postDataJSON());
+        return {};
+      }
+      return cleaningApi(path);
+    },
+  });
+  await page.getByRole("button", {name:"Đóng việc", exact:true}).click({timeout:5000});
+  const reason = page.getByLabel("Lý do đóng việc (bắt buộc)");
+  await expect(reason).toHaveAttribute("required", "");
+  await reason.fill("Tạo trùng phòng 101");
+  await page.locator(".action-form").getByRole("button", {name:"Xác nhận"}).click();
+  await expect.poll(() => writes.length).toBe(1);
+  assert.equal(writes[0].reason, "Tạo trùng phòng 101");
+  assert.equal(writes[0].rowVersion, "v1");
+});
+
 function cleaningApi(path) {
   if(path==="work/cleaning-creation-options") return {canCreate:true,candidates:[]};
   if(path==="work/cleaning-dispatch-board") return emptyBoard;
@@ -280,7 +323,9 @@ test("04 · stale room creation reloads the picker and sends only a fresh versio
   const save=modal.getByRole("button",{name:"Tạo công việc",exact:true});
   await save.click({timeout:4000});
   await expect(page.getByRole("alert")).toHaveCount(1);
-  await expect(modal).toContainText("Dữ liệu vừa thay đổi");
+  await expect(modal).toContainText("Phòng vừa thay đổi hoặc đã được giao");
+  await expect(modal.getByText("Tải lại danh sách phòng")).toBeVisible();
+  await expect(modal.getByText("Thử lại")).toHaveCount(0);
   await modal.getByText("Tạo yêu cầu",{exact:true}).click({timeout:4000});
   await save.click({timeout:4000});
   await expect.poll(()=>writes.length).toBe(2);
@@ -312,7 +357,8 @@ test("06 · supervisor sees one workload alert and can call help only for an uns
   const waiting={...room,isRoom:false,workId:9,kind:"CLEANING",title:"Dọn 101",status:"ASSIGNED",assignee:"Lan",workload};
   const running={...waiting,roomId:2,room:"102",workId:10,status:"IN_PROGRESS",workload:{...workload,canTransfer:false}};
   const page=await render(t,"work",{props:workProps,respond:(path,req,params)=>{
-    if(path==="work/cleaning-queue")return {...queue([running,waiting]),timeZone:"Asia/Ho_Chi_Minh",overloadAlerts:[{assignee:"Lan",floors:"Tầng 1",workload}]};
+    if(path==="work/cleaning-queue")return {...queue([running,waiting]),timeZone:"Asia/Ho_Chi_Minh",overloadAlerts:[{assignee:"Lan",floors:"Tầng 1",workload,
+      deadlines:[{room:"101",workId:9,dueAt:"2026-12-18T08:40:00Z",overdue:true}]}]};
     if(path==="work/9")return {work:resource({...waiting,rowVersion:"v1"}),context:{room:"101"},
       assignments:[resource({assignmentId:1,assignmentStatus:"ACTIVE"})],assignmentDetails:[{assignmentId:1,assignmentStatus:"ACTIVE",assignee:"Lan"}]};
     if(path==="work/cleaning-dispatch" && params.get("workId")==="9" && params.get("support")==="true")
@@ -320,7 +366,8 @@ test("06 · supervisor sees one workload alert and can call help only for an uns
     return cleaningApi(path);
   }});
   await expect(page.locator(".cleaning-overload li")).toHaveCount(1);
-  await expect(page.locator(".cleaning-overload")).toContainText(/Lan · Tầng 1.*48 phút.*35 phút.*15:58.*15:45.*15 phút cuối ca/);
+  await expect(page.locator(".cleaning-overload")).toContainText(/Lan · Tầng 1.*15:45.*Phòng 101.*Quá hạn.*15:40/);
+  await expect(page.locator(".cleaning-overload")).not.toContainText("Dự kiến xong");
   const assist=page.getByRole("button",{name:"Hỗ trợ dọn phòng",exact:true});
   await expect(assist).toHaveCount(1);
   await assist.click({timeout:3000});
@@ -348,7 +395,7 @@ test("07 · reassignment explains blockers and refreshes the current recipient a
   const save=form.getByText("Xác nhận",{exact:true});
   await expect(form).toContainText("Phòng 101 · Người nhận hiện tại: An 1");
   await expect(save).toBeDisabled();
-  await expect(form.locator(".confirmation-actions").locator("xpath=preceding-sibling::*[1]")).toContainText("Việc đã quá hạn");
+  await expect(form.getByText(/Việc đã quá hạn/)).toHaveCount(1);
   available=true;
   await form.getByRole("checkbox").check({timeout:3000});
   await expect(form).toContainText("Chọn nhân viên hỗ trợ để xác nhận.");

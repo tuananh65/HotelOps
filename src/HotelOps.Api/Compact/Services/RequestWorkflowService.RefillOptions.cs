@@ -55,7 +55,11 @@ public sealed partial class RequestWorkflowService
         var shift=await PersonalMaterialShift(branch,ct);
         var catalog=await ResolveRequestCatalog(branch,initial,ct);
         var coordination=await MaterialCoordinationOptions(branch,shift.DepartmentId,work,ct);
-        return new{assignmentId=shift.AssignmentId,departmentId=shift.DepartmentId,shiftName=shift.Name,
+        var availableQty=new Dictionary<long,decimal>();
+        if(await access.Allows("INVENTORY_VIEW",branch,ct:ct))
+            foreach(var item in catalog.Items)
+                availableQty[item.ItemId]=await StockBatchAccounting.Available(db,catalog.WarehouseId,item.ItemId,Now,ct);
+        return new{availableQty,assignmentId=shift.AssignmentId,departmentId=shift.DepartmentId,shiftName=shift.Name,
             branchId=branch,warehouseId=catalog.WarehouseId,workDate=shift.WorkDate,startedAt=shift.StartedAt,items=initial?catalog.Items:await AdditionalMaterialOptions(branch,catalog,ct),coordination,
             categories=await db.ReferenceValues.AsNoTracking().Where(c=>c.Kind=="ITEM_CATEGORY"&&c.IsActive)
                 .OrderBy(c=>c.SortOrder).ThenBy(c=>c.ReferenceId).Select(c=>new{id=c.ReferenceId,c.Code,c.Name}).ToArrayAsync(ct),

@@ -121,6 +121,106 @@ test("rework accepts an empty consumables step and submits independent dirty and
   }
 });
 
+test("stocktake loads a warehouse category and distinguishes a blank count from an observed zero", async () => {
+  const doc = {documentId:9,kind:"STOCKTAKE",branchId:7,status:"IN_PROGRESS",sourceWarehouseId:2,rowVersion:"v1"};
+  const items = [{itemId:1,name:"Dầu gội",code:"DG",baseUnitId:1},{itemId:2,name:"Khăn",code:"KH",baseUnitId:1}];
+  const lines = [], writes = [];
+  const f = await fixture("inventory-documents", {group:"stocktaking"}, (route, path) => {
+    if (path.endsWith("/workspace/options"))
+      return route.fulfill({json:{warehouses:[{warehouseId:2,name:"Kho A"}],items,references:[]}});
+    if (path.endsWith("/insights/stock"))
+      return route.fulfill({json:items.map(i=>({...i,warehouseId:2,categoryId:i.itemId,categoryName:i.name}))});
+    if (path.endsWith("/stocktake-items")) {
+      writes.push(route.request().postDataJSON());
+      lines.push({fields:{itemId:1,lineId:8,unitId:1,actualQty:1,countedQty:null,expectedQty:499}});
+      doc.rowVersion="v2";
+      return route.fulfill({json:{fields:doc}});
+    }
+    if (path.endsWith("/lines/8")) {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      lines[0].fields.countedQty=body.countedQty;
+      doc.rowVersion="v3";
+      return route.fulfill({json:{document:{fields:doc},line:lines[0]}});
+    }
+    if (path.endsWith("/documents/9"))
+      return route.fulfill({json:{document:{fields:doc},lines,events:[],inventory:{canEdit:true,lines:[],children:[],derivations:[]}}});
+    return route.fulfill({json:{items:[{fields:doc}],total:1}});
+  }, "STOREKEEPER", ["INVENTORY_VIEW","STOCKTAKE_PERFORM"]);
+  try {
+    await f.page.getByRole("button",{name:"Chi tiết"}).click();
+    await f.page.getByRole("button",{name:"+ Thêm vật tư"}).click();
+    await f.page.getByRole("button",{name:"Nạp toàn bộ kho (2)"}).click();
+    await expect(f.page.getByRole("checkbox",{checked:true})).toHaveCount(2);
+    await f.page.getByLabel("Nhóm vật tư").selectOption("1");
+    await f.page.getByRole("button",{name:"Nạp theo nhóm"}).click();
+    await f.page.getByRole("button",{name:"Thêm 1 vật tư"}).click();
+    const count = f.page.getByLabel("Số lượng thực đếm");
+    await expect(count).toHaveValue("");
+    await expect(f.page.getByText("-499")).toHaveCount(0);
+    assert.deepEqual(writes[0].itemIds,[1]);
+    await count.fill("0");
+    await count.blur();
+    await expect(f.page.getByText("-499")).toBeVisible();
+    await expect(count).toHaveValue("0");
+    assert.equal(writes[1].rowVersion,"v2");
+    assert.equal(writes[1].countedQty,0);
+    assert.deepEqual(f.errors,[]);
+  } finally {
+    await f.browser.close();
+  }
+});
+
+test("receipt opens without a write and saves only after confirmation", async () => {
+  const writes = [];
+  const f = await fixture("inventory-documents", {group:"transactions"}, (route, path) => {
+    if (path.endsWith("/workspace/options"))
+      return route.fulfill({json:{warehouses:[{warehouseId:2,name:"Kho A"}],items:[],references:[]}});
+    if (path.endsWith("/insights/stock")) return route.fulfill({json:[]});
+    if (route.request().method() === "POST") {
+      writes.push(route.request().postDataJSON());
+      return route.fulfill({json:{fields:{documentId:8}}});
+    }
+    if (path.endsWith("/documents/8"))
+      return route.fulfill({json:{document:{fields:{documentId:8,kind:"RECEIPT",status:"DRAFT"}},lines:[],events:[]}});
+    return route.fulfill({json:{items:[],total:0}});
+  }, "STOREKEEPER", ["INVENTORY_VIEW","STOCK_RECEIPT_POST"]);
+  try {
+    await f.page.getByRole("button",{name:"Tạo nhập kho"}).click();
+    await f.page.getByLabel("Số phiếu giao").fill("PX-316");
+    assert.equal(writes.length,0);
+    await f.page.getByRole("button",{name:"Lưu bản nháp"}).click();
+    await expect.poll(()=>writes.length).toBe(1);
+    assert.equal(writes[0].destinationWarehouseId,2);
+    assert.equal(writes[0].reason,"Phiếu giao: PX-316");
+    assert.deepEqual(f.errors,[]);
+  } finally {
+    await f.browser.close();
+  }
+});
+
+test("adjustment rejects incomplete totals before posting and identifies the shortage", async () => {
+  const writes = [];
+  const f = await fixture("batch-adjustment", {
+    editable:true, document:{documentId:17,rowVersion:"v1"},
+    plan:{lines:[{lineId:3,itemId:1,name:"Dầu gội",quantity:4}],
+      batches:[{batchId:10,itemId:1,lotNumber:"LOT-10",available:7}],selected:[]},
+  }, (route,path) => {
+    writes.push(path);
+    return route.fulfill({json:{}});
+  }, "STOREKEEPER", ["INVENTORY_VIEW","STOCK_ADJUST_POST"]);
+  try {
+    await f.page.getByRole("spinbutton").fill("3");
+    await f.page.getByRole("textbox").fill("Thiếu sau khi đếm");
+    await f.page.getByRole("button",{name:"Lưu các lô trước khi duyệt"}).click();
+    await expect(f.page.getByRole("alert")).toContainText("Tổng các lô phải bằng số thiếu (4)");
+    assert.deepEqual(writes,[]);
+    assert.deepEqual(f.errors,[]);
+  } finally {
+    await f.browser.close();
+  }
+});
+
 async function fixture(component, props, respond, role = "HK_STAFF", granted = null) {
   const bundle = await build({
     stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import {useVietnameseValidation} from './src/compact/form-validation';import Component from './src/compact/${component}';function Fixture(){useVietnameseValidation();return <Auth><Component {...${JSON.stringify(props)}} close={()=>{}} cancel={()=>{}} busy={()=>{}} pending={false} saved={id=>window.saved=id}/></Auth>;}createRoot(document.getElementById('root')).render(<Fixture/>);` },

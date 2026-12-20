@@ -57,7 +57,10 @@ public sealed partial class DocumentService
             var balance=warehouse==null?(decimal?)null:await db.StockMovements.Where(m=>m.WarehouseId==warehouse&&m.ItemId==line.ItemId).SumAsync(m=>(decimal?)m.SignedBaseQty,ct)??0;
             var remaining=new Dictionary<string,decimal>();
             foreach(var kind in derivations)remaining[kind]=await Remaining(d,line,kind,ct);
-            rows.Add(new{line.LineId,item.Name,item.Code,unit,balance,remaining});
+            decimal? availableQty=null;
+            if(d.Kind=="MATERIAL_REQUEST"&&d.Status=="PENDING_APPROVAL"&&warehouse is long source)
+                availableQty=await StockBatchAccounting.Available(db,source,line.ItemId,clock.GetUtcNow().UtcDateTime,ct)/line.ConversionFactor;
+            rows.Add(new{line.LineId,item.Name,item.Code,unit,balance,availableQty,remaining});
         }
         var workflowLinked=await db.RequestWorkflows.AnyAsync(r=>r.RequestType==RequestWorkflowService.ReplenishmentType&&(r.DocumentId==d.DocumentId||r.DocumentId==d.SourceDocumentId),ct);
         var write=!workflowLinked&&d.Kind is not ("REUSABLE_ISSUE" or "REUSABLE_RETURN")&&await access.Allows(Permission(d.Kind,"create"),d.Kind=="TRANSFER_REQUEST"?d.DestinationBranchId:d.BranchId,d.CreatedBy==actor.Id,ct:ct);
@@ -65,7 +68,9 @@ public sealed partial class DocumentService
         else if(TransferKind(d.Kind))write&=await access.HasRole("STOREKEEPER",d.BranchId,ct);
         var independent=d.Kind is "RETURN" or "ADJUSTMENT" or "REVERSAL";
         var consumableReduction=await ConsumableReduction(d,ct);
-        var approvalWriter=consumableReduction?await access.HasRole("OPERATION_MANAGER",d.BranchId,ct)&&await access.Allows("ROOM_SUPPLY_CONFIG",d.BranchId,ct:ct):write;
+        var approvalWriter=consumableReduction
+            ?await ReductionApprovers(d).ContainsAsync(actor.Id,ct)
+            :write;
         var canApprove=independent&&approvalWriter&&d.CreatedBy!=actor.Id&&d.ApprovedBy==null&&d.Status=="DRAFT";
         var canPost=write&&d.Status=="DRAFT"&&d.PostedAt==null&&d.Kind is "RECEIPT" or "ISSUE" or "RETURN" or "TRANSFER" or "TRANSFER_RECEIPT" or "ADJUSTMENT" or "REVERSAL"
             &&(!independent||d.ApprovedBy!=null&&d.ApprovedBy!=actor.Id);

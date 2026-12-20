@@ -11,18 +11,29 @@ public sealed partial class StaffSupplyService
     {
         var keeper=await access.HasRole("STOREKEEPER",branchId,ct)&&await access.Allows("STOCK_RETURN_POST",branchId,ct:ct);
         if(!keeper)await OwnHoldingAccess(branchId,ct);
-        var rows=await db.AuditLogs.AsNoTracking().Where(a=>a.BranchId==branchId&&a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED"&&(keeper||a.ActorUserId==actor.Id))
-            .OrderByDescending(a=>a.AuditId).Take(100).ToArrayAsync(ct);
+        var rows=await (from row in db.AuditLogs.AsNoTracking()
+            join user in db.Users on row.ActorUserId equals user.UserId
+            where row.BranchId==branchId && row.EntityType=="MaterialReturn" && row.Action=="REQUESTED"
+                && (keeper || row.ActorUserId==actor.Id)
+            let closed=db.AuditLogs.Any(a=>a.EntityType=="MaterialReturn" && a.EntityKey==row.AuditId.ToString() && a.Action=="SHIFT_CLOSED")
+            orderby row.AuditId descending
+            select new {row.AuditId,row.AfterJson,row.ActorUserId,user.FullName,closed}).ToArrayAsync(ct);
+        var counts=await db.AuditLogs.AsNoTracking().Where(a=>a.BranchId==branchId && a.EntityType=="MaterialReturn"
+            && a.Action=="CONFIRMED" && (keeper || db.AuditLogs.Any(r=>r.AuditId.ToString()==a.EntityKey && r.ActorUserId==actor.Id)))
+            .Select(a=>new{a.EntityKey,a.AfterJson}).ToArrayAsync(ct);
+        var confirmedById=counts.GroupBy(c=>c.EntityKey).ToDictionary(g=>g.Key,
+            g=>g.Sum(c=>JsonSerializer.Deserialize<JsonElement>(c.AfterJson!).GetProperty("quantity").GetDecimal()));
         var result=new List<object>();
+        var history=0;
         foreach(var row in rows){
             var request=JsonSerializer.Deserialize<RequestMaterialReturnRequest>(row.AfterJson!)!;
-            var confirmations=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==row.AuditId.ToString()&&a.Action=="CONFIRMED").Select(a=>a.AfterJson).ToArrayAsync(ct);
-            var confirmed=confirmations.Sum(j=>JsonDocument.Parse(j!).RootElement.GetProperty("quantity").GetDecimal());
+            var confirmed=confirmedById.GetValueOrDefault(row.AuditId.ToString());
+            if((row.closed || confirmed>=request.Quantity) && ++history>100)continue;
             var itemName=request.PositionId!=null
                 ?await (from p in db.ReusablePositions join i in db.InventoryItems on p.ItemId equals i.ItemId where p.PositionId==request.PositionId select i.Name).SingleAsync(ct)
                 :await (from b in db.StaffSupplyBalances join i in db.InventoryItems on b.ItemId equals i.ItemId where b.BalanceId==request.BalanceId select i.Name).SingleAsync(ct);
-            var shiftClosed=await db.AuditLogs.AsNoTracking().AnyAsync(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==row.AuditId.ToString()&&a.Action=="SHIFT_CLOSED",ct);
-            result.Add(new{returnId=row.AuditId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,userId=row.ActorUserId,itemName,shiftClosed,canConfirm=keeper&&!shiftClosed&&confirmed<request.Quantity});
+            result.Add(new{returnId=row.AuditId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,
+                userId=row.ActorUserId,employee=row.FullName,itemName,shiftClosed=row.closed,canConfirm=keeper&&!row.closed&&confirmed<request.Quantity});
         }
         return result;
     }
@@ -37,6 +48,7 @@ public sealed partial class StaffSupplyService
         var payload=JsonSerializer.Serialize(input);
         var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(prior!=null){Output.Require(prior.AfterJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{returnId=prior.AuditId,alreadyApplied=true};}
+        await RequireNoPendingCount(actor.Id,allocation.BranchId,ct);
         Output.Require(allocation.Status!="CLOSED"&&input.Quantity<=SupplyMath.Remaining(balance)-balance.Reserved,"RETURN_EXCEEDS_AVAILABLE");
         audit.Add("MaterialReturn",balance.BalanceId,"REQUESTED",allocation.BranchId,after:input,key:input.OperationKey);
         await db.SaveChangesAsync(ct);
@@ -66,6 +78,8 @@ public sealed partial class StaffSupplyService
         var lines=await documents.PostStaffSupply(allocation,[(balance,input.Quantity)],"RETURN",input.OperationKey,null,ct,returnCondition:input.Condition);
         balance.Returned+=input.Quantity;Ledger(balance,"RETURN",input.Quantity,input.OperationKey,documentLineId:lines[balance.BalanceId]);
         audit.Add("MaterialReturn",returnId,"CONFIRMED",allocation.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),after:new{quantity=input.Quantity,input.Condition,lineId=lines[balance.BalanceId]},key:input.OperationKey);
-        await db.SaveChangesAsync(ct);return new{returnId,alreadyApplied=false};
+        await db.SaveChangesAsync(ct);
+        await FinishCountIfComplete(requested,input.OperationKey,ct);
+        return new{returnId,alreadyApplied=false};
     },ct);
 }

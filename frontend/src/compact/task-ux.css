@@ -56,6 +56,21 @@
     flex-wrap: wrap;
     row-gap: 8px;
   }
+  .topbar-page .topbar-account {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .topbar-page :is(.mobile-menu, .notification-bell, button[title][aria-label]) {
+    width: auto;
+    padding: 4px 6px;
+    gap: 2px;
+  }
+  .topbar-page :is(.mobile-menu, .notification-bell, button[title][aria-label])::after {
+    content: attr(aria-label);
+    font-size: 11px;
+    line-height: 1.2;
+  }
   .topbar-heading {
     order: 3;
     flex-basis: 100%;
@@ -1112,14 +1127,48 @@ dialog.room-drawer[open] {
   border-bottom: 1px solid var(--line);
   margin-bottom: 12px;
 }
+@media (max-width: 900px) {
+  :root {
+    --control-height: 40px;
+  }
+  .app-shell :is(button, .button-link, summary),
+  dialog :is(button, .button-link, summary),
+  .mobile-records :is(input, select, a) {
+    min-height: var(--control-height);
+    min-width: var(--control-height);
+  }
+  .mobile-records input,
+  .mobile-records select {
+    max-width: 100%;
+  }
+  .mobile-records :is(button, .badge, .button-link) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .mobile-records :is(th, td) {
+    min-width: 0;
+    padding: 10px 8px;
+    overflow-wrap: anywhere;
+  }
+  .mobile-records button {
+    max-width: 100%;
+  }
+  .mobile-records .document-list-actions {
+    min-width: 0;
+    width: 30%;
+  }
+}
 /* Readable records on narrow screens: retain every value and its column label. */
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .table-scroll:has(.mobile-records),
   .calendar-scroll {
     max-height: none;
     overflow: visible;
   }
   .table-scroll table.mobile-records,
+  .asset-preview-scroll table.mobile-records,
   .calendar-scroll .calendar {
     display: block;
     width: 100%;
@@ -1169,15 +1218,39 @@ dialog.room-drawer[open] {
   .mobile-records tbody th > * {
     min-width: 0;
     max-width: 100%;
-  }
-  .mobile-records tbody td > small {
     grid-column: 2;
+  }
+  .mobile-records tbody td[data-label="Thao tác"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space);
+    padding-bottom: 0;
+  }
+  .mobile-records tbody td[data-label="Thao tác"]::before,
+  .mobile-records tbody td[data-label="Thao tác"]:empty {
+    display: none;
+  }
+  .mobile-records tbody td[data-label="Thao tác"] > :is(button, a) {
+    flex: 1 1 120px;
+    margin: 0;
+    justify-content: center;
+  }
+  .mobile-records tbody tr:not(:last-child) td:last-child {
+    border-bottom: 0;
+  }
+  .stock-records tbody td {
+    padding: 3px 0;
+    gap: 4px;
+    border-bottom: 0;
+  }
+  .stock-records tbody tr.stock-below-minimum {
+    background: #fff1f1;
   }
   .mobile-records tbody td > button,
   .mobile-records tbody td > a {
     white-space: normal;
     height: auto;
-    min-height: 31px;
+    min-height: var(--control-height);
   }
   .calendar tbody th,
   .calendar tbody td,

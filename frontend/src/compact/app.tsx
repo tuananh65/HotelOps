@@ -75,6 +75,36 @@ const OperationsConfiguration = lazy(
   () => import("./operations-configuration"),
 );
 function Shell() {
+  useEffect(() => {
+    const drafts = new Set<Element>();
+    const changed = (e: Event) => {
+      const field = e.target;
+      if (!(field instanceof HTMLElement) || field.matches('input[type="search"], input[type="password"]')) return;
+      const scope = field.closest('form, [role="dialog"], dialog');
+      if (scope && !scope.closest(".login-page")) drafts.add(scope);
+    };
+    const warn = (event: BeforeUnloadEvent) => {
+      if (![...drafts].some(scope => scope.isConnected)) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    const reset = (event: Event) => {
+      if (event.target instanceof Element) drafts.delete(event.target);
+    };
+    const prune = new MutationObserver(() => {
+      for (const scope of drafts) if (!scope.isConnected) drafts.delete(scope);
+    });
+    document.addEventListener("input", changed, true);
+    document.addEventListener("reset", reset, true);
+    window.addEventListener("beforeunload", warn);
+    prune.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      prune.disconnect();
+      document.removeEventListener("input", changed, true);
+      document.removeEventListener("reset", reset, true);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, []);
   const [profileOpen, setProfileOpen] = useState(false);
   const { profile, branch, setBranch, can, canGlobal, logout } = useAuth();
   const realtime = useNotificationRealtime(branch);
@@ -871,6 +901,7 @@ function Shell() {
               </button>
             </div>
           </header>
+          <div id="shift-notices" />
           {realtime.popup}
           <main
             id="main-content"

@@ -17,6 +17,21 @@ public sealed partial class DocumentService
         catch (JsonException) { return null; }
     }
 
+    private sealed record Submission(MaterialRequestGroup[]? Groups);
+    private sealed record LinenLink(long workId);
+
+    private static MaterialRequestGroup[]? ReadSubmission(string? json, string? linen, long documentId)
+    {
+        try{
+            var groups=json==null ? null : JsonSerializer.Deserialize<Submission>(json)?.Groups;
+            if(groups?.Any(g=>(g.Resource=="document"?g.Id:g.DocumentId)==documentId)==true)return groups;
+            if(linen!=null && JsonSerializer.Deserialize<LinenLink>(linen) is {workId: > 0} link)
+                return [new("LINEN",link.workId,"work",documentId)];
+            return null;
+        }
+        catch(JsonException){return null;}
+    }
+
     private async Task<ResourceDto[]> MaterialRows(InventoryDocument[] rows, CancellationToken ct)
     {
         if (rows.Length == 0) return [];
@@ -33,6 +48,17 @@ public sealed partial class DocumentService
                 Room = room.BranchId == d.BranchId ? room.Code : null,
                 Floor = db.Locations.Where(l => l.BranchId == d.BranchId && l.LocationId == room.LocationId).Select(l => l.Name).FirstOrDefault(),
                 Submitted = db.DocumentEvents.Where(e => e.DocumentId == d.DocumentId && e.EventType == "SUBMIT").Max(e => (DateTime?)e.OccurredAt),
+                Linen = db.AuditLogs.Where(a => a.BranchId == d.BranchId && a.EntityType == "LinenSupplyRequest"
+                    && a.EntityKey == d.DocumentId.ToString() && a.Action == "CREATED" && a.ActorUserId == d.CreatedBy)
+                    .Select(a=>a.AfterJson).FirstOrDefault(),
+                Submission = db.AuditLogs.Where(a => a.BranchId == d.BranchId && a.EntityType == "PersonalMaterialSubmission"
+                    && a.EntityKey == d.DocumentId.ToString() && a.Action == "REQUESTED" && a.ActorUserId == d.CreatedBy)
+                    .OrderByDescending(a=>a.AuditId).Select(a=>a.AfterJson).FirstOrDefault(),
+                Original = db.DocumentEvents.Where(e => e.DocumentId == d.DocumentId && e.EventType == "CREATED")
+                    .OrderBy(e=>e.DocumentEventId).Select(e=>e.Reason).FirstOrDefault(),
+                Rejection = (from e in db.DocumentEvents join u in db.Users on e.ActorUserId equals u.UserId
+                    where e.DocumentId==d.DocumentId && e.EventType=="REJECT" orderby e.DocumentEventId descending
+                    select new{u.FullName,e.Reason,e.OccurredAt}).FirstOrDefault(),
                 Duty = db.AuditLogs.Where(a => a.BranchId == d.BranchId && a.EntityType == "PersonalMaterialRequest"
                     && a.EntityKey == d.DocumentId.ToString() && a.Action == "REQUESTED" && a.ActorUserId == d.CreatedBy)
                     .Select(a => a.AfterJson).FirstOrDefault()
@@ -48,6 +74,10 @@ public sealed partial class DocumentService
             var duty = duties[d.DocumentId];
             var shift = duty == null ? null : shifts.GetValueOrDefault(duty.AssignmentId);
             return new ResourceDto(nameof(InventoryDocument), new Dictionary<string,object?>(Output.Record(d).Fields) {
+                ["reason"] = d.Status=="REJECTED" ? info.Original ?? d.Reason : d.Reason,
+                ["rejectedBy"] = info.Rejection?.FullName, ["rejectedAt"] = info.Rejection?.OccurredAt,
+                ["rejectionReason"] = info.Rejection?.Reason,
+                ["submission"] = ReadSubmission(info.Submission,info.Linen,d.DocumentId),
                 ["requester"] = info.Requester, ["room"] = info.Room, ["floor"] = info.Floor,
                 ["submittedAt"] = info.Submitted, ["initial"] = duty?.Initial,
                 ["shiftName"] = shift?.BranchId == d.BranchId && shift.UserId == d.CreatedBy ? shift.Name : null
@@ -134,7 +164,8 @@ public sealed partial class DocumentService
         var events=await (from e in db.DocumentEvents.AsNoTracking() join u in db.Users on e.ActorUserId equals u.UserId
             where e.DocumentId==d.DocumentId orderby e.DocumentEventId descending
             select new{e.DocumentEventId,e.EventType,e.ActorUserId,actor=u.FullName,e.OccurredAt,e.Reason}).ToArrayAsync(ct);
-        return new{d.DocumentId,d.DocumentNo,d.Status,d.Reason,d.CreatedAt,d.BranchId,d.DepartmentId,d.CreatedBy,d.ApprovedBy,d.ApprovedAt,d.ReceivingRoomId,d.SourceWorkId,
+        var originalReason=d.Status=="REJECTED"?events.LastOrDefault(e=>e.EventType=="CREATED")?.Reason:null;
+        return new{d.DocumentId,d.DocumentNo,d.Status,Reason=originalReason??d.Reason,d.CreatedAt,d.BranchId,d.DepartmentId,d.CreatedBy,d.ApprovedBy,d.ApprovedAt,d.ReceivingRoomId,d.SourceWorkId,
             purpose=d.ReceivingRoomId==null?"PERSONAL":"ROOM",lines=rows,issues,events,
             requester=await db.Users.Where(u=>u.UserId==d.CreatedBy).Select(u=>u.FullName).SingleAsync(ct),
             approver=await db.Users.Where(u=>u.UserId==d.ApprovedBy).Select(u=>u.FullName).SingleOrDefaultAsync(ct),

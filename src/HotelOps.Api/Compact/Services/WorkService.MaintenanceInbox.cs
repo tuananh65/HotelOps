@@ -16,13 +16,16 @@ public sealed partial class WorkService
             ((w.Kind == "INCIDENT" && issues.Contains(w.WorkId) && db.WorkEvents.Any(e => e.WorkId == w.WorkId && e.EventType == "ROOM_ISSUE_REPAIR_REQUESTED")) ||
              (w.Kind == "MAINTENANCE" && (w.ParentWorkId == null || !issues.Contains(w.ParentWorkId.Value)))));
         var rows = work.Select(w => new {
-            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId,
+            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.DueAt,
+            priority = db.ReferenceValues.Where(v => v.ReferenceId == w.PriorityId).Select(v => v.Name).FirstOrDefault(),
+            priorityOrder = db.ReferenceValues.Where(v => v.ReferenceId == w.PriorityId).Select(v => (int?)v.SortOrder).FirstOrDefault(),
+            severity = db.ReferenceValues.Where(v => v.ReferenceId == w.SeverityId).Select(v => v.Name).FirstOrDefault(),
             room = db.Rooms.Where(r => r.RoomId == w.RoomId).Select(r => r.Code).FirstOrDefault(),
             stage = db.WorkEvents.Where(e => e.WorkId == w.WorkId && e.EventType.StartsWith("ROOM_ISSUE_"))
                 .OrderByDescending(e => e.WorkEventId).Select(e => e.EventType).FirstOrDefault(),
             updatedAt = db.WorkEvents.Where(e => e.WorkId == w.WorkId).Max(e => (DateTime?)e.OccurredAt) ?? w.CreatedAt
         }).Select(w => new {
-            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.room, w.stage, w.updatedAt,
+            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.room, w.stage, w.updatedAt, w.DueAt, w.priority, w.priorityOrder, w.severity,
             queue = w.Status == "CLOSED" || w.Status == "CANCELLED" || w.Status == "REJECTED" || w.stage == "ROOM_ISSUE_INSPECTION_PASSED" ? "done" :
                 w.stage == "ROOM_ISSUE_REMEDY_REPORTED" || w.stage == "ROOM_ISSUE_INSPECTION_REQUESTED" || (w.Kind == "MAINTENANCE" && w.Status == "COMPLETED") ? "inspection" :
                 w.stage == "ROOM_ISSUE_REPAIR_CREATED" || (w.Kind == "MAINTENANCE" && (w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD")) ? "doing" : "waiting"
@@ -36,7 +39,8 @@ public sealed partial class WorkService
         }
         var total = await rows.CountAsync(ct);
         page = Math.Clamp(page, 1, 1000000);
-        var items = await rows.OrderByDescending(w => w.updatedAt).ThenByDescending(w => w.WorkId).Skip((page - 1) * 50).Take(50).ToArrayAsync(ct);
+        var items = await rows.OrderBy(w => w.priorityOrder ?? int.MaxValue).ThenBy(w => w.DueAt ?? DateTime.MaxValue)
+            .ThenByDescending(w => w.updatedAt).ThenByDescending(w => w.WorkId).Skip((page - 1) * 50).Take(50).ToArrayAsync(ct);
         return new { items, counts, total, page, pageSize = 50 };
     }
 }

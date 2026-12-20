@@ -89,6 +89,7 @@ public sealed partial class WorkService
                 Output.Require(!await db.WorkItems.AnyAsync(w=>w.ParentWorkId==id&&w.Kind=="MAINTENANCE"&&w.Status!="CLOSED"&&w.Status!="CANCELLED",ct),"MAINTENANCE_ALREADY_ACTIVE");
                 var title=$"Khắc phục · {work.Title}";
                 var repair=new WorkItem{BranchId=work.BranchId,Kind="MAINTENANCE",Status="PENDING",WorkNo=Guid.NewGuid().ToString("N"),
+                    PriorityId=work.PriorityId,DueAt=work.DueAt,
                     Title=title[..Math.Min(250,title.Length)],RoomId=work.RoomId,TurnoverNo=work.TurnoverNo,AssetId=work.AssetId,ParentWorkId=id,CreatedBy=actor.Id,CreatedAt=Now};
                 db.WorkItems.Add(repair);await db.SaveChangesAsync(ct);
                 var technician=request.ExternalRepair?actor.Id:request.UserId;
@@ -154,7 +155,9 @@ public sealed partial class WorkService
                         var rework=await CurrentRepair(work,ct);Output.Require(rework.Status=="COMPLETED","REPAIR_COMPLETION_REQUIRED");
                         Event(rework,"REPAIR_REINSPECTION_FAILED",request.OperationKey,request.Note,rework.Status);
                         db.WorkEvents.Local.Single(e=>e.WorkId==rework.WorkId&&e.OperationKey==request.OperationKey&&e.EventType=="REPAIR_REINSPECTION_FAILED").SnapshotJson=System.Text.Json.JsonSerializer.Serialize(new{rework.CompletedAt,rework.CompletionNote,rework.ProgressPercent});
+                        await SetMaintenanceAssetCondition(rework,"FAULTY",request.OperationKey,request.Note,ct);
                         rework.Status="PENDING";rework.CompletedAt=null;rework.ProgressPercent=0;
+                        rework.Result=null;rework.CompletionNote=null;
                         foreach(var assignee in await db.WorkAssignments.Where(a=>a.WorkId==rework.WorkId&&a.AssignmentStatus=="ACTIVE").Select(a=>a.AssigneeUserId).Distinct().ToArrayAsync(ct))
                             notifications.Add(work.BranchId,assignee,"REPAIR_REWORK_REQUIRED",rework.Title,rework.WorkId,null,request.OperationKey,true);
                         foreach(var item in await db.WorkChecklistItems.Where(i=>i.WorkId==rework.WorkId).ToArrayAsync(ct)){

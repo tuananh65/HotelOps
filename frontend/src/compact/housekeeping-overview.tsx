@@ -40,7 +40,7 @@ export default function HousekeepingOverview() {
     ["inProgress", "Việc dọn đang thực hiện", ClipboardList],
     ["overdue", "Việc dọn quá hạn", Clock],
     ["pendingInspection", "Phiếu kiểm tra đang mở", ClipboardCheck],
-    ["rework", "Công việc làm lại", ClipboardList],
+    ["rework", "Phiếu dọn lại đang mở", ClipboardList],
     ["incidents", "Sự cố phòng đang mở", TriangleAlert],
     ["defects", "Lỗi kiểm tra chưa xử lý", TriangleAlert],
   ] as const;
@@ -92,8 +92,7 @@ export default function HousekeepingOverview() {
         {data && (
           <>
             <small>
-              Cập nhật {timestamp(data.updatedAt)} · Mức sẵn sàng vệ sinh độc
-              lập với tình trạng có khách và chặn vận hành.
+              Cập nhật {timestamp(data.updatedAt)} · Phòng đã dọn sạch vẫn có thể có khách hoặc đang bảo trì.
             </small>
             <div className="branch-metrics">
               {metrics

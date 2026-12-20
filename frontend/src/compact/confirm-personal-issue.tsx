@@ -70,8 +70,7 @@ export default function ConfirmPersonalIssue({
           confirm={confirm}
         >
           <p>
-            Xuất toàn bộ lượng đã duyệt, trừ tồn kho và cộng ngay vào vật tư của
-            nhân viên trong ca.
+            Xuất toàn bộ lượng đã duyệt và trừ tồn kho. Nhân viên phải xác nhận thực nhận trước khi sử dụng.
           </p>
           {error && <AlertPopup tone="error">{error}</AlertPopup>}
         </ConfirmPopup>

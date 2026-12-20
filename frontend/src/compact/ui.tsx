@@ -3,7 +3,7 @@ import { assetConditions } from "./asset-presentation";
 import "./shift-status.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, message, type Row } from "./api";
-import { auditTime } from "./date-display";
+import { displayTime } from "./date-display";
 export function useQuery<T = any>(
   path: string | null,
   revision = 0,
@@ -283,7 +283,7 @@ export function Dialog({
       <header>
         <h2>{title}</h2>
         <button type="button" aria-label="Đóng" onClick={close}>
-          ×
+          Đóng
         </button>
       </header>
       {children}
@@ -364,7 +364,7 @@ export function History({ rows }: { rows: Row[] }) {
         <li key={i}>
           <strong>{label(r.action || r.eventType || "Cập nhật")}</strong>
           <span>
-            {personName(r.actor, r.actorUserId)} · {auditTime(r.occurredAt || r.createdAt)}
+            {personName(r.actor, r.actorUserId)} · {displayTime(r.occurredAt || r.createdAt)}
           </span>
           {(r.reason || r.note) && <p>{r.reason || r.note}</p>}
         </li>

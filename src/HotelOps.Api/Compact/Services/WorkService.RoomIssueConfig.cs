@@ -59,8 +59,10 @@ public sealed partial class WorkService
             var context=await db.WorkItems.AsNoTracking().SingleOrDefaultAsync(w=>w.WorkId==workId&&w.BranchId==branch&&w.RoomId==roomId,ct);
             Output.Require(context!=null&&await CanReportDuringHousekeeping(context,ct),"ROOM_REPORT_EXECUTION_REQUIRED",403);
         }
+        var openDamage=OpenAssetDamage(branch,roomId);
         var assets=await db.Assets.AsNoTracking().Where(a=>a.RoomId==roomId&&a.BranchId==branch&&a.IsActive&&a.RetiredAt==null)
-            .OrderBy(a=>a.Name).Select(a=>new{a.AssetId,a.Name,a.AssetCode}).ToArrayAsync(ct);
+            .OrderBy(a=>a.Name).Select(a=>new{a.AssetId,a.Name,a.AssetCode,a.ConditionCode,
+                hasOpenIssue=openDamage.Any(w=>w.AssetId==a.AssetId)}).ToArrayAsync(ct);
         var assignedItems=await RoomIssuedItems(branch,roomId,ct);
         var durableIds=await db.SupplyConfigurations.AsNoTracking().Where(c=>c.BranchId==branch&&c.IsCurrent&&c.IsActive&&c.SupplyGroup=="B"&&c.ItemId!=null).Select(c=>c.ItemId!.Value).ToArrayAsync(ct);
         var items=assignedItems.Where(i=>durableIds.Contains(i.ItemId)).ToArray();
@@ -85,7 +87,9 @@ public sealed partial class WorkService
                 missingReusableItems.Add(new{item.ItemId,item.Name,maxReportableQuantity=available.Sum(s=>s.Quantity)});
             }
         }
-        return new{room.RoomId,room.Code,rowVersion=Convert.ToBase64String(room.RowVersion),assets,missingAssets,items,reusableItems,missingReusableItems,people=await IncidentPeople(branch,ct)};
+        var severities=await db.ReferenceValues.AsNoTracking().Where(v=>v.Kind=="SEVERITY"&&v.IsActive)
+            .OrderBy(v=>v.SortOrder).Select(v=>new{v.ReferenceId,v.Name}).ToArrayAsync(ct);
+        return new{room.RoomId,room.Code,isOccupied=room.OperationalStatus=="OCCUPIED",severities,rowVersion=Convert.ToBase64String(room.RowVersion),assets,missingAssets,items,reusableItems,missingReusableItems,people=await IncidentPeople(branch,ct)};
     }
     private sealed record ReplacementAssetOption(long AssetId,string Name);
     private async Task<ReplacementAssetOption[]> MissingReplacementOptions(WorkItem work,CancellationToken ct)

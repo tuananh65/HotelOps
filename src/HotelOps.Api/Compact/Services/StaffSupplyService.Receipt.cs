@@ -13,21 +13,23 @@ public sealed partial class StaffSupplyService
     public async Task<object> Handovers(long branchId,CancellationToken ct)
     {
         await OwnHoldingAccess(branchId,ct);
-        var issues=await (from d in db.InventoryDocuments.AsNoTracking()
-            join request in db.InventoryDocuments on d.SourceDocumentId equals request.DocumentId
-            where d.BranchId==branchId&&d.Kind=="ISSUE"&&d.PostedAt!=null&&d.ReceivingRoomId==null
-                &&request.Kind=="MATERIAL_REQUEST"&&request.CreatedBy==actor.Id
-            orderby d.DocumentId descending select d).Take(100).ToArrayAsync(ct);
-        var result=new List<object>();
-        foreach(var issue in issues){
-            var lines=await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==issue.DocumentId).ToArrayAsync(ct);
-            var quantities=new List<object>();
-            foreach(var line in lines){
-                var received=await Received(line.LineId,ct);
-                quantities.Add(new{line.LineId,line.ItemId,issued=line.BaseQty,received,outstanding=line.BaseQty-received});
-            }
-            result.Add(new{issue.DocumentId,issue.DocumentNo,issue.SourceDocumentId,issue.PostedAt,lines=quantities});
-        }
+        var rows=await (from issue in db.InventoryDocuments.AsNoTracking()
+            join request in db.InventoryDocuments on issue.SourceDocumentId equals request.DocumentId
+            join line in db.InventoryDocumentLines on issue.DocumentId equals line.DocumentId
+            where issue.BranchId==branchId && request.BranchId==branchId && issue.Kind=="ISSUE"
+                && issue.PostedAt!=null && issue.ReceivingRoomId==null && request.Kind=="MATERIAL_REQUEST"
+                && request.CreatedBy==actor.Id && !db.StockMovements.Any(m=>m.LineId==line.LineId &&
+                    db.StockMovements.Any(r=>r.ReversalOfMovementId==m.MovementId))
+            let received=(db.StaffSupplyLedgers.Where(l=>l.DocumentLineId==line.LineId && l.Kind=="ADDITIONAL")
+                    .Sum(l=>(decimal?)l.Quantity)??0) +
+                (db.ReusableMovements.Where(m=>m.DocumentLineId==line.LineId && m.Kind=="RECEIPT")
+                    .Sum(m=>(decimal?)m.Quantity)??0)
+            orderby issue.DocumentId descending,line.LineNo
+            select new {issue.DocumentId,issue.DocumentNo,issue.SourceDocumentId,issue.PostedAt,
+                line.LineId,line.ItemId,issued=line.BaseQty,received,outstanding=line.BaseQty-received}).ToArrayAsync(ct);
+        var result=rows.GroupBy(r=>new{r.DocumentId,r.DocumentNo,r.SourceDocumentId,r.PostedAt})
+            .Where(g=>g.Any(r=>r.outstanding>0)).Select(g=>new{g.Key.DocumentId,g.Key.DocumentNo,g.Key.SourceDocumentId,g.Key.PostedAt,
+                lines=g.Select(r=>new{r.LineId,r.ItemId,r.issued,r.received,r.outstanding})});
         return result;
     }
 
@@ -44,7 +46,7 @@ public sealed partial class StaffSupplyService
         var issue=await db.InventoryDocuments.SingleOrDefaultAsync(d=>d.DocumentId==documentId,ct)??throw new ApiException(404,"DOCUMENT_NOT_FOUND");
         await OwnHoldingAccess(issue.BranchId,ct);
         var request=await db.InventoryDocuments.SingleOrDefaultAsync(d=>d.DocumentId==issue.SourceDocumentId,ct);
-        Output.Require(issue.Kind=="ISSUE"&&issue.PostedAt!=null&&issue.ReceivingRoomId==null&&request?.Kind=="MATERIAL_REQUEST","EMPLOYEE_ISSUE_REQUIRED");
+        Output.Require(issue.Kind=="ISSUE"&&issue.PostedAt!=null&&issue.ReceivingRoomId==null&&request?.Kind=="MATERIAL_REQUEST"&&request.BranchId==issue.BranchId,"EMPLOYEE_ISSUE_REQUIRED");
         Output.Require(request!.CreatedBy==actor.Id,"SUPPLY_OWNER_REQUIRED",403);
         Output.Require(input.Lines.Count is >0 and <=100&&input.Lines.Select(l=>l.LineId).Distinct().Count()==input.Lines.Count
             &&input.Lines.All(l=>l.Quantity>=0&&SupplyMath.ValidQuantity(l.Quantity)),"INVALID_RECEIPT_QUANTITIES",400);
@@ -58,6 +60,8 @@ public sealed partial class StaffSupplyService
             select a).SingleOrDefaultAsync(ct);
         Output.Require(shift!=null,"ACTIVE_SHIFT_REQUIRED");
         await HotelOps.Api.Compact.Security.ShiftCommandAccess.Require(db,actor.Id,issue.BranchId,Now,ct);
+        // An outstanding issue may be collected on a later active shift by its original owner.
+        await RequireNoPendingCount(actor.Id,issue.BranchId,ct);
         var allocation=await db.StaffSupplyAllocations.SingleOrDefaultAsync(a=>a.AssignmentId==shift!.AssignmentId,ct);
         if(allocation==null){allocation=new StaffSupplyAllocation{BranchId=issue.BranchId,UserId=actor.Id,AssignmentId=shift!.AssignmentId,Status="OPEN",CreatedAt=Now};
             db.StaffSupplyAllocations.Add(allocation);await db.SaveChangesAsync(ct);}
@@ -75,7 +79,7 @@ public sealed partial class StaffSupplyService
         await db.SaveChangesAsync(ct);return new{allocationId=allocation.AllocationId,alreadyApplied=false};
     },ct);
 
-    internal async Task CreditPersonalIssue(InventoryDocument issue,InventoryDocument request,Guid key,CancellationToken ct)
+    internal async Task ValidatePersonalIssue(InventoryDocument issue,InventoryDocument request,CancellationToken ct)
     {
         await documents.ValidateLinenFulfillment(request,ct);
         Output.Require(db.Database.CurrentTransaction!=null,"SUPPLY_TRANSACTION_REQUIRED");
@@ -92,17 +96,7 @@ public sealed partial class StaffSupplyService
                 &&assignment.StartedAt!=null&&assignment.StartedAt<=Now&&assignment.EndedAt==null&&shift.BranchId==issue.BranchId
                 &&shift.IsActive&&role.IsActive&&role.Code=="HK_STAFF" select assignment.AssignmentId).AnyAsync(ct),"ACTIVE_SHIFT_REQUIRED",403);
         await HotelOps.Api.Compact.Security.ShiftCommandAccess.Require(db,request.CreatedBy,issue.BranchId,Now,ct,"MR_CREATE",true);
-        var allocation=await db.StaffSupplyAllocations.SingleOrDefaultAsync(a=>a.AssignmentId==assignmentId,ct);
-        if(allocation==null){allocation=new StaffSupplyAllocation{BranchId=issue.BranchId,UserId=request.CreatedBy,AssignmentId=assignmentId,Status="OPEN",CreatedAt=Now};
-            db.StaffSupplyAllocations.Add(allocation);await db.SaveChangesAsync(ct);}
-        Output.Require(allocation.Status!="CLOSED"&&allocation.UserId==request.CreatedBy&&allocation.BranchId==issue.BranchId,"SUPPLY_ALLOCATION_CLOSED");
-        foreach(var line in await db.InventoryDocumentLines.Where(l=>l.DocumentId==issue.DocumentId).OrderBy(l=>l.LineNo).ToArrayAsync(ct)){
-            Output.Require(await Received(line.LineId,ct)==0,"RECEIPT_EXCEEDS_OUTSTANDING");
-            await CreditReceiptLine(issue,line,allocation,line.ActualQty*line.ConversionFactor,key,"Thủ kho xác nhận xuất và bàn giao vật tư cá nhân",ct);
-        }
-        audit.Add("MaterialReceipt",issue.DocumentId,"RECEIVED",issue.BranchId,
-            after:new{allocation.AllocationId,recipientUserId=request.CreatedBy,sourceRequestId=request.DocumentId,confirmation="STOREKEEPER_ISSUE"},key:key);
-        await db.SaveChangesAsync(ct);
+        // Only the employee's receipt credits their custody.
     }
 
     private async Task CreditReceiptLine(InventoryDocument issue,InventoryDocumentLine line,StaffSupplyAllocation allocation,

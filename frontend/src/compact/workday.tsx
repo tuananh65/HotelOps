@@ -11,6 +11,7 @@ import {
   audienceKey,
   hoursText,
   housekeepingCycleRequired,
+  housekeepingConflicts,
   protectedCycles,
   shiftAudiences,
   shiftTime as time,
@@ -134,6 +135,19 @@ export default function Workday() {
         date,
       ),
   );
+  function openSettings() {
+    if (!operationsManager) {
+      setSettings(true);
+      return;
+    }
+    const params = workdayParams(
+      branch,
+      date,
+      selectedAudience,
+      showHistorical,
+    );
+    location.hash = `configuration?tab=shifts&${params}`;
+  }
   if (settings && data?.canManage)
     return (
       <WorkdaySettings
@@ -182,17 +196,7 @@ export default function Workday() {
           {data?.canManage && (
             <button
               onClick={() => {
-                if (!operationsManager) {
-                  setSettings(true);
-                  return;
-                }
-                const params = workdayParams(
-                  branch,
-                  date,
-                  selectedAudience,
-                  showHistorical,
-                );
-                location.hash = `configuration?tab=shifts&${params}`;
+                openSettings();
               }}
             >
               Cấu hình ca
@@ -327,7 +331,11 @@ export default function Workday() {
               sau.
             </p>
             {incompleteHousekeepingCycle && (
-              <p role="status">{housekeepingCycleRequired}</p>
+              <div role="alert">
+                <p>{housekeepingCycleRequired}</p>
+                {housekeepingConflicts(visibleShifts).map((text, index) => <p key={index}>{text}</p>)}
+                <button onClick={openSettings}>Kiểm tra cấu hình ca</button>
+              </div>
             )}
             {data.canManage && !visibleShifts.length ? (
               <Empty>Chưa có ca làm việc cho đối tượng đã chọn.</Empty>

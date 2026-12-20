@@ -426,7 +426,7 @@ export default function CleaningCompletionReport({
   );
 }
 
-function EvidencePhoto({ file }: { file: Row }) {
+export function EvidencePhoto({ file }: { file: Row }) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
@@ -533,7 +533,7 @@ export function CleaningReportHistory({ detail }: { detail: Row }) {
             </h4>
             {event.reason && <p>{event.reason}</p>}
             {materials && <p>Phòng {detail.context?.room || execution.roomId} · {personName(detail.assignmentDetails?.find((a: Row) => a.assignmentId === execution.assignmentId)?.assignee, execution.userId)} · Phân công #{execution.assignmentId} · Lần thực hiện #{execution.executionEventId}</p>}
-            {materials ? <MaterialReportRows materials={materials}/> : <p>Báo cáo này chưa ghi checklist vật tư.</p>}
+            {materials ? <MaterialReportRows materials={materials} compact={!!detail.capabilities?.canRecordPaperInspection}/> : <p>Báo cáo này chưa ghi checklist vật tư.</p>}
             <div className="cleaning-photo-grid">
               {images.map((file) => (
                 <EvidencePhoto key={file.attachmentId} file={file} />
@@ -558,9 +558,14 @@ export function CleaningReportHistory({ detail }: { detail: Row }) {
   );
 }
 
-export function MaterialReportRows({materials}:{materials:Row}) {
+export function MaterialReportRows({materials, compact = false}:{materials:Row; compact?:boolean}) {
   const rows=materials.preview?.Lines || materials.preview?.lines || [];
-  const answers=materials.answers || [];
+  const answers = (materials.answers || []).filter((answer: Row) => {
+    if (!compact || (answer.Actual ?? answer.actual) !== 0 || !(answer.Checked ?? answer.checked)) return true;
+    const row = rows.find((r: Row) => (r.ItemId ?? r.itemId) === (answer.ItemId ?? answer.itemId));
+    return (row?.Purpose ?? row?.purpose) !== "CONSUMABLE";
+  });
+  if (!answers.length && materials.answers?.length) return <p>Không sử dụng vật tư tiêu hao.</p>;
   return <table><thead><tr><th>Vật tư</th><th>Đã kiểm tra</th><th>Thực tế</th></tr></thead><tbody>
     {answers.map((answer:Row)=>{
       const id=answer.ItemId ?? answer.itemId, row=rows.find((r:Row)=>(r.ItemId ?? r.itemId)===id);

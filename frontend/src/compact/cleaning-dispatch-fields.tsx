@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { useAuth } from "./auth";
+import { ApiError } from "./api";
 import { Empty, State, useQuery } from "./ui";
 import {
   dispatchPath,
@@ -17,6 +18,7 @@ export default function CleaningDispatchFields({
   revision,
   pending,
   initialSupport = false,
+  onRoomConflict,
   onReady,
   onHint,
 }: {
@@ -27,6 +29,7 @@ export default function CleaningDispatchFields({
   revision: number;
   pending: boolean;
   initialSupport?: boolean;
+  onRoomConflict?: () => void;
   onReady: (ready: boolean) => void;
   onHint?: (message: string) => void;
 }) {
@@ -70,10 +73,6 @@ export default function CleaningDispatchFields({
           ))}
         </div>
       </fieldset>
-      <p className="hint">
-        Thời gian dự kiến gồm việc đang làm và các phòng đang chờ. Nhân viên
-        dành 15 phút cuối ca để trả đồ về kho.
-      </p>
       <strong>{support ? "Giao cho nhân viên hỗ trợ khác tầng" : "Giao cho nhân viên phụ trách tầng"}</strong>
       <label className="dispatch-support-choice">
         <input
@@ -98,6 +97,7 @@ export default function CleaningDispatchFields({
         pending={pending}
         onReady={onReady}
         onHint={onHint}
+        onRoomConflict={onRoomConflict}
         retry={() => refresh((n) => n + 1)}
       />
       <input type="hidden" name="isCrossFloorSupport" value={String(support)} />
@@ -121,6 +121,7 @@ function DispatchAssignee({
   onReady,
   onHint,
   retry,
+  onRoomConflict,
 }: {
   path: string | null;
   support: boolean;
@@ -129,6 +130,7 @@ function DispatchAssignee({
   onReady: (ready: boolean) => void;
   onHint?: (message: string) => void;
   retry: () => void;
+  onRoomConflict?: () => void;
 }) {
   const query = useQuery<DispatchResult>(path);
   const [selection, setSelection] = useState<{
@@ -144,17 +146,18 @@ function DispatchAssignee({
       ? candidates.find((person) => person.userId === selection?.userId)
       : undefined
     : (idle[0] ?? candidates[0]);
-  const hint = !path ? "Chọn phòng trước khi phân công."
-    : query.loading ? "Đang kiểm tra nhân viên trong ca…"
-    : query.error ? "Chưa tải được nhân viên. Hãy thử lại."
-    : !candidates.length ? data?.rejectionReasons.map((reason) => reason.message).join(" ") ||
-      "Không có nhân viên đủ điều kiện trong ca."
-    : "Chọn nhân viên hỗ trợ để xác nhận.";
+  const hint = support && candidates.length ? "Chọn nhân viên hỗ trợ để xác nhận." : "";
+  const roomConflict = !!onRoomConflict && query.error instanceof ApiError &&
+    ["ROOM_NO_LONGER_NEEDS_CLEANING", "ROOM_UNAVAILABLE", "CLEANING_ALREADY_ACTIVE"].includes(query.error.code);
+  useEffect(() => {
+    if (roomConflict) onRoomConflict?.();
+  }, [roomConflict, onRoomConflict]);
   useEffect(() => {
     onReady(!!selected);
     onHint?.(selected ? "" : hint);
   }, [selected, onReady, onHint, hint]);
   useEffect(() => () => onReady(false), [onReady]);
+  if (roomConflict) return null;
   return (
     <>
       <input type="hidden" name={name} value={selected?.userId ?? ""} />
@@ -162,13 +165,16 @@ function DispatchAssignee({
         <Empty>Chọn phòng hoặc công việc gốc trước khi tìm nhân viên.</Empty>
       ) : (
         <State {...query} retry={retry}>
+          {data?.returnBufferMinutes != null && (
+            <p className="hint">Dành {data.returnBufferMinutes} phút cuối ca để trả đồ về kho.</p>
+          )}
           {support && (
             <label>
               Nhân viên hỗ trợ khác tầng
               <select
                 required
                 value={selected?.userId ?? ""}
-                disabled={pending || query.loading || !!query.error}
+                disabled={pending || query.loading || !!query.error || !candidates.length}
                 onChange={(event) =>
                   data &&
                   setSelection({ data, userId: Number(event.target.value) })
@@ -212,7 +218,8 @@ function DispatchAssignee({
           )}
           {!candidates.length && (
             <Empty>
-              Không có nhân viên phù hợp cho phòng và thời lượng này.
+              Không có nhân viên phù hợp cho phòng và thời lượng này.{" "}
+              {support ? "Kiểm tra lại ca trực hoặc báo quản lý vận hành." : "Thử chọn Hỗ trợ dọn phòng để tìm người khác tầng."}
             </Empty>
           )}
           {pool.filter((person) => person.unavailableReason).map((person) => (
@@ -226,6 +233,8 @@ function DispatchAssignee({
             </p>
           ))}
           {data?.rejectionReasons.filter((reason) =>
+            reason.code !== "CLEANING_NO_ELIGIBLE_FLOOR_STAFF" &&
+            !pool.some((person) => person.unavailableReason === reason.code) &&
             !data.excludedCandidates?.some((person) => person.code === reason.code)
           ).map((reason) => (
             <p className="hint" key={reason.code}>

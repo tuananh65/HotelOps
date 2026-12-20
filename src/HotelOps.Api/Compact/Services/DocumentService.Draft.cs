@@ -28,7 +28,7 @@ public sealed partial class DocumentService
         foreach (var itemId in input.ItemIds) {
             var unit = await db.InventoryItems.Where(i => i.ItemId == itemId && i.IsActive).Select(i => (long?)i.BaseUnitId).SingleOrDefaultAsync(ct);
             Output.Require(unit != null, "ITEM_UNAVAILABLE");
-            await Line(id, null, new DocumentLineRequest(Convert.ToBase64String(document.RowVersion), itemId, unit!.Value, 1, null, null, 0), ct);
+            await Line(id, null, new DocumentLineRequest(Convert.ToBase64String(document.RowVersion), itemId, unit!.Value, 1, null, null, null), ct);
         }
         return (object)Output.Record(document);
     }, ct);

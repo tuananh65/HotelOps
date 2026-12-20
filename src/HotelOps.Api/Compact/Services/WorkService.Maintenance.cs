@@ -25,7 +25,13 @@ public sealed partial class WorkService
         var priorities=await db.ReferenceValues.AsNoTracking().Where(r=>priorityIds.Contains(r.ReferenceId)).Select(r=>new{r.ReferenceId,r.Name}).ToArrayAsync(ct);
         var roomIds=rows.Select(w=>w.RoomId).ToArray();
         var rooms=await db.Rooms.AsNoTracking().Where(r=>roomIds.Contains(r.RoomId)&&branchIds.Contains(r.BranchId)).Select(r=>new{r.RoomId,r.Code}).ToArrayAsync(ct);
+        var issueIds=rows.Where(w=>w.Kind is "MAINTENANCE" or "INCIDENT")
+            .Select(w=>w.ParentWorkId??w.WorkId).Distinct().ToArray();
+        var roomIssues=issueIds.Length==0?[]:await db.WorkEvents.AsNoTracking()
+            .Where(e=>issueIds.Contains(e.WorkId)&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"))
+            .Select(e=>e.WorkId).Distinct().ToArrayAsync(ct);
         return rows.Select(w=>new ResourceDto(nameof(Entities.WorkItem),new Dictionary<string,object?>(Output.Record(w).Fields){
+            ["roomIssueId"]=roomIssues.Contains(w.ParentWorkId??w.WorkId)?w.ParentWorkId??w.WorkId:null,
             ["assetName"]=assets.FirstOrDefault(a=>a.AssetId==w.AssetId)?.Name,
             ["priorityName"]=priorities.FirstOrDefault(r=>r.ReferenceId==w.PriorityId)?.Name,
             ["roomCode"]=rooms.FirstOrDefault(r=>r.RoomId==w.RoomId)?.Code,

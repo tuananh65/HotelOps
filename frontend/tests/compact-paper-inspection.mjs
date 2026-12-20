@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
-const out = "../artifacts/paper-inspection-ui";
+const out = process.env.PAPER_INSPECTION_OUT || "../artifacts/paper-inspection-ui";
 fs.mkdirSync(out, { recursive: true });
 const base = process.env.UX_BASE || "https://127.0.0.1:5082";
 const browser = await chromium.launch({
@@ -145,23 +145,22 @@ try {
     drawer.getByRole("button", { name: "Tạo phiếu kiểm tra" }),
   ).toHaveCount(0);
   await drawer
-    .getByRole("button", { name: "Xác nhận hoàn thành", exact: true })
+    .getByRole("button", { name: "Kiểm tra phòng", exact: true })
     .click();
   const modal = page.getByRole("dialog", {
     name: "Ghi kết quả kiểm tra phòng",
   });
   await expect(modal).toContainText("checklist giấy");
-  await expect(modal.getByLabel("Kết quả", { exact: true })).toHaveValue("");
-  await expect(modal.getByRole("button", { name: "Lưu kết quả" })).toBeDisabled();
-  await modal.getByLabel("Kết quả", { exact: true }).selectOption("PASS");
-  await modal.getByRole("button", { name: "Lưu kết quả" }).click();
+  const pass = modal.getByRole("button", { name: "Đạt", exact: true });
+  await pass.click();
   await expect(modal.getByRole("alert")).toContainText("Dữ liệu đã thay đổi");
   assert.equal(work.status, "PENDING_INSPECTION");
-  await modal.getByLabel("Kết quả", { exact: true }).selectOption("FAIL");
+  await modal.getByRole("button", { name: "Không đạt", exact: true }).click();
+  await expect(modal.getByRole("button", { name: "Lưu không đạt" })).toBeDisabled();
   await expect(modal.locator("textarea")).toHaveAttribute("required", "");
-  await modal.getByLabel("Kết quả", { exact: true }).selectOption("PASS");
+  await modal.getByRole("button", { name: "Quay lại" }).click();
   await expect(modal.locator("textarea")).not.toHaveAttribute("required", "");
-  await modal.getByRole("button", { name: "Lưu kết quả" }).click();
+  await pass.click();
   await expect(modal).toHaveCount(0);
   await expect(drawer).toContainText("Hoàn thành");
   assert.equal(writes.length, 2);
@@ -231,17 +230,16 @@ try {
   await page.goto(`${base}/#work?kind=CLEANING&id=7`);
   await expect(drawer).toContainText("Dọn lại và kiểm tra lại");
   await drawer
-    .getByRole("button", { name: "Xác nhận hoàn thành", exact: true })
+    .getByRole("button", { name: "Kiểm tra phòng", exact: true })
     .click();
-  await modal.getByLabel("Kết quả", { exact: true }).selectOption("PASS");
   await expect(modal).toContainText("Sàn chưa sạch");
-  await expect(modal.getByRole("button", { name: "Lưu kết quả" })).toBeEnabled();
+  await expect(pass).toBeEnabled();
   await modal.locator("textarea").fill("Đã kiểm tra lại, sàn sạch và khô.");
   await page.screenshot({
     path: `${out}/reinspection-mobile.png`,
     fullPage: true,
   });
-  await modal.getByRole("button", { name: "Lưu kết quả" }).click();
+  await pass.click();
   await expect(modal).toHaveCount(0);
   assert.equal(writes.length, 3);
   assert.equal(writes[2].result, "PASS");

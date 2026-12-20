@@ -1,6 +1,7 @@
 import { timestamp, type Row } from "./api";
 import { instant } from "./date-display";
 import { label, personName } from "./ui";
+import { documentNumber } from "./inventory-document-model";
 
 const statuses = ["PENDING_APPROVAL", "APPROVED", "PARTIALLY_ISSUED", "FULLY_ISSUED",
   "NEEDS_INFORMATION", "DRAFT", "REJECTED", "CANCELLED", "REMAINDER_CLOSED"];
@@ -24,12 +25,13 @@ export default function MaterialRequestSummary({ row }: {row: Row}) {
   const type = row.receivingRoomId ? "Cấp phòng" : row.initial === true ? "Đầu ca"
     : row.initial === false ? "Bổ sung giữa ca" : "Yêu cầu vật tư";
   return <>
-    <strong>{row.documentNo || `Phiếu #${row.documentId}`} · {personName(row.requester, row.createdBy)}</strong>
+    <strong>{documentNumber(row)} · {personName(row.requester, row.createdBy)}</strong>
     <small>{[type, row.shiftName, row.floor, row.room && `Phòng ${row.room}`].filter(Boolean).join(" · ")}</small>
     <small>
       {row.submittedAt ? "Gửi " : "Tạo "}{timestamp(row.submittedAt || row.createdAt)}
       {row.status === "PENDING_APPROVAL" && !!waitStart(row) &&
         ` · Chờ ${minutes >= 60 ? Math.floor(minutes / 60) + " giờ " : ""}${minutes % 60} phút`}
     </small>
+    {row.rejectedBy && <small>Thủ kho {row.rejectedBy} từ chối · {timestamp(row.rejectedAt)} · {row.rejectionReason}</small>}
   </>;
 }

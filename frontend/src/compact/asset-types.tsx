@@ -34,8 +34,8 @@ export default function AssetTypes({ branch, close, created, createOnly = false 
       {!query.data?.canManage && <p>Chỉ tài khoản có quyền quản lý danh mục toàn hệ thống được tạo hoặc sửa loại tài sản.</p>}
       {!createOnly && <>
         {query.data?.canManage && <button onClick={() => { edit({}); setName(""); setCode(""); setManualCode(false); }}>Thêm loại tài sản</button>}
-        <div className="table-scroll"><table><thead><tr><th>Mã loại</th><th>Tên loại tài sản</th><th>Trạng thái</th><th>Tài sản tại chi nhánh</th><th>Thao tác</th></tr></thead>
-          <tbody>{query.data?.items.map((row: Row) => <tr key={row.referenceId}><td>{row.code}</td><td>{row.name}</td><td>{row.isActive ? "Đang dùng" : "Đã ngừng"}</td><td>{row.assetCount ?? "—"}</td><td>
+        <div className="table-scroll"><table className="mobile-records"><thead><tr><th>Mã loại</th><th>Tên loại tài sản</th><th>Trạng thái</th><th>Tài sản tại chi nhánh</th><th>Thao tác</th></tr></thead>
+          <tbody>{query.data?.items.map((row: Row) => <tr key={row.referenceId}><td data-label="Mã loại">{row.code}</td><td data-label="Tên loại tài sản">{row.name}</td><td data-label="Trạng thái">{row.isActive ? "Đang dùng" : "Đã ngừng"}</td><td data-label="Tài sản tại chi nhánh">{row.assetCount ?? "—"}</td><td data-label="Thao tác">
             {query.data?.canManage && <><button disabled={pending} onClick={() => { edit(row); setName(row.name); setCode(row.code); setManualCode(true); }}>Sửa tên</button>
               <button disabled={pending} onClick={() => void save(row, !row.isActive)}>{row.isActive ? "Ngừng sử dụng" : "Kích hoạt"}</button></>}
           </td></tr>)}</tbody></table></div>

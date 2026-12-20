@@ -36,6 +36,8 @@ export default function MaintenanceOverview({
     `${staff ? "work/technicians" : "insights/maintenance"}?branchId=${branch}`,
     revision,
   );
+  const inbox = useQuery(!staff && supervisor && can("INCIDENT_VIEW") && can("MAINTENANCE_VIEW")
+    ? `work/maintenance-inbox?branchId=${branch}&queue=waiting&page=1` : null, revision);
   const data = query.data;
   const rows = (data?.items || []).filter((r: Row) =>
     `${r.fullName} ${r.employeeCode}`
@@ -44,7 +46,7 @@ export default function MaintenanceOverview({
   );
   const metrics = [
     ["open", "Bảo trì đang mở", Wrench],
-    ["unassigned", "Chờ tiếp nhận", Users],
+    ["unassigned", "Việc bảo trì chưa giao", Users],
     ["inProgress", "Đang thực hiện", Clock],
     ["pendingReview", "Chờ nghiệm thu", ClipboardCheck],
     ["closed", "Đã nghiệm thu", ClipboardCheck],
@@ -99,7 +101,7 @@ export default function MaintenanceOverview({
                 Ca trực ngày {data.today}; trạng thái dựa trên ghi nhận thực tế.
               </p>
               <div className="table-scroll">
-                <table>
+                <table className="mobile-records">
                   <thead>
                     <tr>
                       <th>Kỹ thuật viên</th>
@@ -112,11 +114,11 @@ export default function MaintenanceOverview({
                   <tbody>
                     {rows.slice((page - 1) * 25, page * 25).map((r: Row) => (
                       <tr key={r.userId}>
-                        <td>
+                        <td data-label="Kỹ thuật viên">
                           <strong>{r.fullName}</strong>
                           <small>{r.employeeCode}</small>
                         </td>
-                        <td>
+                        <td data-label="Ca hôm nay">
                           {r.shifts.length
                             ? r.shifts.map((s: Row, i: number) => (
                                 <p key={i}>
@@ -135,9 +137,9 @@ export default function MaintenanceOverview({
                               ))
                             : "Chưa có ca"}
                         </td>
-                        <td>{r.open}</td>
-                        <td>{r.completed}</td>
-                        <td>
+                        <td data-label="Đang mở">{r.open}</td>
+                        <td data-label="Đã hoàn thành">{r.completed}</td>
+                        <td data-label="Nhận việc">
                           {r.busy
                             ? "Đang thực hiện công việc"
                             : "Không có timer đang chạy"}
@@ -158,6 +160,12 @@ export default function MaintenanceOverview({
           ) : (
             <>
               <div className="branch-metrics">
+                {inbox.data && (
+                  <a className={metricClass("unassigned")} href="#work?queue=waiting">
+                    <MetricHeading icon={Users}>Chờ tiếp nhận</MetricHeading>
+                    <strong className="branch-metric-value">{inbox.data.total}</strong>
+                  </a>
+                )}
                 {metrics
                   .filter(
                     ([key]) =>
@@ -181,7 +189,7 @@ export default function MaintenanceOverview({
         <State {...query}>
           <div className="chart-grid">
             {[
-              ["unassigned", "Chờ tiếp nhận", Users],
+              ["unassigned", "Việc bảo trì chưa giao", Users],
               ["review", "Chờ nghiệm thu", ClipboardCheck],
               ["incidents", "Sự cố ưu tiên", TriangleAlert],
             ].map(

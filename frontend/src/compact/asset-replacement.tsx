@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { api, message, type Row } from "./api";
+import { api, message, timestamp, type Row } from "./api";
+import { EvidencePhoto } from "./cleaning-completion-report";
 import { AlertPopup } from "./alert-popup";
 import { State, useQuery, Empty, Dialog } from "./ui";
 const labels: Record<string, string> = {
@@ -23,7 +24,8 @@ export function ReplacementPanel({
   const [revision, bump] = useState(0),
     [error, setError] = useState(""),
     [pending, setPending] = useState(false),
-    [rejecting, setRejecting] = useState(false);
+    [rejecting, setRejecting] = useState(false),
+    [approving, setApproving] = useState(false);
   const q = useQuery<Row>(`work/${id}/replacement`, revision);
   const d = q.data;
   return (
@@ -33,6 +35,18 @@ export function ReplacementPanel({
         {d && (
           <>
             <p>{labels[d.state] || d.state}</p>
+            {d.technicianReason && (
+              <section>
+                <strong>Không sửa được — đề xuất thay</strong>
+                <p>{d.technicianReason}</p>
+                <small>{[d.technician, timestamp(d.reportedAt)].filter(Boolean).join(" · ")}</small>
+                <div className="cleaning-photo-grid">
+                  {d.photos?.map((attachmentId: number) => (
+                    <EvidencePhoto key={attachmentId} file={{ attachmentId }} />
+                  ))}
+                </div>
+              </section>
+            )}
             {d.history.map((h: Row, index: number) => {
               let snapshot: Row = {};
               try {
@@ -43,6 +57,7 @@ export function ReplacementPanel({
               return (
                 <div key={index}>
                   <strong>{labels[h.eventType] || h.eventType}</strong>
+                  <small>{[h.actor, timestamp(h.occurredAt)].filter(Boolean).join(" · ")}</small>
                   {h.reason && <p>{h.reason}</p>}
                   {snapshot.Plan && <p>Phương án: {snapshot.Plan}</p>}
                   {snapshot.ReplacementAssetId && (
@@ -60,7 +75,7 @@ export function ReplacementPanel({
                   const form = new FormData(e.currentTarget);
                   const button = (e.nativeEvent as SubmitEvent)
                     .submitter as HTMLButtonElement | null;
-                  if (!button?.value) return;
+                  if (!button?.value || (button.value === "approve" && !approving)) return;
                   setPending(true);
                   setError("");
                   try {
@@ -100,6 +115,7 @@ export function ReplacementPanel({
                         : "Kết quả xử lý / lý do"}
                     <textarea
                       name="reason"
+                      defaultValue={d.canPropose ? d.technicianReason : ""}
                       required
                       maxLength={2000}
                       disabled={pending}
@@ -118,11 +134,10 @@ export function ReplacementPanel({
                   </label>
                 )}
                 {d.canInstall && installation && (
-                  <p>
-                    Xác nhận đã thay thế đồ vật này? Tài sản sẽ trở về trạng
-                    thái bình thường và hệ thống gửi yêu cầu kiểm tra lại cho
-                    giám sát buồng phòng.
-                  </p>
+                  <label>
+                    Chỉ xác nhận khi đã nhận và lắp thiết bị. Ghi rõ thiết bị, số máy và bảo hành mới nếu có.
+                    <textarea name="reason" required maxLength={2000} disabled={pending} />
+                  </label>
                 )}
                 <div className="actions">
                   {d.canPropose && (
@@ -135,16 +150,25 @@ export function ReplacementPanel({
                       Xác nhận, gửi OM
                     </button>
                   )}
-                  {d.canDecide && !rejecting && (
+                  {d.canDecide && !rejecting && !approving && (
+                    <button type="button" className="primary" onClick={() => setApproving(true)} disabled={pending}>
+                      Đồng ý thay mới
+                    </button>
+                  )}
+                  {approving && d.canDecide && (
+                    <>
+                    <p>Xác nhận duyệt mua cho {d.title}? Ghi nhận lắp đặt riêng sau khi nhận hàng.</p>
+                    <button type="button" disabled={pending} onClick={() => setApproving(false)}>Quay lại</button>
                     <button
                       value="approve"
                       className="primary"
                       disabled={pending}
                     >
-                      Đồng ý thay mới
+                      Xác nhận duyệt mua
                     </button>
+                    </>
                   )}
-                  {d.canDecide && !rejecting ? (
+                  {d.canDecide && !rejecting && !approving ? (
                     <button
                       type="button"
                       className="danger"
@@ -154,7 +178,7 @@ export function ReplacementPanel({
                       Từ chối
                     </button>
                   ) : (
-                    (d.canConfirm || d.canDecide) && (
+                    (d.canConfirm || (d.canDecide && rejecting)) && (
                       <button
                         value="reject"
                         className="danger"

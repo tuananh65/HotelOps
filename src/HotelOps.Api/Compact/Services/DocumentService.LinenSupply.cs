@@ -60,6 +60,37 @@ public sealed partial class DocumentService
         return id;
     }
 
+    private async Task CancelLinkedLinenWork(InventoryDocument document, Guid key, DateTime now, CancellationToken ct)
+    {
+        var marker=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="LinenSupplyRequest"
+            && a.EntityKey==document.DocumentId.ToString() && a.Action=="CREATED"
+            && a.BranchId==document.BranchId && a.ActorUserId==document.CreatedBy)
+            .Select(a=>a.AfterJson).SingleOrDefaultAsync(ct);
+        if(marker==null)return;
+        using var payload=JsonDocument.Parse(marker);
+        var workId=payload.RootElement.GetProperty("workId").GetInt64();
+        var work=await db.WorkItems.SingleOrDefaultAsync(w=>w.WorkId==workId && w.BranchId==document.BranchId
+            && w.Kind=="INTERNAL_REQUEST" && w.CreatedBy==document.CreatedBy,ct);
+        if(work==null||WorkRules.Terminal.Contains(work.Status))return;
+        var previous=work.Status;
+        var reason=document.Status=="REJECTED" ? $"Phiếu #{document.DocumentId} bị từ chối" : $"Phiếu #{document.DocumentId} đã hủy";
+        // Work intervals must close before either the assignment or its work item.
+        foreach(var interval in await db.WorkIntervals.Where(t=>t.WorkId==workId&&t.ClosedAt==null).ToArrayAsync(ct)){
+            interval.ClosedAt=interval.EffectiveEndedAt=now;
+            interval.ClosedBy=actor.Id;
+            interval.CloseReason="CANCEL";
+        }
+        await db.SaveChangesAsync(ct);
+        foreach(var assignment in await db.WorkAssignments.Where(a=>a.WorkId==workId&&a.AssignmentStatus=="ACTIVE").ToArrayAsync(ct)){
+            assignment.AssignmentStatus="CANCELLED";
+            assignment.EndedAt=now;
+        }
+        work.Status=WorkRules.Transition(work.Kind,previous,"cancel");
+        db.WorkEvents.Add(new WorkEvent{BranchId=work.BranchId,WorkId=workId,ActorUserId=actor.Id,EventType="CANCEL",
+            OperationKey=key,FromStatus=previous,ToStatus=work.Status,Reason=reason,OccurredAt=now,ProgressPercent=work.ProgressPercent});
+        audit.Add("Work",workId,"CANCEL",work.BranchId,after:new{work.Status,reason},key:key);
+    }
+
     private async Task<bool> IsAuthorizedLinenLine(InventoryDocument document,long itemId,CancellationToken ct)
     {
         if(document.SourceWorkId!=null||document.ReceivingRoomId!=null||document.CreatedBy!=actor.Id)return false;

@@ -47,7 +47,14 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         if(!all)await access.Require(permission,branchId,true,ct);
         Output.Require(!cleaningCurrent||kind is "CLEANING" or "REWORK","CLEANING_KIND_REQUIRED",400);
         var query=db.WorkItems.AsNoTracking().Where(w=>(branchId==null?db.Branches.Any(b=>b.BranchId==w.BranchId&&b.IsActive):w.BranchId==branchId)&&(cleaningCurrent?(w.Kind=="CLEANING"||w.Kind=="REWORK"):w.Kind==kind));
-        if(cleaningCurrent)query=query.Where(w=>!WorkRules.Terminal.Contains(w.Status));
+        if(cleaningCurrent)
+            query=query.Where(w=>!WorkRules.Terminal.Contains(w.Status) &&
+                !(w.Kind=="CLEANING" && w.Status=="REWORK_REQUIRED" &&
+                    db.WorkItems.Any(r=>r.Kind=="REWORK" && r.ParentWorkId==w.WorkId &&
+                        r.BranchId==w.BranchId && r.TurnoverNo==w.TurnoverNo && !WorkRules.Terminal.Contains(r.Status))) &&
+                !(w.Kind=="REWORK" && w.Status=="PENDING_REINSPECTION" &&
+                    db.WorkItems.Any(r=>r.Kind=="REWORK" && r.ParentWorkId==w.ParentWorkId &&
+                        r.BranchId==w.BranchId && r.WorkId>w.WorkId && !WorkRules.Terminal.Contains(r.Status))));
         if(kind=="INTERNAL_REQUEST")query=VisibleRequests(query);
         if(!all||mine)query=query.Where(w=>w.CreatedBy==actor.Id||db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&(a.AssignmentStatus=="ACTIVE"||((kind=="INTERNAL_REQUEST"||kind=="MAINTENANCE")&&(a.AssignmentStatus=="COMPLETED"||(w.Status=="CANCELLED"&&a.AssignmentStatus=="CANCELLED")))))
             ||db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="HANDOVER_OFFERED"&&e.RecipientUserId==actor.Id&&!db.WorkEvents.Any(d=>d.RelatedEventId==e.WorkEventId&&(d.EventType=="HANDOVER_ACCEPTED"||d.EventType=="HANDOVER_REJECTED"))));
@@ -71,7 +78,17 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         if(to!=null)query=query.Where(w=>w.CreatedAt<to);
         Output.Require(from==null||to==null||from<to,"INVALID_DATE_RANGE",400);
         if(status!=null)query=query.Where(w=>w.Status==status);page=Math.Max(page,1);pageSize=Math.Clamp(pageSize,1,100);
-        var ordered=sort switch{"latest"=>query.OrderByDescending(w=>w.WorkId),"due"=>query.OrderBy(w=>w.DueAt==null).ThenBy(w=>w.DueAt).ThenByDescending(w=>w.WorkId),"title"=>query.OrderBy(w=>w.Title).ThenByDescending(w=>w.WorkId),_=>throw new ApiException(400,"INVALID_WORK_SORT")};
+        var pinned = query.OrderByDescending(w => w.Status == "IN_PROGRESS")
+            .ThenBy(w => w.CompletedAt != null);
+        var ordered=sort switch {
+            "due" when cleaningCurrent => pinned.ThenBy(w=>w.DueAt==null).ThenBy(w=>w.DueAt).ThenBy(w=>w.WorkId),
+            "room" when cleaningCurrent => pinned.ThenBy(w=>db.Rooms.Where(r=>r.RoomId==w.RoomId)
+                .Select(r=>r.Code).FirstOrDefault()).ThenBy(w=>w.WorkId),
+            "latest" => query.OrderByDescending(w=>w.WorkId),
+            "due" => query.OrderBy(w=>w.DueAt==null).ThenBy(w=>w.DueAt).ThenByDescending(w=>w.WorkId),
+            "title" => query.OrderBy(w=>w.Title).ThenByDescending(w=>w.WorkId),
+            _=>throw new ApiException(400,"INVALID_WORK_SORT")
+        };
         var rows=await ordered.Skip((page-1)*pageSize).Take(pageSize).ToArrayAsync(ct);
         var records=await MaintenanceRows(rows,ct);
         return new PageDto<ResourceDto>(records,await query.CountAsync(ct),page,pageSize);
@@ -202,11 +219,15 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         var assignees=await (from a in db.WorkAssignments.AsNoTracking() join u in db.Users on a.AssigneeUserId equals u.UserId
             where allIds.Contains(a.WorkId)&&a.AssignmentStatus=="ACTIVE" select new{a.WorkId,u.UserId,u.FullName}).ToArrayAsync(ct);
         var timeZone=await db.Branches.AsNoTracking().Where(b=>b.BranchId==branchId).Select(b=>b.Timezone).SingleAsync(ct);
-        var overloadAlerts=rows.Where(w=>w.WorkId is long id && workloads.GetValueOrDefault(id) is { OverCapacity:true } or { EstimateUncertain:true })
+        var now = Now;
+        var overloadAlerts=rows.Where(w=>w.WorkId is long id && w.DueAt != null &&
+                workloads.GetValueOrDefault(id) is { } load &&
+                (w.DueAt <= now || w.DueAt > load.CutoffAt || load is { OverCapacity:true, EstimateUncertain:false }))
             .GroupBy(w=>workloads[w.WorkId!.Value].AssigneeUserId)
             .Select(group=>new {
                 assignee=assignees.FirstOrDefault(a=>a.UserId==group.Key)?.FullName,
                 floors=string.Join(", ",group.Select(w=>w.Floor).Where(f=>f!=null).Distinct()),
+                deadlines=group.OrderBy(w=>w.DueAt).Select(w=>new{w.WorkId,w.Room,w.DueAt,overdue=w.DueAt<=now}),
                 workload=workloads[group.First().WorkId!.Value]
             }).ToArray();
         rows=ordered.Skip((page-1)*50).Take(50).ToArray();

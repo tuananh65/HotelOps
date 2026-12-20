@@ -8,6 +8,7 @@ import {
   audienceKey,
   hoursText,
   protectedCycles,
+  housekeepingConflicts,
   shiftAudiences,
   shiftTime,
   workdayMessage,
@@ -157,6 +158,9 @@ export default function WorkdaySettings({
         />
         Hiện ca đã xóa / ngừng sử dụng
       </label>
+      {housekeepingConflicts(shifts).map((conflict, index) => (
+        <p role="alert" key={index}>{conflict}. Kiểm tra lịch đã phân trước khi ngừng ca thừa.</p>
+      ))}
       {target?.roleCode === "HK_STAFF" && !cycles.has(selected) ? (
         <p role="status">
           Cần đủ ba ca 8 giờ để phân lịch mới. Chọn Cấu hình 3 ca để bổ sung ca

@@ -64,7 +64,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             :query.Where(d=>branchId==null?db.Branches.Any(b=>b.BranchId==d.BranchId&&b.IsActive):d.BranchId==branchId);
         page=Math.Max(page,1);pageSize=Math.Clamp(pageSize,1,100);
         if(!string.IsNullOrWhiteSpace(status)&&!(kind=="TRANSFER"&&status is "IN_TRANSIT" or "PARTIALLY_RECEIVED" or "RECEIVED"))query=query.Where(d=>d.Status==status);
-        if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();query=query.Where(d=>d.DocumentNo.Contains(term)||(d.Reason!=null&&d.Reason.Contains(term)));}
+        if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();query=query.Where(d=>d.DocumentId.ToString()==term||d.DocumentNo.Contains(term)||(d.Reason!=null&&d.Reason.Contains(term)));}
         Output.Require(sort is "latest" or "oldest" or "number" || kind=="MATERIAL_REQUEST" && sort is "waiting" or "status","INVALID_SORT",400);
         Output.Require(from==null||to==null||from<=to,"INVALID_DATE_RANGE",400);
         if(from!=null)query=query.Where(d=>d.CreatedAt>=from);if(to!=null)query=query.Where(d=>d.CreatedAt<=to);
@@ -185,7 +185,7 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         line.ItemId=r.ItemId;line.UnitId=r.UnitId;line.ConversionFactor=factor;line.ActualQty=r.Quantity;line.RequestedQty=d.Kind is "MATERIAL_REQUEST" or "REPLENISHMENT" or "TRANSFER_REQUEST"?r.Quantity:null;
         line.UnitCost=r.UnitCost;line.SourceLineId=r.SourceLineId;line.CountedQty=r.CountedQty;
         if(d.Kind=="STOCKTAKE"){
-            Output.Require(d.SourceWarehouseId!=null&&r.CountedQty!=null,"WAREHOUSE_AND_COUNT_REQUIRED",400);
+            Output.Require(d.SourceWarehouseId!=null&&(lineId==null||r.CountedQty!=null),"WAREHOUSE_AND_COUNT_REQUIRED",400);
             Output.Require(!await db.InventoryDocumentLines.AnyAsync(l=>l.DocumentId==id&&l.ItemId==r.ItemId&&l.LineId!=line.LineId,ct),"DUPLICATE_STOCKTAKE_ITEM",409);
             // A count edits the observed quantity, never silently refreshes the stock snapshot.
             // Posting adjustments still rejects stock movements made since this snapshot.
@@ -229,8 +229,8 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
                 d.Status="PENDING_APPROVAL";
                 if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null){
                     foreach(var recipient in await RequireMaterialStorekeeperQueue(d.BranchId,ct))
-                        notifications.Add(d.BranchId,recipient,"PENDING_APPROVAL",d.DocumentNo,null,id,r.OperationKey);
-                }else if(d.Kind!="TRANSFER_REQUEST")await notifications.ForPermission(d.BranchId,"MR_APPROVE_L1","PENDING_APPROVAL",d.DocumentNo,null,id,r.OperationKey,ct);
+                        notifications.Add(d.BranchId,recipient,"PENDING_APPROVAL",$"Phiếu #{id}",null,id,r.OperationKey);
+                }else if(d.Kind!="TRANSFER_REQUEST")await notifications.ForPermission(d.BranchId,"MR_APPROVE_L1","PENDING_APPROVAL",$"Phiếu #{id}",null,id,r.OperationKey,ct);
                 break;
             case "approve-and-issue":
             case "approve":
@@ -253,7 +253,10 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             case "reject":
                 if(d.Kind=="MATERIAL_REQUEST")Output.Require(d.ApprovedBy==null&&d.ClosedAt==null,"INVALID_DOCUMENT_TRANSITION");
                 Output.Reason(r.Reason);Output.Require(d.Status=="PENDING_APPROVAL"||d.Status=="DRAFT"&&d.ApprovedBy==null&&await ConsumableReduction(d,ct),"INVALID_DOCUMENT_TRANSITION");
-                Output.Require(d.CreatedBy!=actor.Id,"INDEPENDENT_APPROVER_REQUIRED",403);d.Status="REJECTED";d.Reason=r.Reason;break;
+                Output.Require(d.CreatedBy!=actor.Id,"INDEPENDENT_APPROVER_REQUIRED",403);
+                d.Status="REJECTED";
+                if(d.Kind!="MATERIAL_REQUEST")d.Reason=r.Reason;
+                break;
             case "request-information":
                 Output.Reason(r.Reason);Output.Require(d.Kind=="MATERIAL_REQUEST"&&d.Status=="PENDING_APPROVAL","INVALID_DOCUMENT_TRANSITION");d.Status="NEEDS_INFORMATION";break;
             case "count":Output.Require(d.Kind=="STOCKTAKE"&&d.Status=="IN_PROGRESS"&&lines.All(l=>l.CountedQty!=null),"COUNT_INCOMPLETE");d.Status="COUNTED";break;
@@ -272,8 +275,18 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             await IssueApprovedRequest(d,lines,r,ct);
             return (object)Output.Record(d);
         }
+        if(d.Kind=="MATERIAL_REQUEST"&&action is "reject" or "cancel")
+            await CancelLinkedLinenWork(d,r.OperationKey,now,ct);
         await Event(d,action.ToUpperInvariant(),r.OperationKey,r.Reason,ct);
         if(TransferKind(d.Kind))await NotifyTransfer(d,action,r.OperationKey,ct);
+        else if(d.Kind=="MATERIAL_REQUEST"){
+            if(action!="submit"&&d.CreatedBy!=actor.Id){
+                var handler=await db.Users.Where(u=>u.UserId==actor.Id).Select(u=>u.FullName).SingleAsync(ct);
+                var reason=r.Reason?.Trim().ReplaceLineEndings(" ");
+                var subject=$"Phiếu #{id} · {handler}"+(string.IsNullOrEmpty(reason)?"":$" · {reason}");
+                notifications.Add(d.BranchId,d.CreatedBy,"DOCUMENT_"+action.ToUpperInvariant(),subject,null,id,r.OperationKey);
+            }
+        }
         else notifications.Add(d.BranchId,d.CreatedBy,"DOCUMENT_"+action.ToUpperInvariant(),d.DocumentNo,null,id,r.OperationKey);
         await db.SaveChangesAsync(ct);return (object)Output.Record(d);
     },ct);
@@ -374,8 +387,8 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         await db.SaveChangesAsync(ct);
         foreach(var movement in pending){db.StockMovements.Add(movement);await db.SaveChangesAsync(ct);await new StockBatchAccounting(db,clock).Post(d,movement,ct);}
         if(d.Kind=="ISSUE"&&source!=null&&await IsPersonalRequest(source,ct)){
-            await new StaffSupplyService(db,access,actor,atomic,audit,clock,this).CreditPersonalIssue(d,source,r.OperationKey,ct);
-            notifications.Add(source.BranchId,source.CreatedBy,"DOCUMENT_POST","Vật tư đã được xuất kho và cộng vào Vật tư của tôi",null,source.DocumentId,r.OperationKey);
+            await new StaffSupplyService(db,access,actor,atomic,audit,clock,this).ValidatePersonalIssue(d,source,ct);
+            notifications.Add(source.BranchId,source.CreatedBy,"DOCUMENT_POST",$"Phiếu #{source.DocumentId} · Kho đã xuất hàng. Mở Vật tư của tôi để xác nhận số lượng thực nhận.",null,source.DocumentId,r.OperationKey);
         }
         var fulfillmentSource=source;
         if(d.Kind=="REVERSAL"&&source?.SourceDocumentId!=null)

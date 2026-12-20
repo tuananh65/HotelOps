@@ -6,7 +6,7 @@ export function TransferProgress({ rows }: { rows: Row[] }) {
     <section aria-label="Đối soát điều chuyển">
       <h3>Đối soát lượng gửi và thực nhận</h3>
       <div className="table-scroll">
-        <table>
+        <table className="mobile-records">
           <thead>
             <tr>
               <th>Vật tư</th>

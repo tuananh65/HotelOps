@@ -59,7 +59,8 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
                     room = db.Rooms.Where(r => r.BranchId == branch && r.RoomId == w.RoomId).Select(r => r.Code).FirstOrDefault(),
                     waitingHandover = handovers.Any(e => e.WorkId == w.WorkId)
                 }).ToArrayAsync(ct) : [];
-            var view=new {row.AssignmentId,row.ShiftId,row.BranchId,row.Name,row.WorkDate,row.Status,row.StartedAt,row.EndedAt,row.RowVersion,returnDueAt=(DateTime?)null,canEnd=row.Status=="WORKING"&&endBlockedReason==null,endBlockedReason,blockingWork};
+            var heldItems = row.Status=="WORKING" ? await supplies.HeldAtClose(row.AssignmentId,branch,ct) : null;
+            var view=new {heldItems,row.AssignmentId,row.ShiftId,row.BranchId,row.Name,row.WorkDate,row.Status,row.StartedAt,row.EndedAt,row.RowVersion,returnDueAt=(DateTime?)null,canEnd=row.Status=="WORKING"&&endBlockedReason==null,endBlockedReason,blockingWork};
             if(row.Status=="WORKING")active=view;else pendingReconciliations.Add(view);
         }
         var zone=await db.Branches.Where(b=>b.BranchId==branch).Select(b=>b.Timezone).SingleAsync(ct);

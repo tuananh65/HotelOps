@@ -13,6 +13,7 @@ export type ActiveShift = {
   startedAt: string;
   rowVersion: string;
   canEnd: boolean;
+  heldItems?: { name: string; quantity: number; status?: string }[];
   endBlockedReason?: string | null;
   blockingWork?: {workId: number; kind: string; title: string; status: string; room?: string; waitingHandover: boolean}[];
 };

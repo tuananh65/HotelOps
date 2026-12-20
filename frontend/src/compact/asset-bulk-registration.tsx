@@ -65,8 +65,8 @@ export default function AssetBulkRegistration({ branch, close, saved }: {
           <p>{preview.typeName} · {assetConditionLabel(preview.condition)}</p>
           <p role="status">{preview.selectedRooms} phòng đã chọn · {preview.roomsNeedingAssets} cần bổ sung · {preview.coveredRooms} đã đủ · {preview.total} tài sản mới</p>
           {!preview.total && <p>Các phòng đã đủ số lượng tài sản mục tiêu.</p>}
-          <div className="asset-preview-scroll"><table><thead><tr><th>Phòng</th><th>Bộ phận</th><th>Hiện có</th><th>Thêm</th><th>Sau lưu</th><th>Tên và mã dự kiến</th></tr></thead><tbody>
-            {preview.rooms.map((r: Row) => <tr key={r.roomId ?? "outside"}><td>{r.roomCode || "Ngoài phòng"}{r.roomType && <small>{r.roomType}</small>}</td><td>{r.department}</td><td>{r.existing}</td><td>{r.add}</td><td>{r.after}</td><td>{r.name}<details><summary>{r.codes.length} mã dự kiến</summary>{r.codes.map((code: string) => <div key={code}>{code}</div>)}</details></td></tr>)}
+          <div className="asset-preview-scroll"><table className="mobile-records"><thead><tr><th>Phòng</th><th>Bộ phận</th><th>Hiện có</th><th>Thêm</th><th>Sau lưu</th><th>Tên và mã dự kiến</th></tr></thead><tbody>
+            {preview.rooms.map((r: Row) => <tr key={r.roomId ?? "outside"}><td data-label="Phòng">{r.roomCode || "Ngoài phòng"}{r.roomType && <small>{r.roomType}</small>}</td><td data-label="Bộ phận">{r.department}</td><td data-label="Hiện có">{r.existing}</td><td data-label="Thêm">{r.add}</td><td data-label="Sau lưu">{r.after}</td><td data-label="Tên và mã dự kiến">{r.name}<details><summary>{r.codes.length} mã dự kiến</summary>{r.codes.map((code: string) => <div key={code}>{code}</div>)}</details></td></tr>)}
           </tbody></table></div>
           <p>Mã xem trước chưa được giữ chỗ. Hệ thống kiểm tra lại khi lưu.</p>
           {uncertain && <p role="alert">Chưa rõ kết quả. Thử lại cùng yêu cầu để tránh ghi nhận trùng.</p>}

@@ -135,7 +135,9 @@ export function useDomainRequests(
         (!term ||
           r.title.toLocaleLowerCase("vi").includes(term) ||
           (r.domain === "materials" &&
-            r.number?.toLocaleLowerCase("vi").includes(term))) &&
+            (r.number?.toLocaleLowerCase("vi").includes(term) ||
+             r.reason?.toLocaleLowerCase("vi").includes(term) ||
+             String(r.documentId).includes(term)))) &&
         (queue === "mine"
           ? r.createdBy === userId
           : queue === "action"

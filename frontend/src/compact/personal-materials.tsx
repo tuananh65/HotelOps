@@ -37,7 +37,7 @@ export default function PersonalMaterials() {
       <button onClick={() => setForm("additional")}>Bổ sung vật tư giữa ca</button>
     </div>}
     {maintenance && !hk && <p>Yêu cầu vật tư tại công việc bảo trì được giao khi cần sử dụng. Công việc không cần vật tư vẫn thực hiện bình thường.</p>}
-    <p>{hk ? "Thủ kho xác nhận xuất và bàn giao thì vật tư mới được cộng. Amenities và đồ vải ghi tại checklist phòng; vật tư vệ sinh ghi dùng tại đây. Kết thúc ca hoàn phần còn giữ đủ điều kiện về kho." : "Chỉ lượng đã xác nhận thực nhận mới được sử dụng. Đề nghị trả cần thủ kho xác nhận."}</p>
+    <p>{hk ? "Kiểm đếm và xác nhận thực nhận để cộng vật tư vào ca. Ghi đồ dùng và đồ vải tại phòng, vật tư vệ sinh tại đây. Cuối ca, thủ kho đếm lại trước khi hoàn kho." : "Chỉ lượng đã xác nhận thực nhận mới được sử dụng. Đề nghị trả cần thủ kho xác nhận."}</p>
     {form && canRequest && <PersonalMaterialRequest key={`${branch}:${form}`} initial={form === "initial"} close={() => setForm(null)} saved={() => { setForm(null); setPage(1); refresh(n => n + 1); }}/>}
     <ShiftSupplyBalances key={`${branch}:${profile.user.fields.userId}`} branch={branch} userId={profile.user.fields.userId} assignmentIds={[]} revision={revision} currentShift={hk}/>
     {hk && <details><summary>Lịch sử yêu cầu vật tư và đồ dùng phòng</summary>

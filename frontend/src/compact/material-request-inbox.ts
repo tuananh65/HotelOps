@@ -48,6 +48,7 @@ export function materialRequestInboxRow(
     queueLabel:
       !completed && !rejected && preparing ? "Người tạo yêu cầu" : undefined,
     updatedAt:
+      document.rejectedAt ||
       document.closedAt ||
       document.postedAt ||
       document.approvedAt ||
@@ -61,6 +62,32 @@ export function materialRequestInboxRow(
     completed,
     rejected,
   };
+}
+
+/** Group only records already visible in this queue, using the original submission links. */
+export function groupMaterialSubmissions(rows: Row[]): Row[] {
+  const byId = new Map(rows.filter((r) => r.domain === "materials").map((r) => [r.documentId, r]));
+  const byWork = new Map(rows.filter((r) => r.requestType === "GENERAL_INTERNAL_REQUEST" && !r.structured)
+    .map((r) => [r.workId, r]));
+  const grouped = new Map<Row, Row>();
+  const submissions = [...byId.values()].sort((a, b) => (b.submission?.length || 0) - (a.submission?.length || 0));
+  for (const row of submissions) {
+    if (grouped.has(row)) continue;
+    if (!row.submission?.length) continue;
+    const members: Row[] = [];
+    for (const part of row.submission) {
+      const doc = byId.get(part.resource === "document" ? part.id : part.documentId);
+      if (!doc || doc.branchId !== row.branchId || doc.createdBy !== row.createdBy) continue;
+      members.push(doc);
+      if (part.resource !== "work") continue;
+      const work = byWork.get(part.id);
+      if (work && work.branchId === row.branchId && work.createdBy === row.createdBy) members.push(work);
+    }
+    if (members.length < 2 || !members.includes(row)) continue;
+    const group = { ...row, members };
+    for (const member of members) grouped.set(member, group);
+  }
+  return Array.from(new Set(rows.map((row) => grouped.get(row) || row)));
 }
 
 /** A source work link alone may be maintenance; only an actual workflow row represents it. */

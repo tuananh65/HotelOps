@@ -4,6 +4,7 @@ import { action, api, ApiError, message, type Row } from "./api";
 import { useAuth } from "./auth";
 import { p0Errors } from "./p0-error-messages";
 import { ConfirmPopup } from "./ui";
+import { documentNumber } from "./inventory-document-model";
 
 type Decision = {
   command: "approve-and-issue" | "reject";
@@ -156,10 +157,24 @@ export default function MaterialRequestDecision({
               />
             </label>
           ) : (
-            <p>
-              Khi bạn duyệt phiếu {doc?.documentNo}, hệ thống sẽ xuất đủ vật tư
-              theo yêu cầu và trừ tồn kho ngay.
-            </p>
+            <>
+              <p>Khi bạn duyệt phiếu {documentNumber(doc)}, hệ thống sẽ xuất đủ vật tư theo yêu cầu và trừ tồn kho ngay.</p>
+              <ul>
+                {detail?.lines?.map(({ fields: line }: Row) => {
+                  const item = detail.inventory?.lines?.find((i: Row) => i.lineId === line.lineId)
+                    || detail.history?.lines?.find((i: Row) => i.lineId === line.lineId);
+                  const quantity = line.requestedQty ?? line.actualQty;
+                  return <li key={line.lineId}>
+                    {item?.name || `Vật tư #${line.itemId}`} · Xin {quantity} {item?.unit}
+                    {item?.availableQty != null && (
+                      <strong> · Kho còn {item.availableQty} {item.unit} có thể cấp
+                        {quantity > item.availableQty && " · Không đủ để xuất toàn bộ"}
+                      </strong>
+                    )}
+                  </li>;
+                })}
+              </ul>
+            </>
           )}
           {changed && !pending ? (
             <p role="alert">

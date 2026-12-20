@@ -56,6 +56,8 @@ test("OM approves without reason then confirms installed replacement before subm
       content: bundle.outputFiles.find((f) => f.path.endsWith(".js")).text,
     });
     await page.getByRole("button", { name: "Đồng ý thay mới" }).click();
+    assert.equal(writes.length, 0);
+    await page.getByRole("button", { name: "Xác nhận duyệt mua" }).click();
     await expect(page).toHaveURL(/#assets\?replacement=7$/);
     assert.equal(writes[0].body.reason, null);
     install = true;
@@ -65,11 +67,15 @@ test("OM approves without reason then confirms installed replacement before subm
       content: bundle.outputFiles.find((f) => f.path.endsWith(".js")).text,
     });
     assert.equal(await page.getByRole("combobox").count(), 0);
+    await page.getByRole("button", { name: "Xác nhận đã thay và gửi kiểm tra" }).click();
+    assert.equal(writes.length, 1);
+    await page.getByRole("textbox").fill("Đã lắp thiết bị tại phòng");
     await page
       .getByRole("button", { name: "Xác nhận đã thay và gửi kiểm tra" })
       .click();
     await expect.poll(() => writes.length).toBe(2);
     assert.equal(writes[1].body.replacementAssetId, null);
+    assert.equal(writes[1].body.reason, "Đã lắp thiết bị tại phòng");
     assert.ok(writes[1].url.endsWith("/install"));
   } finally {
     await browser.close();

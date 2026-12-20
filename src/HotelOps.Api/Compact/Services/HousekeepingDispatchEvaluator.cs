@@ -6,6 +6,7 @@ namespace HotelOps.Api.Compact.Services;
 public static class HousekeepingDispatchEvaluator
 {
     public const int DefaultDurationMinutes = 30;
+    public const int ReturnBufferMinutes = 15;
     public sealed record Job(long WorkId, bool Started, DateTime? PlannedStartAt, DateTime? DueAt,
         bool IsCrossFloorSupport = false, bool IsCurrentLocalWork = false, TimeSpan? Worked = null);
     public sealed record Load(DateTime? AvailableAt, long? CurrentWorkId, long? NextWorkId, string? Blocker, int QueuedCount);
@@ -25,7 +26,7 @@ public static class HousekeepingDispatchEvaluator
         return minutes is 20 or 25 or 30 ? (int)minutes : null;
     }
 
-    public static DateTime Cutoff(DateTime shiftEndAt) => shiftEndAt.AddMinutes(-15);
+    public static DateTime Cutoff(DateTime shiftEndAt) => shiftEndAt.AddMinutes(-ReturnBufferMinutes);
 
     public static Load EvaluateLoad(DateTime now, IEnumerable<Job> jobs)
     {
@@ -33,7 +34,7 @@ public static class HousekeepingDispatchEvaluator
         var current = rows.Where(j => j.Started).ToArray();
         var next = rows.Where(j => !j.Started).ToArray();
         var currentId = current.FirstOrDefault()?.WorkId;
-        var nextId = next.FirstOrDefault()?.WorkId;
+        var nextId = next.OrderBy(j => j.DueAt ?? DateTime.MaxValue).ThenBy(j => j.WorkId).FirstOrDefault()?.WorkId;
         string? blocker = current.Length > 1 ? "CLEANING_LEGACY_OVERLOAD" : null;
         var available = now;
         foreach (var job in rows)

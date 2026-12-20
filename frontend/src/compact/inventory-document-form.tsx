@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "./auth";
 import { action, type Row } from "./api";
 import { ConfirmationActions, State, useQuery } from "./ui";
-import { documentNames } from "./inventory-document-model";
+import { documentNames, documentNumber } from "./inventory-document-model";
 
 type Props = {
   form: { type: string; line?: Row; target?: string };
@@ -47,7 +47,9 @@ export default function InventoryDocumentForm({
       ]),
     ),
   );
-  const [destination, setDestination] = useState("");
+  const [destination, setDestination] = useState(
+    kind === "RECEIPT" && options.warehouses.length === 1 ? String(options.warehouses[0].warehouseId) : "",
+  );
   const actualKind = doc?.kind || kind;
   const baseItem = options.items.find((i: Row) => i.itemId === itemId);
   const unit = options.references.find(
@@ -94,6 +96,8 @@ export default function InventoryDocumentForm({
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
+          const delivery = String(data.get("delivery") || "").trim();
+          const reason = String(data.get("reason") || "").trim();
           submit("documents", {
             branchId: branch,
             kind,
@@ -110,7 +114,7 @@ export default function InventoryDocumentForm({
               : null,
             supplierName: data.get("supplierName") || null,
             expectedOn: data.get("expectedOn") || null,
-            reason: data.get("reason"),
+            reason: delivery ? [`Phiếu giao: ${delivery}`, reason].filter(Boolean).join("\n") : reason || null,
           });
         }}
       >
@@ -140,9 +144,14 @@ export default function InventoryDocumentForm({
             <input name="expectedOn" type="date" />
           </label>
         )}
+        {kind === "RECEIPT" && (
+          <label>Số phiếu giao (lưu trong ghi chú)
+            <input name="delivery" maxLength={100} />
+          </label>
+        )}
         <label>
-          Lý do
-          <textarea name="reason" maxLength={2000} required />
+          {kind === "RECEIPT" ? "Ghi chú" : "Lý do"}
+          <textarea name="reason" maxLength={kind === "RECEIPT" ? 1880 : 2000} required={kind !== "RECEIPT"} />
         </label>
         {kind === "TRANSFER" && (
           <p>Chuyển giữa hai kho được phép trong cùng chi nhánh.</p>
@@ -154,7 +163,7 @@ export default function InventoryDocumentForm({
             (kind === "TRANSFER" && String(warehouseId) === destination)
           }
         >
-          Tạo bản nháp
+          {kind === "RECEIPT" ? "Lưu bản nháp" : "Tạo bản nháp"}
         </button>
       </form>
     );
@@ -191,7 +200,7 @@ export default function InventoryDocumentForm({
         }}
       >
         <p>
-          Tạo {documentNames[target].toLowerCase()} từ {doc?.documentNo}. Bản
+          Tạo {documentNames[target].toLowerCase()} từ {documentNumber(doc!)}. Bản
           nháp chưa thay đổi tồn kho.
         </p>
         {target === "ISSUE" && context?.receivingRoom && (

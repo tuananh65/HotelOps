@@ -42,6 +42,21 @@ export function workdayParams(
 
 export const housekeepingStarts = [0, 480, 960];
 
+export function housekeepingConflicts(shifts: Row[]) {
+  const active = shifts.filter(s => s.isActive && s.roleCode === "HK_STAFF");
+  const conflicts: string[] = [];
+  const describe = (s: Row) => s.name + " (" + shiftTime(s.startMinute) + "–" + shiftTime(s.endMinute) + ")";
+  active.forEach((a, index) => {
+    for (const b of active.slice(index + 1)) {
+      if (audienceKey(a) !== audienceKey(b)) continue;
+      if ([-1440, 0, 1440].some(offset =>
+        a.startMinute < b.endMinute + offset && b.startMinute + offset < a.endMinute))
+        conflicts.push(describe(a) + " trùng " + describe(b));
+    }
+  });
+  return conflicts;
+}
+
 export function protectedCycles(shifts: Row[]) {
   const groups = new Map<string, Row[]>();
   for (const shift of shifts) {

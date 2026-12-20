@@ -39,6 +39,10 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
         await access.Require("IR_VIEW",branch,true,ct);
         Output.Require(queue is "mine" or "action" or "progress" or "completed" or "rejected" or "all","INVALID_REQUEST_QUEUE",400);
         var query=await Visible(branch,ct);
+        // Keep independent access to children when the parent is outside this user’s scope.
+        var visibleRoots=query.Where(w=>w.Kind=="INCIDENT").Select(w=>w.WorkId);
+        query=query.Where(w=>!db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId
+            &&r.ParentRequestWorkId!=null&&visibleRoots.Contains(r.ParentRequestWorkId.Value)));
         var roleIds=await ActorRoles(branch,ct);
         if(queue=="action"&&await access.HasRole("OPERATION_MANAGER",branch,ct))query=query.Where(w=>db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId&&(r.RequestType==ReplenishmentType||r.RequestType==RefillType)));
         // Reads expose stale claims to the next shift without silently changing their owner.

@@ -159,6 +159,12 @@ export default function Insights({
         ? lines.map((line: Row) => ({ ...header, ...line }))
         : [header];
     });
+  async function openNotification(row: Row, target: string) {
+    if (!row.readAt && !row.requiresAcknowledgment) {
+      await api(`notifications/${row.notificationId}/read`, {});
+    }
+    location.hash = target;
+  }
   const currentReportPage = Math.min(
     reportPage,
     Math.max(1, Math.ceil(rows.length / 25)),
@@ -317,18 +323,18 @@ export default function Insights({
                               "ROOM_ISSUE_ASSET_PURCHASE_",
                             )
                           ) {
-                            location.hash = `requests?domain=missing-assets&id=${r.workId}`;
+                            await openNotification(r, `requests?domain=missing-assets&id=${r.workId}`);
                             return;
                           }
                           if (
                             operationsManager &&
                             r.notificationType?.startsWith("REPLACEMENT_")
                           ) {
-                            location.hash = `requests?domain=replacement&id=${r.workId}`;
+                            await openNotification(r, `requests?domain=replacement&id=${r.workId}`);
                             return;
                           }
                           if (r.notificationType?.startsWith("ROOM_ISSUE_")) {
-                            location.hash = `room-issues?id=${r.workId}`;
+                            await openNotification(r, `room-issues?id=${r.workId}`);
                             return;
                           }
                           const d = await api(`work/${r.workId}`);
@@ -338,10 +344,10 @@ export default function Insights({
                                 e.fields.eventType === "ROOM_ISSUE_REPORTED",
                             )
                           ) {
-                            location.hash = `room-issues?id=${r.workId}`;
+                            await openNotification(r, `room-issues?id=${r.workId}`);
                             return;
                           }
-                          location.hash = `work?kind=${encodeURIComponent(d.work.fields.kind)}&id=${r.workId}`;
+                          await openNotification(r, `work?kind=${encodeURIComponent(d.work.fields.kind)}&id=${r.workId}`);
                         } catch (e) {
                           setError(message(e));
                         } finally {
@@ -349,7 +355,7 @@ export default function Insights({
                         }
                       }}
                     >
-                      Chi tiết
+                      Xem
                     </button>
                   )}
                   {!r.workId && r.documentId && (
@@ -360,7 +366,9 @@ export default function Insights({
                         setError("");
                         try {
                           const detail = await api(`documents/${r.documentId}`);
-                          location.hash = `documents?kind=${encodeURIComponent(detail.document.fields.kind)}&id=${r.documentId}`;
+                          await openNotification(r, detail.document.fields.kind === "MATERIAL_REQUEST"
+                            ? `requests?tab=materials&kind=MATERIAL_REQUEST&id=${r.documentId}`
+                            : `documents?kind=${encodeURIComponent(detail.document.fields.kind)}&id=${r.documentId}`);
                         } catch (e) {
                           setError(message(e));
                         } finally {
@@ -368,7 +376,7 @@ export default function Insights({
                         }
                       }}
                     >
-                      Chi tiết
+                      Xem
                     </button>
                   )}
                 </div>

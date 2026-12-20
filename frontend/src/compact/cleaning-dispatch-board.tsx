@@ -117,9 +117,10 @@ export default function CleaningDispatchBoard({
         <p className="hint">
           {personal
             ? duty
-              ? `${duty.floorPair.label} · ${duty.queuedCount ?? Number(duty.nextWorkId != null)} phòng chờ nhận · Dành 15 phút cuối ca để trả đồ về kho.`
+              ? `${duty.floorPair.label} · ${duty.queuedCount ?? Number(duty.nextWorkId != null)} phòng chờ nhận.`
               : "Phòng trả được tự động đưa vào danh sách Chờ nhận của bạn khi bạn đang trực đúng tầng."
-            : "Các phòng chưa có người dọn cần điều phối. Dự báo đã chừa 15 phút cuối ca để trả đồ."}
+            : "Các phòng chưa có người dọn cần điều phối."}
+          {data?.returnBufferMinutes != null && ` Dành ${data.returnBufferMinutes} phút cuối ca để trả đồ về kho.`}
         </p>
         {data?.groups.filter((group) => group.waitingRooms.some(roomMatches)).map((group) => (
           <section className="panel dispatch-floor-group" key={group.key}>

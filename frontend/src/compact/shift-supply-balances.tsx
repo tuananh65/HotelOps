@@ -83,6 +83,17 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
   return (
     <section aria-label="Vật tư đang giữ trong ca">
       {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
+      {active && (
+        <MaterialHandovers
+          key={active.assignmentId}
+          branch={branch}
+          revision={revision + refresh}
+          saved={() => {
+            setNotice("Đã xác nhận thực nhận và cập nhật số lượng đang giữ.");
+            window.dispatchEvent(new Event("compact:materials-changed"));
+          }}
+        />
+      )}
       <State {...workday} retry={() => setRefresh((value) => value + 1)}>
         {!active ? (
           <Empty>
@@ -141,7 +152,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
                         <td>—</td>
                         <td>—</td>
                         <td>{supplyQuantity(item.quantity)}</td>
-                        <td>Hoàn trả khi kết ca</td>
+                        <td>Chờ thủ kho đếm khi kết ca</td>
                       </tr>
                     ))}
                   </tbody>

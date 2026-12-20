@@ -34,7 +34,7 @@ public sealed partial class DocumentService
         Output.Require(source.Status=="FULLY_ISSUED","SOURCE_QUANTITY_EXCEEDED");
         await Event(issue,"POST",input.OperationKey,null,ct);
         if(!await IsPersonalRequest(source,ct)){
-            notifications.Add(source.BranchId,source.CreatedBy,"DOCUMENT_POST","Yêu cầu vật tư đã được duyệt và xuất đủ",null,source.DocumentId,input.OperationKey);
+            notifications.Add(source.BranchId,source.CreatedBy,"DOCUMENT_POST",$"Phiếu #{source.DocumentId} · Đã xuất đủ vật tư. Hãy xác nhận thực nhận",null,source.DocumentId,input.OperationKey);
             await db.SaveChangesAsync(ct);
         }
     }

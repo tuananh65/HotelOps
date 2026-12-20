@@ -17,6 +17,7 @@ public sealed partial class StaffSupplyService
         var payload=JsonSerializer.Serialize(input);
         var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(prior!=null){Output.Require(prior.AfterJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{returnId=prior.AuditId,alreadyApplied=true};}
+        await RequireNoPendingCount(actor.Id,position.BranchId,ct);
         Output.Require(position.Status is "STAFF_HOLDING" or "DIRTY" or "DAMAGED","RETURN_SOURCE_UNAVAILABLE");
         Output.Require(position.Status=="STAFF_HOLDING"||input.Condition!="GOOD","RETURN_CONDITION_REQUIRES_REVIEW");
         Output.Require(input.Quantity<=position.Quantity,"RETURN_EXCEEDS_AVAILABLE");
@@ -51,8 +52,16 @@ public sealed partial class StaffSupplyService
         var status=input.Condition=="GOOD"&&!overdue?"READY":input.Condition=="DIRTY"?"DIRTY":"DAMAGED";
         var accounting=new ReusableAccounting(db,clock);
         var destination=await accounting.Position(source.BranchId,source.ItemId,status,request.WarehouseId,null,null,ct);
+        var proposals=await ReusableAccounting.ReservedWriteOffs(db).Where(w=>w.PositionId==source.PositionId).ToArrayAsync(ct);
+        if(proposals.Length>0 && input.Quantity>source.Quantity-proposals.Sum(p=>p.Quantity)){
+            Output.Require(status=="DAMAGED" && input.Quantity==source.Quantity,"RETURN_DAMAGED_BATCH_REQUIRED");
+            foreach(var proposal in proposals)proposal.PositionId=destination.PositionId;
+            await db.SaveChangesAsync(ct);
+        }
         await accounting.Move(source,destination,input.Quantity,actor.Id,input.OperationKey,"RECOVERY",request.Reason,ct);
         audit.Add("MaterialReturn",returnId,"CONFIRMED",source.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),after:new{quantity=input.Quantity,input.Condition,request.PositionId,destinationPositionId=destination.PositionId},key:input.OperationKey);
-        await db.SaveChangesAsync(ct);return new{returnId,alreadyApplied=false};
+        await db.SaveChangesAsync(ct);
+        await FinishCountIfComplete(requested,input.OperationKey,ct);
+        return new{returnId,alreadyApplied=false};
     }
 }

@@ -2,7 +2,7 @@ import { AlertPopup } from "./alert-popup";
 import { useRef, useState } from "react";
 import { api, message, type Row } from "./api";
 import { useAuth } from "./auth";
-import { ConfirmationActions, Dialog } from "./ui";
+import { Dialog } from "./ui";
 
 export default function PaperInspection({
   work,
@@ -50,8 +50,7 @@ export default function PaperInspection({
       reworks.some(
         (r) => r.completedAt && new Date(r.completedAt).getTime() > lastFailure,
       ));
-  const canSave = result === "FAIL" ? !!note.trim() :
-    result === "PASS" && (!findings.length || can("DEFECT_RESOLVE"));
+  const canPass = !findings.length || can("DEFECT_RESOLVE");
   if (!can("INSPECTION_PERFORM") || !ready) return null;
   return (
     <>
@@ -65,7 +64,7 @@ export default function PaperInspection({
           key.current = crypto.randomUUID();
         }}
       >
-        Xác nhận hoàn thành
+        Kiểm tra phòng
       </button>
       {open && (
         <Dialog
@@ -79,7 +78,8 @@ export default function PaperInspection({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!canSave || lock.current) return;
+              const outcome = result === "FAIL" ? "FAIL" : "PASS";
+              if (lock.current || (outcome === "FAIL" ? !note.trim() : !canPass)) return;
               lock.current = true;
               setPending(true);
               setError("");
@@ -88,7 +88,8 @@ export default function PaperInspection({
                   rowVersion: work.rowVersion,
                   inspectionRowVersion: activeInspection?.rowVersion || null,
                   operationKey: key.current,
-                  result,
+                  result: outcome,
+                  autoAssignRework: outcome === "FAIL" && can("CLEANING_ASSIGN", false),
                   note: note.trim() || null,
                 });
                 setOpen(false);
@@ -101,21 +102,8 @@ export default function PaperInspection({
               }
             }}
           >
-            <label>
-              Kết quả
-              <select
-                aria-label="Kết quả"
-                required
-                value={result}
-                disabled={pending}
-                onChange={(e) => setResult(e.target.value)}
-              >
-                <option value="" disabled>Chọn kết quả kiểm tra</option>
-                <option value="PASS">Đạt</option>
-                <option value="FAIL">Không đạt — cần làm lại</option>
-              </select>
-            </label>
-            {result === "PASS" && findings.length > 0 && (
+            <strong>{room ? `Phòng ${room}` : work.title}</strong>
+            {findings.length > 0 && (
               <>
                 <p>Các lỗi cần xác nhận đã khắc phục:</p>
                 <ul>
@@ -132,10 +120,7 @@ export default function PaperInspection({
               </>
             )}
             <label>
-              Ghi chú
-              {result === "FAIL"
-                ? " (bắt buộc khi không đạt)"
-                : " (không bắt buộc)"}
+              {result === "FAIL" ? "Lý do không đạt (bắt buộc)" : "Ghi chú (không bắt buộc)"}
               <textarea
                 name="note"
                 value={note}
@@ -145,12 +130,23 @@ export default function PaperInspection({
                 required={result === "FAIL"}
               />
             </label>
-            <strong aria-live="polite">
-              {room ? `Phòng ${room}` : work.title} · {result === "PASS" ? "Đạt" : result === "FAIL" ? "Không đạt" : "Chưa chọn kết quả"}
-            </strong>
+            {result === "FAIL" && can("CLEANING_ASSIGN", false) && (
+              <p className="hint">Tự giao dọn lại nếu có người phù hợp trong ca. Nếu thiếu người, chọn giao thủ công sau khi lưu.</p>
+            )}
             {error && <AlertPopup>{error}</AlertPopup>}
-            <ConfirmationActions confirmLabel="Lưu kết quả" pending={pending}
-              disabled={!canSave} cancel={() => setOpen(false)} />
+            <div className="actions">
+              <button type="button" disabled={pending} onClick={() => setOpen(false)}>Hủy</button>
+              <button type="button" disabled={pending} onClick={(event) => {
+                setResult(result === "FAIL" ? "" : "FAIL");
+                setError("");
+                if (result !== "FAIL") event.currentTarget.form?.querySelector("textarea")?.focus();
+              }}>
+                {result === "FAIL" ? "Quay lại" : "Không đạt"}
+              </button>
+              <button type="submit" className="primary" disabled={pending || (result === "FAIL" ? !note.trim() : !canPass)}>
+                {pending ? "Đang lưu…" : result === "FAIL" ? "Lưu không đạt" : "Đạt"}
+              </button>
+            </div>
           </form>
         </Dialog>
       )}

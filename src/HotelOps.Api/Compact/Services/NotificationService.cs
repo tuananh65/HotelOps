@@ -27,13 +27,13 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
     }
     public async Task<int> UnreadCount(long? branchId,CancellationToken ct){
         var now=clock.GetUtcNow().UtcDateTime;
-        var rows=await InBranch(branchId).Where(n=>n.RecipientUserId==actor.Id&&n.ReadAt==null&&n.AvailableAt<=now&&(n.ExpiresAt==null||n.ExpiresAt>now)).ToArrayAsync(ct);
+        var rows=await LatestInBranch(branchId,now).Where(n=>n.RecipientUserId==actor.Id&&n.ReadAt==null&&n.AvailableAt<=now&&(n.ExpiresAt==null||n.ExpiresAt>now)).ToArrayAsync(ct);
         var checks=new VisibilityChecks(db,access);var count=0;foreach(var n in rows)if(await Visible(n,ct,checks))count++;return count;
     }
     public async Task<NotificationPulse> RealtimeSnapshot(long? branchId,CancellationToken ct)
     {
         var now=clock.GetUtcNow().UtcDateTime;
-        var rows=await InBranch(branchId).Where(n=>n.RecipientUserId==actor.Id&&n.ReadAt==null
+        var rows=await LatestInBranch(branchId,now).Where(n=>n.RecipientUserId==actor.Id&&n.ReadAt==null
             &&n.AvailableAt<=now&&(n.ExpiresAt==null||n.ExpiresAt>now))
             .OrderBy(n=>n.NotificationId).ToArrayAsync(ct);
         var ids=new List<long>();
@@ -45,7 +45,7 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
     }
     public async Task<object> Inbox(int page,int pageSize,CancellationToken ct,long? branchId=null){
         page=Math.Max(1,page);pageSize=Math.Clamp(pageSize,1,100);var now=clock.GetUtcNow().UtcDateTime;
-        var candidates=await InBranch(branchId).Where(n=>n.RecipientUserId==actor.Id&&n.AvailableAt<=now&&(n.ExpiresAt==null||n.ExpiresAt>now)).OrderByDescending(n=>n.NotificationId).Skip((page-1)*pageSize).Take(pageSize).ToArrayAsync(ct);
+        var candidates=await LatestInBranch(branchId,now).Where(n=>n.RecipientUserId==actor.Id&&n.AvailableAt<=now&&(n.ExpiresAt==null||n.ExpiresAt>now)).OrderByDescending(n=>n.NotificationId).Skip((page-1)*pageSize).Take(pageSize).ToArrayAsync(ct);
         var checks=new VisibilityChecks(db,access);var visible=new List<Notification>();foreach(var n in candidates)if(await Visible(n,ct,checks))visible.Add(n);
         // Concurrent inbox reads must not promote Serializable shared locks to writes.
         // Delivery is idempotent; update only this recipient's authorized, undelivered rows.
@@ -64,6 +64,17 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
         }
         return new ResourceDto(nameof(Notification),fields);
     }
+    // Collapse ordinary updates for one document before pagination and badge counts.
+    // Work-linked messages have separate visibility rules. Required acknowledgments stay independent.
+    private IQueryable<Notification> LatestInBranch(long? branchId,DateTime now)
+    {
+        var rows=InBranch(branchId);
+        return rows.Where(n=>n.DocumentId==null || n.WorkId!=null || n.RequiresAcknowledgment ||
+            !db.Notifications.Any(next=>next.RecipientUserId==n.RecipientUserId && next.BranchId==n.BranchId
+                && next.DocumentId==n.DocumentId && next.WorkId==null && !next.RequiresAcknowledgment
+                && next.NotificationId>n.NotificationId && next.AvailableAt<=now && (next.ExpiresAt==null || next.ExpiresAt>now)));
+    }
+
     private IQueryable<Notification> InBranch(long? branchId) => db.Notifications.AsNoTracking().Where(n=>branchId==null||n.BranchId==branchId
         ||db.InventoryDocuments.Any(d=>d.DocumentId==n.DocumentId
             &&((d.Kind=="TRANSFER_REQUEST"||d.Kind=="TRANSFER")&&d.DestinationBranchId==branchId
@@ -140,6 +151,12 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
     public Task<object> Read(long id,bool acknowledge,CancellationToken ct)=>atomic.Run(async()=>{
         var n=await db.Notifications.SingleOrDefaultAsync(n=>n.NotificationId==id&&n.RecipientUserId==actor.Id,ct)??throw new ApiException(404,"NOT_FOUND");
         Output.Require(await Visible(n,ct),"PERMISSION_DENIED",403);var now=clock.GetUtcNow().UtcDateTime;n.DeliveredAt??=now;n.ReadAt??=now;
+        if(n.DocumentId!=null && n.WorkId==null && !n.RequiresAcknowledgment){
+            await db.Notifications.Where(p=>p.RecipientUserId==actor.Id && p.BranchId==n.BranchId
+                && p.DocumentId==n.DocumentId && p.WorkId==null && !p.RequiresAcknowledgment
+                && p.NotificationId<n.NotificationId && p.ReadAt==null && p.AvailableAt<=now)
+                .ExecuteUpdateAsync(set=>set.SetProperty(p=>p.DeliveredAt,p=>p.DeliveredAt??now).SetProperty(p=>p.ReadAt,now),ct);
+        }
         if(acknowledge){Output.Require(n.RequiresAcknowledgment,"ACKNOWLEDGMENT_NOT_REQUIRED",400);n.AcknowledgedAt??=now;}
         await db.SaveChangesAsync(ct);return (object)Output.Record(n);
     },ct);

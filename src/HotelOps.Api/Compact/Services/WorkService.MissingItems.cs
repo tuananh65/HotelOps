@@ -32,7 +32,7 @@ public sealed partial class WorkService
             var line=request.Lines[index];
             var childKey=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"room-issue-batch:{request.OperationKey:D}:{index}")).AsSpan(0,16));
             await CreateRoomIssueCore(new(request.BranchId,request.RoomId,request.TypeId,line.AssetId,line.ItemId,
-                request.RoomRowVersion,childKey,request.Note,line.Quantity,request.Impact,request.CleaningWorkId,request.DetectedByUserId,line.GeneralIssue),ct,checkRoomVersion:false);
+                request.RoomRowVersion,childKey,request.Note,line.Quantity,request.Impact,request.CleaningWorkId,request.DetectedByUserId,line.GeneralIssue,request.SeverityId),ct,checkRoomVersion:false);
             ids.Add(await db.WorkEvents.Where(e=>e.ActorUserId==actor.Id&&e.OperationKey==childKey&&e.EventType=="ROOM_ISSUE_REPORTED").Select(e=>e.WorkId).SingleAsync(ct));
         }
         var result=new RoomIssueBatchResult(ids.ToArray(),Convert.ToBase64String(room.RowVersion));

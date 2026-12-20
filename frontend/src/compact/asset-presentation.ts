@@ -8,6 +8,19 @@ export const assetConditions: Record<string, string> = {
   LOST: "Thất lạc",
 };
 
+export const assetEventNames: Record<string, string> = {
+  REGISTER: "Đăng ký tài sản",
+  CONDITION: "Cập nhật tình trạng",
+  MOVE: "Di chuyển tài sản",
+  HANDOVER: "Bàn giao tài sản",
+  ACCEPT: "Nhận bàn giao",
+  REJECT: "Từ chối bàn giao",
+  RETIRE: "Ngừng sử dụng",
+  REPLACEMENT_IN: "Lắp thiết bị thay thế",
+  REPLACEMENT_OUT: "Gỡ thiết bị cũ",
+  INTERNAL_REPAIR_ASSIGNED: "Phân công sửa chữa",
+};
+
 export function assetConditionLabel(code: string) {
   return assetConditions[code] || "Chưa xác định";
 }

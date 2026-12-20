@@ -119,7 +119,7 @@ export default function InventoryLifecycle({
       </label>
       <State {...query}>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Vật tư</th>
@@ -230,7 +230,7 @@ export default function InventoryLifecycle({
           </p>
           <State {...historyQuery}>
             <div className="table-scroll">
-              <table>
+              <table className="mobile-records">
                 <thead>
                   <tr>
                     <th>Thời điểm</th>

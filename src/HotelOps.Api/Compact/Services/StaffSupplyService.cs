@@ -83,6 +83,40 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
         return null;
     }
 
+    internal async Task<object[]?> HeldAtClose(long assignmentId,long branch,CancellationToken ct)
+    {
+        var allocation=await db.StaffSupplyAllocations.AsNoTracking().SingleOrDefaultAsync(a=>
+            a.AssignmentId==assignmentId && a.BranchId==branch && a.UserId==actor.Id && a.Status!="CLOSED",ct);
+        if(allocation==null && !await HasUnallocatedCustody(assignmentId,branch,ct))return null;
+        var allocationId=allocation?.AllocationId;
+        var balances=await (from balance in db.StaffSupplyBalances.AsNoTracking()
+            join item in db.InventoryItems on balance.ItemId equals item.ItemId
+            where balance.AllocationId==allocationId && db.ItemLifecycleProfiles.Any(p=>
+                p.BranchId==branch && p.ItemId==balance.ItemId && p.Classification=="CONSUMABLE")
+            select new {balance,item.Name}).ToArrayAsync(ct);
+        var reusable=await (from p in db.ReusablePositions.AsNoTracking()
+            join item in db.InventoryItems on p.ItemId equals item.ItemId
+            where p.UserId==actor.Id && p.BranchId==branch && p.Quantity>0 &&
+                (p.Status=="STAFF_HOLDING" || p.Status=="DIRTY" || p.Status=="DAMAGED")
+            select new {item.Name,p.Quantity,p.Status}).ToArrayAsync(ct);
+        return balances.Where(x=>SupplyMath.Remaining(x.balance)>0)
+            .Select(x=>(object)new{x.Name,quantity=SupplyMath.Remaining(x.balance)}).Concat(reusable).ToArray();
+    }
+
+    // Room recovery can be the only stock activity of a housekeeping shift.
+    private async Task<bool> HasUnallocatedCustody(long assignmentId,long branch,CancellationToken ct)
+    {
+        var housekeeping=await (from assignment in db.WorkdayAssignments
+            join shift in db.WorkdayShifts on assignment.ShiftId equals shift.ShiftId
+            join role in db.Roles on shift.RoleId equals role.RoleId
+            where assignment.AssignmentId==assignmentId && assignment.UserId==actor.Id &&
+                shift.BranchId==branch && role.Code=="HK_STAFF"
+            select assignment.AssignmentId).AnyAsync(ct);
+        return housekeeping && await db.ReusablePositions.AnyAsync(p=>p.UserId==actor.Id && p.BranchId==branch &&
+            p.Quantity>0 && (p.Status=="STAFF_HOLDING" || p.Status=="DIRTY" || p.Status=="DAMAGED"),ct)
+            && !await PendingCount(actor.Id,branch,ct);
+    }
+
     // Call BEFORE ending workday; recheck under the same stock lock as refill/consumption.
     internal Task<StaffSupplyAllocationDto?> End(long assignmentId,Guid key,CancellationToken ct)=>atomic.Run(async()=>{
         Output.Key(key);await Lock(db,ct);
@@ -94,17 +128,23 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
         }
         var blocker=await EndBlocker(assignmentId,ct);
         Output.Require(blocker==null,blocker??"SHIFT_WORK_OPEN");
-        if(a==null)return null;
+        if(a==null){
+            var branch=await (from assignment in db.WorkdayAssignments
+                join shift in db.WorkdayShifts on assignment.ShiftId equals shift.ShiftId
+                where assignment.AssignmentId==assignmentId && assignment.UserId==actor.Id
+                select shift.BranchId).SingleAsync(ct);
+            if(!await HasUnallocatedCustody(assignmentId,branch,ct))return null;
+            a=new StaffSupplyAllocation{BranchId=branch,UserId=actor.Id,AssignmentId=assignmentId,Status="OPEN",CreatedAt=Now};
+            db.StaffSupplyAllocations.Add(a);
+            await db.SaveChangesAsync(ct);
+        }
         Output.Require(a.UserId==actor.Id,"SUPPLY_OWNER_REQUIRED",403);await access.Require("ATTENDANCE_RECORD",a.BranchId,true,ct);
         if(a.Status=="CLOSED")return await Dto(a,ct);
         var housekeeping=await (from assignment in db.WorkdayAssignments join shift in db.WorkdayShifts on assignment.ShiftId equals shift.ShiftId
             join role in db.Roles on shift.RoleId equals role.RoleId where assignment.AssignmentId==assignmentId&&role.Code=="HK_STAFF" select assignment.AssignmentId).AnyAsync(ct);
         if(!housekeeping){await CancelEndedRefills(a,key,ct);return await Dto(a,ct);}
         Output.Require(!await HasPendingMissingCustody(a.UserId,ct),"REUSABLE_RETURN_AWAITING_VERIFICATION");
-        audit.Add("StaffSupplyAllocation",a.AllocationId,"SHIFT_RETURN_REQUESTED",a.BranchId,
-            after:new{a.AssignmentId,a.UserId},key:key);
-        await db.SaveChangesAsync(ct);
-        await CloseAllocation(a,key,false,ct);
+        await QueueShiftReturns(a,key,ct);
         return await Dto(a,ct);
     },ct);
 
@@ -126,7 +166,7 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
     internal static bool IsWithinSupplyWindow(DateTime now,DateTime start,DateTime end,bool allowFinishing)
         =>now>=start&&(allowFinishing||now<end);
     private async Task AllocationActive(StaffSupplyAllocation a,CancellationToken ct,bool allowFinishing=false){
-        Output.Require(!await db.AuditLogs.AnyAsync(x=>x.EntityType=="StaffSupplyAllocation"&&x.EntityKey==a.AllocationId.ToString()&&x.Action=="RETURN_SCHEDULED",ct),"SUPPLY_RETURN_PENDING");Output.Require(a.Status!="CLOSED","SUPPLY_ALLOCATION_CLOSED");var assignment=await db.WorkdayAssignments.SingleAsync(x=>x.AssignmentId==a.AssignmentId,ct);await ActiveShift(assignment,await db.WorkdayShifts.SingleAsync(x=>x.ShiftId==assignment.ShiftId,ct),ct,allowFinishing);}
+        Output.Require(!await db.AuditLogs.AnyAsync(x=>x.EntityType=="StaffSupplyAllocation"&&x.EntityKey==a.AllocationId.ToString()&&(x.Action=="RETURN_SCHEDULED"||x.Action=="SHIFT_RETURN_REQUESTED"),ct),"SUPPLY_RETURN_PENDING");Output.Require(a.Status!="CLOSED","SUPPLY_ALLOCATION_CLOSED");var assignment=await db.WorkdayAssignments.SingleAsync(x=>x.AssignmentId==a.AssignmentId,ct);await ActiveShift(assignment,await db.WorkdayShifts.SingleAsync(x=>x.ShiftId==assignment.ShiftId,ct),ct,allowFinishing);}
     private async Task<StaffSupplyAllocation> LoadAllocation(long id,CancellationToken ct)=>await db.StaffSupplyAllocations.SingleOrDefaultAsync(x=>x.AllocationId==id,ct)??throw new ApiException(404,"SUPPLY_ALLOCATION_NOT_FOUND");
     private Task<bool> WarehouseAvailable(StaffSupplyBalance b,CancellationToken ct)=>db.Warehouses.AnyAsync(x=>x.WarehouseId==b.WarehouseId&&x.IsActive,ct);
     private Task<decimal> Stock(StaffSupplyBalance b,CancellationToken ct)=>StockBatchAccounting.Available(db,b.WarehouseId,b.ItemId,Now,ct);

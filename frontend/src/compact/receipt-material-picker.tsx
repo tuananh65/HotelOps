@@ -96,7 +96,7 @@ export default function ReceiptMaterialPicker({
           />
         </label>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Chọn</th>
@@ -113,7 +113,7 @@ export default function ReceiptMaterialPicker({
                 )
                 .map((i) => (
                   <tr key={i.itemId}>
-                    <td>
+                    <td data-label="Chọn">
                       <input
                         type="checkbox"
                         disabled={busy || uncertain}
@@ -129,7 +129,7 @@ export default function ReceiptMaterialPicker({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-label="Vật tư">
                       {i.name}
                       <small>
                         {
@@ -138,7 +138,7 @@ export default function ReceiptMaterialPicker({
                         }
                       </small>
                     </td>
-                    <td>
+                    <td data-label="Số lượng">
                       <input
                         aria-label={`Số lượng ${i.name}`}
                         type="number"

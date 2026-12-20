@@ -218,6 +218,7 @@ test(
                 lines: lines.map(({ lineId }) => ({
                   lineId,
                   name: "Bóng đèn",
+                  availableQty: 2,
                   unit: "cái",
                   remaining: {},
                 })),
@@ -355,6 +356,7 @@ test(
                 await input.fill(reason);
               } else {
                 await expect(popup).toContainText(/trừ tồn|xuất kho/i);
+                await expect(popup).toContainText("Kho còn 2 cái có thể cấp");
               }
               assert.deepEqual(writes(calls), []);
               await confirm.click();
@@ -468,6 +470,40 @@ test(
           }
         });
       }
+
+      await t.test("one submission keeps separate actions and hides technical numbers", async () => {
+        const {page, errors} = await open({
+          documents: [
+            document(61, "PENDING_APPROVAL", {
+              documentNo: "aa11".repeat(8),
+              requester: "Ngọc",
+              shiftName: "Ca sáng",
+              submission: [
+                { resource: "document", id: 61 },
+                { resource: "work", id: 51, documentId: 62 },
+              ],
+            }),
+            document(62, "PENDING_APPROVAL", {
+              submission: [{ resource: "work", id: 51, documentId: 62 }],
+            }),
+          ],
+          workflowRows: [{
+            workId: 51, branchId: 1, createdBy: 21, requestType: "GENERAL_INTERNAL_REQUEST",
+            title: "Phối hợp bàn giao", status: "PENDING_ACCEPTANCE", structured: false,
+          }],
+        });
+        try {
+          const grouped = page.locator("tr.request-row");
+          await expect(grouped).toHaveCount(1);
+          await expect(grouped.getByRole("button")).toHaveCount(3);
+          await expect(grouped).toContainText("Chờ nhận");
+          await expect(grouped).toContainText("Ngọc · Ca sáng");
+          await expect(grouped).not.toContainText("aa11".repeat(8));
+          assert.deepEqual(errors, []);
+        } finally {
+          await page.close();
+        }
+      });
 
       await t.test(
         "fresh, refreshed, own and terminal queues; distinct ids; existing fulfillment screen",

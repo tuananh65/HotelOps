@@ -27,6 +27,10 @@ export default function DocumentListActions({
   if (!candidate || !context || detail.error) return null;
   return (
     <>
+      {document.kind === "STOCKTAKE" && context.canEdit && document.status === "IN_PROGRESS" &&
+        detail.data.lines.length > 0 && detail.data.lines.every((line: Row) => line.fields.countedQty != null) && (
+          <button disabled={pending || detail.loading} onClick={() => run(document, "count")}>Chốt kiểm kê</button>
+        )}
       {context.canPost && detail.data.lines.length > 0 && (
         <button
           className="document-post"

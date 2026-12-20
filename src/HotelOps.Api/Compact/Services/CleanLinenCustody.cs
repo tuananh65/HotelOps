@@ -25,14 +25,16 @@ internal static class CleanLinenCustody
     {
         var assignment=await db.WorkdayAssignments.AsNoTracking().SingleOrDefaultAsync(a=>a.AssignmentId==duty&&a.UserId==user,ct);
         if(assignment?.StartedAt==null||assignment.Status!="WORKING"||assignment.EndedAt!=null)return new(0,0,0,0);
-        var requests=await Requests(db,branch,user,duty,ct);
+        // The signed receipt movement belongs to the active shift, even for an earlier request.
+        var requests=db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="LinenSupplyRequest" &&
+            a.Action=="CREATED" && a.BranchId==branch && a.ActorUserId==user).Select(a=>a.EntityKey);
         var position=await db.ReusablePositions.AsNoTracking().SingleOrDefaultAsync(p=>p.BranchId==branch&&p.ItemId==item&&p.UserId==user&&p.Status=="STAFF_HOLDING",ct);
         if(position==null)return new(0,0,0,0);
         var received=await (from m in db.ReusableMovements.AsNoTracking()
             join l in db.InventoryDocumentLines on m.DocumentLineId equals l.LineId
             join d in db.InventoryDocuments on l.DocumentId equals d.DocumentId
             where m.BranchId==branch&&m.ItemId==item&&m.Kind=="RECEIPT"&&m.DestinationPositionId==position.PositionId
-                &&d.BranchId==branch&&d.Kind=="ISSUE"&&d.PostedAt!=null&&d.SourceDocumentId!=null&&requests.Contains(d.SourceDocumentId.Value)
+                &&d.BranchId==branch&&d.Kind=="ISSUE"&&d.PostedAt!=null&&d.SourceDocumentId!=null&&requests.Contains(d.SourceDocumentId.Value.ToString())
                 &&m.OccurredAt>=assignment.StartedAt
             select (decimal?)m.Quantity).SumAsync(ct)??0;
         var outflows=await db.ReusableMovements.AsNoTracking().Where(m=>m.BranchId==branch&&m.SourcePositionId==position.PositionId

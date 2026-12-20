@@ -26,7 +26,7 @@ public sealed partial class WorkService
         await access.RequireRolePermission("OPERATION_MANAGER","ASSET_MANAGE",branch,ct);
         return await db.WorkItems.AsNoTracking().Where(w=>w.BranchId==branch&&w.Kind=="MAINTENANCE"
             &&db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="REPLACEMENT_CONFIRMED"))
-            .OrderByDescending(w=>w.WorkId).Select(w=>new{w.WorkId,w.Title,w.AssetId,w.RoomId,
+            .OrderByDescending(w=>w.WorkId).Select(w=>new{w.WorkId,w.ParentWorkId,w.Title,w.AssetId,w.RoomId,
                 createdBy=db.WorkEvents.Where(e=>e.WorkId==w.WorkId&&(e.EventType=="REPLACEMENT_PROPOSED"||e.EventType=="REPLACEMENT_CONFIRMED")).OrderBy(e=>e.WorkEventId).Select(e=>(long?)e.ActorUserId).FirstOrDefault(),
                 updatedAt=db.WorkEvents.Where(e=>e.WorkId==w.WorkId&&e.EventType.StartsWith("REPLACEMENT_")).OrderByDescending(e=>e.WorkEventId).Select(e=>(DateTime?)e.OccurredAt).FirstOrDefault(),
                 canDecide=(!WorkRules.Terminal.Contains(w.Status)||(w.Status=="COMPLETED"&&w.Result=="FAIL"))
@@ -50,9 +50,20 @@ public sealed partial class WorkService
             .OrderByDescending(e=>e.WorkEventId).Select(e=>(long?)e.ActorUserId).FirstOrDefaultAsync(ct);
         var latest=last==null?null:JsonSerializer.Deserialize<ReplacementSnapshot>(last.SnapshotJson!);
         var targetRoom=latest?.RoomId??work.RoomId;var targetLocation=latest?.LocationId??work.LocationId;
-        return new{workId=id,work.Title,assetId=work.AssetId,rowVersion=Convert.ToBase64String(work.RowVersion),state,
+        var report=await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&e.EventType=="MAINTENANCE_UNREPAIRABLE")
+            .OrderByDescending(e=>e.WorkEventId).Select(e=>new{e.Reason,e.SnapshotJson,e.OccurredAt,
+                actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault()}).FirstOrDefaultAsync(ct);
+        var photos=Array.Empty<long>();
+        if(report?.SnapshotJson!=null&&await RequestWorkflowVisibility.CanRead(db,access,actor.Id,id,Now,ct)!=false
+            &&await access.Allows("MAINTENANCE_VIEW",work.BranchId,true,ct:ct)){
+            var available=await db.Attachments.AsNoTracking().Where(a=>a.WorkId==id&&a.BranchId==work.BranchId&&a.InvalidatedAt==null
+                &&(a.MimeType=="image/jpeg"||a.MimeType=="image/png")).Select(a=>a.AttachmentId).ToArrayAsync(ct);
+            photos=available.Where(photo=>EvidenceService.ReportContainsPhoto(report.SnapshotJson,photo)).ToArray();
+        }
+        return new{workId=id,work.Title,assetId=work.AssetId,technicianReason=report?.Reason,technician=report?.actor,reportedAt=report?.OccurredAt,photos,rowVersion=Convert.ToBase64String(work.RowVersion),state,
             history=await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&e.EventType.StartsWith("REPLACEMENT_"))
-                .OrderBy(e=>e.WorkEventId).Select(e=>new{e.EventType,e.Reason,e.SnapshotJson,e.OccurredAt}).ToArrayAsync(ct),
+                .OrderBy(e=>e.WorkEventId).Select(e=>new{e.EventType,e.Reason,e.SnapshotJson,e.OccurredAt,
+                    actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault()}).ToArrayAsync(ct),
             canPropose=supervisor&&unrepairable&&(state is "NONE" or "REPLACEMENT_REJECTED"),
             canConfirm=!terminal&&supervisor&&state=="REPLACEMENT_PROPOSED"&&last!.ActorUserId!=actor.Id,
             canDecide=(!terminal||unrepairable)&&await ReplacementManager(work.BranchId,ct)&&state=="REPLACEMENT_CONFIRMED"&&last!.ActorUserId!=actor.Id&&proposer!=actor.Id,
@@ -70,7 +81,7 @@ public sealed partial class WorkService
         if(command=="install"&&await ReplacementManager(work.BranchId,ct)){
             var prior=await db.WorkEvents.AsNoTracking().SingleOrDefaultAsync(e=>e.WorkId==id&&e.ActorUserId==actor.Id&&e.OperationKey==request.OperationKey,ct);
             if(prior!=null){
-                Output.Require(prior.EventType=="REPLACEMENT_INSTALLED"&&JsonSerializer.Deserialize<ReplacementSnapshot>(prior.SnapshotJson!)?.ReplacementAssetId==request.ReplacementAssetId,"IDEMPOTENCY_KEY_REUSED");
+                Output.Require(prior.EventType=="REPLACEMENT_INSTALLED"&&(request.Reason==null||prior.Reason==request.Reason.Trim())&&JsonSerializer.Deserialize<ReplacementSnapshot>(prior.SnapshotJson!)?.ReplacementAssetId==request.ReplacementAssetId,"IDEMPOTENCY_KEY_REUSED");
                 return (object)new{workId=id,state="REPLACEMENT_INSTALLED",rowVersion=Convert.ToBase64String(work.RowVersion)};
             }
         }

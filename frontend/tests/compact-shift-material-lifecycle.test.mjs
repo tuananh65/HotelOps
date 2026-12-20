@@ -178,13 +178,14 @@ test(
               "IR_CREATE",
               "INVENTORY_VIEW",
               "STOCK_ISSUE_POST",
+              "STOCK_RETURN_POST",
             ].map((code) => ({ code, branchId: 1, dataScope: "BRANCH" })),
           };
         else if (path === "workday")
           json = {
             today: "2026-12-14",
             currentMinute: 600,
-            active: state.active,
+            active: state.active && { ...state.active, heldItems: [{ name: "Dung dịch vệ sinh", quantity: state.rows[0].items[0].remaining }] },
             shifts: [
               {
                 shiftId: 41,
@@ -195,6 +196,30 @@ test(
             ],
             pendingReconciliations: [],
           };
+        else if (path === "supplies/returns") {
+          json = [{ returnId: 101, itemName: "Khăn tắm", employee: "Mai", quantity: 3,
+            confirmed: state.counted || 0, condition: "GOOD", reason: "Trả cuối ca", canConfirm: true }];
+        }
+        else if (path === "supplies/returns/101/confirm") {
+          assert.equal(method, "POST");
+          assert.equal(body.condition, "GOOD");
+          assert.ok(body.operationKey);
+          state.counted = (state.counted || 0) + body.quantity;
+          json = { alreadyApplied: false };
+        }
+        else if (path === "supplies/handovers") {
+          json = state.received ? [] : [{documentId: 852, documentNo: "PX852", postedAt: "2026-12-14T08:00:00Z",
+            lines: [{lineId: 235, itemId: 1, issued: 2, received: 0, outstanding: 2}]}];
+        }
+        else if (path === "supplies/handovers/852/receive") {
+          assert.equal(method, "POST");
+          assert.deepEqual(body.lines, [{lineId:235,quantity:2}]);
+          state.received=true;
+          state.rows[0].items[0].additionalIssued = 2;
+          state.rows[0].items[0].remaining = 7;
+          state.rows[0].items[0].available = 7;
+          json = {alreadyApplied:false};
+        }
         else if (path === "supplies/allocations") json = state.rows;
         else if (path === "supplies/linen-custody") {
           assert.equal(method, "GET");
@@ -318,7 +343,7 @@ test(
             );
             const item = holdings
               .getByRole("row")
-              .filter({ hasText: "Dung dịch vệ sinh" });
+              .filter({ hasText: "Dung dịch vệ sinh" }).filter({ has: page.getByRole("button") });
             await expect(item).toHaveCount(1);
             await expect(item.getByRole("cell").nth(1)).toHaveText("5");
             await expect(
@@ -327,16 +352,12 @@ test(
                 .filter({ hasText: "Cây lau sàn" })
                 .getByRole("button"),
             ).toHaveCount(0);
-            assert.equal(
-              calls.some((call) => /handovers|returns/.test(call.path)),
-              false,
-            );
-            state.rows[0].items[0].additionalIssued = 2;
-            state.rows[0].items[0].remaining = 7;
-            state.rows[0].items[0].available = 7;
-            await page.evaluate(() =>
-              window.dispatchEvent(new Event("compact:notification-change")),
-            );
+            assert.equal(calls.some(call => call.path.endsWith("/receive")), false);
+            await page.getByText(/Phiếu xuất #852/).click();
+            await page.getByRole("button", {name:"Xác nhận thực nhận"}).click();
+            await page.getByLabel("Thực nhận Dung dịch vệ sinh").fill("2");
+            await page.getByRole("dialog").getByRole("button", {name:"Xác nhận",exact:true}).click();
+            await expect(page.getByRole("dialog")).toHaveCount(0);
             await expect(item.getByRole("cell").nth(2)).toHaveText("2");
             await expect(item.getByRole("cell").nth(5)).toHaveText("7");
             await item
@@ -388,18 +409,12 @@ test(
             await page
               .getByRole("button", { name: "Kết thúc ca", exact: true })
               .click();
-            await page
-              .getByRole("button", {
-                name: "Xác nhận kết thúc ca",
-                exact: true,
-              })
-              .click();
             const ending = page.getByRole("dialog", {
               name: "Xác nhận kết thúc ca",
               exact: true,
             });
             await expect(ending).toContainText(
-              "hoàn về kho trong cùng lần kết thúc ca",
+              "Thủ kho sẽ đếm và xác nhận",
             );
             await ending
               .getByRole("button", { name: "Xác nhận", exact: true })
@@ -418,6 +433,30 @@ test(
           }
         },
       );
+      await t.test("keeper counts a partial return before confirming the remainder", async () => {
+        const f = await open("keeper");
+        try {
+          const { page, state } = f;
+          await page.getByText("Nhận trả vật tư từ nhân viên", { exact: true }).click();
+          const row = page.getByRole("row").filter({ hasText: "Khăn tắm" });
+          await expect(row).toContainText("Mai");
+          for (const quantity of [2, 1]) {
+            await row.getByRole("button", { name: "Xác nhận nhận trả" }).click();
+            const dialog = page.getByRole("dialog");
+            const input = dialog.getByRole("spinbutton");
+            await expect(input).toHaveAttribute("max", String(3 - (state.counted || 0)));
+            await input.fill(String(quantity));
+            await dialog.getByRole("button", { name: "Xác nhận", exact: true }).click();
+            await expect(dialog).toHaveCount(0);
+            await expect(row).toContainText(quantity === 2 ? "Chờ đếm · còn 1" : "Đã nhận đủ");
+          }
+          await expect(row.getByRole("button")).toHaveCount(0);
+          assert.equal(state.counted, 3);
+          clean(f);
+        } finally {
+          await f.context.close();
+        }
+      });
       for (const view of ["keeper", "documents"])
         await t.test(
           `${view}: confirmed issue, shortages and frozen retry`,
@@ -438,7 +477,7 @@ test(
                 name: "Xác nhận xuất kho",
                 exact: true,
               });
-              await expect(popup).toContainText("cộng ngay");
+              await expect(popup).toContainText("xác nhận thực nhận");
               for (const code of [
                 "STOCK_INSUFFICIENT",
                 "BATCH_AVAILABLE_INSUFFICIENT",

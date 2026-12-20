@@ -175,7 +175,7 @@ export default function ReusableInventory({
         <State {...query}>
           {!work && (
             <div className="table-scroll">
-              <table>
+              <table className="mobile-records">
                 <thead>
                   <tr>
                     <th>Vật tư</th>
@@ -188,11 +188,11 @@ export default function ReusableInventory({
                 <tbody>
                   {(query.data?.totals || []).map((r: Row) => (
                     <tr key={r.itemId}>
-                      <td>{r.name}</td>
-                      <td>{r.owned}</td>
-                      <td>{r.ready}</td>
-                      <td>{r.unresolvedLegacy}</td>
-                      <td>{r.writtenOff}</td>
+                      <td data-label="Vật tư">{r.name}</td>
+                      <td data-label="Thuộc sở hữu">{r.owned}</td>
+                      <td data-label="Sẵn sàng">{r.ready}</td>
+                      <td data-label="Chờ đối soát">{r.unresolvedLegacy}</td>
+                      <td data-label="Đã ghi giảm">{r.writtenOff}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -201,7 +201,7 @@ export default function ReusableInventory({
           )}
           {(!manager || work) && (
             <div className="table-scroll">
-              <table>
+              <table className="mobile-records">
                 <thead>
                   <tr>
                     <th>Vật tư / Vị trí</th>
@@ -219,7 +219,7 @@ export default function ReusableInventory({
                     )
                     .map((r) => (
                       <tr key={r.positionId}>
-                        <td>
+                        <td data-label="Vật tư / Vị trí">
                           {r.name}
                           <small>
                             {r.roomId ? "Phòng " : ""}
@@ -236,14 +236,14 @@ export default function ReusableInventory({
                               </small>
                             ))}
                         </td>
-                        <td>{labels[r.status]}</td>
-                        <td>
+                        <td data-label="Trạng thái">{labels[r.status]}</td>
+                        <td data-label="Số lượng">
                           {r.quantity}
                           {r.pendingWriteOff > 0 && (
                             <small>Chờ ghi giảm: {r.pendingWriteOff}</small>
                           )}
                         </td>
-                        <td>
+                        <td data-label="Thao tác">
                           {(store || work?.status === "IN_PROGRESS") &&
                             transitions(r).length > 0 && (
                               <button onClick={() => begin(r, "move")}>
@@ -284,7 +284,7 @@ export default function ReusableInventory({
       ) : (
         <State {...extra}>
           <div className="table-scroll">
-            <table>
+            <table className="mobile-records">
               <thead>
                 <tr>
                   <th>Vật tư</th>
@@ -300,9 +300,9 @@ export default function ReusableInventory({
               <tbody>
                 {visibleRows.map((r: Row) => (
                   <tr key={r.writeOffId || r.reusableMovementId}>
-                    <td>{r.name}</td>
-                    <td>{r.quantity}</td>
-                    <td>
+                    <td data-label="Vật tư">{r.name}</td>
+                    <td data-label="Số lượng">{r.quantity}</td>
+                    <td data-label={tab === "history" ? "Thời điểm / Nội dung" : "Trạng thái / Lý do"}>
                       {tab === "history"
                         ? timestamp(r.occurredAt)
                         : (
@@ -345,7 +345,7 @@ export default function ReusableInventory({
                       <small>{r.reason}</small>
                       {r.decisionReason && <small>{r.decisionReason}</small>}
                     </td>
-                    <td>
+                    <td data-label="Thao tác">
                       {store && r.canConfirm && (
                         <button onClick={() => begin(r, "confirm")}>
                           Xác nhận xử lý thực tế

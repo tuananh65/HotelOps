@@ -66,18 +66,20 @@ export default function CleaningQueue({
     <section aria-label="Điều phối buồng phòng">
       {alerts.length > 0 && (
         <div role="status" className="cleaning-overload">
-          <strong>{alerts.some((a) => a.workload.overCapacity) ? "Có nguy cơ quá giờ dọn phòng" : "Cần kiểm tra thời lượng dọn phòng"}</strong>
+          <strong>Phòng quá hạn hoặc có nguy cơ trễ giờ trả đồ</strong>
           <ul>
-            {alerts.map(({ assignee, floors, workload }) => (
+            {alerts.map(({ assignee, floors, workload, deadlines }) => (
               <li key={workload.assigneeUserId}>
-                <strong>{assignee} · {floors}</strong> — {workload.queuedCount} phòng chờ.
-                {" "}Cần {workload.remainingMinutes} phút, còn {workload.availableMinutes} phút.
-                {" "}Dự kiến xong {branchTime(workload.expectedEndAt)}, trả đồ lúc {branchTime(workload.cutoffAt)}.
-                {workload.estimateUncertain && " Dữ liệu việc cũ chưa đầy đủ, thời gian chỉ là ước tính."}
+                <strong>{assignee} · {floors}</strong> · Trả đồ lúc {branchTime(workload.cutoffAt)}
+                {deadlines?.map((item: Row) => (
+                  <div key={item.workId}>
+                    Phòng {item.room} · {item.overdue ? "Quá hạn" : "Hạn"} {branchTime(item.dueAt)}
+                  </div>
+                ))}
               </li>
             ))}
           </ul>
-          Chừa 15 phút cuối ca để trả đồ về kho. Có thể gọi nhân viên tầng khác hỗ trợ các phòng chưa bắt đầu.
+          Có thể gọi nhân viên tầng khác hỗ trợ các phòng chưa bắt đầu.
         </div>
       )}
       <div
@@ -154,7 +156,7 @@ export default function CleaningQueue({
       ) : (
         <State {...query} retry={() => bump((n) => n + 1)}>
           <div className="table-scroll">
-            <table>
+            <table className="mobile-records">
               <thead>
                 <tr>
                   <th>Phòng</th>
@@ -166,13 +168,13 @@ export default function CleaningQueue({
               <tbody>
                 {Array.from(rooms.values()).map((r) => (
                   <tr key={r.isRoom ? `room-${r.roomId}` : `work-${r.workId}`}>
-                    <td>
+                    <td data-label="Phòng">
                       <strong>Phòng {r.room}</strong>
                       {r.kind === "REWORK" && <small className="cleaning-round">Lượt dọn lại</small>}
                       {r.status === "REWORK_REQUIRED" && <small className="cleaning-round">Lượt dọn gốc đã kết thúc</small>}
                       {r.floor && <small>{r.floor}</small>}
                       {r.supportFloors && <small><strong>Hỗ trợ khác tầng</strong> · Phụ trách {r.supportFloors}</small>}
-                      {r.dueAt && instant(r.dueAt) < Date.now() &&
+                      {r.dueAt && !["PENDING_INSPECTION", "REWORK_REQUIRED", "PENDING_REINSPECTION"].includes(r.status) && instant(r.dueAt) < Date.now() &&
                         <strong className="queue-overdue">Quá hạn</strong>}
                       <small>
                         {r.isRoom
@@ -180,7 +182,7 @@ export default function CleaningQueue({
                           : `${r.title} · hạn ${branchTime(r.dueAt)}`}
                       </small>
                     </td>
-                    <td>
+                    <td data-label="Người dọn">
                       {r.assignee || "Chưa giao"}
                       {r.workload && (
                         <small className={r.workload.overCapacity ? "queue-overdue" : undefined}>
@@ -188,7 +190,7 @@ export default function CleaningQueue({
                         </small>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Trạng thái">
                       <Badge
                         value={
                           r.inspectionVariant
@@ -203,7 +205,7 @@ export default function CleaningQueue({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-label="Thao tác">
                       {r.workload?.canTransfer && can("CLEANING_ASSIGN") && (
                         <button type="button" className="primary" onClick={() => open(r, true)}>
                           Hỗ trợ dọn phòng

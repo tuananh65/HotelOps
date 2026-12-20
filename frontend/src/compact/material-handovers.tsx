@@ -28,7 +28,9 @@ type MaterialReturn = {
   condition: string;
   reason: string;
   userId: number;
+  employee?: string;
   itemName: string;
+  shiftClosed?: boolean;
   canConfirm: boolean;
 };
 const conditions: Record<string, string> = {
@@ -128,7 +130,7 @@ export default function MaterialHandovers({
     <section>
       <h3>Vật tư chờ nhận thực tế</h3>
       <p>
-        Kho đã xuất chưa có nghĩa bạn đã nhận. Chỉ số lượng xác nhận nhận mới
+        Kiểm đếm trước khi xác nhận. Chỉ số lượng thực nhận mới
         được dùng; nhập theo đơn vị cơ sở.
       </p>
       <button type="button" onClick={() => setRefresh((n) => n + 1)}>
@@ -138,7 +140,7 @@ export default function MaterialHandovers({
         {(query.data || []).map((row) => (
           <details key={row.documentId}>
             <summary>
-              {row.documentNo} · {timestamp(row.postedAt)}
+              Phiếu xuất #{row.documentId} · {timestamp(row.postedAt)}
             </summary>
             <div className="table-scroll">
               <table>
@@ -164,16 +166,16 @@ export default function MaterialHandovers({
             </div>
             {row.lines.some((line) => line.outstanding > 0) && (
               <button type="button" onClick={() => setSelected(row)}>
-                Ghi nhận thực nhận
+                Xác nhận thực nhận
               </button>
             )}
           </details>
         ))}
-        {!query.data?.length && <p>Chưa có phiếu xuất vật tư cá nhân.</p>}
+        {!query.data?.length && <p>Không còn phiếu chờ nhận.</p>}
       </State>
       {selected && (
         <MaterialAction
-          title={`Nhận vật tư · ${selected.documentNo}`}
+          title={`Nhận vật tư · #${selected.documentId}`}
           path={`supplies/handovers/${selected.documentId}/receive`}
           close={() => setSelected(null)}
           saved={() => {
@@ -199,7 +201,7 @@ export default function MaterialHandovers({
                 min={0}
                 max={line.outstanding}
                 step="0.0001"
-                defaultValue={0}
+                defaultValue={line.outstanding === 0 ? 0 : undefined}
                 required
               />
             </label>
@@ -345,12 +347,13 @@ export function MaterialReturns({
       </button>
       <State {...query} retry={() => setRefresh((n) => n + 1)}>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Vật tư</th>
                 <th>Đề nghị</th>
                 <th>Đã nhận trả</th>
+                <th>Kiểm đếm</th>
                 <th>Tình trạng đề nghị</th>
                 <th>Lý do</th>
                 <th>Thao tác</th>
@@ -359,12 +362,15 @@ export function MaterialReturns({
             <tbody>
               {(query.data || []).map((row) => (
                 <tr key={row.returnId}>
-                  <td>{row.itemName}</td>
-                  <td>{supplyQuantity(row.quantity)}</td>
-                  <td>{supplyQuantity(row.confirmed)}</td>
-                  <td>{conditions[row.condition] || row.condition}</td>
-                  <td>{row.reason}</td>
-                  <td>
+                  <td data-label="Vật tư">{row.itemName}{storekeeper && <small>{row.employee || "Nhân viên #" + row.userId}</small>}</td>
+                  <td data-label="Đề nghị">{supplyQuantity(row.quantity)}</td>
+                  <td data-label="Đã nhận trả">{supplyQuantity(row.confirmed)}</td>
+                  <td data-label="Kiểm đếm">{row.shiftClosed ? "Đã đóng theo ca" : row.confirmed >= row.quantity
+                    ? "Đã nhận đủ"
+                    : "Chờ đếm · còn " + supplyQuantity(row.quantity - row.confirmed)}</td>
+                  <td data-label="Tình trạng đề nghị">{conditions[row.condition] || row.condition}</td>
+                  <td data-label="Lý do">{row.reason}</td>
+                  <td data-label="Thao tác">
                     {storekeeper &&
                       row.canConfirm &&
                       row.confirmed < row.quantity && (

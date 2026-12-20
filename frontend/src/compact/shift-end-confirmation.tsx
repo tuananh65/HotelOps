@@ -8,6 +8,7 @@ export function ShiftBlockers({ shift, navigate }: { shift: ActiveShift; navigat
     <div role="status">
       <p>{shift.endBlockedReason ? message(new ApiError(409, shift.endBlockedReason))
         : "Hãy hoàn tất công việc đang thực hiện trước khi kết thúc ca."}</p>
+      {!!shift.blockingWork?.length && <p>Việc còn dở ({shift.blockingWork.length}). Mở việc để đề nghị bàn giao nếu đủ điều kiện. Với việc đã bắt đầu, báo giám sát để được hỗ trợ.</p>}
       {shift.blockingWork?.map((work) => (
         <p key={work.workId}>
           <a onClick={navigate} href={`#${["CLEANING", "REWORK"].includes(work.kind) ? "cleaning" : "work"}?kind=${work.kind}&id=${work.workId}`}>
@@ -34,7 +35,16 @@ export function ShiftEndConfirmation({ shift, pending, cancel, confirm, navigate
       {shift.canEnd ? (
         <>
           <p>Kết thúc khi xác nhận · Hiện tại {timestamp(new Date().toISOString())}</p>
-          <p>Yêu cầu bổ sung chưa cấp sẽ dừng. Vật tư buồng phòng còn giữ đủ điều kiện sẽ được hoàn về kho trong cùng lần kết thúc ca.</p>
+          <p>Việc còn dở · {shift.blockingWork?.length ?? 0}</p>
+          {shift.heldItems && (
+            <>
+              <strong>Vật tư đang giữ ({shift.heldItems.length})</strong>
+              <ul>{shift.heldItems.map((item, index) => (
+                <li key={index}>{item.name} · {item.quantity}{item.status === "DIRTY" ? " (bẩn)" : item.status === "DAMAGED" ? " (hỏng)" : ""}</li>
+              ))}</ul>
+              <p>Yêu cầu bổ sung chưa cấp sẽ dừng. Thủ kho sẽ đếm và xác nhận số lượng thực trả trước khi ghi hoàn kho.</p>
+            </>
+          )}
         </>
       ) : <ShiftBlockers shift={shift} navigate={navigate || cancel} />}
       {error && <AlertPopup tone="error">{error}</AlertPopup>}

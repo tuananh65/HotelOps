@@ -91,7 +91,7 @@ public sealed class ReusableInventoryService(HotelOpsCompactDbContext db,Access 
         }
         var custodyUser=source.UserId??r.UserId;
         if(custodyUser!=null)Output.Require(!await db.StaffSupplyAllocations.AnyAsync(a=>a.UserId==custodyUser&&a.BranchId==source.BranchId&&a.Status!="CLOSED"
-            &&db.AuditLogs.Any(l=>l.EntityType=="StaffSupplyAllocation"&&l.EntityKey==a.AllocationId.ToString()&&l.Action=="RETURN_SCHEDULED"),ct),"SUPPLY_RETURN_PENDING");
+            &&db.AuditLogs.Any(l=>l.EntityType=="StaffSupplyAllocation"&&l.EntityKey==a.AllocationId.ToString()&&(l.Action=="RETURN_SCHEDULED"||l.Action=="SHIFT_RETURN_REQUESTED")),ct),"SUPPLY_RETURN_PENDING");
         var hash=Payload($"move:{id}",r);if(await Already(r.OperationKey,hash,ct))return (object)new{alreadyApplied=true};
         Output.Version(source.RowVersion,r.RowVersion);Output.Reason(r.Reason);await Destination(source.BranchId,r,ct);
         Output.Require(source.Status!="WRITTEN_OFF"&&source.Status!="IN_TRANSIT","INVALID_CUSTODY_TRANSITION");

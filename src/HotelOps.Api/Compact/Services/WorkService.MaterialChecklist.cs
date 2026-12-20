@@ -144,7 +144,7 @@ public sealed partial class WorkService
         if(input.Lines==null)throw new ApiException(400,"CLEANING_MATERIAL_REPORT_REQUIRED");
         await StaffSupplyService.Lock(db,ct);
         Output.Require(!await db.StaffSupplyAllocations.AnyAsync(a=>a.BranchId==work.BranchId&&a.UserId==actor.Id&&a.Status!="CLOSED"
-            &&db.AuditLogs.Any(l=>l.EntityType=="StaffSupplyAllocation"&&l.EntityKey==a.AllocationId.ToString()&&l.Action=="RETURN_SCHEDULED"),ct),"SUPPLY_RETURN_PENDING");
+            &&db.AuditLogs.Any(l=>l.EntityType=="StaffSupplyAllocation"&&l.EntityKey==a.AllocationId.ToString()&&(l.Action=="RETURN_SCHEDULED"||l.Action=="SHIFT_RETURN_REQUESTED")),ct),"SUPPLY_RETURN_PENDING");
         var preview=await MaterialPreview(work,assignment,started,ct);
         Output.Require(input!.Version==preview.Version,"CLEANING_MATERIAL_REPORT_CHANGED");
         Output.Require(input.Lines.Count==preview.Lines.Count&&input.Lines.Select(l=>l.ItemId).Distinct().Count()==input.Lines.Count

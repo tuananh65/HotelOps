@@ -4,6 +4,7 @@ import { useAuth } from "./auth";
 import { api, ApiError, message, timestamp, type Row } from "./api";
 import {
   ConfirmationActions,
+  label,
   Dialog,
   Empty,
   Pager,
@@ -79,7 +80,7 @@ export default function RoomIssues({
   const retries = useRef(new Map<string, Row>());
   const [confirmation, setConfirmation] = useState("");
   const [inspectionOpen, setInspectionOpen] = useState(false),
-    [inspectionResult, setInspectionResult] = useState("PASS");
+    [inspectionResult, setInspectionResult] = useState("");
   const reception = profile.roles.some(
     (r) =>
       r.code === "RECEPTION" && (r.branchId === branch || r.branchId === null),
@@ -210,7 +211,13 @@ export default function RoomIssues({
     } catch (e) {
       if (e instanceof ApiError && e.status < 500)
         retries.current.delete(retryKey);
-      setError(message(e));
+      const issueErrors: Record<string, string> = {
+        CLEANING_NOT_READY_FOR_REVIEW: "Nhân viên chưa nộp kết quả dọn phòng. Chờ nộp kết quả rồi xác nhận sự cố.",
+        ASSET_DAMAGE_ALREADY_REPORTED: "Tài sản này đã có sự cố đang xử lý. Kiểm tra danh sách vừa cập nhật trước khi chọn tài sản khác.",
+        INVALID_SEVERITY: "Mức độ sự cố đã thay đổi. Chọn lại mức độ trong danh sách mới.",
+        STALE_ROW_VERSION: "Phòng hoặc sự cố vừa được cập nhật. Kiểm tra thông tin mới trước khi xác nhận.",
+      };
+      setError((e instanceof ApiError && issueErrors[e.code]) || message(e));
       bump((n) => n + 1);
       return false;
     } finally {
@@ -233,7 +240,7 @@ export default function RoomIssues({
           <p>Theo dõi duyệt, sửa chữa hoặc bổ sung và kiểm tra lại</p>
         </PageTitle>
       )}
-      {error && <AlertPopup tone="error">{error}</AlertPopup>}
+      {error && !creating && !id && <AlertPopup tone="error">{error}</AlertPopup>}
       {!detailOnly && (
         <label className="room-issue-search">
           Tìm phòng hoặc sự cố
@@ -303,7 +310,7 @@ export default function RoomIssues({
                   reception={reception}
                   pending={pending}
                   cleaningWorkId={Number(params.get("work")) || null}
-                  submit={(type, lines, note) => {
+                  submit={(type, lines, note, severityId) => {
                     const impacts = type.impacts || [
                       { code: "READINESS", isActive: true },
                     ];
@@ -311,6 +318,7 @@ export default function RoomIssues({
                       branchId: branch,
                       roomId,
                       typeId: type.referenceId,
+                      severityId,
                       roomRowVersion: objects.data.rowVersion,
                       operationKey: crypto.randomUUID(),
                       note: note || null,
@@ -420,6 +428,9 @@ export default function RoomIssues({
                   Phòng {data.room.code} · {data.info.objectName}
                 </p>
                 {w.description && <p>{w.description}</p>}
+                {data.isOccupied != null && <p>{data.isOccupied ? "Đang có khách" : "Chưa có khách nhận phòng"}{data.isBlocked && " · Đang chặn phòng do sự cố này"}</p>}
+                {data.severity && <p>Mức độ {data.severity}</p>}
+                {data.info.kind === "BROKEN" && !reusable && <p>Ưu tiên {data.priority || "chưa phân loại"} · {w.dueAt ? "Hạn " + timestamp(w.dueAt) : "Chưa có hạn xử lý"}</p>}
                 {missingReusable && (
                   <section className="panel">
                     <h3>Đồ thay thế bị thiếu</h3>
@@ -548,7 +559,8 @@ export default function RoomIssues({
                         className="primary"
                         disabled={pending}
                         onClick={() => {
-                          setInspectionResult("PASS");
+                          setInspectionResult("");
+                          setError("");
                           setInspectionOpen(true);
                         }}
                       >
@@ -769,10 +781,7 @@ export default function RoomIssues({
                 {workflow.data?.request?.handlerUserId && (
                   <p>
                     Người đang xử lý:{" "}
-                    {workflow.data.request.handlerUserId ===
-                    profile.user.fields.userId
-                      ? "Bạn"
-                      : `Nhân viên ${workflow.data.request.handlerUserId}`}
+                    {workflow.data.request.handlerName || "Chưa rõ họ tên"}
                   </p>
                 )}
                 {!reusable &&
@@ -1083,9 +1092,7 @@ export default function RoomIssues({
                       className="primary"
                       disabled={pending || !canHandle}
                       onClick={() => {
-                        setInspectionResult(
-                          incompleteReusable ? "FAIL" : "PASS",
-                        );
+                        setInspectionResult("");
                         setInspectionOpen(true);
                         setError("");
                       }}
@@ -1107,7 +1114,10 @@ export default function RoomIssues({
                   {data.events.map((e: Row, i: number) => (
                     <article key={i}>
                       <strong>{stageName(e.eventType)}</strong>
-                      <small>{timestamp(e.occurredAt)}</small>
+                      <small>{[e.actor, e.role, timestamp(e.occurredAt)].filter(Boolean).join(" · ")}</small>
+                      {e.fromStatus && e.toStatus && e.fromStatus !== e.toStatus && (
+                        <p>{label(e.fromStatus)} → {label(e.toStatus)}</p>
+                      )}
                       {e.reason && <p>{e.reason}</p>}
                     </article>
                   ))}
@@ -1115,7 +1125,7 @@ export default function RoomIssues({
               </div>
             )}
           </State>
-          {error && <AlertPopup tone="error">{error}</AlertPopup>}
+          {error && !inspectionOpen && !confirmation && <AlertPopup tone="error">{error}</AlertPopup>}
         </Dialog>
       )}
       {inspectionOpen && (
@@ -1127,6 +1137,7 @@ export default function RoomIssues({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              if (!inspectionResult) return;
               const f = new FormData(e.currentTarget);
               if (
                 await act(
@@ -1150,6 +1161,7 @@ export default function RoomIssues({
                 value={inspectionResult}
                 onChange={(e) => setInspectionResult(e.target.value)}
               >
+                <option value="">Chọn kết quả kiểm tra</option>
                 <option value="PASS" disabled={incompleteReusable}>
                   Đạt — hoàn tất kiểm tra phòng
                 </option>
@@ -1168,7 +1180,7 @@ export default function RoomIssues({
             <ConfirmationActions
               pending={pending}
               disabled={
-                !canHandle ||
+                !canHandle || !inspectionResult ||
                 (inspectionResult === "PASS" && incompleteReusable)
               }
               cancel={() => setInspectionOpen(false)}
@@ -1194,6 +1206,9 @@ export default function RoomIssues({
             }}
           >
             <label>
+              {confirmation === "approve" && data && (
+                <span>Phòng {data.room.code} · {data.isOccupied ? "Đang có khách" : "Chưa có khách nhận phòng"}{data.severity && " · " + data.severity}{data.isBlocked && " · Đang chặn phòng"}<br /></span>
+              )}
               {confirmation === "reject"
                 ? "Lý do từ chối"
                 : confirmation === "reconcile-repair"

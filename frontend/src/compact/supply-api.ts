@@ -111,6 +111,7 @@ export function supplyMessage(error: unknown): string {
     ISSUE_REVERSED: "Phiếu xuất này đã được đảo; không thể nhận thêm vật tư.",
     INVALID_RETURN_QUANTITY_OR_CONDITION:
       "Nhập số lượng trả lớn hơn không và chọn tình trạng hợp lệ.",
+    RETURN_DAMAGED_BATCH_REQUIRED: "Đồ hỏng đã có đề nghị ghi giảm. Kiểm đếm và xác nhận toàn bộ phần còn lại theo tình trạng hỏng.",
     RETURN_EXCEEDS_AVAILABLE:
       "Số lượng trả vượt số còn giữ khả dụng. Tải lại số dư trước khi lập đề nghị khác.",
     RETURN_EXCEEDS_REQUEST:

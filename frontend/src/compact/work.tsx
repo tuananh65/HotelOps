@@ -194,7 +194,8 @@ export default function Work({
       initialStatus || (reviewOnly ? "COMPLETED" : ""),
     ),
     [department, setDepartment] = useState("");
-  const [sort, setSort] = useState("latest"),
+  const defaultSort = cleaningCurrent ? "due" : "latest";
+  const [sort, setSort] = useState(defaultSort),
     [from, setFrom] = useState(""),
     [to, setTo] = useState("");
   const assignedOnly =
@@ -213,7 +214,11 @@ export default function Work({
     new URLSearchParams(location.hash.split("?")[1]).get("queue") || "",
   );
   const commandText = (command: string) =>
-    kind === "MAINTENANCE" && command === "maintenance-report"
+    ["CLEANING", "REWORK"].includes(kind) && command === "cancel"
+      ? "Đóng việc"
+      : kind === "REWORK" && command === "assign" && assignments.some((a) => a.assignmentStatus === "ACTIVE")
+      ? "Giao người khác"
+      : kind === "MAINTENANCE" && command === "maintenance-report"
       ? "Báo cáo kết quả"
       : kind === "MAINTENANCE" && command === "start"
         ? "Tiếp tục công việc đã nhận"
@@ -306,6 +311,21 @@ export default function Work({
     can("CLEANING_ASSIGN", false) &&
     !mine;
   const requestPersonal = kind === "INTERNAL_REQUEST" && !requestCoordinator;
+  const managerTechnical = operationsManager && readScope === undefined &&
+    ["MAINTENANCE", "INCIDENT"].includes(kind);
+  const replacements = useQuery<Row[]>(
+    managerTechnical && can("ASSET_MANAGE", false)
+      ? `work/replacements?branchId=${branch}`
+      : null,
+    revision,
+  );
+  const decisions = new Map<number, number>();
+  for (const proposal of replacements.data || []) {
+    if (!proposal.canDecide) continue;
+    decisions.set(proposal.workId, proposal.workId);
+    if (proposal.parentWorkId && !decisions.has(proposal.parentWorkId))
+      decisions.set(proposal.parentWorkId, proposal.workId);
+  }
   const technicalQuery = `${cleaningCurrent ? "&cleaningCurrent=true" : ""}${historyMine ? "&historyMine=true" : ""}${priority ? `&priorityId=${priority}` : ""}${queue && kind === "MAINTENANCE" ? `&queue=${queue}` : ""}`;
   const [cleaningRefresh, refreshCleaning] = useState(0);
   useEffect(() => {
@@ -387,6 +407,7 @@ export default function Work({
       : null,
   );
   const creationParent = parentDraft || exactParent.data?.work?.fields;
+  const lastFailure = exactParent.data?.reviews?.find((review: Row) => review.result === "FAIL");
   const w =
       receptionOnly && detail.data?.work?.fields?.kind !== "INTERNAL_REQUEST"
         ? undefined
@@ -490,7 +511,11 @@ export default function Work({
               !(a === "pause" && ["CLEANING", "REWORK"].includes(w.kind)) &&
               !(
                 a === "cancel" &&
-                ["CLEANING", "REWORK", "INSPECTION"].includes(w.kind)
+                (w.kind === "INSPECTION" ||
+                  (["CLEANING", "REWORK"].includes(w.kind) &&
+                    (!supervisor || detail.data?.hasOpenRoomIssues ||
+                      detail.data?.capabilities?.hasPendingHandover ||
+                      !["ASSIGNED", "PENDING_ACCEPTANCE", "ACCEPTED", "PENDING_ASSIGNMENT", "ON_HOLD", "IN_PROGRESS"].includes(w.status))))
               ) &&
               !(w.kind === "INSPECTION" && a !== "cancel") &&
               !(w.kind === "MAINTENANCE" && a === "verify") &&
@@ -507,7 +532,8 @@ export default function Work({
               !(
                 a === "assign" &&
                 ((["CLEANING", "REWORK"].includes(w.kind) &&
-                  (!canReassign || assignments.some((x) => x.assignmentStatus === "ACTIVE"))) ||
+                  (!canReassign || detail.data?.capabilities?.hasPendingHandover ||
+                    (w.kind === "CLEANING" && assignments.some((x) => x.assignmentStatus === "ACTIVE")))) ||
                   (w.kind === "INSPECTION" &&
                     w.status === "PENDING_CONCLUSION"))
               ) &&
@@ -659,6 +685,7 @@ export default function Work({
           {canComplete ? (
             <>
               {openIssueNotice}
+              {w.kind === "REWORK" && <InspectionReason reviews={detail.data?.reviews} before={w.workId} />}
               <CleaningCompletionReport
                 key={`${w.workId}-${ownAssignment?.assignmentId}-${w.actualStartAt}`}
                 work={w}
@@ -685,6 +712,14 @@ export default function Work({
         )}
       </>
     );
+  }
+  function reloadCleaningRooms() {
+    setCleaningRoom(null);
+    setRequestedRoom(undefined);
+    setDispatchSupport(false);
+    setDispatchReady(false);
+    setError("Phòng vừa thay đổi hoặc đã được giao. Hãy chọn phòng khác trong danh sách mới.");
+    bump((n) => n + 1);
   }
   async function mutate(path: string, body: Row, method = "POST") {
     if (pending || actionLocked.current) return;
@@ -717,16 +752,17 @@ export default function Work({
     } catch (e) {
       const assigning = ["CLEANING", "REWORK"].includes(kind) &&
         (path === "work" || path.endsWith("/actions/assign"));
+      if (creating && kind === "CLEANING" && e instanceof ApiError && e.status === 409 &&
+          ["ROOM_NO_LONGER_NEEDS_CLEANING", "ROOM_UNAVAILABLE", "CLEANING_ALREADY_ACTIVE",
+            "STALE_ROW_VERSION", "ROOM_CYCLE_NO_LONGER_CURRENT", "CONCURRENCY_CONFLICT"].includes(e.code)) {
+        reloadCleaningRooms();
+        return;
+      }
       const conflict = assigning && e instanceof ApiError && e.status === 409 &&
         /^(STALE_ROW_VERSION|CONCURRENCY_CONFLICT|HOUSEKEEPING_WORK_ALREADY_ACTIVE|ROOM_NO_LONGER_NEEDS_CLEANING|ROOM_CYCLE_NO_LONGER_CURRENT|ROOM_UNAVAILABLE|ASSIGNMENT_NOT_ALLOWED|CLEANING_(ASSIGNEE|NEXT_SLOT|UNFINISHED|SHIFT_TIME|SUPPORT|NO_ELIGIBLE))/.test(e.code);
       if (conflict) {
         setDispatchReady(false);
-        if (creating && kind === "CLEANING") {
-          setCleaningRoom(null);
-          setRequestedRoom(undefined);
-          setDispatchSupport(false);
-        }
-        setError("Dữ liệu vừa thay đổi. Vui lòng kiểm tra và chọn lại.");
+        setError("Phân công vừa thay đổi. Kiểm tra lại ca và người nhận trước khi giao việc.");
       } else {
         setError(message(e));
       }
@@ -946,9 +982,9 @@ export default function Work({
                     setPage(1);
                   }}
                 >
-                  <option value="latest">Mới nhất</option>
+                  {!cleaningCurrent && <option value="latest">Mới nhất</option>}
                   <option value="due">Hạn gần nhất</option>
-                  <option value="title">Tên công việc</option>
+                  {cleaningCurrent ? <option value="room">Số phòng</option> : <option value="title">Tên công việc</option>}
                 </select>
               </label>
               <label>
@@ -982,7 +1018,7 @@ export default function Work({
                   setQueue("");
                   setDepartment("");
                   setSearch("");
-                  setSort("latest");
+                  setSort(defaultSort);
                   setFrom("");
                   setTo("");
                   setPage(1);
@@ -1091,7 +1127,7 @@ export default function Work({
               <div
                 className={`table-scroll ${housekeepingStaff ? "staff-work-list" : ""}`}
               >
-                <table>
+                <table className={housekeepingStaff ? undefined : "mobile-records"}>
                   <thead>
                     <tr>
                       <th>Công việc</th>
@@ -1135,7 +1171,7 @@ export default function Work({
                             : undefined
                         }
                       >
-                        <td>
+                        <td data-label="Công việc">
                           <strong>{r.title}</strong>
                           {r.kind === "REWORK" && <small className="cleaning-round">Lần làm lại #{r.workId}</small>}
                           {r.status === "REWORK_REQUIRED" && <small className="cleaning-round">Lượt dọn gốc đã kết thúc</small>}
@@ -1158,21 +1194,22 @@ export default function Work({
                           )}
                         </td>
                         {readScope !== undefined && (
-                          <td>
+                          <td data-label="Chi nhánh">
                             {profile.branches.find(
                               (b) => b.branchId === r.branchId,
                             )?.name || "—"}
                           </td>
                         )}
                         {technical && (
-                          <td>
+                          <td data-label="Ưu tiên / Phụ trách">
                             {r.priorityName || "—"}
                             <small>{r.assigneeName || "Chưa phân công"}</small>
                           </td>
                         )}
-                        <td>
+                        <td data-label="Trạng thái">
                           <Badge
                             value={
+                              decisions.has(r.workId) ? "Chờ OM xử lý" :
                               r.kind === "MAINTENANCE" &&
                               r.status === "COMPLETED"
                                 ? r.result === "FAIL"
@@ -1189,9 +1226,14 @@ export default function Work({
                             }
                           />
                         </td>
-                        <td>{timestamp(r.dueAt)}</td>
+                        <td data-label="Hạn xử lý">{timestamp(r.dueAt)}</td>
                         {!housekeepingStaff && (
-                          <td>
+                          <td data-label="Thao tác">
+                            {decisions.has(r.workId) ? (
+                              <a href={`#requests?domain=replacement&id=${decisions.get(r.workId)}`}>Duyệt thay mới</a>
+                            ) : managerTechnical && r.roomIssueId ? (
+                              <a href={`#room-issues?id=${r.roomIssueId}`}>Xem sự cố</a>
+                            ) : (
                             <button
                               onClick={() => {
                                 setId(r.workId);
@@ -1199,10 +1241,11 @@ export default function Work({
                                 setCommand("");
                               }}
                             >
-                              {allowedKinds || personal || coordinator
+                              {managerTechnical || allowedKinds || personal || coordinator
                                 ? "Chi tiết"
                                 : "Xử lý"}
                             </button>
+                            )}
                           </td>
                         )}
                       </tr>
@@ -1250,11 +1293,22 @@ export default function Work({
         >
           <State {...options}>
             {kind === "CLEANING" && can("CLEANING_ASSIGN") && !cleaningRoom ? (
-              <CleaningRooms
-                revision={revision}
-                create={setCleaningRoom}
-                roomId={requestedRoom}
-              />
+              <>
+                {error && (
+                  <div role="alert">
+                    <p>{error}</p>
+                    <button type="button" onClick={() => bump((n) => n + 1)}>Tải lại danh sách phòng</button>
+                  </div>
+                )}
+                <CleaningRooms
+                  revision={revision}
+                  create={(room) => {
+                    setError("");
+                    setCleaningRoom(room);
+                  }}
+                  roomId={requestedRoom}
+                />
+              </>
             ) : (
               <form
                 onSubmit={(e) => {
@@ -1349,6 +1403,7 @@ export default function Work({
                 <label>
                   Tiêu đề
                   <input
+                    key={creationParent?.workId}
                     name="title"
                     required
                     maxLength={250}
@@ -1364,6 +1419,8 @@ export default function Work({
                 <label>
                   Mô tả
                   <textarea
+                    key={lastFailure?.workId}
+                    defaultValue={kind === "REWORK" ? lastFailure?.completionNote || lastFailure?.findings?.[0]?.description : undefined}
                     name="description"
                     maxLength={4000}
                     required={
@@ -1504,6 +1561,7 @@ export default function Work({
                       revision={revision}
                       pending={pending || !cleaningOptions.data?.canCreate}
                       initialSupport={dispatchSupport}
+                      onRoomConflict={kind === "CLEANING" ? reloadCleaningRooms : undefined}
                       onReady={setDispatchReady}
                       onHint={setDispatchHint}
                     />
@@ -1614,7 +1672,7 @@ export default function Work({
               </form>
             )}
           </State>
-          {error && <AlertPopup tone="error">{error}</AlertPopup>}
+          {error && !(kind === "CLEANING" && !cleaningRoom) && <AlertPopup tone="error">{error}</AlertPopup>}
         </Dialog>
       )}
       {deriving && w && (
@@ -2125,6 +2183,10 @@ export default function Work({
                           e.preventDefault();
                           if (pending || actionLocked.current) return;
                           if (assignmentBlocked) return;
+                          if (isCleaning && command === "cancel" && !String(new FormData(e.currentTarget).get("reason") ?? "").trim()) {
+                            setError("Ghi lý do đóng việc.");
+                            return;
+                          }
                           if (
                             otherActiveWork &&
                             ["start", "resume"].includes(command)
@@ -2326,7 +2388,7 @@ export default function Work({
                           )
                         ) && (
                           <label>
-                            Lý do / ghi chú
+                            {isCleaning && command === "cancel" ? "Lý do đóng việc (bắt buộc)" : "Lý do / ghi chú"}
                             <textarea
                               name="reason"
                               maxLength={2000}

@@ -6,4 +6,4 @@ public sealed record PaperInspectionRequest(
     [Required] string RowVersion, Guid OperationKey,
     [Required, RegularExpression("^(PASS|FAIL)$")] string Result,
     [StringLength(2000)] string? Note, bool ResolveFindings = false,
-    string? InspectionRowVersion = null);
+    string? InspectionRowVersion = null, bool AutoAssignRework = false);

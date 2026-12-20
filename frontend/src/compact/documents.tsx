@@ -1,5 +1,6 @@
 import Transfers from "./transfers";
 import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
+import { documentNumber, inventoryEvents } from "./inventory-document-model";
 import MaterialRequestHistory from "./material-request-history";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
 import MaterialRequestDecision from "./material-request-decision";
@@ -399,7 +400,7 @@ function DocumentList({
       )}
       <State {...query} retry={() => bump((x) => x + 1)}>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Chứng từ</th>
@@ -412,7 +413,7 @@ function DocumentList({
             <tbody>
               {fields(query.data?.items).map((d) => (
                 <tr key={d.documentId}>
-                  <td>
+                  <td data-label="Chứng từ">
                     {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> : <strong>#{d.documentId}</strong>}
                     <small>
                       {d.supplierName ||
@@ -421,16 +422,16 @@ function DocumentList({
                     </small>
                   </td>
                   {readScope !== undefined && (
-                    <td>
+                    <td data-label="Chi nhánh">
                       {profile.branches.find((b) => b.branchId === d.branchId)
                         ?.name || "—"}
                     </td>
                   )}
-                  <td>
+                  <td data-label="Trạng thái">
                     <Badge value={d.status} />
                   </td>
-                  <td>{timestamp(d.createdAt)}</td>
-                  <td>
+                  <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
+                  <td data-label="Thao tác">
                     <button
                       onClick={() => {
                         setId(d.documentId);
@@ -589,7 +590,7 @@ function DocumentList({
       )}
       {id && (
         <Dialog
-          title={doc?.documentNo || `Chứng từ #${id}`}
+          title={doc ? documentNumber(doc) : `Chứng từ #${id}`}
           className={
             materialOnly || readScope !== undefined ? "room-drawer" : undefined
           }
@@ -625,9 +626,11 @@ function DocumentList({
                     </button>
                   ))}
                 </div>
-                <p>{doc.reason}</p>
+                <p>{detail.data?.history?.reason ?? doc.reason}</p>
+                {detail.data?.history?.events?.filter((event: Row) => event.eventType === "REJECT")
+                  .map((event: Row) => <p key={event.documentEventId}>Thủ kho {event.actor} từ chối · {timestamp(event.occurredAt)} · {event.reason}</p>)}
                 <div className="table-scroll">
-                  <table>
+                  <table className="mobile-records">
                     <thead>
                       <tr>
                         <th>Vật tư</th>
@@ -644,7 +647,7 @@ function DocumentList({
                     <tbody>
                       {fields(detail.data?.lines).map((l) => (
                         <tr key={l.lineId}>
-                          <td>
+                          <td data-label="Vật tư">
                             {itemName(
                               materialLines?.find((line: Row) => line.lineId === l.lineId)?.name ||
                                 lineItems.find((i: Row) => i.itemId === l.itemId)?.name,
@@ -653,20 +656,20 @@ function DocumentList({
                               l.itemId,
                             )}
                           </td>
-                          <td>
+                          <td data-label="Số lượng">
                             {doc.kind === "MATERIAL_REQUEST"
                               ? l.requestedQty ?? l.actualQty
                               : l.actualQty}
                           </td>
-                          <td>{l.approvedQty ?? "—"}</td>
+                          <td data-label="Đã duyệt">{l.approvedQty ?? "—"}</td>
                           {materialOnly && (
                             <>
-                              <td>
+                              <td data-label="Đã cấp (đơn vị gốc)">
                                 {fields(detail.data?.fulfillment).find(
                                   (f) => f.lineId === l.lineId,
                                 )?.issuedBaseQty ?? "—"}
                               </td>
-                              <td>
+                              <td data-label="Còn thiếu (đơn vị gốc)">
                                 {fields(detail.data?.fulfillment).find(
                                   (f) => f.lineId === l.lineId,
                                 )?.missingBaseQty ?? "—"}
@@ -832,7 +835,7 @@ function DocumentList({
                   <AlertPopup>{error}</AlertPopup>
                 )}
                 <h3>Lịch sử</h3>
-                <History rows={fields(detail.data?.events)} />
+                <History rows={inventoryEvents(fields(detail.data?.events))} />
               </>
             )}
           </State>

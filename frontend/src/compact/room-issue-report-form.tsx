@@ -7,7 +7,7 @@ type Props = {
   reception: boolean;
   pending: boolean;
   cleaningWorkId: number | null;
-  submit: (type: Row, lines: Row[], note: string) => void;
+  submit: (type: Row, lines: Row[], note: string, severityId: number | null) => void;
 };
 
 export default function RoomIssueReportForm({
@@ -19,7 +19,8 @@ export default function RoomIssueReportForm({
   submit,
 }: Props) {
   const [typeId, setTypeId] = useState("");
-  const [category, setCategory] = useState("reusable");
+  const [category, setCategory] = useState("asset");
+  const [severity, setSeverity] = useState("");
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
   const type = types.find((t) => String(t.referenceId) === typeId);
@@ -73,11 +74,13 @@ export default function RoomIssueReportForm({
             quantity: Number(selected[row.key]),
           })),
           note.trim(),
+          !missing && category !== "reusable" && severity ? Number(severity) : null,
         );
       }}
     >
       <p>
         <strong>Phòng {objects.code}</strong>
+        {objects.isOccupied != null && (objects.isOccupied ? " · Đang có khách" : " · Chưa có khách nhận phòng")}
       </p>
       <fieldset disabled={pending}>
         <label>
@@ -87,7 +90,11 @@ export default function RoomIssueReportForm({
             value={typeId}
             onChange={(event) => {
               setTypeId(event.target.value);
-              if (category === "general") setCategory("reusable");
+              const missingType = types.find((row) => String(row.referenceId) === event.target.value)?.kind === "MISSING";
+              const hasAssets = missingType ? objects.missingAssets?.length : objects.assets?.length;
+              const hasReusable = missingType ? objects.missingReusableItems?.length : objects.reusableItems?.length;
+              setCategory(hasAssets ? "asset" : hasReusable || missingType ? "reusable" : "general");
+              setSeverity("");
               setSelected({});
             }}
           >
@@ -108,8 +115,7 @@ export default function RoomIssueReportForm({
           <>
             {!missing && (
               <p className="room-report-guidance">
-                Chọn tài sản hoặc vật tư tái sử dụng đang có trong phòng. Báo
-                cáo hỏng không tự động xuất kho hay ghi giảm vật tư.
+                Phòng sẽ bị chặn khi gửi báo cáo. Giám sát kiểm tra lại sau khi khắc phục.
               </p>
             )}
             {
@@ -165,7 +171,7 @@ export default function RoomIssueReportForm({
                   <label className="room-report-item-choice">
                     <input
                       type="checkbox"
-                      disabled={row.maxReportableQuantity === 0 || pending}
+                      disabled={row.hasOpenIssue || row.maxReportableQuantity === 0 || pending}
                       checked={selected[row.key] !== undefined}
                       onChange={(event) =>
                         choose(row.key, event.target.checked)
@@ -174,6 +180,8 @@ export default function RoomIssueReportForm({
                     <span>
                       <strong>{row.name}</strong>
                       {row.code && <small>{row.code}</small>}
+                      {row.conditionCode === "FAULTY" && <small>Đang hỏng</small>}
+                      {row.hasOpenIssue && <small>Đã có sự cố đang xử lý</small>}
                       {row.maxReportableQuantity != null && (
                         <small>
                           Có thể báo thiếu: {row.maxReportableQuantity}
@@ -215,6 +223,17 @@ export default function RoomIssueReportForm({
                 </p>
               )}
             </div>
+            {!missing && category !== "reusable" && !!objects.severities?.length && (
+              <label>
+                Mức độ sự cố
+                <select required value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                  <option value="">Chọn mức độ</option>
+                  {objects.severities.map((item: Row) => (
+                    <option key={item.referenceId} value={item.referenceId}>{item.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               Mô tả tình trạng{general || type.requireNote ? " (bắt buộc)" : ""}
               <textarea

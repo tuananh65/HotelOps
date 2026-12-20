@@ -111,7 +111,7 @@ export default function HousekeepingChecklists({
       </PageToolbar>
       <State {...query} retry={() => bump((x) => x + 1)}>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Mẫu</th>
@@ -124,17 +124,17 @@ export default function HousekeepingChecklists({
             <tbody>
               {rows.slice((current - 1) * 25, current * 25).map((r) => (
                 <tr key={r.checklistTemplateId}>
-                  <td>
+                  <td data-label="Mẫu">
                     {r.name}
                     <small>{r.code}</small>
                   </td>
-                  <td>{label(r.kind)}</td>
-                  <td>{r.versionNo}</td>
-                  <td>
+                  <td data-label="Loại">{label(r.kind)}</td>
+                  <td data-label="Phiên bản">{r.versionNo}</td>
+                  <td data-label="Công bố">
                     {timestamp(r.publishedAt)}{" "}
                     <Badge value={r.isActive ? "ACTIVE" : "INACTIVE"} />
                   </td>
-                  <td>
+                  <td data-label="Thao tác">
                     <button onClick={() => setId(r.checklistTemplateId)}>
                       Chi tiết
                     </button>

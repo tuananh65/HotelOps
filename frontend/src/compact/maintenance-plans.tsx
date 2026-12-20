@@ -141,7 +141,7 @@ export default function MaintenancePlans() {
       )}
       <State {...query} retry={() => bump((x) => x + 1)}>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Kế hoạch</th>
@@ -154,18 +154,18 @@ export default function MaintenancePlans() {
             <tbody>
               {rows.slice((page - 1) * 25, page * 25).map((r) => (
                 <tr key={r.workTemplateId}>
-                  <td>
+                  <td data-label="Kế hoạch">
                     {r.title}
                     <small>
                       {r.code} · {r.isActive ? "Đang áp dụng" : "Đã dừng"}
                     </small>
                   </td>
-                  <td>
+                  <td data-label="Thiết bị">
                     {options.data?.incidentAssets?.find(
                       (a: Row) => a.assetId === r.assetId,
                     )?.name || "—"}
                   </td>
-                  <td>
+                  <td data-label="Chu kỳ">
                     {r.frequencyInterval}{" "}
                     {
                       (
@@ -177,8 +177,8 @@ export default function MaintenancePlans() {
                       )[r.frequency]
                     }
                   </td>
-                  <td>{timestamp(r.nextDueAt)}</td>
-                  <td>
+                  <td data-label="Lần đến hạn">{timestamp(r.nextDueAt)}</td>
+                  <td data-label="Thao tác">
                     <button onClick={() => setId(r.workTemplateId)}>
                       Chi tiết
                     </button>

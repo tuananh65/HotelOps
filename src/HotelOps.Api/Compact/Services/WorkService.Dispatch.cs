@@ -348,7 +348,12 @@ public sealed partial class WorkService
         {
             reasons[code] = reasons.GetValueOrDefault(code) + 1;
             if (staff != null && selectedUserId == null)
-                excluded.Add(new(staff.UserId, staff.EmployeeCode, staff.FullName, code, DispatchReason(code)));
+            {
+                var message = DispatchReason(code);
+                if (code == "CLEANING_UNFINISHED_OVERDUE" && staff.Jobs.Min(j => j.DueAt) is DateTime due)
+                    message = $"Việc chưa xong đã trễ {Math.Ceiling((snapshot.Now - due).TotalMinutes)} phút. Cần xử lý trước khi giao thêm phòng.";
+                excluded.Add(new(staff.UserId, staff.EmployeeCode, staff.FullName, code, message));
+            }
         }
         var candidates = new List<CleaningDispatchCandidateDto>();
         if (pair == null) Reject("CLEANING_ROOM_FLOOR_UNKNOWN");
@@ -388,7 +393,7 @@ public sealed partial class WorkService
         "CLEANING_UNFINISHED_OVERDUE" => "Công việc chưa hoàn thành đã quá hạn; chưa thể nhận thêm phòng.",
         "CLEANING_ESTIMATE_UNKNOWN" => "Công việc đang giao chưa có ước tính thời gian hợp lệ.",
         "CLEANING_SUPPORT_DUTY_MISMATCH" => "Nhân viên có việc tạm dừng hoặc ngoài phạm vi tầng của ca hiện tại.",
-        "CLEANING_SHIFT_TIME_INSUFFICIENT" => "Không đủ thời gian hoàn thành trước 15 phút trả đồ cuối ca.",
+        "CLEANING_SHIFT_TIME_INSUFFICIENT" => $"Không đủ thời gian hoàn thành trước {HousekeepingDispatchEvaluator.ReturnBufferMinutes} phút trả đồ cuối ca.",
         "CLEANING_ROOM_FLOOR_UNKNOWN" => "Phòng chưa thuộc cặp tầng hợp lệ trong cấu trúc khách sạn.",
         "CLEANING_SUPPORT_ALREADY_ASSIGNED" => "Nhân viên đang có một công việc hỗ trợ chưa hoàn thành.",
         _ => "Chưa có nhân viên buồng phòng đủ quyền, đang trong ca và được phân cặp tầng phù hợp."

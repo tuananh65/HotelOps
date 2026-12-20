@@ -7,39 +7,22 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class StaffSupplyService
 {
-    internal static DateTime ReturnDeadline(DateTime scheduledAt)=>scheduledAt.AddMinutes(5);
-    // Caller owns Workday before StaffSupplies. Never invoke from a supply-only transaction.
-    // All returns, releases, cancellations and attendance changes commit or roll back together.
-    internal async Task CloseEndedAllocations(long? branchId,CancellationToken ct)
+    private Task<bool> PendingCount(long userId,long branchId,CancellationToken ct)=>
+        db.StaffSupplyAllocations.AnyAsync(a=>a.UserId==userId && a.BranchId==branchId
+            && a.Status!="CLOSED" && db.AuditLogs.Any(l=>l.EntityType=="StaffSupplyAllocation"
+                && l.EntityKey==a.AllocationId.ToString() && l.Action=="SHIFT_RETURN_REQUESTED"),ct);
+
+    private async Task RequireNoPendingCount(long userId,long branchId,CancellationToken ct)
     {
-        Output.Require(db.Database.CurrentTransaction!=null,"SUPPLY_TRANSACTION_REQUIRED");
-        await Lock(db,ct);
-        var allocations=await db.StaffSupplyAllocations.Where(a=>a.Status!="CLOSED"&&(branchId==null||a.BranchId==branchId)
-            &&db.WorkdayAssignments.Any(d=>d.AssignmentId==a.AssignmentId&&d.Status=="ENDED"&&d.StartedAt!=null&&d.EndedAt!=null))
-            .OrderBy(a=>a.AllocationId).ToArrayAsync(ct);
-        foreach(var allocation in allocations){
-            var scheduled=await db.AuditLogs.Where(a=>a.EntityType=="StaffSupplyAllocation"&&a.EntityKey==allocation.AllocationId.ToString()
-                &&a.Action=="RETURN_SCHEDULED").OrderBy(a=>a.AuditId).FirstOrDefaultAsync(ct);
-            if(scheduled==null){await ScheduleReturn(allocation,Guid.NewGuid(),ct);continue;}
-            if(Now<ReturnDeadline(scheduled.OccurredAt))continue;
-            await CloseAllocation(allocation,Guid.NewGuid(),true,ct);
-        }
+        Output.Require(!await PendingCount(userId,branchId,ct),"SUPPLY_RETURN_PENDING");
     }
 
-    private async Task ScheduleReturn(StaffSupplyAllocation allocation,Guid key,CancellationToken ct)
+    // Attendance ends immediately. Physical stock moves only after the keeper counts it.
+    private async Task QueueShiftReturns(StaffSupplyAllocation allocation,Guid key,CancellationToken ct)
     {
-        if(await db.AuditLogs.AnyAsync(a=>a.EntityType=="StaffSupplyAllocation"&&a.EntityKey==allocation.AllocationId.ToString()&&a.Action=="RETURN_SCHEDULED",ct))return;
+        await RequireNoPendingCount(allocation.UserId,allocation.BranchId,ct);
         await CancelEndedRefills(allocation,key,ct);
-        SystemSupplyAudit(allocation,"RETURN_SCHEDULED",key,new{allocation.AssignmentId,dueAt=ReturnDeadline(Now)});
-        await db.SaveChangesAsync(ct);
-    }
-
-    // Both manual end and expiry hold Workday -> StaffSupplies in the outer transaction.
-    private async Task CloseAllocation(StaffSupplyAllocation allocation,Guid key,bool automatic,CancellationToken ct)
-    {
-        var assignment=await db.WorkdayAssignments.SingleAsync(a=>a.AssignmentId==allocation.AssignmentId,ct);
-        await CancelEndedRefills(allocation,key,ct);
-        if(!automatic)await CancelShiftReturnRequests(allocation,key,ct);
+        await CancelShiftReturnRequests(allocation,key,ct);
         var balances=await db.StaffSupplyBalances.Where(b=>b.AllocationId==allocation.AllocationId).ToArrayAsync(ct);
         var ids=balances.Select(b=>b.BalanceId).ToArray();
         var holds=await (from r in db.SupplyReservations join work in db.WorkItems on r.WorkId equals work.WorkId
@@ -53,7 +36,7 @@ public sealed partial class StaffSupplyService
             Output.Require(balance.Reserved>=reservation.Quantity,"SUPPLY_BALANCE_INCONSISTENT");
             balance.Reserved-=reservation.Quantity;
             reservation.Status="RELEASED";reservation.ResolvedAt=Now;
-            if(reservation.Quantity>0)Ledger(balance,"RELEASE",reservation.Quantity,key,reservation.WorkId,reservation.ReservationId,authorizingUserId:automatic?assignment.CreatedBy:null);
+            if(reservation.Quantity>0)Ledger(balance,"RELEASE",reservation.Quantity,key,reservation.WorkId,reservation.ReservationId,authorizingUserId:allocation.UserId);
         }
         Output.Require(balances.All(b=>b.Reserved==0),"SUPPLY_BALANCE_INCONSISTENT");
         // Persist the released holds before the canonical stock provenance trigger reads them.
@@ -62,22 +45,72 @@ public sealed partial class StaffSupplyService
             .Select(p=>p.ItemId).ToArrayAsync(ct);
         var remaining=balances.Where(b=>consumables.Contains(b.ItemId)&&SupplyMath.Remaining(b)>0)
             .Select(b=>(b,SupplyMath.Remaining(b))).ToArray();
-        if(remaining.Length>0){
-            var lines=await documents.PostStaffSupply(allocation,remaining,"RETURN",key,null,ct,automatic?assignment.CreatedBy:null);
-            foreach(var (balance,quantity) in remaining){
-                balance.Returned+=quantity;
-                Ledger(balance,"RETURN",quantity,key,documentLineId:lines[balance.BalanceId],authorizingUserId:automatic?assignment.CreatedBy:null);
-            }
+        var requests = new List<Guid>();
+        void Queue(long balanceId, decimal quantity, string condition, long? positionId=null, long? warehouseId=null)
+        {
+            var operation = Guid.NewGuid();
+            var request = new Contracts.RequestMaterialReturnRequest(operation,balanceId,quantity,condition,
+                $"Trả cuối ca #{allocation.AssignmentId}",positionId,warehouseId);
+            audit.Add("MaterialReturn",positionId ?? balanceId,"REQUESTED",allocation.BranchId,after:request,key:operation);
+            requests.Add(operation);
         }
-        await ReturnReusable(allocation,key,ct,automatic?assignment.CreatedBy:null);
-        if(!automatic)Output.Require(!await db.ReusablePositions.AnyAsync(p=>p.BranchId==allocation.BranchId&&p.UserId==allocation.UserId
-            &&p.Quantity>0&&(p.Status=="STAFF_HOLDING"||p.Status=="DIRTY"||p.Status=="DAMAGED"),ct),"STAFF_BATCH_RECONCILIATION_REQUIRED");
-        allocation.Status="CLOSED";allocation.ClosedAt=Now;allocation.ShortageReason=null;
-        SystemSupplyAudit(allocation,"RETURNED_CLOSED",key,new{allocation.AssignmentId,assignment.CreatedBy,automatic,
-            returned=remaining.Select(x=>new{x.b.ItemId,quantity=x.Item2}),
-            releasedReservations=holds.Select(h=>new{h.Reservation.ReservationId,h.Reservation.WorkId,h.CompletedAt,h.Status}),
-            legacyPolicy="RESERVED is not USE; release remaining holds without changing posted consumption"});
+
+        foreach(var (balance,quantity) in remaining)
+            Queue(balance.BalanceId,quantity,"GOOD");
+
+        var positions = await db.ReusablePositions.Where(p=>p.BranchId==allocation.BranchId && p.UserId==allocation.UserId
+            && p.Quantity>0 && (p.Status=="STAFF_HOLDING" || p.Status=="DIRTY" || p.Status=="DAMAGED")).ToArrayAsync(ct);
+        if(positions.Length>0){
+            var warehouses=await db.Warehouses.Where(w=>w.BranchId==allocation.BranchId && w.IsActive)
+                .Select(w=>w.WarehouseId).ToArrayAsync(ct);
+            Output.Require(warehouses.Length==1,"BRANCH_REQUIRES_ONE_ACTIVE_WAREHOUSE");
+            foreach(var position in positions)
+                Queue(0,position.Quantity,position.Status=="STAFF_HOLDING" ? "GOOD" : position.Status,position.PositionId,warehouses[0]);
+        }
+        audit.Add("StaffSupplyAllocation",allocation.AllocationId,"SHIFT_RETURN_REQUESTED",allocation.BranchId,
+            after:new{allocation.AssignmentId,allocation.UserId,requests},key:key);
+        if(requests.Count==0) CloseCountedAllocation(allocation,key);
         await db.SaveChangesAsync(ct);
+    }
+
+    private void CloseCountedAllocation(StaffSupplyAllocation allocation,Guid key)
+    {
+        allocation.Status="CLOSED";
+        allocation.ClosedAt=Now;
+        allocation.ShortageReason=null;
+        SystemSupplyAudit(allocation,"RETURNED_CLOSED",key,new{allocation.AssignmentId,allocation.UserId});
+    }
+
+    private async Task FinishCountIfComplete(AuditLog request,Guid key,CancellationToken ct)
+    {
+        var pending=await (from a in db.StaffSupplyAllocations
+            join log in db.AuditLogs on a.AllocationId.ToString() equals log.EntityKey
+            where a.BranchId==request.BranchId && a.UserId==request.ActorUserId && a.Status!="CLOSED"
+                && log.EntityType=="StaffSupplyAllocation" && log.Action=="SHIFT_RETURN_REQUESTED"
+                && log.BranchId==a.BranchId && log.ActorUserId==a.UserId
+            select new {Allocation=a,log.AfterJson}).ToArrayAsync(ct);
+        foreach(var row in pending){
+            using var payload=JsonDocument.Parse(row.AfterJson!);
+            if(!payload.RootElement.TryGetProperty("requests",out var keys))continue;
+            var ids=keys.Deserialize<Guid[]>()!;
+            if(!ids.Any(id=>id==request.OperationKey))continue;
+            var lines=await db.AuditLogs.AsNoTracking().Where(l=>l.EntityType=="MaterialReturn" && l.Action=="REQUESTED"
+                && l.ActorUserId==request.ActorUserId && l.BranchId==request.BranchId && ids.Contains(l.OperationKey))
+                .Select(l=>new{l.AuditId,l.AfterJson}).ToArrayAsync(ct);
+            Output.Require(lines.Length==ids.Length,"RETURN_REQUEST_NOT_FOUND");
+            var lineKeys=lines.Select(l=>l.AuditId.ToString()).ToArray();
+            var counts=await db.AuditLogs.AsNoTracking().Where(l=>l.EntityType=="MaterialReturn" && l.Action=="CONFIRMED"
+                && l.BranchId==request.BranchId && lineKeys.Contains(l.EntityKey)).Select(l=>new{l.EntityKey,l.AfterJson}).ToArrayAsync(ct);
+            foreach(var line in lines){
+                var expected=JsonSerializer.Deserialize<Contracts.RequestMaterialReturnRequest>(line.AfterJson!)!.Quantity;
+                var counted=counts.Where(c=>c.EntityKey==line.AuditId.ToString())
+                    .Sum(c=>JsonSerializer.Deserialize<JsonElement>(c.AfterJson!).GetProperty("quantity").GetDecimal());
+                if(counted<expected)return;
+            }
+            CloseCountedAllocation(row.Allocation,key);
+            await db.SaveChangesAsync(ct);
+            return;
+        }
     }
 
     private async Task CancelShiftReturnRequests(StaffSupplyAllocation allocation,Guid key,CancellationToken ct)

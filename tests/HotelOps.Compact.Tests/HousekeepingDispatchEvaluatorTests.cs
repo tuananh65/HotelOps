@@ -137,6 +137,18 @@ public sealed class HousekeepingDispatchEvaluatorTests
     }
 
     [Fact]
+    public void NextJobUsesEarliestDeadlineAcrossCleaningAndRework()
+    {
+        var load = Rules.EvaluateLoad(At(4), [
+            new(1, false, null, null),
+            new(2, false, At(4, 20), At(4, 50)),
+            new(3, false, At(4), At(4, 20)),
+            new(4, true, At(3, 45), At(4, 5))]);
+        Assert.Equal(4, load.CurrentWorkId);
+        Assert.Equal(3, load.NextWorkId);
+    }
+
+    [Fact]
     public void WorkedTimeExcludesPausesAndWaitingRoomsCountEvenWhenOverdue()
     {
         var now = At(4, 20);

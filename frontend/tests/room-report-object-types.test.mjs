@@ -27,6 +27,8 @@ test("V3 broken reports allow actual assets and reusable items; switching clears
     );
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     await page.getByRole("combobox").selectOption("1");
+    await expect(page.getByRole("checkbox", { name: "Điều hòa" })).toBeVisible();
+    await page.getByRole("button", { name: "Vật tư tái sử dụng" }).click();
     await expect(
       page.getByRole("checkbox", { name: /Khăn mặt/ }),
     ).toBeVisible();
@@ -57,6 +59,7 @@ test("V3 broken reports allow actual assets and reusable items; switching clears
     await expect(
       page.getByRole("button", { name: "Gửi báo cáo" }),
     ).toBeDisabled();
+    await page.getByRole("button", { name: "Vật tư tái sử dụng" }).click();
     await expect(
       page.getByRole("checkbox", { name: /Khăn mặt/ }),
     ).not.toBeChecked();

@@ -80,7 +80,7 @@ export const p0Errors: Record<string, string> = {
   PREVIOUS_SUPPLIES_RETURN_PENDING:
     "Vật tư ca trước chưa hoàn trả xong. Hệ thống tự hoàn trả sau 5 phút kể từ khi kết thúc ca; chưa thể cấp bộ vật tư ca tiếp theo.",
   SUPPLY_RETURN_PENDING:
-    "Ca đã kết thúc và vật tư đang chờ tự động hoàn trả; không thể cấp thêm hoặc sử dụng vật tư ca này.",
+    "Ca đã kết thúc. Liên hệ thủ kho để kiểm đếm và xác nhận vật tư trả trước khi nhận thêm hoặc sử dụng.",
   REFILL_ALREADY_ISSUED:
     "Yêu cầu này đã có cấp phát. Tải lại lịch sử; không thể cấp trùng hoặc cấp tiếp phần còn lại của yêu cầu cũ.",
   ROOM_ASSESSMENT_RETIRED:

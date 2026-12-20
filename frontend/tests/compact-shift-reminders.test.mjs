@@ -50,7 +50,7 @@ test(
           const {branch, setBranch, refresh} = useAuth();
           const [hash, setHash] = useState(location.hash);
           useEffect(() => { const changed = () => setHash(location.hash); window.addEventListener('hashchange', changed); return () => window.removeEventListener('hashchange', changed); }, []);
-          return <><header className="topbar"><button onClick={() => setBranch(branch === 1 ? 2 : 1)}>Switch branch</button><button onClick={refresh}>Refresh profile</button><ShiftClose /></header><main><Requests key={branch + ':' + hash} /></main></>;
+          return <><header className="topbar"><button onClick={() => setBranch(branch === 1 ? 2 : 1)}>Switch branch</button><button onClick={refresh}>Refresh profile</button><ShiftClose /></header><div id="shift-notices" /><main><Requests key={branch + ':' + hash} /></main></>;
         }
         createRoot(document.getElementById('root')).render(<Auth><Harness /></Auth>);`,
       },
@@ -71,7 +71,7 @@ test(
     const css =
       bundle.outputFiles.find((file) => file.path.endsWith(".css"))?.text || "";
     const artifacts = fileURLToPath(
-      new URL("../../artifacts/shift-reminders/", import.meta.url),
+      new URL("../.test-output/shift-reminders/", import.meta.url),
     );
 
     async function open(overrides = {}) {
@@ -315,18 +315,10 @@ test(
           try {
             await expect(closingReminder(page)).toBeVisible();
             await closingReminder(page).click();
-            await expect(closeForm(page)).toBeVisible();
-            await closeForm(page)
-              .getByRole("button", {
-                name: "Xác nhận kết thúc ca",
-                exact: true,
-              })
-              .click();
+            await expect(confirmForm(page)).toBeVisible();
+            await expect(page.getByRole("dialog")).toHaveCount(1);
             await confirmForm(page)
               .getByRole("button", { name: "Hủy", exact: true })
-              .click();
-            await closeForm(page)
-              .getByRole("button", { name: "Đóng", exact: true })
               .click();
             await expect(closingReminder(page)).toBeVisible();
             noMutations(calls);
@@ -345,19 +337,11 @@ test(
                 exact: true,
               }),
             ).toHaveCount(0);
-            await closeForm(page)
-              .getByRole("button", { name: "Đóng", exact: true })
-              .click();
             await expect(closingReminder(page)).toBeVisible();
+            await closeForm(page).getByRole("button", {name:"Đóng", exact:true}).click();
             state.active.canEnd = true;
             state.endFailure = true;
             await closingReminder(page).click();
-            await closeForm(page)
-              .getByRole("button", {
-                name: "Xác nhận kết thúc ca",
-                exact: true,
-              })
-              .click();
             await confirmForm(page)
               .getByRole("button", { name: "Xác nhận", exact: true })
               .click();
@@ -373,19 +357,10 @@ test(
             await confirmForm(page)
               .getByRole("button", { name: "Hủy", exact: true })
               .click();
-            await closeForm(page)
-              .getByRole("button", { name: "Đóng", exact: true })
-              .click();
             await expect(closingReminder(page)).toBeVisible();
             state.endFailure = false;
             await page
               .getByRole("button", { name: "Kết thúc ca", exact: true })
-              .click();
-            await closeForm(page)
-              .getByRole("button", {
-                name: "Xác nhận kết thúc ca",
-                exact: true,
-              })
               .click();
             await confirmForm(page)
               .getByRole("button", { name: "Xác nhận", exact: true })
@@ -767,6 +742,9 @@ test(
                 fullPage: true,
               });
             }
+            await page.getByRole("button", {name: "Đóng nhắc vật tư đầu ca"}).click();
+            await expect(materialReminder(page)).toHaveCount(0);
+            await expect(materialForm(page)).toHaveCount(0);
             clean(fixture);
           } finally {
             await fixture.context.close();

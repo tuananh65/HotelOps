@@ -4,7 +4,8 @@ namespace HotelOps.Api.Compact.Contracts;
 public sealed record RoomIssueCreateRequest(long BranchId,long RoomId,long TypeId,long? AssetId,long? ItemId,
     [Required] string RoomRowVersion,Guid OperationKey,[StringLength(2000)] string? Note,
     decimal Quantity=1,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool GeneralIssue=false);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool GeneralIssue=false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long? SeverityId=null);
 public sealed record RoomIssueTypeRequest(string Kind,[Required(ErrorMessage="Vui lòng nhập tên loại sự cố."),StringLength(120,ErrorMessage="Tên loại sự cố không được vượt quá 120 ký tự.")] string Name,
     bool IsActive,string? RowVersion=null,[StringLength(2000)] string? Description=null,
     RoomIssueImpactOption[]? Impacts=null,bool RequireNote=false,long? ReferenceId=null,bool CreateNew=false);
@@ -19,4 +20,5 @@ public sealed record RoomIssueBatchLine(long? ItemId,long? AssetId,decimal Quant
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool GeneralIssue=false);
 public sealed record RoomIssueBatchRequest(long BranchId,long RoomId,long TypeId,
     [Required] string RoomRowVersion,Guid OperationKey,[Required] RoomIssueBatchLine[] Lines,
-    [StringLength(2000)] string? Note=null,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null);
+    [StringLength(2000)] string? Note=null,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long? SeverityId=null);

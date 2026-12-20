@@ -17,7 +17,7 @@ import RoomIssues from "./room-issues";
 import ReusableInventory from "./reusable-inventory";
 import ReplacementQueue, { ReplacementPanel } from "./asset-replacement";
 import { useDomainRequests } from "./use-domain-requests";
-import { materialRequestRepresented } from "./material-request-inbox";
+import { groupMaterialSubmissions, materialRequestRepresented } from "./material-request-inbox";
 import MaterialRequestSummary, { MaterialStatuses, waitStart } from "./material-request-summary";
 import "./requests.css";
 
@@ -29,6 +29,11 @@ const types: Record<string, string> = {
   INCIDENT: "Sự cố phòng",
 };
 const statuses: Record<string, string> = {
+  PENDING_ACCEPTANCE: "Chờ nhận",
+  ACCEPTED: "Đã nhận",
+  SUBMITTED: "Đã gửi",
+  DRAFT: "Bản nháp",
+  ASSIGNED: "Đã giao",
   PENDING_SUPERVISOR: "Chờ giám sát xác nhận",
   PENDING_STOREKEEPER: "Chờ kho cấp phát",
   PENDING_OPERATIONS_MANAGER: "Chờ quản lý vận hành xác nhận",
@@ -293,7 +298,7 @@ export default function Requests() {
     loading: list.loading || domains.loading || workflowIndex.loading,
     error: list.error || domains.error || workflowIndex.error,
   };
-  const ordered = [
+  const ordered = groupMaterialSubmissions([
     ...(list.data || []),
     ...domains.data.filter(
       (row) =>
@@ -311,7 +316,7 @@ export default function Requests() {
         ? a.title.localeCompare(b.title, "vi")
         : (sort === "oldest" ? 1 : -1) *
           (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()),
-    );
+    ));
   const pageRows = ordered.slice((page - 1) * 25, page * 25);
   const allowed = useQuery(
     requestAccess ? `requests/types?branchId=${branch}` : null,
@@ -620,6 +625,14 @@ export default function Requests() {
                             {r.title}
                           </button>
                           {r.domain === "materials" && <MaterialRequestSummary row={r} />}
+                          {r.members?.filter((member: Row) => member.requestKey !== r.requestKey).map((member: Row) => (
+                            <div key={member.requestKey || `work:${member.workId}`}>
+                              <button className="request-title" onClick={() => open(member)}>
+                                {member.title}
+                              </button>
+                              <small>{member.statusLabel || textStatus(member.status, member.requestType)}</small>
+                            </div>
+                          ))}
                         </td>
                         <td data-label="Loại">
                           {types[r.requestType] || r.requestType}

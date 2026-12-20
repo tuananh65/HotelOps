@@ -28,6 +28,7 @@ export type DispatchCandidate = {
   unavailableReason?: string | null;
 };
 export type DispatchResult = {
+  returnBufferMinutes?: number;
   candidates: DispatchCandidate[];
   excludedCandidates?: (Pick<DispatchCandidate, "userId" | "employeeCode" | "fullName"> & {
     code: string;
@@ -55,6 +56,7 @@ export type WaitingRoom = {
   expectedEndAt: string | null;
 };
 export type DispatchBoard = {
+  returnBufferMinutes?: number;
   groups: {
     key: string;
     label: string;
@@ -104,7 +106,7 @@ export const dispatchErrors: Record<string, string> = {
   CLEANING_SUPPORT_DUTY_MISMATCH:
     "Nhân viên còn công việc ngoài phạm vi ca hoặc tầng hiện tại.",
   CLEANING_SHIFT_TIME_INSUFFICIENT:
-    "Không đủ thời gian dọn xong trước 15 phút cuối ca dành để trả đồ về kho.",
+    "Không đủ thời gian dọn xong trước giờ trả đồ cuối ca.",
   CLEANING_ROOM_FLOOR_UNKNOWN:
     "Phòng chưa thuộc cặp tầng hợp lệ trong cấu trúc khách sạn.",
   CLEANING_SUPPORT_ALREADY_ASSIGNED:

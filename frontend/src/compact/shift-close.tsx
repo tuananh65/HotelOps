@@ -1,10 +1,13 @@
+import { createPortal } from "react-dom";
+import "./shift-notices.css";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./auth";
-import { action, api, dateKey, message, timestamp } from "./api";
+import { action, api, dateKey, message } from "./api";
 import { ShiftBlockers, ShiftEndConfirmation } from "./shift-end-confirmation";
 import { AlertPopup } from "./alert-popup";
 import { Dialog, State, useQuery } from "./ui";
 import {
+  acknowledgeMaterialReminder,
   activeHousekeepingShift,
   isShiftClosingSoon,
   materialReminderAcknowledged,
@@ -28,8 +31,8 @@ export default function ShiftClose() {
   const onlyHousekeeping =
     branchRoles.length > 0 &&
     branchRoles.every((role) => role.code === "HK_STAFF");
-  const [open, setOpen] = useState(false),
-    [confirm, setConfirm] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [ended, setEnded] = useState<number>();
   const [revision, refresh] = useState(0),
     [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -44,7 +47,8 @@ export default function ShiftClose() {
     false,
     revision,
   );
-  const shift = activeHousekeepingShift(query.data);
+  const active = activeHousekeepingShift(query.data);
+  const shift = active?.assignmentId === ended ? undefined : active;
   const materialKey = shift
     ? materialReminderKey(userId, branch, shift.assignmentId)
     : "";
@@ -52,13 +56,13 @@ export default function ShiftClose() {
     canRequestMaterials &&
     !!materialKey &&
     !materialReminderAcknowledged(materialKey);
-  const remindEnd = isShiftClosingSoon(query.data);
+  const remindEnd = !!shift && isShiftClosingSoon(query.data);
   useEffect(() => {
     setOpen(false);
-    setConfirm(false);
+    setEnded(undefined);
     setError("");
   }, [branch, userId]);
-  useEffect(() => setConfirm(false), [shift?.assignmentId]);
+
   useEffect(() => {
     if (!canRead) return;
     const reload = () => refresh((n) => n + 1);
@@ -83,6 +87,7 @@ export default function ShiftClose() {
     };
   }, []);
   const showClose = () => {
+    setError("");
     setOpen(true);
     refresh((n) => n + 1);
   };
@@ -96,7 +101,8 @@ export default function ShiftClose() {
         `workday/assignments/${shift.assignmentId}/end`,
         action(shift.rowVersion),
       );
-      setConfirm(false);
+      setEnded(shift.assignmentId);
+      setOpen(false);
       window.dispatchEvent(new Event("compact:shift-required"));
     } catch (e) {
       setError(message(e));
@@ -106,95 +112,51 @@ export default function ShiftClose() {
       refresh((n) => n + 1);
     }
   }
+  const notices = (
+    <div className="shift-notices">
+      {remindEnd && (
+        <button aria-label="Nhắc kết thúc ca" onClick={showClose}>
+          Chuẩn bị kết thúc ca · Kiểm tra việc và trả vật tư
+        </button>
+      )}
+      {remindMaterials && (
+        <div className="shift-material-notice">
+          <span>Vật tư đầu ca · {shift?.name}</span>
+          <button aria-label="Vật tư đầu ca" onClick={openMaterialRequest}>Xem</button>
+          <button aria-label="Đóng nhắc vật tư đầu ca" onClick={() => {
+            acknowledgeMaterialReminder(materialKey);
+            refreshMaterials(n => n + 1);
+          }}>Đóng</button>
+        </div>
+      )}
+    </div>
+  );
+  const outlet = document.getElementById("shift-notices");
   return (
     <>
       {(onlyHousekeeping || shift) && can("ATTENDANCE_RECORD") && (
         <button onClick={showClose}>Kết thúc ca</button>
       )}
-      {remindEnd && (
-        <AlertPopup
-          tone="error"
-          persistent
-          aria-label="Nhắc kết thúc ca"
-          onAction={showClose}
-        >
-          <p>
-            <strong>Đã đến lúc chuẩn bị kết thúc ca.</strong>
-          </p>
-          <p>
-            Hoàn tất công việc và bấm thông báo này để kết thúc ca. Nhắc nhở sẽ
-            còn hiển thị đến khi ca kết thúc thành công.
-          </p>
-        </AlertPopup>
-      )}
-      {remindMaterials && (
-        <AlertPopup
-          tone="warning"
-          persistent
-          aria-label="Vật tư đầu ca"
-          onAction={openMaterialRequest}
-        >
-          <p>
-            <strong>Mở yêu cầu vật tư đầu ca.</strong>
-          </p>
-          <p>
-            Bấm thông báo này hoặc nút yêu cầu vật tư để mở biểu mẫu cho ca{" "}
-            {shift?.name}.
-          </p>
-        </AlertPopup>
-      )}
-      {open && (
-        <Dialog
-          title="Kết thúc ca"
-          className="confirmation-popup"
-          close={() => {
-            if (!pending) {
-              setOpen(false);
-              setConfirm(false);
-            }
-          }}
-        >
-          <State {...query} retry={() => refresh((n) => n + 1)}>
-            {shift ? (
-              <>
-                <p>
-                  <strong>{shift.name}</strong> · Từ{" "}
-                  {timestamp(shift.startedAt)}
-                </p>
-                {shift.canEnd ? (
-                  <button
-                    className="primary"
-                    disabled={pending}
-                    onClick={() => setConfirm(true)}
-                  >
-                    Xác nhận kết thúc ca
-                  </button>
-                ) : (
-                  <ShiftBlockers shift={shift} navigate={() => setOpen(false)} />
-                )}
-              </>
-            ) : (
-              <p>Không có ca đang hoạt động cần kết thúc.</p>
-            )}
-            {(query.data?.pendingReconciliations ?? []).map(
-              (item: { assignmentId: number; name: string }) => (
-                <p key={item.assignmentId} role="status">
-                  {item.name}: còn vật tư từ ca cũ cần đối soát với thủ kho.
-                </p>
-              ),
-            )}
+      {(remindEnd || remindMaterials) && (outlet ? createPortal(notices, outlet) : notices)}
+      {open && !shift?.canEnd && (
+        <Dialog title="Kết thúc ca" className="confirmation-popup" close={() => setOpen(false)}>
+          <State {...query} retry={() => refresh(n => n + 1)}>
+            {shift ? <ShiftBlockers shift={shift} navigate={() => setOpen(false)} />
+              : <p>Không có ca đang hoạt động cần kết thúc.</p>}
+            {query.data?.pendingReconciliations?.map(item => (
+              <p key={item.assignmentId}>{item.name} · Đang chờ thủ kho kiểm đếm.</p>
+            ))}
           </State>
-          {error && !confirm && <AlertPopup tone="error">{error}</AlertPopup>}
+          {error && <AlertPopup tone="error">{error}</AlertPopup>}
         </Dialog>
       )}
-      {confirm && shift && (
+      {open && shift?.canEnd && (
         <ShiftEndConfirmation
           shift={shift}
           pending={pending}
-          cancel={() => setConfirm(false)}
+          cancel={() => setOpen(false)}
           confirm={endShift}
           error={error}
-          navigate={() => { setOpen(false); setConfirm(false); }}
         />
       )}
     </>

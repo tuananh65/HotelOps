@@ -94,7 +94,7 @@ export default function HousekeepingReviewQueue({
       )}
       <State {...query} retry={() => bump((x) => x + 1)}>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Phòng</th>
@@ -107,12 +107,12 @@ export default function HousekeepingReviewQueue({
             <tbody>
               {query.data?.items.map((r: Row) => (
                 <tr key={r.findingId || r.workId}>
-                  <td>{r.room}</td>
-                  <td>{r.description || r.title}</td>
-                  <td>
+                  <td data-label="Phòng">{r.room}</td>
+                  <td data-label={defects ? "Lỗi" : "Công việc vệ sinh"}>{r.description || r.title}</td>
+                  <td data-label="Trạng thái">
                     <Badge value={r.status} />
                   </td>
-                  <td>
+                  <td data-label={defects ? "Làm lại" : "Hoàn thành dọn"}>
                     {defects ? (
                       r.reworkWorkId ? (
                         <a href={`#work?kind=REWORK&id=${r.reworkWorkId}`}>
@@ -125,7 +125,7 @@ export default function HousekeepingReviewQueue({
                       timestamp(r.completedAt)
                     )}
                   </td>
-                  <td>
+                  <td data-label="Thao tác">
                     {defects ? (
                       <a
                         className="button-link"

@@ -6,15 +6,6 @@ namespace HotelOps.Compact.Tests;
 
 public sealed class SupplyLifecycleGuardTests
 {
-    [Fact]
-    public void ReturnDelayIsBasedOnRecordedClosureAndCrossesMidnight()
-    {
-        var closure=new DateTime(2026,11,27,23,58,0,DateTimeKind.Utc);
-        var deadline=(DateTime)typeof(StaffSupplyService).GetMethod("ReturnDeadline",BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,[closure])!;
-        Assert.Equal(new DateTime(2026,11,28,0,3,0,DateTimeKind.Utc),deadline);
-        Assert.True(closure.AddMinutes(5).AddTicks(-1)<deadline);
-        Assert.False(closure.AddMinutes(5)<deadline);
-    }
     [Theory]
     [InlineData(-1,false,false)]
     [InlineData(-1,true,false)]

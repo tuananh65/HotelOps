@@ -11,8 +11,11 @@ tr:has(.cleaning-round) .badge {
   max-width: 100%;
   height: auto;
 }
-.cleaning-dispatch-fields .dispatch-support-choice {
+.cleaning-dispatch-fields label.dispatch-support-choice {
   display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 44px;
   align-items: center;
   gap: 8px;
 }

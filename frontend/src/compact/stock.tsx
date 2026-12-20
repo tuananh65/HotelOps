@@ -327,7 +327,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
       )}
       <State {...query} retry={() => bump((n) => n + 1)}>
         <div className="table-scroll">
-          <table className="mobile-records">
+          <table className="mobile-records stock-records">
             <thead>
               <tr>
                 <th>STT</th>

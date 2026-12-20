@@ -24,9 +24,30 @@ public sealed partial class DocumentService
         db.DocumentEvents.Add(new DocumentEvent{BranchId=document.BranchId,DocumentId=id,EventType="BATCH_ADJUSTMENT_SELECTED",ActorUserId=actor.Id,
             OperationKey=request.OperationKey,Reason=request.Reason.Trim(),SnapshotJson=JsonSerializer.Serialize(request.Lines),OccurredAt=clock.GetUtcNow().UtcDateTime,RevisionNo=1});
         db.Entry(document).Property(x=>x.Reason).IsModified=true;
-        if(await ConsumableReduction(document,ct))await notifications.ForPermission(document.BranchId,"ROOM_SUPPLY_CONFIG","CONSUMABLE_REDUCTION_REQUESTED","Đề nghị duyệt điều chỉnh giảm vật tư tiêu hao",null,id,request.OperationKey,ct);
+        if(await ConsumableReduction(document,ct))
+            foreach(var recipient in await ReductionApprovers(document).ToArrayAsync(ct))
+                notifications.Add(document.BranchId,recipient,"CONSUMABLE_REDUCTION_REQUESTED",
+                    $"Đề nghị duyệt điều chỉnh giảm vật tư tiêu hao · Phiếu #{id}",null,id,request.OperationKey);
         await db.SaveChangesAsync(ct);return (object)Output.Record(document);
     },ct);
+
+    private IQueryable<long> ReductionApprovers(InventoryDocument document)
+    {
+        var now=clock.GetUtcNow().UtcDateTime;
+        return (from assignment in db.UserRoles
+            join role in db.Roles on assignment.RoleId equals role.RoleId
+            join grant in db.RolePermissions on role.RoleId equals grant.RoleId
+            join permission in db.Permissions on grant.PermissionId equals permission.PermissionId
+            join user in db.Users on assignment.UserId equals user.UserId
+            where assignment.BranchId==document.BranchId && assignment.UserId!=document.CreatedBy
+                && assignment.RevokedAt==null && assignment.AssignedAt<=now && (assignment.ExpiresAt==null||assignment.ExpiresAt>now)
+                && role.IsActive && role.Code=="OPERATION_MANAGER" && permission.IsActive && permission.Code=="ROOM_SUPPLY_CONFIG"
+                && (grant.DataScope=="ALL"||grant.DataScope=="BRANCH")
+                && user.AccountStatus=="ACTIVE" && user.EmploymentStatus=="ACTIVE" && user.DeletedAt==null
+                && db.Memberships.Any(m=>m.UserId==user.UserId && m.BranchId==document.BranchId && m.Kind=="BRANCH_ACCESS"
+                    && m.ValidFrom<=now && (m.ValidTo==null||m.ValidTo>now))
+            select user.UserId).Distinct();
+    }
 
     private async Task ValidateBatchSelection(InventoryDocument document,BatchAdjustmentLine[] selections,CancellationToken ct)
     {
@@ -70,6 +91,7 @@ public sealed partial class DocumentService
         var ids=lines.Select(l=>l.ItemId).ToArray();
         var batches=await db.StockBatches.AsNoTracking().Where(b=>b.WarehouseId==document.SourceWarehouseId&&ids.Contains(b.ItemId)&&(b.WarehouseQuantity>b.ReservedQuantity||selectedIds.Contains(b.BatchId)))
             .Select(b=>new{b.BatchId,b.ItemId,b.LotNumber,b.ExpiresOn,b.Status,Available=b.WarehouseQuantity-b.ReservedQuantity}).ToArrayAsync(ct);
-        return new{lines,batches,selected};
+        var missingApprover=lines.Length>0&&document.Status=="DRAFT"&&document.ApprovedBy==null&&!await ReductionApprovers(document).AnyAsync(ct);
+        return new{lines,batches,selected,missingApprover};
     }
 }

@@ -38,12 +38,27 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
     }
     public async Task<object> Detail(long id,CancellationToken ct){var a=await db.Assets.SingleOrDefaultAsync(x=>x.AssetId==id,ct)??throw new ApiException(404,"ASSET_NOT_FOUND");await access.Require("ASSET_VIEW",a.BranchId,ct:ct);
         var maintenance=await access.Allows("MAINTENANCE_VIEW",a.BranchId,ct:ct);var incidents=await access.Allows("INCIDENT_VIEW",a.BranchId,ct:ct);var pm=await access.Allows("PM_MANAGE",a.BranchId,ct:ct);
+        var events=await db.AssetEvents.AsNoTracking().Where(e=>e.AssetId==id&&e.BranchId==a.BranchId)
+            .OrderByDescending(e=>e.AssetEventId).Take(200).ToArrayAsync(ct);
+        var actorIds=events.Select(e=>e.ActorUserId).Distinct().ToArray();
+        var names=await db.Users.AsNoTracking().Where(u=>actorIds.Contains(u.UserId)).ToDictionaryAsync(u=>u.UserId,u=>u.FullName,ct);
+        var roles=await (from ur in db.UserRoles.AsNoTracking() join role in db.Roles on ur.RoleId equals role.RoleId
+            where actorIds.Contains(ur.UserId)&&(ur.BranchId==a.BranchId||ur.BranchId==null)
+            select new{ur.UserId,ur.AssignedAt,ur.ExpiresAt,ur.RevokedAt,role.Name}).ToArrayAsync(ct);
+        var history=events.Select(e=>new ResourceDto(nameof(AssetEvent),new Dictionary<string,object?>(Output.Record(e).Fields){
+            ["actor"]=names.GetValueOrDefault(e.ActorUserId),
+            ["roles"]=roles.Where(r=>r.UserId==e.ActorUserId&&r.AssignedAt<=e.OccurredAt
+                &&(r.RevokedAt==null||r.RevokedAt>e.OccurredAt)&&(r.ExpiresAt==null||r.ExpiresAt>e.OccurredAt))
+                .Select(r=>r.Name).Distinct().ToArray()}));
         return new{asset=Output.Record(a),
             location=await db.Locations.AsNoTracking().Where(l=>l.LocationId==a.LocationId&&l.BranchId==a.BranchId).Select(l=>l.Name).SingleOrDefaultAsync(ct),
             room=await db.Rooms.AsNoTracking().Where(r=>r.RoomId==a.RoomId&&r.BranchId==a.BranchId).Select(r=>r.Code).SingleOrDefaultAsync(ct),
-            work=await db.WorkItems.AsNoTracking().Where(w=>(w.AssetId==id||db.AssetEvents.Any(e=>e.AssetId==id&&e.SourceWorkId==w.WorkId&&e.EventType=="REPLACEMENT_OUT"))&&w.BranchId==a.BranchId&&((maintenance&&w.Kind=="MAINTENANCE")||(incidents&&w.Kind=="INCIDENT"))).OrderByDescending(w=>w.WorkId).Take(100).Select(w=>new{w.WorkId,w.Kind,w.Title,w.Status,w.CompletedAt,w.VerifiedAt,assetRelationship=w.AssetId==id?"CURRENT":"REPLACED"}).ToArrayAsync(ct),
+            work=await db.WorkItems.AsNoTracking().Where(w=>(w.AssetId==id||db.AssetEvents.Any(e=>e.AssetId==id&&e.SourceWorkId==w.WorkId&&e.EventType=="REPLACEMENT_OUT"))&&w.BranchId==a.BranchId&&((maintenance&&w.Kind=="MAINTENANCE")||(incidents&&w.Kind=="INCIDENT"))).OrderByDescending(w=>w.WorkId).Take(100)
+                .Select(w=>new{w.WorkId,w.Kind,w.Title,w.Status,w.Result,w.CompletedAt,w.VerifiedAt,assetRelationship=w.AssetId==id?"CURRENT":"REPLACED",
+                    roomIssueId=incidents&&db.WorkEvents.Any(e=>e.WorkId==(w.ParentWorkId??w.WorkId)&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"))
+                        ?(long?)(w.ParentWorkId??w.WorkId):null}).ToArrayAsync(ct),
             plans=await db.WorkTemplates.AsNoTracking().Where(t=>pm&&t.AssetId==id&&t.BranchId==a.BranchId&&t.Kind=="MAINTENANCE").Select(t=>new{t.WorkTemplateId,t.Title,t.NextDueAt,t.IsActive}).ToArrayAsync(ct),
-            history=(await db.AssetEvents.AsNoTracking().Where(x=>x.AssetId==id).OrderByDescending(x=>x.AssetEventId).Take(200).ToArrayAsync(ct)).Select(Output.Record)};}
+            history};}
     public Task<object> Act(long id,string action,AssetActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         var a=await db.Assets.SingleOrDefaultAsync(x=>x.AssetId==id,ct)??throw new ApiException(404,"ASSET_NOT_FOUND");
         await access.Require(action is "accept" or "reject"?"ASSET_VIEW":action=="retire"?"ASSET_RETIRE":action=="move"?"ASSET_TRANSFER":"ASSET_MANAGE",a.BranchId,ct:ct);

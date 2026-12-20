@@ -15,6 +15,23 @@ public sealed partial class WorkService
     private Task<string?> IssueStage(long id,CancellationToken ct)=>db.WorkEvents.Where(e=>e.WorkId==id&&e.EventType.StartsWith("ROOM_ISSUE_"))
         .OrderByDescending(e=>e.WorkEventId).Select(e=>e.EventType).FirstOrDefaultAsync(ct);
 
+    private IQueryable<WorkItem> OpenAssetDamage(long branch,long roomId)=>
+        db.WorkItems.AsNoTracking().Where(w=>w.BranchId==branch&&w.RoomId==roomId&&w.Kind=="INCIDENT"
+            &&w.Status!="CANCELLED"&&w.Status!="CLOSED"
+            &&db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="ROOM_ISSUE_REPORTED"
+                &&e.SnapshotJson!=null&&e.SnapshotJson.Contains("\"Kind\":\"BROKEN\"")));
+
+    public static string GeneralIssueTitle(string note,string roomCode)
+    {
+        var description=string.Join(" ",note.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
+        var suffix=$" · Phòng {roomCode}";
+        var limit=250-suffix.Length;
+        if(description.Length<=limit)return description+suffix;
+        var end=limit-1;
+        if(char.IsHighSurrogate(description[end-1]))end--;
+        return description[..end]+"…"+suffix;
+    }
+
     public Task<object> CreateRoomIssue(RoomIssueCreateRequest request,CancellationToken ct)=>atomic.Run(()=>CreateRoomIssueCore(request,ct),ct);
     private async Task<object> CreateRoomIssueCore(RoomIssueCreateRequest request,CancellationToken ct,bool checkRoomVersion=true){
         await access.Require("IR_CREATE",request.BranchId,true,ct);
@@ -91,11 +108,21 @@ public sealed partial class WorkService
         }
         if(assessedConsumable)objectName=await db.InventoryItems.Where(i=>i.ItemId==request.ItemId).Select(i=>i.Name).SingleAsync(ct);
         Output.Require(objectName!=null,"ROOM_ISSUE_OBJECT_NOT_IN_ROOM",409);
+        if(request.AssetId!=null&&type.Code.EndsWith("_BROKEN"))
+            Output.Require(!await OpenAssetDamage(room.BranchId,room.RoomId).AnyAsync(w=>w.AssetId==request.AssetId,ct),"ASSET_DAMAGE_ALREADY_REPORTED");
+        long? priorityId=null;
+        if(request.SeverityId!=null){
+            var severity=await db.ReferenceValues.AsNoTracking().SingleOrDefaultAsync(v=>v.ReferenceId==request.SeverityId&&v.Kind=="SEVERITY"&&v.IsActive,ct);
+            Output.Require(severity!=null&&type.Code.EndsWith("_BROKEN"),"INVALID_SEVERITY",400);
+            priorityId=await db.ReferenceValues.AsNoTracking().Where(v=>v.Kind=="PRIORITY"&&v.IsActive&&v.Code==severity!.Code)
+                .Select(v=>(long?)v.ReferenceId).SingleOrDefaultAsync(ct);
+        }
         var group=type!.Code.EndsWith("_BROKEN")||request.AssetId!=null?"C":"B";
         Output.Require(request.GeneralIssue||reusable||assessedConsumable||request.AssetId!=null||await db.SupplyConfigurations.AnyAsync(c=>c.BranchId==room.BranchId&&c.IsCurrent&&c.IsActive&&c.SupplyGroup==group
             &&c.ItemId==request.ItemId&&c.AssetId==request.AssetId,ct),"ROOM_OBJECT_CLASSIFICATION_REQUIRED",409);
         var work=new WorkItem{BranchId=room.BranchId,RoomId=room.RoomId,TurnoverNo=room.TurnoverNo,Kind="INCIDENT",Status="OPEN",WorkNo=Guid.NewGuid().ToString("N"),
-            Title=$"{type!.Name} · {objectName} · Phòng {room.Code}",Description=request.Note,AssetId=request.AssetId,CategoryId=type.ReferenceId,CreatedBy=actor.Id,CreatedAt=Now};
+            SeverityId=request.SeverityId,PriorityId=priorityId,
+            Title=request.GeneralIssue?GeneralIssueTitle(request.Note!,room.Code):$"{type!.Name} · {objectName} · Phòng {room.Code}",Description=request.Note,AssetId=request.AssetId,CategoryId=type.ReferenceId,CreatedBy=actor.Id,CreatedAt=Now};
         Output.Require(work.Title.Length<=250,"TITLE_TOO_LONG",400);
         db.WorkItems.Add(work);await db.SaveChangesAsync(ct);
         if(request.CleaningWorkId!=null)db.WorkLinks.Add(new WorkLink{BranchId=work.BranchId,SourceWorkId=work.WorkId,TargetWorkId=request.CleaningWorkId.Value,Relation="SOURCE",CreatedBy=actor.Id,CreatedAt=Now});
@@ -166,7 +193,10 @@ public sealed partial class WorkService
         var canCreateRepair=stage is "ROOM_ISSUE_REPAIR_REQUESTED" or "ROOM_ISSUE_REPAIR_CREATED"
             &&!await db.WorkItems.AnyAsync(w=>w.ParentWorkId==id&&w.Kind=="MAINTENANCE"&&w.CreatedAt>=repairRequested&&w.Status!="CANCELLED",ct);
         var room=await db.Rooms.AsNoTracking().SingleAsync(r=>r.RoomId==work.RoomId,ct);
-        return new{work=Output.Record(work),info,stage,canCreateRepair,canRequestInspection=stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)&&await access.Allows("INSPECTION_PERFORM",work.BranchId,ct:ct)&&await MaterialDelivered(await CurrentIssueMaterial(id,ct),ct),canReplaceMaterial=stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await CanReplaceMaterial(id,ct),room=new{room.Code,rowVersion=Convert.ToBase64String(room.RowVersion)},
+        var severity=await db.ReferenceValues.AsNoTracking().Where(v=>v.ReferenceId==work.SeverityId).Select(v=>v.Name).SingleOrDefaultAsync(ct);
+        var priority=await db.ReferenceValues.AsNoTracking().Where(v=>v.ReferenceId==work.PriorityId).Select(v=>v.Name).SingleOrDefaultAsync(ct);
+        var isBlocked=await db.RoomBlocks.AnyAsync(b=>b.SourceWorkId==id&&b.ReleasedAt==null,ct);
+        return new{work=Output.Record(work),info,stage,canCreateRepair,severity,priority,isBlocked,isOccupied=room.OperationalStatus=="OCCUPIED",canRequestInspection=stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)&&await access.Allows("INSPECTION_PERFORM",work.BranchId,ct:ct)&&await MaterialDelivered(await CurrentIssueMaterial(id,ct),ct),canReplaceMaterial=stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await CanReplaceMaterial(id,ct),room=new{room.Code,rowVersion=Convert.ToBase64String(room.RowVersion)},
             canIssueReusable=info.Reusable&&info.DirtySources==null&&stage is "ROOM_ISSUE_REPORTED" or "ROOM_ISSUE_REPLACEMENT_REOPENED"&&await access.HasRole("STOREKEEPER",work.BranchId,ct)&&await access.Allows("MR_FULFILL",work.BranchId,ct:ct),
             canReconcileRepair=await CanReconcileReplacement(work,info,stage,ct),
             canReviewReusable=info.Reusable&&stage=="ROOM_ISSUE_INSPECTION_REQUESTED"&&await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)&&await access.Allows("INSPECTION_PERFORM",work.BranchId,ct:ct),
@@ -191,7 +221,11 @@ public sealed partial class WorkService
                 technicalReviewed=db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="TECHNICAL_REVIEW_PASSED"&&e.OccurredAt>=w.CompletedAt)}).ToArrayAsync(ct),
             materials=await db.InventoryDocuments.AsNoTracking().Where(d=>d.SourceWorkId==id&&d.Kind=="MATERIAL_REQUEST").Select(d=>new{d.DocumentId,d.Status}).ToArrayAsync(ct),
             events=await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&(e.EventType.StartsWith("ROOM_ISSUE_")||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"||e.EventType=="REPLACEMENT_RECONCILED")).OrderByDescending(e=>e.WorkEventId)
-                .Select(e=>new{e.EventType,e.Reason,e.OccurredAt}).ToArrayAsync(ct)};
+                .Select(e=>new{e.EventType,e.Reason,e.OccurredAt,e.FromStatus,e.ToStatus,
+                    actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault(),
+                    role=(from h in db.RequestWorkflowEvents join role in db.Roles on h.ActorRoleId equals role.RoleId
+                          where h.WorkId==id&&h.OperationKey==e.OperationKey&&h.ActorUserId==e.ActorUserId
+                          select role.Name).FirstOrDefault()}).ToArrayAsync(ct)};
     }
     private async Task NotifyIssueRole(WorkItem work,string code,string type,Guid key,CancellationToken ct)
     {

@@ -10,6 +10,12 @@ public sealed partial class WorkService
     // Records the supervisor's physical inspection. No invented checklist answers or execution time.
     public Task<object> PaperInspection(long id, PaperInspectionRequest request, CancellationToken ct) => atomic.Run(async () =>
     {
+        var autoAssign = request.Result == "FAIL" && request.AutoAssignRework;
+        if (autoAssign)
+        {
+            await LockCleaningWorkday(ct);
+            await StaffSupplyService.Lock(db, ct);
+        }
         var parent = await Load(id, "read", ct);
         await access.Require("INSPECTION_PERFORM", parent.BranchId, ct: ct);
         Output.Require(parent.Kind == "CLEANING", "CLEANING_PARENT_REQUIRED", 400);
@@ -104,8 +110,31 @@ public sealed partial class WorkService
         {
             await readiness.Reevaluate(room.RoomId, inspection.WorkId, request.OperationKey, "INSPECTION_PASSED", ct);
         }
+        else if (autoAssign)
+        {
+            await AssignFailedInspection(parent, latestRework ?? parent, room, note!, ct);
+        }
         return (object)new { work = Output.Record(parent), inspection = Output.Record(inspection) };
     }, ct);
+
+    private async Task AssignFailedInspection(WorkItem parent, WorkItem submitted, Room room, string note, CancellationToken ct)
+    {
+        if (!await access.Allows("CLEANING_ASSIGN", parent.BranchId, ct: ct)
+            || !await access.HasRole("HOUSEKEEPING_SUPERVISOR", parent.BranchId, ct)
+            || !await (await CurrentCleaningShift(parent.BranchId, ct)).AnyAsync(a => a.UserId == actor.Id, ct))
+            return;
+
+        var duration = HousekeepingDispatchEvaluator.Duration(submitted.PlannedStartAt, submitted.DueAt)
+            ?? HousekeepingDispatchEvaluator.DefaultDurationMinutes;
+        var dispatch = await CleaningDispatch(parent.BranchId, room.RoomId, duration, ct, parentWorkId: parent.WorkId);
+        if (dispatch.Candidates.Length == 0) return;
+        var previous = await db.WorkAssignments.AsNoTracking().Where(a => a.WorkId == submitted.WorkId)
+            .OrderByDescending(a => a.AssignmentId).Select(a => (long?)a.AssigneeUserId).FirstOrDefaultAsync(ct);
+        var assignee = dispatch.Candidates.FirstOrDefault(c => c.UserId == previous) ?? dispatch.Candidates[0];
+        await Create(new CreateWorkRequest(parent.BranchId, "REWORK", $"Dọn lại phòng {room.Code}", note,
+            parent.DepartmentId, room.RoomId, null, null, parent.WorkId, null, parent.PriorityId, null, null, null,
+            AssigneeUserId: assignee.UserId, DurationMinutes: duration), ct);
+    }
 
     private static void RequireInspectionNote(string? note) =>
         Output.Require(note?.Trim() is { Length: > 0 and <= 2000 }, "INSPECTION_NOTE_REQUIRED", 400);

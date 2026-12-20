@@ -17,7 +17,8 @@ const tabs = [
 export default function MaintenanceWorkspace() {
   const { branch } = useAuth();
   const [queue, setQueue] = useState(
-    location.hash.startsWith("#in-progress") ? "doing" : "all",
+    location.hash.startsWith("#in-progress") ? "doing" :
+      new URLSearchParams(location.hash.split("?")[1]).get("queue") === "waiting" ? "waiting" : "all",
   );
   const [search, setSearch] = useState(""),
     [page, setPage] = useState(1),
@@ -100,7 +101,7 @@ export default function MaintenanceWorkspace() {
       </div>
       <State {...query} retry={() => bump((n) => n + 1)}>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Công việc / sự cố</th>
@@ -113,9 +114,12 @@ export default function MaintenanceWorkspace() {
             <tbody>
               {query.data?.items?.map((r: Row) => (
                 <tr key={r.workId}>
-                  <td>{r.title}</td>
-                  <td>{r.room || "—"}</td>
-                  <td>
+                  <td data-label="Công việc / sự cố">{r.title}
+                    {(r.priority || r.severity) && <small>Ưu tiên {r.priority || r.severity}</small>}
+                    {r.dueAt && <small>Hạn {timestamp(r.dueAt)}</small>}
+                  </td>
+                  <td data-label="Phòng">{r.room || "—"}</td>
+                  <td data-label="Trạng thái">
                     <Badge
                       value={
                         r.queue === "inspection"
@@ -124,8 +128,8 @@ export default function MaintenanceWorkspace() {
                       }
                     />
                   </td>
-                  <td>{timestamp(r.updatedAt)}</td>
-                  <td>
+                  <td data-label="Cập nhật">{timestamp(r.updatedAt)}</td>
+                  <td data-label="Thao tác">
                     <button onClick={() => open(r)}>
                       {r.queue === "waiting"
                         ? "Tiếp nhận / xem"

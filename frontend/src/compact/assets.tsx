@@ -20,7 +20,7 @@ import {
   Badge,
 } from "./ui";
 import { SlidersHorizontal } from "lucide-react";
-import { assetConditionLabel, assetConditions } from "./asset-presentation";
+import { assetConditionLabel, assetConditions, assetEventNames } from "./asset-presentation";
 import AssetConditionBar from "./asset-condition-bar";
 import AssetTree from "./asset-tree";
 import { ReplacementPanel } from "./asset-replacement";
@@ -116,6 +116,7 @@ export default function Assets({
     pendingHandover?.handoverStatus === "PENDING" &&
     pendingHandover.toUserId === profile.user.fields.userId &&
     readScope === undefined;
+  const [nextCondition, setNextCondition] = useState("");
   const [filters, setFilters] = useState(false),
     [condition, setCondition] = useState(""),
     [sort, setSort] = useState("name");
@@ -315,7 +316,7 @@ export default function Assets({
             ) : (
               <>
                 <div className="table-scroll">
-                  <table>
+                  <table className="mobile-records">
                     <thead>
                       <tr>
                         <th>Tài sản</th>
@@ -342,19 +343,19 @@ export default function Assets({
                               </tr>
                             )}
                           <tr key={a.assetId}>
-                            <td>{a.name}</td>
-                            {readScope !== undefined && <td>{a.branchName}</td>}
+                            <td data-label="Tài sản">{a.name}</td>
+                            {readScope !== undefined && <td data-label="Chi nhánh">{a.branchName}</td>}
                             {groupedByRoom && (
-                              <td>
+                              <td data-label="Vị trí">
                                 {a.roomId
                                   ? `Phòng ${a.roomCode || a.roomId}`
                                   : a.locationName || "Chưa bố trí"}
                               </td>
                             )}
-                            <td>{a.assetCode}</td>
-                            <td>{assetConditionLabel(a.conditionCode)}</td>
+                            <td data-label="Mã">{a.assetCode}</td>
+                            <td data-label="Tình trạng">{assetConditionLabel(a.conditionCode)}</td>
                             {groupedByRoom && (
-                              <td>
+                              <td data-label="Sử dụng">
                                 {a.conditionCode === "PENDING_INSPECTION"
                                   ? "Chưa đưa vào sử dụng"
                                   : a.isActive
@@ -362,8 +363,8 @@ export default function Assets({
                                     : "Đã ngừng"}
                               </td>
                             )}
-                            <td>
-                              <button
+                            <td data-label="Thao tác">
+                              <button aria-label={`Chi tiết ${a.name} · ${a.assetCode}`}
                                 onClick={() => {
                                   setId(a.assetId);
                                   setCommand("");
@@ -476,14 +477,18 @@ export default function Assets({
                             <a
                               className="overview-task"
                               key={w.workId}
-                              href={`#work?kind=${w.kind}&id=${w.workId}`}
+                              href={groupedByRoom && replacements.data?.some((r) => r.workId === w.workId)
+                                ? `#requests?domain=replacement&id=${w.workId}`
+                                : groupedByRoom && w.roomIssueId
+                                  ? `#room-issues?id=${w.roomIssueId}`
+                                  : `#work?kind=${w.kind}&id=${w.workId}`}
                             >
                               <span>
                                 {w.title}
                                 {w.assetRelationship === "REPLACED" &&
                                   " · Đánh giá thiết bị cũ trước khi thay"}
                               </span>
-                              <Badge value={w.status} />
+                              <Badge value={w.kind === "MAINTENANCE" && w.result === "FAIL" ? "Không sửa được — đề xuất thay" : w.status} />
                             </a>
                           ))}
                           {!detail.data.work?.length && <Empty />}
@@ -525,7 +530,7 @@ export default function Assets({
                               can(permission) && !(lost && name === "move"),
                           )
                           .map(([a, n]) => (
-                            <button key={a} onClick={() => setCommand(a)}>
+                            <button key={a} onClick={() => { setNextCondition(asset.conditionCode); setCommand(a); }}>
                               {n}
                             </button>
                           ))}
@@ -598,7 +603,7 @@ export default function Assets({
                           {command === "condition" && (
                             <label>
                               Tình trạng
-                              <select name="condition">
+                              <select name="condition" defaultValue={asset.conditionCode} onChange={(e) => setNextCondition(e.target.value)}>
                                 {[
                                   ["GOOD", "Tốt"],
                                   ["FAIR", "Trung bình"],
@@ -613,6 +618,9 @@ export default function Assets({
                                 ))}
                               </select>
                             </label>
+                          )}
+                          {command === "condition" && nextCondition === "FAULTY" && asset.roomId && (
+                            <p role="status">Cập nhật tình trạng chỉ ghi vào hồ sơ tài sản. Báo lễ tân lập sự cố phòng nếu chưa có để chuyển bảo trì và chặn phòng.</p>
                           )}
                           <label>
                             Lý do
@@ -633,23 +641,17 @@ export default function Assets({
                     {error && !command && <AlertPopup>{error}</AlertPopup>}
                     <h3>Lịch sử tài sản</h3>
                     <History
-                      rows={fields(detail.data?.history).map((event) => ({
-                        ...event,
-                        ...(event.oldCondition
-                          ? {
-                              oldCondition: assetConditionLabel(
-                                event.oldCondition,
-                              ),
-                            }
-                          : {}),
-                        ...(event.newCondition
-                          ? {
-                              newCondition: assetConditionLabel(
-                                event.newCondition,
-                              ),
-                            }
-                          : {}),
-                      }))}
+                      rows={fields(detail.data?.history).map((event) => {
+                        const change = event.oldCondition && event.newCondition && event.oldCondition !== event.newCondition
+                          ? assetConditionLabel(event.oldCondition) + " → " + assetConditionLabel(event.newCondition)
+                          : "";
+                        return {
+                          ...event,
+                          action: assetEventNames[event.eventType] || "Cập nhật tài sản",
+                          actor: [event.actor, ...(event.roles || [])].filter(Boolean).join(" · ") || "Chưa rõ người thực hiện",
+                          note: [change, event.note].filter(Boolean).join(" · "),
+                        };
+                      })}
                     />
                   </>
                 )}

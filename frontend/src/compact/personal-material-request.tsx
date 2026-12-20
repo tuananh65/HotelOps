@@ -5,6 +5,7 @@ import { useAuth } from "./auth";
 import { AlertPopup } from "./alert-popup";
 import { Badge, Dialog, Empty, State, useQuery } from "./ui";
 import { categoryLabels } from "./inventory-categories";
+import { documentNumber } from "./inventory-document-model";
 import { materialRequestFormOpened } from "./shift-reminders";
 import "./personal-material-request.css";
 
@@ -58,7 +59,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
     return <Dialog title="Đã gửi yêu cầu vật tư" close={finish}>
       <section aria-label="Kết quả gửi yêu cầu" role="status">
         {results.map(g => <p key={g.purpose}>
-          {purposes[g.purpose]} · <strong>{g.documentNo || `#${g.documentId || g.id}`}</strong>{" "}
+          {purposes[g.purpose]} · <strong>{g.documentId ? documentNumber(g) : `#${g.id}`}</strong>{" "}
           <Badge value={g.status || (g.documentId ? "PENDING_APPROVAL" : "SUBMITTED")} />{" "}
           <a onClick={finish} href={g.documentId
             ? `#requests?tab=materials&kind=MATERIAL_REQUEST&id=${g.documentId}`
@@ -114,7 +115,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
           } finally { locked.current = false; setPending(false); }
         }}>
           {initial ? <>
-            <p>Bộ đồ vải đầu ca: 5 ga giường, 10 vỏ gối, 10 khăn tắm (5 combo). Chỉ yêu cầu phần còn thiếu.</p>
+            <p>Bộ đầu ca gồm dụng cụ vệ sinh, vật tư tiêu hao và đồ vải sạch. Chỉ yêu cầu phần còn thiếu.</p>
             {linenTypeControl}
             {hasLinen && <label>Người nhận yêu cầu đồ vải<select required disabled={pending || submitted} value={linenRecipient} onChange={e => setLinenRecipient(e.target.value)}><option value="">Chọn thủ kho đang trong ca</option>{linenRecipients.map((u: Row) => <option key={u.userId} value={u.userId}>{u.fullName}</option>)}</select></label>}
             {kit?.pendingDocumentId && <p role="status">Yêu cầu đầu ca #{kit.pendingDocumentId}: <Badge value={kit.pendingStatus}/></p>}
@@ -122,7 +123,10 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
               const group = required.filter(i => i.section === key || key === "TOOLS" && i.section === "CLEANING");
               return group.length ? <section key={key} aria-label={title}><h3>{title}</h3>
                 <table><thead><tr><th>Tên vật tư</th><th>Số lượng cần cấp</th><th>Đơn vị</th></tr></thead>
-                  <tbody>{group.map(i => <tr key={i.itemId}><td>{i.name}</td><td>{i.quantity}</td><td>{i.unit}</td></tr>)}</tbody></table>
+                  <tbody>{group.map(i => <tr key={i.itemId}><td>{i.name}</td><td>{i.quantity}
+                    {options.data?.availableQty?.[i.itemId] != null && i.quantity > options.data.availableQty[i.itemId] &&
+                      <small role="status">Kho còn {options.data.availableQty[i.itemId]} {i.unit} có thể cấp.</small>}
+                  </td><td>{i.unit}</td></tr>)}</tbody></table>
               </section> : null;
             })}
             {kit && !kit.warnings?.length && !required.length && !kit.pendingDocumentId && <p role="status">{kitLines.length ? "Đã đủ vật tư đầu ca." : "Chưa có bộ vật tư đầu ca hợp lệ."}</p>}
@@ -146,6 +150,8 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
               {lines.map(i => <tr key={i.itemId}><td>{i.name}{i.blockedReason && <small role="status">{i.blockedReason}</small>}</td><td>{i.unit}</td><td>
                 <input aria-label={`Số lượng ${i.name}`} type="number" min={i.classification === "REUSABLE" ? 1 : 0.0001} step={i.classification === "REUSABLE" ? 1 : 0.0001}
                   required={!!selected[i.itemId]} disabled={!selected[i.itemId] || i.selectable === false || i.categoryCode === "MAINTENANCE"} value={quantities[i.itemId] ?? "1"} onChange={e => setQuantities(old => ({ ...old, [i.itemId]: e.target.value }))}/>
+                {selected[i.itemId] && options.data?.availableQty?.[i.itemId] != null && Number(quantities[i.itemId] ?? 1) > options.data.availableQty[i.itemId] &&
+                  <small role="status">Kho còn {options.data.availableQty[i.itemId]} {i.unit} có thể cấp.</small>}
               </td><td><input type="checkbox" aria-label={`Chọn ${i.name}`} disabled={i.selectable === false || i.categoryCode === "MAINTENANCE"} checked={!!selected[i.itemId]} onChange={e => setSelected(old => ({ ...old, [i.itemId]: e.target.checked }))}/></td></tr>)}
             </tbody></table>
             {maintenance ? <p role="status">Dành cho bộ phận bảo trì. Cần hỗ trợ: dùng Báo sự cố phòng tại công việc.</p> : !lines.length && <Empty>Nhóm này chưa có vật tư đủ điều kiện yêu cầu.</Empty>}
@@ -163,13 +169,13 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
             <p role="status">{coordination?.linenConfigured && !selectedLinenType
               ? "Chọn loại yêu cầu đồ vải trước khi chọn thủ kho."
               : linenRecipients.length ? "Chọn thủ kho đang trong ca tại ô Người nhận yêu cầu đồ vải để gửi."
-              : "Chưa có thủ kho đang trong ca để nhận yêu cầu."}</p>
+              : "Chưa có thủ kho đang trong ca để nhận yêu cầu. Phiếu chưa gửi. Tải lại khi thủ kho bắt đầu ca."}</p>
           )}
           {!submitted && hasRoom && !roomWork && <p role="status">Chọn phòng thuộc công việc được giao để gửi.</p>}
           {submitted && !pending && <p role="status">Chưa rõ kết quả: thử lại giữ nguyên nội dung và mã yêu cầu. Kiểm tra lịch sử trước khi tạo yêu cầu khác.</p>}
           <div className="personal-material-actions">
             <button type="button" disabled={pending} onClick={close}>Hủy</button>
-            {error && !submitted && <button type="button" onClick={() => { setError(""); refresh(n => n + 1); }}>Tải lại vật tư</button>}
+            {(error || (hasLinen && !linenRecipients.length)) && !submitted && <button type="button" onClick={() => { setError(""); refresh(n => n + 1); }}>Tải lại vật tư</button>}
             <button type="submit" className="primary" disabled={!canSubmit}>{pending ? "Đang gửi…" : submitted ? "Thử gửi lại" : "Gửi yêu cầu"}</button>
           </div>
         </form>

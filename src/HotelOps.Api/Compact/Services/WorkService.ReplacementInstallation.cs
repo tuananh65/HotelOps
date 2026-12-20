@@ -23,7 +23,7 @@ public sealed partial class WorkService
         Output.Require((original.RoomId==null&&original.LocationId==null)||(room!=null?original.RoomId==room:original.LocationId==location),"ASSET_LOCATION_CHANGED");
         Output.Require(!await db.WorkItems.AnyAsync(w=>w.AssetId==replacement.AssetId&&!WorkRules.Terminal.Contains(w.Status)
             &&(!inplace||w.WorkId!=failed.ParentWorkId&&w.ParentWorkId!=failed.ParentWorkId)),"ASSET_HAS_OPEN_WORK");
-        var note="OM xác nhận đã thay mới thiết bị tại vị trí sử dụng.";
+        var note=request.Reason==null?"OM xác nhận đã thay mới thiết bị tại vị trí sử dụng.":Output.Reason(request.Reason);
         var existing=await (from link in db.WorkLinks join w in db.WorkItems on link.SourceWorkId equals w.WorkId
             where link.TargetWorkId==failed.WorkId&&link.Relation=="SOURCE"&&w.Kind=="MAINTENANCE"&&w.Status!="CANCELLED"
             select w).SingleOrDefaultAsync(ct);

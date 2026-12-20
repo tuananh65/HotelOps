@@ -122,7 +122,7 @@ export default function AssetTree({
                     </p>
                   ) : (
                     <div className="table-scroll">
-                      <table>
+                      <table className="mobile-records">
                         <thead>
                           <tr>
                             <th>Tài sản</th>
@@ -142,15 +142,17 @@ export default function AssetTree({
                                   : undefined
                               }
                             >
-                              <td>{a.name}</td>
-                              <td>{a.assetCode}</td>
-                              <td>
-                                {damaged(a) && (
-                                  <AlertTriangle size={16} aria-hidden="true" />
-                                )}{" "}
-                                {assetConditionLabel(a.conditionCode)}
+                              <td data-label="Tài sản">{a.name}</td>
+                              <td data-label="Mã">{a.assetCode}</td>
+                              <td data-label="Tình trạng">
+                                <span>
+                                  {damaged(a) && (
+                                    <AlertTriangle size={16} aria-hidden="true" />
+                                  )}{" "}
+                                  {assetConditionLabel(a.conditionCode)}
+                                </span>
                               </td>
-                              <td>
+                              <td data-label="Sử dụng / Vị trí">
                                 {a.conditionCode === "PENDING_INSPECTION"
                                   ? "Chờ kiểm kê"
                                   : a.isActive
@@ -158,8 +160,11 @@ export default function AssetTree({
                                     : "Đã ngừng"}
                                 <small>{a.locationName}</small>
                               </td>
-                              <td>
-                                <button onClick={() => select(a.assetId)}>
+                              <td data-label="Thao tác">
+                                <button
+                                  aria-label={`Chi tiết ${a.name} · ${a.assetCode}`}
+                                  onClick={() => select(a.assetId)}
+                                >
                                   Chi tiết
                                 </button>
                                 {replacement?.(a)}

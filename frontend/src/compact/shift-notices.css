@@ -1,0 +1,25 @@
+.shift-notices {
+  display: grid;
+  gap: 6px;
+  margin: 8px 12px 0;
+}
+.shift-notices > button, .shift-material-notice {
+  min-height: 40px;
+  height: auto;
+  white-space: normal;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff5d9;
+  color: #674200;
+}
+.shift-material-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shift-material-notice span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.shift-material-notice button { min-height: 40px; }

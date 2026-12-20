@@ -13,8 +13,31 @@ export const documentNames: Record<string, string> = {
   REUSABLE_ISSUE: "Bàn giao vật tư tái sử dụng",
   REUSABLE_RETURN: "Thu hồi vật tư tái sử dụng",
 };
-export const documentTitle = (doc: Record<string, any>) =>
-  `${documentNames[doc.kind] || "Chứng từ"}${doc.supplierName ? ` · ${doc.supplierName}` : doc.reason ? ` · ${doc.reason}` : ` #${doc.documentId}`}`;
+export function documentNumber(doc: Record<string, any>) {
+  return !doc.documentNo || /^[a-f0-9]{32}$/i.test(doc.documentNo)
+    ? `#${doc.documentId}`
+    : doc.documentNo;
+}
+const eventNames: Record<string, string> = {
+  BATCH_ADJUSTMENT_SELECTED: "Đã chọn lô điều chỉnh",
+  SUBMIT: "Đã gửi duyệt",
+  CANCEL: "Đã hủy phiếu",
+  REJECT: "Đã từ chối",
+  "REQUEST-INFORMATION": "Đề nghị bổ sung thông tin",
+  ISSUE_CONFIRMED: "Đã xác nhận cấp phát",
+  CLOSE: "Đã đóng phiếu",
+};
+export function inventoryEvents(rows: Record<string, any>[]) {
+  return rows.map((row) => ({ ...row, eventType: eventNames[row.eventType] || row.eventType }));
+}
+
+export const documentTitle = (doc: Record<string, any>) => {
+  if (doc.kind === "RECEIPT")
+    return [documentNames.RECEIPT, documentNumber(doc), doc.supplierName || doc.reason].filter(Boolean).join(" · ");
+  if (doc.kind === "MATERIAL_REQUEST" && doc.requester)
+    return [doc.requester, doc.shiftName, documentNumber(doc)].filter(Boolean).join(" · ");
+  return `${documentNames[doc.kind] || "Chứng từ"}${doc.supplierName ? ` · ${doc.supplierName}` : doc.reason ? ` · ${doc.reason}` : ` #${doc.documentId}`}`;
+};
 export const documentPermission: Record<string, string> = {
   RECEIPT: "STOCK_RECEIPT_POST",
   ISSUE: "STOCK_ISSUE_POST",
