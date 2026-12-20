@@ -1,5 +1,11 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Bàn giao vật tư và kết ca — 20/12/2026
+
+Khi thủ kho duyệt và xuất đủ phiếu cá nhân, tồn kho giảm. Nhân viên chọn **Xác nhận thực nhận** để ghi tăng lượng đang giữ. Nếu nhận thiếu, ghi lý do và xác nhận tiếp phần còn lại trong ca hợp lệ của chính nhân viên tại chi nhánh đó.
+
+Nhân viên kết ca bằng một lần xác nhận sau khi xử lý các việc còn dở. Vật tư còn giữ chuyển sang chờ kiểm đếm. Thủ kho vào **Yêu cầu nội bộ → Yêu cầu vật tư → Nhận trả vật tư từ nhân viên**, chọn **Xác nhận nhận trả**, nhập số đếm và tình trạng. Có thể nhận nhiều lần. Kho chỉ ghi nhận lượng đã đếm. Quy trình này thay thế hẹn tự hoàn sau 5 phút. Khi thiếu người, áp dụng quyền bàn giao và điều phối hiện hành.
+
 ## Hoàn thành dọn phòng trên điện thoại — 19/12/2026
 
 Nhân viên đang dọn hoặc làm lại phòng chọn **Gửi hoàn thành** trong chi tiết công việc để mở trang riêng. Bước **Vật tư tiêu hao** ghi lượng thực dùng. Bước **Đồ vải** ghi lượng đặt sạch, thu bẩn và thu hỏng. Mỗi dòng cần xác nhận đã kiểm tra, kể cả khi số lượng bằng 0. Chọn **Tiếp tục** sẽ đưa con trỏ đến dòng đầu tiên cần sửa.
