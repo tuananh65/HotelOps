@@ -44,22 +44,121 @@ async function fixture(component, props = "branch={1} close={()=>{}} saved={()=>
 }
 
 test("Round02 generic room report requires a description and sends no object identity", async () => {
-  const { browser, page, errors } = await fixture("room-issue-report-form", `objects={{code:'101',assets:[{assetId:1,name:'TV'}],reusableItems:[]}} types={[{referenceId:1,kind:'BROKEN',isActive:true,name:'Hỏng'},{referenceId:2,kind:'MISSING',isActive:true,name:'Thiếu'}]} reception={false} pending={false} cleaningWorkId={7} submit={(type,lines,note)=>window.submitted={type,lines,note}}`);
+  const { browser, page, errors } = await fixture("room-issue-report-form", `objects={{code:'101',isOccupied:true,assets:[{assetId:1,name:'TV'}],reusableItems:[]}} types={[{referenceId:1,kind:'BROKEN',isActive:true,name:'Hỏng'},{referenceId:2,kind:'MISSING',isActive:true,name:'Thiếu'}]} reception={false} pending={false} cleaningWorkId={7} submit={(type,lines,note,severity,title,photo)=>window.submitted={type,lines,note,title,photo}}`);
   try {
-    await page.getByRole("combobox").selectOption("1");
-    await page.getByRole("button", { name: "Sự cố khác trong phòng" }).click();
+    const type = page.getByLabel("Loại báo cáo");
+    const other = "Sự cố khác trong phòng";
+    await expect(type.getByRole("option", { name: other })).toHaveCount(1);
+    await type.selectOption({ label: other });
+    await expect(page.getByRole("group", { name: "Nhóm đồ vật" })).toHaveCount(0);
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Gửi báo cáo" })).toBeDisabled();
-    await page.getByRole("textbox").fill("  Nước rò từ trần cạnh cửa  ");
+    await expect(page.getByRole("alert")).toContainText("phối hợp chuyển phòng");
+    await page.getByLabel("Mô tả tình trạng").fill("  Nước rò từ trần cạnh cửa  ");
+    await page.getByLabel("Tiêu đề sự cố").fill("  Rò nước  ");
+    const image = await page.screenshot();
+    await page.getByLabel("Ảnh sự cố").setInputFiles({name:"room.png",mimeType:"image/png",buffer:image});
     await page.getByRole("button", { name: "Gửi báo cáo" }).click();
     const submitted = await page.evaluate(() => window.submitted);
+    assert.equal(submitted.type.referenceId, 1);
     assert.deepEqual(submitted.lines, [{ assetId: null, itemId: null, quantity: 1, generalIssue: true }]);
     assert.equal(submitted.note, "Nước rò từ trần cạnh cửa");
-    await page.getByRole("combobox").selectOption("2");
-    await expect(page.getByRole("button", { name: "Sự cố khác trong phòng" })).toHaveCount(0);
+    assert.equal(submitted.title, "Rò nước");
+    assert.equal(submitted.photo, image.toString("base64"));
+    await type.selectOption("2");
+    await expect(type.getByRole("option", { name: other })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Gửi báo cáo" })).toBeDisabled();
-    await page.getByRole("combobox").selectOption("1");
-    await page.getByRole("button", { name: "Tài sản trong phòng", exact: true }).click();
-    await expect(page.getByRole("checkbox", { name: "TV", exact: true })).toBeVisible();
+    await type.selectOption("1");
+    await expect(page.getByRole("button", { name: other })).toHaveCount(0);
+    const tv = page.getByRole("checkbox", { name: "TV", exact: true });
+    await tv.check();
+    await type.selectOption({ label: other });
+    await expect(tv).toHaveCount(0);
+    await type.selectOption("1");
+    await expect(tv).not.toBeChecked();
+    await expect(page.getByRole("button", { name: "Gửi báo cáo" })).toBeDisabled();
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("General room issues require an active damage report type", async () => {
+  const { browser, page, errors } = await fixture("room-issue-report-form", `
+    objects={{code:"101"}} reception={false} pending={false} cleaningWorkId={7}
+    types={[{referenceId:1,kind:"BROKEN",isActive:false,name:"Hỏng"},{referenceId:2,kind:"MISSING",isActive:true,name:"Thiếu"}]}
+    submit={()=>{}}
+  `);
+  try {
+    const type = page.getByLabel("Loại báo cáo");
+    await expect(type.getByRole("option", { name: "Thiếu" })).toHaveCount(1);
+    await expect(type.getByRole("option", { name: "Sự cố khác trong phòng" })).toHaveCount(0);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Supervisor reports hide asset codes and route unrecorded room spares to verification", async () => {
+  const { browser, page, errors } = await fixture("room-issue-report-form", `
+    supervisor reception={false} pending={false} cleaningWorkId={7}
+    types={[{referenceId:1,kind:"BROKEN",isActive:true,name:"Hỏng"},{referenceId:2,kind:"MISSING",isActive:true,name:"Thiếu"}]}
+    objects={{
+      code:"101",severities:[{referenceId:3,name:"Nặng"}],
+      assets:[{assetId:8,name:"Điều hòa",assetCode:"TS-DVBV-P101-DH-01"}],
+      missingAssets:[{assetId:8,name:"Điều hòa",assetCode:"TS-DVBV-P101-DH-01"}],
+      reusableItems:[{itemId:1,name:"Khăn tắm",code:"LIN-01"},{itemId:2,name:"Móc áo"}],
+      missingReusableItems:[{itemId:2,name:"Móc áo",maxReportableQuantity:1}],
+      roomSpareItems:[{itemId:2,name:"Móc áo"},{itemId:3,name:"Dép dùng một lần",code:"SPARE-03"}]
+    }}
+    submit={(type,lines,note,severity,title)=>window.submitted={lines,severity,title}}
+  `);
+  try {
+    await page.setViewportSize({ width: 375, height: 740 });
+    const type = page.getByLabel("Loại báo cáo");
+    const send = page.getByRole("button", { name: "Gửi báo cáo" });
+    const reusable = page.getByRole("button", { name: "Vật tư tái sử dụng" });
+    await type.selectOption({ label: "Sự cố khác trong phòng" });
+    await expect(reusable).toHaveCount(0);
+    await page.getByLabel("Mức độ sự cố").selectOption("3");
+    await type.selectOption("1");
+    await expect(page.getByRole("button", { name: "Sự cố khác trong phòng" })).toHaveCount(0);
+    await expect(page.getByText(/Mức độ sự cố|Phòng sẽ bị chặn|TS-DVBV/)).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Điều hòa" }).check();
+    await send.click();
+    assert.equal(await page.evaluate(() => window.submitted.severity), null);
+    assert.deepEqual(await page.evaluate(() => window.submitted.lines), [{ assetId: 8, itemId: null, quantity: 1 }]);
+
+    await reusable.click();
+    await expect(page.getByRole("heading", { name: "Đồ dùng phòng dự phòng" })).toBeVisible();
+    await expect(page.getByText(/LIN-01|SPARE-03/)).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: "Móc áo" })).toHaveCount(1);
+    await page.getByRole("checkbox", { name: "Móc áo" }).check();
+    const slippers = page.getByRole("checkbox", { name: /Dép dùng một lần/ });
+    await slippers.check();
+    await page.getByLabel("Số lượng Dép dùng một lần").fill("3");
+    await send.click();
+    assert.deepEqual(await page.evaluate(() => window.submitted.lines), [
+      { assetId: null, itemId: 2, quantity: 1 },
+      { assetId: null, itemId: 3, quantity: 3, generalIssue: true },
+    ]);
+
+    await type.selectOption("2");
+    await expect(page.getByText(/TS-DVBV/)).toHaveCount(0);
+    await reusable.click();
+    await expect(slippers).not.toBeChecked();
+    await page.getByRole("checkbox", { name: /Móc áo/ }).check();
+    await page.getByLabel("Số lượng Móc áo").fill("2");
+    await expect(send).toBeDisabled();
+    await page.getByRole("checkbox", { name: /Móc áo/ }).uncheck();
+    await slippers.check();
+    await page.getByLabel("Tiêu đề sự cố").fill("Kiểm tra đồ dùng");
+    await send.click();
+    assert.deepEqual(await page.evaluate(() => window.submitted), {
+      lines: [{ assetId: null, itemId: 3, quantity: 1, generalIssue: true }],
+      severity: null,
+      title: "Kiểm tra đồ dùng",
+    });
+    await type.selectOption({ label: "Sự cố khác trong phòng" });
+    await expect(page.getByLabel("Mức độ sự cố")).toHaveValue("");
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(send).toBeDisabled();
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

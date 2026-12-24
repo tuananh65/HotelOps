@@ -2,6 +2,7 @@ import { AlertPopup } from "./alert-popup";
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { useAuth } from "./auth";
+import { canViewDetailHistory } from "./detail-history";
 import { api, fields, message, timestamp, type Row } from "./api";
 import { Dialog, Empty, Pager, State, useQuery, Badge } from "./ui";
 import PageTitle from "./page-title";
@@ -11,7 +12,7 @@ const instant = (value: string) =>
   new Date(/Z$|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`);
 
 export default function MaintenancePlans() {
-  const { branch, can } = useAuth();
+  const { branch, can, profile } = useAuth();
   const [revision, bump] = useState(0),
     [search, setSearch] = useState(""),
     [page, setPage] = useState(1),
@@ -69,7 +70,6 @@ export default function MaintenancePlans() {
     <>
       <PageTitle>
         <h1>Bảo trì định kỳ</h1>
-        <p>Kế hoạch thiết bị và lịch sử các công việc phát sinh</p>
       </PageTitle>
       <PageToolbar>
         <label>
@@ -163,7 +163,7 @@ export default function MaintenancePlans() {
                   <td data-label="Thiết bị">
                     {options.data?.incidentAssets?.find(
                       (a: Row) => a.assetId === r.assetId,
-                    )?.name || "—"}
+                    )?.name}
                   </td>
                   <td data-label="Chu kỳ">
                     {r.frequencyInterval}{" "}
@@ -218,26 +218,28 @@ export default function MaintenancePlans() {
           close={() => setId(null)}
         >
           <State {...detail}>
-            <p>Đến hạn: {timestamp(detail.data?.template.fields.nextDueAt)}</p>
-            <p>
-              Kế hoạch đến hạn không đồng nghĩa công việc đã hoàn thành. Công
-              việc phát sinh do scheduler hiện có thực hiện.
-            </p>
-            <h3>Lịch sử bảo trì</h3>
-            {detail.data?.occurrences.map((w: Row) => (
-              <a
-                className="overview-task"
-                key={w.workId}
-                href={`#work?kind=MAINTENANCE&id=${w.workId}`}
-              >
-                <span>
-                  {w.title}
-                  <small>{timestamp(w.occurrenceAt)}</small>
-                </span>
-                <Badge value={w.status} />
-              </a>
-            ))}
-            {!detail.data?.occurrences.length && <Empty />}
+            {detail.data?.template.fields.nextDueAt && (
+              <div>Đến hạn: {timestamp(detail.data.template.fields.nextDueAt)}</div>
+            )}
+            {canViewDetailHistory(profile.roles, branch) && (
+              <>
+                <h3>Lịch sử bảo trì</h3>
+                {detail.data?.occurrences.map((w: Row) => (
+                  <a
+                    className="overview-task"
+                    key={w.workId}
+                    href={`#work?kind=MAINTENANCE&id=${w.workId}`}
+                  >
+                    <span>
+                      {w.title}
+                      {w.occurrenceAt && <small>{timestamp(w.occurrenceAt)}</small>}
+                    </span>
+                    <Badge value={w.status} />
+                  </a>
+                ))}
+                {!detail.data?.occurrences.length && <Empty />}
+              </>
+            )}
           </State>
         </Dialog>
       )}

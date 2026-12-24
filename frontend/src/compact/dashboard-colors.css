@@ -169,3 +169,12 @@
     padding: 10px;
   }
 }
+
+@media (max-width: 768px) {
+  .branch-metrics .metric-card a,
+  .metric-card a[href] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}

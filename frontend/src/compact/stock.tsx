@@ -1,4 +1,5 @@
 import PageTitle from "./page-title";
+import { matchesMaterial, searchText } from "./inventory-search";
 import InventoryLifecycle from "./inventory-lifecycle";
 import ReusableInventory from "./reusable-inventory";
 import CrossBranchStock from "./cross-branch-stock";
@@ -99,13 +100,12 @@ export default function Stock({ readScope }: { readScope?: number }) {
         ["QUARANTINED", "LEGACY_REVIEW"].includes(b.status),
     ),
   );
+  const term = searchText(search);
   const rows =
     query.data
       ?.filter(r => !category || String(r.categoryId) === category)
       ?.filter((r) =>
-        `${r.item} ${r.code} ${r.warehouse}`
-          .toLocaleLowerCase()
-          .includes(search.toLocaleLowerCase()),
+        matchesMaterial(term, r.item, r.code) || searchText(r.warehouse).includes(term),
       )
       .filter(
         (r) =>
@@ -213,10 +213,6 @@ export default function Stock({ readScope }: { readScope?: number }) {
         )}
         <PageTitle>
           <h1>Tồn kho vật tư</h1>
-          <p>
-            Tồn cơ sở tính từ chứng từ đã ghi sổ. Cảnh báo dưới tối thiểu dựa
-            trên số có thể cấp.
-          </p>
         </PageTitle>
       </div>
       <div className="stock-context">
@@ -354,7 +350,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
                   {readScope !== undefined && (
                     <td data-label="Chi nhánh">
                       {profile.branches.find((b) => b.branchId === r.branchId)
-                        ?.name || "—"}
+                        ?.name}
                     </td>
                   )}
                   <td data-label="Vật tư">{r.item}</td>
@@ -385,7 +381,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
                         <small>Tồn khả dụng dưới tối thiểu</small>
                       )}
                   </td>
-                  <td data-label="Đơn vị">{r.unit || "—"}</td>
+                  <td data-label="Đơn vị">{r.unit}</td>
                   <td data-label="Tối thiểu">
                     {mayEdit && r.isActive !== false ? (
                       <button
@@ -395,7 +391,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
                         {r.minimumQty ?? 0} · Sửa
                       </button>
                     ) : (
-                      (r.minimumQty ?? "—")
+                      r.minimumQty
                     )}
                   </td>
                   <td data-label="Thao tác">
@@ -431,19 +427,16 @@ export default function Stock({ readScope }: { readScope?: number }) {
       {selected && (
         <Dialog
           className="room-drawer"
-          title={`${selected.code} · ${selected.item}`}
+          title={[selected.code, selected.item].filter(Boolean).join(" · ")}
           close={() => setSelected(null)}
         >
-          <p>
-            {selected.warehouse} · Tồn: {selected.baseQty} {selected.unit}
-          </p>
           <State {...ledger}>
             <div className="table-scroll">
               <table className="mobile-records">
                 <thead>
                   <tr>
                     <th>Chứng từ</th>
-                    <th>Biến động ({selected.unit})</th>
+                    <th>Biến động{selected.unit && ` (${selected.unit})`}</th>
                     <th>Thời gian / người ghi</th>
                   </tr>
                 </thead>
@@ -473,7 +466,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
                       </td>
                       <td data-label="Thời gian / người ghi">
                         {timestamp(r.occurredAt)}
-                        <small>{r.actor}</small>
+                        {r.actor && <small>{r.actor}</small>}
                       </td>
                     </tr>
                   ))}
@@ -517,9 +510,9 @@ function MinimumEditor({
       title={`Tồn tối thiểu · ${row.item}`}
       close={pending ? () => {} : close}
     >
-      <p>
-        {row.warehouse} · Đơn vị: {row.unit}
-      </p>
+      {(row.warehouse || row.unit) && (
+        <p>{[row.warehouse, row.unit && `Đơn vị: ${row.unit}`].filter(Boolean).join(" · ")}</p>
+      )}
       <State {...query} retry={() => bump((n) => n + 1)}>
         {query.data && (
           <form

@@ -110,7 +110,7 @@ export function OwnerComparison({
                       )[k]
                     }
                   >
-                    {b.metrics[k] ?? "—"}
+                    {b.metrics[k]}
                   </td>
                 ))}
                 {open && (
@@ -156,7 +156,6 @@ export default function OwnerOverview({
               ? "Báo cáo tổng quan"
               : "Tổng quan hệ thống"}
         </h1>
-        <p>Giám sát vận hành trong phạm vi được cấp quyền</p>
       </PageTitle>
       <PageToolbar
         actions={
@@ -232,7 +231,7 @@ export default function OwnerOverview({
         {data && (
           <>
             <p className="hint">
-              Trạng thái hiện tại cập nhật lúc {timestamp(data.updatedAt)}.
+              {data.updatedAt && `Trạng thái hiện tại cập nhật lúc ${timestamp(data.updatedAt)}. `}
               Khoảng ngày áp dụng cho phát sinh và hoàn thành; mỗi chi nhánh
               dùng múi giờ của mình. Hoàn thành là lần gửi kết quả gần nhất,
               chưa đồng nghĩa đã nghiệm thu; các đối tượng vận hành được đếm
@@ -260,10 +259,14 @@ export default function OwnerOverview({
                     <p>
                       {b.code} · {b.timezone}
                     </p>
-                    <p>
-                      Phòng: {b.metrics.rooms ?? "—"} · Có khách:{" "}
-                      {b.metrics.occupied ?? "—"}
-                    </p>
+                    {(b.metrics.rooms != null || b.metrics.occupied != null) && (
+                      <p>
+                        {[
+                          b.metrics.rooms != null && `Phòng: ${b.metrics.rooms}`,
+                          b.metrics.occupied != null && `Có khách: ${b.metrics.occupied}`,
+                        ].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
                     <p>
                       Phát sinh trong kỳ: {b.metrics.created} · Hoàn thành:{" "}
                       {b.metrics.completed}
@@ -324,13 +327,8 @@ export default function OwnerOverview({
           className="room-drawer"
           close={() => setDetail(null)}
         >
-          <p>
-            {detail.code} · {detail.timezone}
-          </p>
-          <p>
-            Phát sinh: {detail.metrics.created} · Hoàn thành:{" "}
-            {detail.metrics.completed} trong kỳ.
-          </p>
+          {detail.metrics.created != null && <p>Phát sinh: <strong>{detail.metrics.created}</strong></p>}
+          {detail.metrics.completed != null && <p>Hoàn thành trong kỳ: <strong>{detail.metrics.completed}</strong></p>}
           {ownerMetrics
             .filter(([k]) => detail.metrics[k] != null)
             .map(([k, name]) => (

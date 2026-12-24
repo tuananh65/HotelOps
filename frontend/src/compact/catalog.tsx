@@ -1,6 +1,8 @@
 import { AlertPopup } from "./alert-popup";
+import { matchesMaterial, searchText } from "./inventory-search";
 import PageTitle from "./page-title";
-import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { detailText } from "./detail-text";
+import { Fragment, useState, useEffect, useCallback, type ReactNode } from "react";
 import { api, fields, message, type Page, type Row } from "./api";
 import { useAuth } from "./auth";
 import { Dialog, Empty, Pager, State, useQuery } from "./ui";
@@ -128,8 +130,10 @@ export default function Catalog({
   const inventoryOptions = useQuery(
     inventoryMode ? `workspace/options?branchId=${branch}` : null,
   );
-  function inventoryValue(field: Field, row: Row) {
-    if (!field.lookup) return String(row[field.key] ?? "—");
+  function inventoryValue(field: Field, row: Row, missing = "Đang tải…") {
+    const value = row[field.key];
+    const text = detailText(value);
+    if (!text || !field.lookup) return text;
     const key =
       field.lookup === "references"
         ? "referenceId"
@@ -138,8 +142,8 @@ export default function Catalog({
           : "itemId";
     return (
       inventoryOptions.data?.[field.lookup]?.find(
-        (value: Row) => value[key] === row[field.key],
-      )?.name || (row[field.key] == null ? "—" : "Đang tải…")
+        (option: Row) => option[key] === value,
+      )?.name || missing
     );
   }
   const [page, setPage] = useState(1),
@@ -233,6 +237,7 @@ export default function Catalog({
         !(embedded && locationFilter && f.key === "locationId"),
     )
     .slice(0, 5);
+  const inventoryTerm = searchText(search);
   const matching = fields(query.data?.items)
     .filter(
       (r) =>
@@ -246,16 +251,21 @@ export default function Catalog({
         !locationFilter ||
         r.locationId === locationFilter,
     )
-    .filter((r) =>
-      (spec.id === "permissions"
+    .filter((r) => {
+      if (inventoryMode) {
+        return matchesMaterial(inventoryTerm, r.name, r.code) ||
+          columns.some((field) => field.key !== "code" && field.key !== "name" &&
+            searchText(inventoryValue(field, r, "")).includes(inventoryTerm));
+      }
+      return (spec.id === "permissions"
         ? Object.values(permissionText(r.code, r.description))
         : Object.values(r)
       ).some((v) =>
         String(v ?? "")
           .toLocaleLowerCase()
           .includes(search.toLocaleLowerCase()),
-      ),
-    );
+      );
+    });
   if (inventoryMode)
     matching.sort((a, b) =>
       String(a[inventorySort] ?? "").localeCompare(
@@ -415,13 +425,6 @@ export default function Catalog({
                       ? "Danh mục vật tư"
                       : "Danh mục vật tư & tài sản"}
               </h1>
-              {mode !== "settings" && (
-                <p>
-                  {spec.id === "branches"
-                    ? "Chọn khách sạn để quản lý tầng, phòng và bộ phận."
-                    : spec.name}
-                </p>
-              )}
             </PageTitle>
           ) : null}
         </div>
@@ -683,12 +686,12 @@ export default function Catalog({
                                           : roomTypes.data?.find(
                                               (x) => x.roomTypeId === r[f.key],
                                             )?.name) ||
-                                        (r[f.key] == null ? "—" : "Đang tải…")
+                                        (r[f.key] == null ? null : "Đang tải…")
                                       : inventoryMode
                                         ? inventoryValue(f, r)
                                         : f.choices?.find(
-                                            (c) => c[0] === r[f.key],
-                                          )?.[1] || String(r[f.key] ?? "—")}
+                                            (c) => c[0] === String(r[f.key]),
+                                          )?.[1] || String(r[f.key] ?? "")}
                                 </td>
                               ))
                             )}
@@ -820,12 +823,15 @@ export default function Catalog({
             <dl className="inventory-context">
               {spec.fields
                 .filter((f) => f.key !== "isActive")
-                .map((f) => (
-                  <div key={f.key}>
-                    <dt>{f.label}</dt>
-                    <dd>{inventoryValue(f, inspectingItem)}</dd>
-                  </div>
-                ))}
+                .map((f) => {
+                  const value = inventoryValue(f, inspectingItem);
+                  return value && (
+                    <Fragment key={f.key}>
+                      <dt>{f.label}</dt>
+                      <dd>{value}</dd>
+                    </Fragment>
+                  );
+                })}
             </dl>
             <p>
               {inspectingItem.isActive ? "Đang hoạt động" : "Ngừng sử dụng"}
@@ -924,7 +930,7 @@ export default function Catalog({
                           !!editing[spec.key] &&
                           f.key === "kind"
                         }
-                        defaultValue={editing[f.key] || f.choices[0][0]}
+                        defaultValue={editing[f.key] ?? f.default ?? f.choices[0][0]}
                         onChange={
                           spec.id === "references" && f.key === "kind"
                             ? (e) =>

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { api, ApiError, message, timestamp, type Row } from "./api";
+import { api, ApiError, message, type Row } from "./api";
 import { useAuth } from "./auth";
 import { Dialog, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
@@ -36,7 +36,7 @@ export function Bf04Create({ close, saved }: { close: () => void; saved: (id: nu
   const candidates: Row[] = similar.data || [];
   const linked = candidates.find(r => String(r.workId) === link);
   const frozen = submit.pending || submit.uncertain;
-  return <Dialog className="request-dialog request-create-dialog" title="Yêu cầu bổ sung hàng cho kho" close={() => !submit.pending && close()}>
+  return <Dialog className="request-dialog request-create-dialog" title="Yêu cầu bổ sung hàng cho kho" close={close} closeDisabled={submit.pending}>
     <form onSubmit={e => {
       e.preventDefault(); const form = new FormData(e.currentTarget);
       void submit.send("requests/replenishments", { branchId: branch, warehouseId: Number(warehouse), requirementKey,
@@ -74,18 +74,12 @@ export function Bf04Create({ close, saved }: { close: () => void; saved: (id: nu
   </Dialog>;
 }
 
-export function Bf04History({ detail }: { detail: Row }) {
+export function Bf04DeliveryPlan({ detail }: { detail: Row }) {
   const context = detail.replenishment;
   if (!context) return null;
   return <section aria-label="Giao hàng bổ sung kho" className="panel">
     <p>Nguồn hàng: {context.supplierName}</p>
     {context.plan && <p>Dự kiến giao: {String(context.plan.expectedOn).split("-").reverse().join("/")} · {context.plan.items.map((i: Row) => `${detail.items.find((r: Row) => r.itemId === i.itemId)?.name}: ${i.quantity}`).join("; ")}</p>}
-    <h3>Lịch sử kiểm hàng</h3>
-    {!context.deliveries.length && <p>Chưa ghi nhận chuyến giao.</p>}
-    {context.deliveries.map((delivery: Row) => <article key={delivery.identity}>
-      <strong>{delivery.deliveryReference} · {delivery.supplierName}</strong><p>{timestamp(delivery.at)} · Nhân viên {delivery.receiverId}{delivery.receiptId ? ` · Phiếu nhập ${delivery.receiptId}` : " · Không nhập kho"}</p>
-      {delivery.lines.map((line: Row) => <p key={line.requestedItemId}>{detail.items.find((r: Row) => r.itemId === line.requestedItemId)?.name} · Giao {line.deliveredQuantity} · Nhận {line.acceptedQuantity} · Từ chối {line.rejectedQuantity} · {conditions[line.condition] || line.condition}{line.deliveredItemId !== line.requestedItemId ? ` · Giao sai vật tư (${line.deliveredItemId})` : ""}{line.acceptExcess ? " · Đã xác nhận nhận dư" : ""}{line.reason ? ` · ${line.reason}` : ""}</p>)}
-    </article>)}
   </section>;
 }
 const conditions: Record<string, string> = { GOOD: "Đạt — đã kiểm", DAMAGED: "Hỏng", EXPIRED: "Hết hạn", DIRTY: "Bẩn", UNVERIFIED: "Chưa xác minh" };
@@ -98,7 +92,7 @@ export function Bf04Command({ detail, command, close, saved }: { detail: Row; co
   const planning = command === "delivery-plan", receiving = command === "receive";
   const title = planning ? "Cập nhật kế hoạch giao hàng" : receiving ? "Kiểm hàng và ghi nhận thực nhận" : command === "claim" ? "Nhận xử lý" : "Trả về hàng đợi";
   const update = (id: number, key: string, value: unknown) => setAmounts(old => ({ ...old, [id]: { ...old[id], [key]: value } }));
-  return <Dialog className="request-dialog" title={title} close={() => !submit.pending && close()}>
+  return <Dialog className="request-dialog" title={title} close={close} closeDisabled={submit.pending}>
     <form onSubmit={e => {
       e.preventDefault(); const form = new FormData(e.currentTarget); const base: Row = { rowVersion: detail.request.rowVersion, reason: form.get("reason") || null };
       const body = planning ? { ...base, supplierName: form.get("supplierName"), expectedOn: form.get("expectedOn"), items: detail.items.map((i: Row) => ({ itemId: i.itemId, quantity: Number(form.get(`qty-${i.itemId}`)) })).filter((i: Row) => i.quantity > 0) }
@@ -128,7 +122,7 @@ export function Bf04Command({ detail, command, close, saved }: { detail: Row; co
       </fieldset>
       {submit.error && <AlertPopup tone="error">{submit.error}</AlertPopup>}
       {submit.uncertain && <p role="status">Chưa rõ kết quả. Thử lại giữ nguyên dữ liệu và mã thao tác; kiểm tra lịch sử trước khi tạo chuyến giao khác.</p>}
-      <div className="actions"><button type="button" disabled={submit.pending} onClick={close}>Đóng</button><button className="primary" disabled={submit.pending || receiving && (options.loading || !!options.error)}>{submit.pending ? "Đang lưu…" : submit.uncertain ? "Thử lại cùng dữ liệu" : receiving ? "Xác nhận kiểm hàng" : "Xác nhận"}</button></div>
+      <div className="actions"><button className="primary" disabled={submit.pending || receiving && (options.loading || !!options.error)}>{submit.pending ? "Đang lưu…" : submit.uncertain ? "Thử lại cùng dữ liệu" : receiving ? "Xác nhận kiểm hàng" : "Xác nhận"}</button></div>
     </form>
   </Dialog>;
 }

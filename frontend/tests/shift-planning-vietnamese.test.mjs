@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import { existsSync, mkdirSync } from "node:fs";
 const session = {
   user: { id: "7", username: "ha.pham", name: "Phạm Thu Hà" },
@@ -122,10 +122,7 @@ test("Vietnamese planning: names, duplicate protection, preserved draft, preview
       true,
     );
     await add(p);
-    assert.equal(
-      await p.getByLabel("Bộ phận", { exact: true }).isDisabled(),
-      true,
-    );
+    await expect(p.getByLabel("Bộ phận", { exact: true })).toBeDisabled();
     await p.getByLabel("Nhân viên", { exact: true }).selectOption("6");
     await p
       .getByRole("button", { name: "Thêm vào danh sách", exact: true })

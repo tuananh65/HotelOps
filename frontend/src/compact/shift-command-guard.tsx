@@ -29,7 +29,20 @@ export default function ShiftCommandGuard({ page }: { page: string }) {
   const [access, setAccess] = useState<ShiftAccess | null>(null);
   const [failed, setFailed] = useState(false);
   const allowed = access?.canOperate === true;
-  const notice = shiftAccessNotice(access, failed);
+  const [closed, setClosed] = useState(false);
+  const userId = profile.user.fields.userId;
+  useEffect(() => {
+    setClosed(false);
+    const ended = (event: Event) => {
+      const data = (event as CustomEvent).detail;
+      if (data.branch === branch && data.userId === userId) setClosed(true);
+    };
+    window.addEventListener("compact:shift-ended", ended);
+    return () => window.removeEventListener("compact:shift-ended", ended);
+  }, [branch, userId]);
+  const notice = closed && !failed && !allowed && (!access?.block || access.block.code === "ACTIVE_SHIFT_REQUIRED")
+    ? "Bạn đã kết thúc ca. Các thao tác trong ca sẽ mở lại khi ca mới bắt đầu."
+    : shiftAccessNotice(access, failed);
   useEffect(() => {
     if (!applicable) return;
     let disposed = false;
@@ -40,6 +53,7 @@ export default function ShiftCommandGuard({ page }: { page: string }) {
         .then((result) => {
           if (!disposed && request === latest) {
             setAccess(result);
+            if (result.canOperate) setClosed(false);
             setFailed(false);
           }
         })

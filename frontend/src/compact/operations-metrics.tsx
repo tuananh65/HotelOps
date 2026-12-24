@@ -46,11 +46,24 @@ export function OperationsMetricDetails({ data }: { data: Row }) {
   const attention: Row[] = [...(data.attention || [])].sort((a, b) =>
     String(a.dueAt).localeCompare(String(b.dueAt)),
   );
+  const showDeadline = attention.some((row) => timestamp(row.dueAt));
   return (
     <>
       <div className="chart-grid operations-metrics-details">
         {data.assets != null && (
           <AssetConditionBar rows={data.assets} href="#assets" />
+        )}
+        {!!data.overdueMaterials?.length && (
+          <section className="panel">
+            <h2>Yêu cầu vật tư quá hạn</h2>
+            <p>Đã chờ duyệt từ 4 giờ. Hiển thị 5 phiếu chờ lâu nhất.</p>
+            {data.overdueMaterials.map((row: Row) => (
+              <a key={row.documentId} className="overview-task"
+                 href={`#requests?tab=materials&kind=MATERIAL_REQUEST&id=${row.documentId}`}>
+                Phiếu #{row.documentId}{timestamp(row.dueAt) && ` · Hạn duyệt ${timestamp(row.dueAt)}`}
+              </a>
+            ))}
+          </section>
         )}
         {attention.length > 0 && (
           <section className="panel">
@@ -66,7 +79,7 @@ export function OperationsMetricDetails({ data }: { data: Row }) {
                   <tr>
                     <th>Công việc</th>
                     <th>Nhóm</th>
-                    <th>Hạn xử lý</th>
+                    {showDeadline && <th>Hạn xử lý</th>}
                     <th>Thao tác</th>
                   </tr>
                 </thead>
@@ -74,10 +87,10 @@ export function OperationsMetricDetails({ data }: { data: Row }) {
                   {attention.map((w) => (
                     <tr key={w.workId}>
                       <td data-label="Công việc">
-                        {w.workNo} · {w.title}
+                        {w.workNo && !/^[a-f0-9-]{32,36}$/i.test(w.workNo) ? w.workNo : "#" + w.workId} · {w.title || names[w.kind]}
                       </td>
                       <td data-label="Nhóm">{names[w.kind]}</td>
-                      <td data-label="Hạn xử lý">{timestamp(w.dueAt)}</td>
+                      {showDeadline && <td data-label="Hạn xử lý">{timestamp(w.dueAt)}</td>}
                       <td data-label="Thao tác">
                         <a
                           className="button-link"

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { shiftTime } from "./workday-scheduling";
 import AttendanceSummary from "./attendance-summary";
 import { metricClass } from "./metric-tone";
 import {
@@ -13,8 +14,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "./auth";
 import { type Row, timestamp } from "./api";
-import { Badge, Empty, Pager, State, useQuery, label } from "./ui";
+import { Badge, Empty, Pager, State, useQuery } from "./ui";
 import PageTitle from "./page-title";
+import { stageName } from "./room-issues";
 import PageToolbar from "./page-toolbar";
 import MetricHeading from "./metric-heading";
 
@@ -62,11 +64,6 @@ export default function MaintenanceOverview({
     <>
       <PageTitle>
         <h1>{staff ? "Nhân viên & Ca trực" : "Tổng quan bảo trì"}</h1>
-        <p>
-          {staff
-            ? "Kỹ thuật viên đủ điều kiện giao việc trong chi nhánh"
-            : "Tiếp nhận yêu cầu, phối hợp sửa chữa và theo dõi kết quả kiểm tra"}
-        </p>
       </PageTitle>
       <PageToolbar>
         {staff && (
@@ -123,16 +120,8 @@ export default function MaintenanceOverview({
                             ? r.shifts.map((s: Row, i: number) => (
                                 <p key={i}>
                                   {s.name} ·{" "}
-                                  {String(
-                                    Math.floor(s.startMinute / 60),
-                                  ).padStart(2, "0")}
-                                  :{String(s.startMinute % 60).padStart(2, "0")}
-                                  –
-                                  {String(
-                                    Math.floor(s.endMinute / 60),
-                                  ).padStart(2, "0")}
-                                  :{String(s.endMinute % 60).padStart(2, "0")}
-                                  <small>{label(s.status)}</small>
+                                  {shiftTime(s.startMinute)}–{shiftTime(s.endMinute)}
+                                  <small><Badge value={s.status} /></small>
                                 </p>
                               ))
                             : "Chưa có ca"}
@@ -207,9 +196,9 @@ export default function MaintenanceOverview({
                       >
                         <span>
                           {r.title}
-                          <small>{timestamp(r.dueAt || r.completedAt)}</small>
+                          {(r.dueAt || r.completedAt) && <small>{timestamp(r.dueAt || r.completedAt)}</small>}
                         </span>
-                        <Badge value={r.status} />
+                        <Badge value={r.stage ? stageName(r.stage, r.replacementState) : r.status} />
                       </a>
                     ))}
                     {!data[key as string].length && <Empty />}
@@ -226,7 +215,7 @@ export default function MaintenanceOverview({
                     key={r.workTemplateId}
                   >
                     {r.title}
-                    <small>{timestamp(r.nextDueAt)}</small>
+                    {r.nextDueAt && <small>{timestamp(r.nextDueAt)}</small>}
                   </a>
                 ))}
                 {!data.pm.length && <Empty />}
@@ -238,7 +227,7 @@ export default function MaintenanceOverview({
               </MetricHeading>
               {data.progress.map((r: Row) => (
                 <div className="overview-task" key={r.status}>
-                  <span>{label(r.status)}</span>
+                  <Badge value={r.status} />
                   <meter
                     min={0}
                     max={Math.max(...data.progress.map((v: Row) => v.count), 1)}

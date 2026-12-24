@@ -7,8 +7,10 @@ import AssetTypes from "./asset-types";
 import AssetBulkRegistration from "./asset-bulk-registration";
 import { useCatalogRows } from "./use-catalog-rows";
 import { Fragment, useState } from "react";
-import { action, api, fields, message, type Row } from "./api";
+import { action, api, ApiError, fields, message, type Row } from "./api";
 import { useAuth } from "./auth";
+import { canViewDetailHistory } from "./detail-history";
+import { detailText } from "./detail-text";
 import {
   ConfirmationActions,
   Dialog,
@@ -44,6 +46,7 @@ export default function Assets({
   const branchRoles = profile.roles.filter(
     (r) => r.branchId === null || r.branchId === branch,
   );
+  const showHistory = canViewDetailHistory(profile.roles, branch, readScope);
   const groupedByRoom =
     readScope === undefined &&
     branchRoles.length > 0 &&
@@ -117,6 +120,8 @@ export default function Assets({
     pendingHandover.toUserId === profile.user.fields.userId &&
     readScope === undefined;
   const [nextCondition, setNextCondition] = useState("");
+  const reportingDamage = command === "condition" && nextCondition === "FAULTY" && !!asset?.roomId;
+  const createReport = reportingDamage && !detail.data?.hasDamageReport;
   const [filters, setFilters] = useState(false),
     [condition, setCondition] = useState(""),
     [sort, setSort] = useState("name");
@@ -160,6 +165,7 @@ export default function Assets({
           <ReplacementPanel
             key={`${replacementId}:${revision}`}
             id={replacementId}
+            showHistory={showHistory}
             installation
             onSaved={() => {
               bump((n) => n + 1);
@@ -171,7 +177,6 @@ export default function Assets({
       <div className="page-heading">
         <PageTitle>
           <h1>Tài sản</h1>
-          <p>Vị trí, tình trạng và lịch sử thay đổi</p>
         </PageTitle>
       </div>
       {readScope === undefined &&
@@ -353,7 +358,7 @@ export default function Assets({
                               </td>
                             )}
                             <td data-label="Mã">{a.assetCode}</td>
-                            <td data-label="Tình trạng">{assetConditionLabel(a.conditionCode)}</td>
+                            <td data-label="Tình trạng"><Badge value={assetConditionLabel(a.conditionCode)} /></td>
                             {groupedByRoom && (
                               <td data-label="Sử dụng">
                                 {a.conditionCode === "PENDING_INSPECTION"
@@ -439,21 +444,20 @@ export default function Assets({
               <State {...detail} retry={() => bump((n) => n + 1)}>
                 {asset && (
                   <>
-                    <p>
-                      {asset.assetCode} ·{" "}
-                      {assetConditionLabel(asset.conditionCode)} ·{" "}
-                      {asset.conditionCode === "PENDING_INSPECTION"
-                        ? "Chưa đưa vào sử dụng"
-                        : !asset.isActive
-                          ? "Đã ngừng sử dụng"
-                          : lost
-                            ? "Chưa thể bố trí"
-                            : "Đang sử dụng"}
-                    </p>
+                    <div className="status-actions">
+                      <Badge value={assetConditionLabel(asset.conditionCode)} />
+                      {!asset.isActive && <Badge value="Đã ngừng sử dụng" />}
+                    </div>
                     {lost && asset.isActive && can("ASSET_MANAGE") && (
                       <p>
                         Khi tìm thấy tài sản, hãy cập nhật tình trạng trước khi
                         di chuyển.
+                      </p>
+                    )}
+                    {asset.conditionCode === "FAULTY" && detail.data?.damageReportId && (
+                      <p role="status">
+                        Phòng đang bị chặn bán.{" "}
+                        <a href={"#room-issues?id=" + detail.data.damageReportId}>Xem sự cố #{detail.data.damageReportId}</a>
                       </p>
                     )}
                     {asset.conditionCode === "PENDING_INSPECTION" && (
@@ -463,35 +467,41 @@ export default function Assets({
                         được nhập thêm.
                       </p>
                     )}
+                    <dl className="inventory-context">
+                      {detailText(asset.assetCode) && <><dt>Mã tài sản</dt><dd>{asset.assetCode}</dd></>}
+                      {detailText(asset.serialNumber) && <><dt>Số máy</dt><dd>{asset.serialNumber}</dd></>}
+                      {detailText(asset.warrantyUntil) && <><dt>Bảo hành đến</dt><dd>{asset.warrantyUntil}</dd></>}
+                      {(maintenance || groupedByRoom) && (detailText(detail.data.room) || detailText(detail.data.location)) && (
+                        <><dt>Vị trí</dt><dd>{detailText(detail.data.room) ? `Phòng ${detail.data.room}` : detail.data.location}</dd></>
+                      )}
+                    </dl>
                     <div className="toolbar">
                       {(maintenance || groupedByRoom) && (
                         <section>
-                          <p>
-                            Vị trí:{" "}
-                            {detail.data.room
-                              ? `Phòng ${detail.data.room}`
-                              : detail.data.location || "Chưa ghi nhận"}
-                          </p>
-                          <h3>Lịch sử sửa chữa và sự cố</h3>
-                          {detail.data.work?.map((w: Row) => (
-                            <a
-                              className="overview-task"
-                              key={w.workId}
-                              href={groupedByRoom && replacements.data?.some((r) => r.workId === w.workId)
-                                ? `#requests?domain=replacement&id=${w.workId}`
-                                : groupedByRoom && w.roomIssueId
-                                  ? `#room-issues?id=${w.roomIssueId}`
-                                  : `#work?kind=${w.kind}&id=${w.workId}`}
-                            >
-                              <span>
-                                {w.title}
-                                {w.assetRelationship === "REPLACED" &&
-                                  " · Đánh giá thiết bị cũ trước khi thay"}
-                              </span>
-                              <Badge value={w.kind === "MAINTENANCE" && w.result === "FAIL" ? "Không sửa được — đề xuất thay" : w.status} />
-                            </a>
-                          ))}
-                          {!detail.data.work?.length && <Empty />}
+                          {showHistory && (
+                            <>
+                              <h3>Lịch sử sửa chữa và sự cố</h3>
+                              {detail.data.work?.map((w: Row) => (
+                                <a
+                                  className="overview-task"
+                                  key={w.workId}
+                                  href={groupedByRoom && replacements.data?.some((r) => r.workId === w.workId)
+                                    ? `#requests?domain=replacement&id=${w.workId}`
+                                    : groupedByRoom && w.roomIssueId
+                                      ? `#room-issues?id=${w.roomIssueId}`
+                                      : `#work?kind=${w.kind}&id=${w.workId}`}
+                                >
+                                  <span>
+                                    {w.title}
+                                    {w.assetRelationship === "REPLACED" &&
+                                      " · Đánh giá thiết bị cũ trước khi thay"}
+                                  </span>
+                                  <Badge value={w.kind === "MAINTENANCE" && w.result === "FAIL" ? "Không sửa được — đề xuất thay" : w.status} />
+                                </a>
+                              ))}
+                              {!detail.data.work?.length && <Empty />}
+                            </>
+                          )}
                           <h3>Kế hoạch bảo trì</h3>
                           {readScope !== undefined &&
                             can("REPORT_VIEW") &&
@@ -580,7 +590,9 @@ export default function Assets({
                               setCommand("");
                               bump((x) => x + 1);
                             } catch (e) {
-                              setError(message(e));
+                              setError(e instanceof ApiError && ["ROOM_ISSUE_TYPE_INVALID", "ROOM_ISSUE_IMPACT_UNAVAILABLE"].includes(e.code)
+                                ? "Cần bật loại sự cố hỏng và mức ảnh hưởng trong cấu hình chi nhánh trước khi lưu."
+                                : message(e));
                               bump((x) => x + 1);
                             } finally {
                               setPending(false);
@@ -619,8 +631,13 @@ export default function Assets({
                               </select>
                             </label>
                           )}
-                          {command === "condition" && nextCondition === "FAULTY" && asset.roomId && (
-                            <p role="status">Cập nhật tình trạng chỉ ghi vào hồ sơ tài sản. Báo lễ tân lập sự cố phòng nếu chưa có để chuyển bảo trì và chặn phòng.</p>
+                          {createReport ? (
+                            <p role="alert">Khi lưu, hệ thống sẽ chặn bán phòng {detail.data?.room} và chuyển sự cố {asset.name} cho giám sát buồng phòng.</p>
+                          ) : reportingDamage && (
+                            <p role="status">
+                              Phòng {detail.data.room} đang được chặn theo báo cáo hỏng tài sản.{" "}
+                              {detail.data.damageReportId && <a href={`#room-issues?id=${detail.data.damageReportId}`}>Xem sự cố</a>}
+                            </p>
                           )}
                           <label>
                             Lý do
@@ -639,20 +656,24 @@ export default function Assets({
                       </Dialog>
                     )}
                     {error && !command && <AlertPopup>{error}</AlertPopup>}
-                    <h3>Lịch sử tài sản</h3>
-                    <History
-                      rows={fields(detail.data?.history).map((event) => {
-                        const change = event.oldCondition && event.newCondition && event.oldCondition !== event.newCondition
-                          ? assetConditionLabel(event.oldCondition) + " → " + assetConditionLabel(event.newCondition)
-                          : "";
-                        return {
-                          ...event,
-                          action: assetEventNames[event.eventType] || "Cập nhật tài sản",
-                          actor: [event.actor, ...(event.roles || [])].filter(Boolean).join(" · ") || "Chưa rõ người thực hiện",
-                          note: [change, event.note].filter(Boolean).join(" · "),
-                        };
-                      })}
-                    />
+                    {showHistory && (
+                      <>
+                        <h3>Lịch sử tài sản</h3>
+                        <History
+                          rows={fields(detail.data?.history).map((event) => {
+                            const change = event.oldCondition && event.newCondition && event.oldCondition !== event.newCondition
+                              ? assetConditionLabel(event.oldCondition) + " → " + assetConditionLabel(event.newCondition)
+                              : "";
+                            return {
+                              ...event,
+                              action: assetEventNames[event.eventType] || "Cập nhật tài sản",
+                              actor: [event.actor, ...(event.roles || [])].filter(Boolean).join(" · ") || "Chưa rõ người thực hiện",
+                              note: [change, event.note].filter(Boolean).join(" · "),
+                            };
+                          })}
+                        />
+                      </>
+                    )}
                   </>
                 )}
               </State>

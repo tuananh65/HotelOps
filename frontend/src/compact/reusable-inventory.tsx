@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
-import { Dialog, Pager, State, useQuery } from "./ui";
+import { Badge, Dialog, Pager, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
+import { documentItemName } from "./inventory-document-model";
 
 const labels: Record<string, string> = {
   READY: "Sẵn sàng",
@@ -29,10 +30,12 @@ export default function ReusableInventory({
   branch,
   work,
   initialTab = "positions",
+  selectedWriteOffId,
 }: {
   branch: number;
   work?: Row;
   initialTab?: string;
+  selectedWriteOffId?: number;
 }) {
   const { profile, can } = useAuth();
   const store =
@@ -73,7 +76,9 @@ export default function ReusableInventory({
     setDocumentId(null);
     setError("");
   }, [branch, tab]);
-  const extraRows: Row[] = extra.data || [];
+  const extraRows: Row[] = tab === "write-offs" && selectedWriteOffId
+    ? (extra.data || []).filter((row: Row) => row.writeOffId === selectedWriteOffId)
+    : extra.data || [];
   const currentPage = Math.min(
     page,
     Math.max(1, Math.ceil(extraRows.length / 25)),
@@ -236,7 +241,7 @@ export default function ReusableInventory({
                               </small>
                             ))}
                         </td>
-                        <td data-label="Trạng thái">{labels[r.status]}</td>
+                        <td data-label="Trạng thái"><Badge value={r.status} text={labels[r.status]} /></td>
                         <td data-label="Số lượng">
                           {r.quantity}
                           {r.pendingWriteOff > 0 && (
@@ -305,15 +310,16 @@ export default function ReusableInventory({
                     <td data-label={tab === "history" ? "Thời điểm / Nội dung" : "Trạng thái / Lý do"}>
                       {tab === "history"
                         ? timestamp(r.occurredAt)
-                        : (
-                            {
+                        : <Badge
+                            value={r.physicallyApplied && r.status === "APPROVED" ? "WRITTEN_OFF" : r.status}
+                            text={({
                               PENDING: "Chờ OM xác nhận",
                               APPROVED: r.physicallyApplied
                                 ? "Đã ghi giảm"
                                 : "Đã duyệt · Chờ thủ kho xử lý",
                               REJECTED: "Đã từ chối",
-                            } as Record<string, string>
-                          )[r.status]}
+                            } as Record<string, string>)[r.status]}
+                          />}
                       {tab === "history" && (
                         <>
                           <small>
@@ -393,14 +399,16 @@ export default function ReusableInventory({
           <State {...document}>
             {document.data && (
               <>
-                <p>{document.data.document.fields.documentNo}</p>
-                <p>{document.data.document.fields.reason}</p>
+                <Badge value={document.data.document.fields.status} />
                 <p>{timestamp(document.data.document.fields.postedAt)}</p>
                 <ul>
                   {document.data.lines.map((line: Row) => (
                     <li key={line.fields.lineId}>
-                      Vật tư #{line.fields.itemId}: {line.fields.actualQty} đơn
-                      vị
+                      {documentItemName(
+                        document.data.inventory?.lines?.find((item: Row) => item.lineId === line.fields.lineId),
+                        query.data?.totals?.find((item: Row) => item.itemId === line.fields.itemId),
+                        extraRows.find(item => item.documentId === documentId && item.itemId === line.fields.itemId),
+                      )}: {line.fields.actualQty} đơn vị
                     </li>
                   ))}
                 </ul>

@@ -70,6 +70,54 @@ async function fixture(component, props, respond, shiftGuard = false, parentRefr
   return { browser, page, errors };
 }
 
+test("maintenance request sends only positive maintenance quantities together for approval", async () => {
+  const writes = [];
+  const { browser, page, errors } = await fixture("work-material-use", { workId: 7 }, route => {
+    const request = route.request();
+    if (request.method() === "GET") {
+      assert.ok(request.url().endsWith("/supplies/work/7/materials"));
+      return route.fulfill({ json: {
+        items: [
+          { itemId: 3, name: "Bóng đèn", unit: "Cái", categoryCode: "MAINTENANCE" },
+          { itemId: 4, name: "Khăn tắm", unit: "Cái", categoryCode: "LINEN" },
+          { itemId: 5, name: "Remote", unit: "Cái", categoryCode: "MAINTENANCE" },
+          { itemId: 6, name: "Pin AA", unit: "Viên", categoryCode: "MAINTENANCE" },
+        ],
+        requests: writes.length ? [{ documentId: 12, documentNo: "MR-12", status: "PENDING_APPROVAL" }] : [],
+        holdings: [], requirements: [],
+      } });
+    }
+    assert.ok(request.url().endsWith("/supplies/work/7/requests"));
+    writes.push(request.postDataJSON());
+    return route.fulfill({ json: { documentId: 12 } });
+  });
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Yêu cầu vật tư cho công việc" }).click();
+    const form = page.getByRole("dialog");
+    await expect(form.getByRole("spinbutton")).toHaveCount(3);
+    await expect(form.locator("select,textarea")).toHaveCount(0);
+    await expect(form).not.toContainText("Khăn tắm");
+    const send = form.getByRole("button", { name: "Gửi yêu cầu" });
+    const minus = form.getByRole("button", { name: "Giảm Bóng đèn" });
+    await expect(send).toBeDisabled();
+    await expect(minus).toBeDisabled();
+    await form.getByRole("button", { name: "Tăng Bóng đèn" }).click();
+    await minus.click();
+    await expect(send).toBeDisabled();
+    await form.getByLabel("Số lượng Bóng đèn").fill("1.5");
+    await expect(send).toBeDisabled();
+    await form.getByLabel("Số lượng Bóng đèn").fill("2");
+    await form.getByRole("button", { name: "Tăng Remote" }).click();
+    await send.click();
+    await expect(page.getByText("Chờ duyệt", { exact: true })).toBeVisible();
+    assert.equal(writes.length, 1);
+    assert.deepEqual(writes[0].lines, [{ itemId: 3, quantity: 2 }, { itemId: 5, quantity: 1 }]);
+    assert.ok(writes[0].operationKey);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 for (const availableAfterRefresh of [5, 1]) {
   test(`V3 receipt and delayed parent refresh preserve use draft and enforce refreshed availability ${availableAfterRefresh}`, async () => {
     const writes = [];
@@ -106,8 +154,8 @@ for (const availableAfterRefresh of [5, 1]) {
       await page.locator('input[name="room-8"]').fill("1");
       await page.locator('textarea[name="note"]').fill("Lượng đã dùng thực tế");
       await page.getByText("Nhận và trả vật tư cá nhân", { exact: true }).click();
-      await page.locator("summary").filter({ hasText: "ISS-21" }).click();
-      await page.getByRole("button", { name: "Ghi nhận thực nhận" }).click();
+      await page.locator("summary").filter({ hasText: "Phiếu xuất #21" }).click();
+      await page.getByRole("button", { name: "Xác nhận thực nhận" }).click();
       await page.getByRole("spinbutton", { name: "Thực nhận Dung dịch" }).fill("1");
       await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
       await expect.poll(() => detailReads).toBe(2);
@@ -186,6 +234,38 @@ test("V3 additional actual use is explicit and a business rejection permits edit
   } finally { await browser.close(); }
 });
 
+test("validation failure keeps the handover editable and preserves every entered quantity", async () => {
+  const writes = [];
+  const { browser, page, errors } = await fixture("material-handovers", { branch: 1 }, route => {
+    const request = route.request();
+    if (request.url().includes("workspace/options")) return route.fulfill({json:{items:[]}});
+    if (request.method() === "GET") return route.fulfill({json:[{
+      documentId: 77, postedAt: "2026-12-04T08:00:00Z",
+      lines: [8,9].map(id => ({lineId:id, itemId:id, issued:3, received:0, outstanding:3})),
+    }]});
+    writes.push(request.postDataJSON());
+    if (writes.length === 1) return route.fulfill({ status:400, json:{title:"INVALID_RECEIPT_QUANTITIES"} });
+    return route.fulfill({ json:{} });
+  });
+  try {
+    await page.locator("summary").click();
+    await page.getByRole("button", { name:"Xác nhận thực nhận" }).click();
+    await page.locator('[name="line-8"]').fill("2.5");
+    await page.locator('[name="line-9"]').fill("1");
+    await page.locator('[name="reason"]').fill("Chưa giao đủ số lượng");
+    const submit = page.getByRole("button", {name:"Xác nhận", exact:true});
+    await submit.click();
+    await page.getByRole("button", {name:"Đóng thông báo"}).click();
+    await expect(page.locator('[name="line-9"]')).toHaveValue("1");
+    await page.locator('[name="line-8"]').fill("2");
+    await submit.click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    assert.deepEqual(writes[1].lines, [{lineId:8,quantity:2},{lineId:9,quantity:1}]);
+    assert.notEqual(writes[0].operationKey, writes[1].operationKey);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("V3 handover submits only actual partial receipt with discrepancy and stable retry", async () => {
   const writes = [];
   const { browser, page, errors } = await fixture("material-handovers", { branch: 1 }, route => {
@@ -200,10 +280,16 @@ test("V3 handover submits only actual partial receipt with discrepancy and stabl
     return writes.length === 1 ? route.fulfill({ status: 503, json: { title: "UNAVAILABLE" } }) : route.fulfill({ json: { alreadyApplied: true } });
   });
   try {
-    await page.locator("summary").filter({ hasText: "ISS-21" }).click();
-    await page.getByRole("button", { name: "Ghi nhận thực nhận" }).click();
+    await page.locator("summary").filter({ hasText: "Phiếu xuất #21" }).click();
+    await page.getByRole("button", { name: "Xác nhận thực nhận" }).click();
     await expect(page.getByRole("spinbutton", { name: "Thực nhận Dung dịch" })).toHaveAttribute("max", "5");
     await page.getByRole("spinbutton", { name: "Thực nhận Dung dịch" }).fill("2");
+    await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
+    await expect(page.getByText(/Vui lòng nhập lý do chênh lệch vì chưa nhận đủ Dung dịch/)).toBeVisible();
+    await expect(page.locator('textarea[name="reason"]')).toBeFocused();
+    await page.getByRole("button", { name: "Đóng thông báo" }).click();
+    assert.equal(writes.length, 0);
+    await expect(page.getByRole("spinbutton", { name: "Thực nhận Dung dịch" })).toHaveValue("2");
     await page.locator('textarea[name="reason"]').fill("Chỉ nhận được hai đơn vị");
     await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
     await page.getByRole("button", { name: "Đóng thông báo" }).click();
@@ -215,6 +301,12 @@ test("V3 handover submits only actual partial receipt with discrepancy and stabl
     assert.deepEqual(writes[0].lines, [{ lineId: 31, quantity: 2 }]);
     assert.equal(writes[0].discrepancyReason, "Chỉ nhận được hai đơn vị");
     await expect(page.locator("tbody tr").first()).toHaveText("Dung dịch523");
+    await page.getByRole("button", { name: "Xác nhận thực nhận" }).click();
+    await expect(page.getByRole("spinbutton", { name: "Thực nhận Dung dịch" })).toHaveValue("3");
+    await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    assert.deepEqual(writes[2].lines, [{ lineId: 31, quantity: 3 }]);
+    assert.equal(writes[2].discrepancyReason, null);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -252,8 +344,9 @@ test("V3 room progress reads existing requests and shows partial physical delive
     assert.deepEqual(reads, []);
     await page.getByRole("button", { name: "Theo dõi giao từng phòng" }).click();
     await expect(page.locator("tbody tr")).toHaveCount(2);
-    assert.deepEqual(await page.locator("tbody tr").nth(0).locator("td").allTextContents(), ["5", "4", "2", "2"]);
-    assert.deepEqual(await page.locator("tbody tr").nth(1).locator("td").allTextContents(), ["5", "4", "0", "4"]);
+    await expect(page.getByRole("columnheader", { name: "Được duyệt" })).toHaveCount(0);
+    assert.deepEqual(await page.locator("tbody tr").nth(0).locator("td").allTextContents(), ["5", "2", "2"]);
+    assert.deepEqual(await page.locator("tbody tr").nth(1).locator("td").allTextContents(), ["5", "0", "4"]);
     await expect(page.getByRole("link", { name: "Tiếp tục theo phiếu hiện có" }).first()).toHaveAttribute("href", "#fulfillment?id=21");
     assert.equal(writes.length, 1);
     assert.deepEqual(reads.sort(), [21, 22]);

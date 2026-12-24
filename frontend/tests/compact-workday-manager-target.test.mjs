@@ -134,7 +134,14 @@ test(
             },
           });
         if (url.pathname === "/api/v2/workday/assignments/51/history")
-          return route.fulfill({ json: [] });
+          return route.fulfill({
+            json: [{
+              eventId: 1,
+              action: "ASSIGN",
+              actor: "Hệ thống",
+              occurredAt: "2026-12-10T01:00:00Z",
+            }],
+          });
         if (url.pathname === "/api/v2/workday/candidates/batch") {
           candidateReads.push(url.searchParams.get("shiftId"));
           return route.fulfill({
@@ -217,6 +224,7 @@ test(
       await page.getByRole("button", { name: /Quản lý lịch sử/ }).click();
       dialog = page.getByRole("dialog");
       await expect(dialog).toContainText("Quản lý lịch sử");
+      await expect(dialog.locator(".history")).toContainText(/Phân ca.*Hệ thống/);
       await expect(
         dialog.getByRole("button", { name: "Hủy phân công" }),
       ).toBeEnabled();

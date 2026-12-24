@@ -12,17 +12,12 @@ const { dispatchPath, canAssist, dispatchTime } = await import(
   `data:text/javascript;base64,${Buffer.from(dispatchBundle.outputFiles[0].text).toString("base64")}`
 );
 
-test("candidate request carries room, duration, reassignment and support context", () => {
-  assert.equal(dispatchPath({ branchId: 1, durationMinutes: 30 }), null);
-  assert.equal(
-    dispatchPath({ branchId: 1, roomId: 12, durationMinutes: 15 }),
-    null,
-  );
+test("candidate request uses the room configuration and carries reassignment and support context", () => {
+  assert.equal(dispatchPath({ branchId: 1 }), null);
   const query = new URLSearchParams(
     dispatchPath({
       branchId: 1,
       roomId: 12,
-      durationMinutes: 20,
       workId: 8,
       parentWorkId: 7,
       support: true,
@@ -31,7 +26,6 @@ test("candidate request carries room, duration, reassignment and support context
   assert.deepEqual(Object.fromEntries(query), {
     branchId: "1",
     roomId: "12",
-    durationMinutes: "20",
     support: "true",
     workId: "8",
     parentWorkId: "7",
@@ -208,7 +202,7 @@ test(
         const excludedCandidates = rejections
           .filter((reason) => reason.code === "CLEANING_SUPPORT_ALREADY_ASSIGNED")
           .map(({code, message}) => ({userId: 3, fullName: "Lê An", employeeCode: "HK03", code, message}));
-        const json = { ...base, candidates, rejectionReasons: rejections, excludedCandidates };
+        const json = { ...base, durationMinutes: 25, candidates, rejectionReasons: rejections, excludedCandidates };
         if (holdNext) {
           holdNext = false;
           await new Promise((resolve) => {
@@ -242,9 +236,10 @@ test(
       ).toHaveCount(0);
       await expect(save).toBeEnabled();
       await expect(page.getByRole("status")).toContainText("Bình");
+      await expect(page.getByRole("radio")).toHaveCount(0);
+      await expect(page.getByText("25 phút", { exact: true })).toBeVisible();
       await save.click();
       assert.deepEqual(await page.evaluate(() => window.saved), {
-        durationMinutes: "30",
         assigneeUserId: "2",
         isCrossFloorSupport: "false",
       });
@@ -298,7 +293,6 @@ test(
       await helperSelect.selectOption("4");
       await save.click();
       assert.deepEqual(await page.evaluate(() => window.saved), {
-        durationMinutes: "30",
         assigneeUserId: "4",
         isCrossFloorSupport: "true",
       });
@@ -332,17 +326,17 @@ test(
         }),
       ).toBeVisible();
 
-      // New duration must wait for its response; a superseded response cannot restore the old selection.
+      // A superseded forecast must not restore a stale selection after refreshing.
       rejections = [];
       helpers = [candidate(3, false, true)];
       await reload();
       await helperSelect.selectOption("3");
       holdNext = true;
-      await page.getByLabel("25 phút", { exact: true }).check();
+      await reload();
       await expect(assignee()).toHaveValue("");
       await expect(save).toBeDisabled();
       await expect.poll(() => typeof release).toBe("function");
-      await page.getByLabel("20 phút", { exact: true }).check();
+      await reload();
       await expect(helperSelect).toHaveValue("");
       await helperSelect.selectOption("3");
       release();
@@ -350,7 +344,6 @@ test(
       await expect(assignee()).toHaveValue("3");
       await save.click();
       assert.deepEqual(await page.evaluate(() => window.saved), {
-        durationMinutes: "20",
         assigneeUserId: "3",
         isCrossFloorSupport: "true",
       });
@@ -399,7 +392,6 @@ test(
       await helperSelect.selectOption("3");
       await save.click();
       assert.deepEqual(await page.evaluate(() => window.saved), {
-        durationMinutes: "30",
         userId: "3",
         isCrossFloorSupport: "true",
       });

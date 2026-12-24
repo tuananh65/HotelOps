@@ -1,7 +1,7 @@
 // Calendar dates have no time zone. SQL datetime values without an offset represent UTC.
 export function calendarDate(value?: string | null) {
   const day = value?.slice(0, 10);
-  return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day.split("-").reverse().join("/") : "—";
+  return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day.split("-").reverse().join("/") : "";
 }
 
 export function instant(value: string) {
@@ -10,10 +10,10 @@ export function instant(value: string) {
 
 const formats = new Map<string, Intl.DateTimeFormat>();
 export function displayTime(value?: string | null, seconds = false, timeZone?: string) {
-  if (!value) return "—";
+  if (!value) return "";
   if (value.length === 10) return calendarDate(value);
   const time = instant(value);
-  if (!Number.isFinite(time)) return "—";
+  if (!Number.isFinite(time)) return "";
   const key = `${timeZone || "local"}-${seconds}`;
   let format = formats.get(key);
   if (!format) {

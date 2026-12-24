@@ -76,6 +76,18 @@ const reportLabels: Record<string, string> = {
   startedAt: "Vào ca",
   endedAt: "Ra ca",
 };
+
+function reportValue(key: string, value: unknown) {
+  if (value == null || value === "") return null;
+  if (typeof value === "boolean") return value ? "Có" : "Không";
+  const text = String(value);
+  if (key.endsWith("At")) return timestamp(text);
+  if (key === "conditionCode") return <Badge value={assetConditionLabel(text)} />;
+  if (["status", "recordedStatus", "operationalStatus", "readiness"].includes(key))
+    return <Badge value={text} />;
+  return text;
+}
+
 export default function Insights({
   mode,
   readScope,
@@ -174,11 +186,6 @@ export default function Insights({
       <div className="page-heading">
         <PageTitle>
           <h1>{titles[mode]}</h1>
-          <p>
-            {mode === "notifications"
-              ? "Cập nhật và yêu cầu cần bạn xác nhận"
-              : "Dữ liệu hiện tại trong phạm vi được cấp quyền"}
-          </p>
         </PageTitle>
       </div>
       {mode === "reports" && report === "operations-events" && (
@@ -309,7 +316,7 @@ export default function Insights({
                 <div>
                   <h3>{r.title}</h3>
                   {r.message !== r.title && <p>{r.message}</p>}
-                  <small>{timestamp(r.createdAt)}</small>
+                  {r.createdAt && <small>{timestamp(r.createdAt)}</small>}
                   {r.workId && (
                     <button
                       disabled={pending}
@@ -489,21 +496,7 @@ export default function Insights({
                         .filter(([k]) => k !== "rowVersion")
                         .map(([k, v]) => (
                           <td key={k} data-label={reportLabels[k] || k}>
-                            {k === "status" ? (
-                              <Badge value={String(v)} />
-                            ) : k === "conditionCode" ? (
-                              assetConditionLabel(String(v))
-                            ) : k.endsWith("At") ? (
-                              timestamp(v)
-                            ) : typeof v === "boolean" ? (
-                              v ? (
-                                "Có"
-                              ) : (
-                                "Không"
-                              )
-                            ) : (
-                              String(v ?? "—")
-                            )}
+                            {reportValue(k, v)}
                           </td>
                         ))}
                     </tr>

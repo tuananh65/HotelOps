@@ -3,6 +3,7 @@ import { calendarDate } from "./date-display";
 import { fields, type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
 import { Badge, Empty, Pager, State, useQuery } from "./ui";
+import { cleaningStatus } from "./cleaning-dispatch";
 import PageTitle from "./page-title";
 import "./housekeeping-history.css";
 import "./housekeeping-workspace.css";
@@ -18,7 +19,7 @@ function CleaningLinks({ work, personal }: { work: Row; personal: boolean }) {
       {open && <State {...related}>
         {links.map((row) => (
           <a key={row.workId} href={`#${personal ? "cleaning" : "work"}?kind=${row.kind}&id=${row.workId}`}>
-            {row.kind === "REWORK" ? "Làm lại" : "Việc gốc"} #{row.workId} · <Badge value={row.status} />
+            {row.kind === "REWORK" ? "Làm lại" : "Việc gốc"} #{row.workId} · <Badge value={cleaningStatus(row.kind, row.status)} />
           </a>
         ))}
         {!links.length && <small>Chưa có việc liên quan trong phạm vi được xem.</small>}
@@ -68,7 +69,6 @@ export default function HousekeepingHistory({
     <div className="housekeeping-history">
       <PageTitle>
         <h1>Lịch sử vệ sinh</h1>
-        <p>Công việc dọn phòng và dọn lại theo thời điểm gửi hoàn thành.</p>
       </PageTitle>
       <div className="housekeeping-filter-panel">
         <label>
@@ -155,9 +155,12 @@ export default function HousekeepingHistory({
       )}
       <State {...query} retry={() => bump((n) => n + 1)}>
         <p>
-          {calendarDate(query.data?.date)}{" "}
-          {period === "week" ? `– ${calendarDate(query.data?.endDate)}` : ""} ·{" "}
-          {query.data?.timezone} · {query.data?.total || 0} công việc
+          {[
+            [calendarDate(query.data?.date), period === "week" && calendarDate(query.data?.endDate)]
+              .filter(Boolean).join(" – "),
+            query.data?.timezone,
+            `${query.data?.total || 0} công việc`,
+          ].filter(Boolean).join(" · ")}
         </p>
         <div className="table-scroll">
           <table>
@@ -183,13 +186,13 @@ export default function HousekeepingHistory({
                     <CleaningLinks work={r} personal={personal} />
                     </div>
                   </td>
-                  <td data-label="Phòng">{r.room || "—"}</td>
-                  <td data-label="Người hoàn thành">{r.performer || "—"}</td>
+                  <td data-label="Phòng">{r.room}</td>
+                  <td data-label="Người hoàn thành">{r.performer}</td>
                   <td data-label="Thời điểm hoàn thành">
                     {timestamp(r.completedAt)}
                   </td>
                   <td data-label="Trạng thái">
-                    <Badge value={r.status} />
+                    <Badge value={cleaningStatus(r.kind, r.status)} />
                     {r.completedWithIncident && (
                       <small>Hoàn thành vệ sinh có sự cố</small>
                     )}

@@ -8,16 +8,15 @@ import ReceiptMaterialPicker from "./receipt-material-picker";
 import DocumentListActions from "./document-list-actions";
 import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
 import "./document-actions.css";
-import { StocktakeItems, StocktakeCount } from "./stocktake-items";
+import { compareStocktakeItems, StocktakeItems, StocktakeCount } from "./stocktake-items";
 import { SlidersHorizontal, Plus } from "lucide-react";
 import { useAuth } from "./auth";
+import { detailText } from "./detail-text";
 import { api, fields, message, timestamp, type Row, type Page } from "./api";
 import {
   Badge,
-  itemName,
   Dialog,
   Empty,
-  History,
   Pager,
   State,
   useQuery,
@@ -28,17 +27,18 @@ import PageToolbar from "./page-toolbar";
 import {
   documentNames,
   documentTitle,
-  documentNumber,
-  inventoryEvents,
+  documentItemName,
   documentPermission,
   documentHref,
   inventoryGroups,
   type InventoryGroup,
 } from "./inventory-document-model";
 import InventoryDocumentForm from "./inventory-document-form";
+import TransferCreateForm from "./transfer-create-form";
 import BatchAdjustment from "./batch-adjustment";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
 import MaterialRequestDecision from "./material-request-decision";
+import InitialIssue, { initialIssueLabel } from "./initial-issue";
 
 const staffIssueKind = "STAFF_ISSUE";
 const kindName = (kind: string) =>
@@ -118,6 +118,15 @@ export default function InventoryDocuments({
   const activeDetail = actionDetail || detail.data;
   const doc = activeDetail?.document.fields;
   const context = activeDetail?.inventory;
+  const initial = !staffIssues && doc?.kind === "MATERIAL_REQUEST" && doc.branchId === branch && context?.isInitial === true;
+  const lineInfo = new Map<number, Row>(
+    (context?.lines ?? detail.data?.history?.lines ?? []).map((info: Row) => [info.lineId, info]),
+  );
+  const displayLines = fields(detail.data?.lines);
+  const showExpiration = doc?.kind === "RECEIPT" && displayLines.some((line) => line.expiresOn);
+  if (doc?.kind === "STOCKTAKE") {
+    displayLines.sort((a, b) => compareStocktakeItems(lineInfo.get(a.lineId) ?? a, lineInfo.get(b.lineId) ?? b));
+  }
   const canCreate =
     kind &&
     ["RECEIPT", "TRANSFER", "STOCKTAKE", "REPLENISHMENT"].includes(kind) &&
@@ -129,6 +138,10 @@ export default function InventoryDocuments({
     setNotice("");
     try {
       const result = await api(path, body, method);
+      if (path === "documents/receipts" && (result?.fields?.status !== "POSTED" || !result.fields.documentId)) {
+        setError("Chưa xác nhận được kết quả nhập kho. Thử lưu lại phiếu này.");
+        return;
+      }
       setForm(null);
       setActionDetail(null);
       bump((x) => x + 1);
@@ -141,13 +154,15 @@ export default function InventoryDocuments({
         else location.hash = documentHref(result.fields);
       }
       setNotice(
-        form?.type === "derive" || form?.type === "create"
+        path === "documents/receipts"
+          ? "Đã ghi sổ phiếu nhập kho."
+          : form?.type === "derive" || form?.type === "create"
           ? "Đã tạo bản nháp. Kiểm tra và xác nhận ghi sổ để cập nhật tồn kho."
           : "Đã lưu thay đổi.",
       );
     } catch (e) {
       setError(message(e));
-      bump((x) => x + 1);
+      if (path !== "documents/receipts") bump((x) => x + 1);
     } finally {
       setPending(false);
     }
@@ -169,13 +184,6 @@ export default function InventoryDocuments({
     )
       commands.push(["count", "Chốt kiểm kê"]);
     if (
-      context.canEdit &&
-      !doc.postedAt &&
-      hasLines &&
-      ["DRAFT", "IN_PROGRESS"].includes(doc.status)
-    )
-      commands.push(["cancel", "Hủy bản nháp"]);
-    if (
       doc.kind === "REPLENISHMENT" &&
       !context.workflowLinked &&
       can("REPLENISHMENT_CLOSE") &&
@@ -193,9 +201,19 @@ export default function InventoryDocuments({
     setError("");
     try {
       await header.current?.flush();
-      if (doc && value?.type !== "create")
-        setActionDetail(await api(`documents/${doc.documentId}`));
-      else setActionDetail(null);
+      if (doc && value?.type !== "create") {
+        const fresh = await api(`documents/${doc.documentId}`);
+        if (doc.kind === "RECEIPT" && value?.line) {
+          const lineId = value.line.lineId;
+          const current = fields(fresh.lines).find((line) => line.lineId === lineId);
+          if (!current) {
+            setError("Dòng vật tư đã thay đổi. Mở lại phiếu để kiểm tra.");
+            return;
+          }
+          value = { ...value, line: current };
+        }
+        setActionDetail(fresh);
+      } else setActionDetail(null);
       setForm(value);
     } catch (e) {
       setError(message(e));
@@ -234,11 +252,13 @@ export default function InventoryDocuments({
     }
   }
   if (!allowed.length) return <Empty>Không có quyền truy cập chứng từ.</Empty>;
+  const DocumentForm = form?.type === "create" && kind === "TRANSFER"
+    ? TransferCreateForm
+    : InventoryDocumentForm;
   return (
     <>
       <PageTitle>
         <h1>{titles[group]}</h1>
-        <p>Chứng từ và số lượng trong chi nhánh</p>
       </PageTitle>
       {group === "transactions" && (
         <p>
@@ -416,10 +436,10 @@ export default function InventoryDocuments({
                 <tr key={d.documentId}>
                   <td data-label="Chứng từ">
                     {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> : <strong>{documentTitle(d)}</strong>}
-                    <small>{d.reason || kindName(d.kind)}</small>
+                    <small>{detailText(d.reason) || kindName(d.kind)}</small>
                   </td>
                   <td data-label="Trạng thái">
-                    <Badge value={d.status} />
+                    <Badge value={d.status} text={initialIssueLabel(d)} />
                   </td>
                   <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
                   <td data-label="Thao tác" className="document-list-actions">
@@ -461,14 +481,8 @@ export default function InventoryDocuments({
       </State>
       {(staffIssues ? issueId : id) && (
         <Dialog
-          title={
-            staffIssues
-              ? "Cấp vật tư"
-              : doc
-                ? documentTitle(doc)
-                : `Chứng từ #${id}`
-          }
-          className="room-drawer inventory-document"
+          title={kindName(staffIssues ? staffIssueKind : doc?.kind ?? kind) || "Chi tiết chứng từ"}
+          className={initial ? "room-drawer inventory-document initial-issue-drawer" : "room-drawer inventory-document"}
           close={() => {
             if (!pending) {
               void (async () => {
@@ -486,6 +500,10 @@ export default function InventoryDocuments({
             }
           }}
         >
+          {initial ? (
+            <InitialIssue key={doc.rowVersion} detail={activeDetail} busy={pending || detail.loading}
+              setBusy={setPending} refresh={() => { setActionDetail(null); bump(n => n + 1); }} />
+          ) : <>
           {kind === "MATERIAL_REQUEST" && (
             <MaterialRequestDecision
               key={id}
@@ -502,12 +520,19 @@ export default function InventoryDocuments({
               {issueDetail.data && (
                 <>
                   <Badge value="POSTED" />
-                  <p>Cấp vật tư · {timestamp(issueDetail.data.occurredAt)}</p>
                   <dl className="inventory-context">
-                    <dt>Người nhận</dt>
-                    <dd>{issueDetail.data.recipient}</dd>
-                    <dt>Kho xuất</dt>
-                    <dd>{issueDetail.data.warehouse}</dd>
+                    {detailText(issueDetail.data.recipient) && (
+                      <>
+                        <dt>Người nhận</dt>
+                        <dd>{issueDetail.data.recipient}</dd>
+                      </>
+                    )}
+                    {detailText(issueDetail.data.warehouse) && (
+                      <>
+                        <dt>Kho xuất</dt>
+                        <dd>{issueDetail.data.warehouse}</dd>
+                      </>
+                    )}
                   </dl>
                   <div className="table-scroll">
                     <table className="mobile-records">
@@ -526,7 +551,7 @@ export default function InventoryDocuments({
                           >
                             <td data-label="Vật tư / đơn vị">
                               {line.item}
-                              <small>{line.unit}</small>
+                              {line.unit && <small>{line.unit}</small>}
                             </td>
                             <td data-label="Số lượng thực cấp">{line.quantity}</td>
                             <td data-label="Loại cấp">
@@ -549,64 +574,13 @@ export default function InventoryDocuments({
             <State {...detail} retry={() => bump((x) => x + 1)}>
               {doc && (
                 <>
-                  <Badge value={doc.status} />
-                  {detail.data?.history?.events?.filter((event: Row) => event.eventType === "REJECT")
-                    .map((event: Row) => <p key={event.documentEventId}>Thủ kho {event.actor} từ chối · {timestamp(event.occurredAt)} · {event.reason}</p>)}
-                  <p>
-                    {documentNames[doc.kind]} · {timestamp(doc.createdAt)}
-                  </p>
-                  {doc.kind === "RECEIPT" && context?.canEdit ? (
-                    <ReceiptDraftHeader
-                      ref={header}
-                      key={doc.documentId}
-                      doc={doc}
-                      pending={pending || !!form || receiptItems}
-                    />
-                  ) : (
-                    <p>{detail.data?.history?.reason ?? doc.reason}</p>
-                  )}
-                  {context && (
-                    <>
-                      <dl className="inventory-context">
-                        <dt>Người tạo</dt>
-                        <dd>{context.creator}</dd>
-                        {context.documentCreator &&
-                          context.documentCreator !== context.creator && (
-                            <>
-                              <dt>Người lập chứng từ</dt>
-                              <dd>{context.documentCreator}</dd>
-                            </>
-                          )}
-                        {doc.status !== "REJECTED" && <>
-                          <dt>Người duyệt</dt>
-                          <dd>{context.approver || "Chưa duyệt"}</dd>
-                        </>}
-                        {context.receivingRoom && (
-                          <>
-                            <dt>Địa điểm cấp</dt>
-                            <dd>
-                              <strong>{context.receivingRoom}</strong>
-                            </dd>
-                          </>
-                        )}
-                        <dt>Kho xuất</dt>
-                        <dd>{context.sourceWarehouse || "—"}</dd>
-                        <dt>Kho nhận</dt>
-                        <dd>{context.destinationWarehouse || "—"}</dd>
-                        {doc.sourceDocumentId && (
-                          <>
-                            <dt>Chứng từ nguồn</dt>
-                            <dd>{documentNumber({documentNo: context.sourceNumber, documentId: doc.sourceDocumentId})}</dd>
-                          </>
-                        )}
-                      </dl>
-                      <div className="toolbar">
+                  <div className="status-actions">
+                    <Badge value={doc.status} />
+                    {context && (
+                      <>
                         {doc.kind === "MATERIAL_REQUEST" && <ConfirmPersonalIssue key={doc.documentId} doc={doc} allowed={context.canConfirmIssue === true} saved={() => { setActionDetail(null); bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                         {commands
-                          .filter(
-                            ([command]) =>
-                              !["post", "cancel"].includes(command),
-                          )
+                          .filter(([command]) => command !== "post")
                           .map(([command, name]) => (
                             <button
                               key={command}
@@ -639,7 +613,60 @@ export default function InventoryDocuments({
                                   : documentNames[target]}
                             </button>
                           ))}
-                      </div>
+                      </>
+                    )}
+                  </div>
+                  {doc.status === "REJECTED" && detail.data?.history?.events?.filter((event: Row) => event.eventType === "REJECT").slice(-1)
+                    .map((event: Row) => <p key={event.documentEventId}>{[event.actor ? `Thủ kho ${event.actor} từ chối` : "Thủ kho từ chối", timestamp(event.occurredAt), event.reason].filter(Boolean).join(" · ")}</p>)}
+                  {doc.kind === "RECEIPT" && context?.canEdit && (
+                    <ReceiptDraftHeader
+                      ref={header}
+                      key={doc.documentId}
+                      doc={doc}
+                      pending={pending || !!form || receiptItems}
+                    />
+                  )}
+                  {context && (
+                    <>
+                      <dl className="inventory-context">
+                        {detailText(context.creator) && (
+                          <>
+                            <dt>Người tạo</dt>
+                            <dd>{context.creator}</dd>
+                          </>
+                        )}
+                        {detailText(context.documentCreator) &&
+                          context.documentCreator !== context.creator && (
+                            <>
+                              <dt>Người lập chứng từ</dt>
+                              <dd>{context.documentCreator}</dd>
+                            </>
+                          )}
+                        {doc.status !== "REJECTED" && detailText(context.approver) && <>
+                          <dt>Người duyệt</dt>
+                          <dd>{context.approver}</dd>
+                        </>}
+                        {detailText(context.receivingRoom) && (
+                          <>
+                            <dt>Địa điểm cấp</dt>
+                            <dd>
+                              <strong>{context.receivingRoom}</strong>
+                            </dd>
+                          </>
+                        )}
+                        {detailText(context.sourceWarehouse) && (
+                          <>
+                            <dt>Kho xuất</dt>
+                            <dd>{context.sourceWarehouse}</dd>
+                          </>
+                        )}
+                        {detailText(context.destinationWarehouse) && (
+                          <>
+                            <dt>Kho nhận</dt>
+                            <dd>{context.destinationWarehouse}</dd>
+                          </>
+                        )}
+                      </dl>
                       {["ADJUSTMENT", "RETURN", "REVERSAL"].includes(
                         doc.kind,
                       ) &&
@@ -657,11 +684,9 @@ export default function InventoryDocuments({
                         <tr>
                           <th>Vật tư / đơn vị</th>
                           {doc.kind !== "STOCKTAKE" && <th>Số lượng</th>}
+                          {showExpiration && <th>Hạn sử dụng</th>}
                           {doc.kind === "MATERIAL_REQUEST" ? (
-                            <>
-                              <th>Được duyệt</th>
-                              <th>Đã cấp / còn lại</th>
-                            </>
+                            <th>Đã cấp / còn lại</th>
                           ) : doc.kind === "STOCKTAKE" ? (
                             <>
                               <th>Tồn hệ thống</th>
@@ -669,43 +694,45 @@ export default function InventoryDocuments({
                               <th>Chênh lệch</th>
                             </>
                           ) : (
-                            <th>Tồn hiện tại (cơ sở)</th>
+                            <th>Tồn hiện tại</th>
                           )}
                           {context?.canEdit && doc.kind !== "STOCKTAKE" && <th>Thao tác</th>}
                         </tr>
                       </thead>
                       <tbody>
-                        {fields(detail.data?.lines).map((line) => {
-                          const info = (
-                            context?.lines ?? detail.data?.history?.lines
-                          )?.find((l: Row) => l.lineId === line.lineId);
+                        {displayLines.map((line) => {
+                          const info = lineInfo.get(line.lineId);
                           const fulfill = fields(detail.data?.fulfillment).find(
                             (l) => l.lineId === line.lineId,
                           );
                           return (
                             <tr key={line.lineId}>
                               <td data-label="Vật tư / đơn vị">
-                                {itemName(info?.name || options.data?.items.find((i: Row) => i.itemId === line.itemId)?.name,
-                                  info?.code || options.data?.items.find((i: Row) => i.itemId === line.itemId)?.code, line.itemId)}
-                                <small>{info?.unit || "—"}</small>
+                                {documentItemName(info, options.data?.items.find((i: Row) => i.itemId === line.itemId))}
+                                {doc.kind === "STOCKTAKE" ? (
+                                  <small>
+                                    {info?.categoryName || "Chưa phân nhóm"}
+                                    {info?.unit && ` · ${info.unit}`}
+                                  </small>
+                                ) : (
+                                  info?.unit && <small>{info.unit}</small>
+                                )}
                               </td>
                               {doc.kind !== "STOCKTAKE" && (
                                 <td data-label="Số lượng">{line.requestedQty ?? line.actualQty}</td>
                               )}
+                              {showExpiration && (
+                                <td data-label="Hạn sử dụng">{line.expiresOn}</td>
+                              )}
                               {doc.kind === "MATERIAL_REQUEST" ? (
-                                <>
-                                  <td data-label="Được duyệt">{line.approvedQty ?? "—"}</td>
-                                  <td data-label="Đã cấp / còn lại">
-                                    {(fulfill?.issuedBaseQty || 0) /
-                                      line.conversionFactor}{" "}
-                                    /{" "}
-                                    {(fulfill?.missingBaseQty || 0) /
-                                      line.conversionFactor}
-                                  </td>
-                                </>
+                                <td data-label="Đã cấp / còn lại">
+                                  {(fulfill?.issuedBaseQty || 0) / line.conversionFactor}
+                                  {" / "}
+                                  {(fulfill?.missingBaseQty || 0) / line.conversionFactor}
+                                </td>
                               ) : doc.kind === "STOCKTAKE" ? (
                                 <>
-                                  <td data-label="Tồn hệ thống">{line.expectedQty ?? "—"}</td>
+                                  <td data-label="Tồn hệ thống">{line.expectedQty}</td>
                                   <td data-label="Thực đếm">
                                     {context?.canEdit ? (
                                       <StocktakeCount
@@ -716,18 +743,18 @@ export default function InventoryDocuments({
                                         submit={mutate}
                                       />
                                     ) : (
-                                      (line.countedQty ?? "—")
+                                      line.countedQty
                                     )}
                                   </td>
                                   <td data-label="Chênh lệch">
                                     {line.countedQty == null ||
                                     line.expectedQty == null
-                                      ? "—"
+                                      ? null
                                       : line.countedQty - line.expectedQty}
                                   </td>
                                 </>
                               ) : (
-                                <td data-label="Tồn hiện tại (cơ sở)">{info?.balance ?? "—"}</td>
+                                <td data-label="Tồn hiện tại">{info?.balance}</td>
                               )}
                               {context?.canEdit && doc.kind !== "STOCKTAKE" && (
                                 <td data-label="Thao tác">
@@ -773,7 +800,6 @@ export default function InventoryDocuments({
                         >
                           <span>
                             {documentNames[child.kind]}
-                            <small>{documentNumber(child)}</small>
                           </span>
                           <Badge value={child.status} />
                         </a>
@@ -788,12 +814,11 @@ export default function InventoryDocuments({
                       changed={() => bump((n) => n + 1)}
                     />
                   )}
-                  <h3>Lịch sử chứng từ</h3>
-                  <History rows={inventoryEvents(fields(detail.data?.events))} />
                 </>
               )}
             </State>
           )}
+          </>}
         </Dialog>
       )}
       {selectItems && doc && (
@@ -852,8 +877,9 @@ export default function InventoryDocuments({
           }}
         >
           <State {...options}>
-            <InventoryDocumentForm
-              key={`${form.type}-${form.line?.lineId || "new"}-${form.target || ""}`}
+            <DocumentForm
+              key={`${branch}-${form.type}-${form.line?.lineId || "new"}-${form.target || ""}`}
+              {...(DocumentForm === TransferCreateForm && { revision })}
               form={form}
               kind={kind}
               doc={doc}

@@ -1,7 +1,7 @@
 import { AlertPopup } from "./alert-popup";
 import { calendarDate, weekdayDate } from "./date-display";
 import { useEffect, useState } from "react";
-import { action, api, type Row } from "./api";
+import { action, api, ApiError, type Row } from "./api";
 import { ConfirmPopup, Dialog, Empty, State, useQuery } from "./ui";
 import {
   monthDates,
@@ -16,11 +16,28 @@ import "./workday.css";
 import type { FloorPair } from "./cleaning-dispatch";
 import { floorAssignments } from "./workday-floor-pairs";
 
+function assignmentMessage(error: unknown, dates: string[]) {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "SHIFT_CAPACITY_REACHED":
+        return "Không đủ chỗ cho số nhân viên đã chọn. Kiểm tra số chỗ còn lại theo ngày.";
+      case "SHIFT_ALREADY_ENDED":
+        return `Ca ngày ${calendarDate(dates[0])} đã hết giờ. Hãy chọn ngày khác.`;
+      case "SHIFT_DATE_OUT_OF_RANGE":
+        return "Chỉ phân ca từ hôm nay đến 366 ngày tới. Hãy kiểm tra ngày bắt đầu và ngày cuối.";
+      case "SHIFT_INACTIVE":
+        return "Ca đã ngừng sử dụng. Hãy chọn ca đang hoạt động.";
+    }
+  }
+  return workdayMessage(error);
+}
+
 export default function WorkdayAssignment({
   slot,
   today,
   branch,
   close,
+  openSettings,
   saved,
   invalidate,
 }: {
@@ -28,12 +45,14 @@ export default function WorkdayAssignment({
   today: string;
   branch: number;
   close: () => void;
+  openSettings: () => void;
   saved: (count: number) => void;
   invalidate: () => void;
 }) {
   const [period, setPeriod] = useState("day");
   const [dismissedHours, setDismissedHours] = useState("");
   const [excluded, setExcluded] = useState<string[]>([]);
+  const [fullDates, setFullDates] = useState<string[]>([]);
   const [weekdays, setWeekdays] = useState([0, 1, 2, 3, 4, 5, 6]);
   const [users, setUsers] = useState<number[]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -41,25 +60,28 @@ export default function WorkdayAssignment({
   const [revision, refresh] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [staleShift, setStaleShift] = useState(false);
   const [operationKey] = useState(() => crypto.randomUUID());
   const requiresFloorPair =
     slot.requiresFloorPair === true || slot.roleCode === "HK_STAFF";
   const [floorSelections, setFloorSelections] = useState<
     Record<number, string>
   >({});
-  const allDates = (
+  const allDates: string[] = (
     period === "month"
       ? monthDates(slot.date, today)
       : period === "week"
         ? weekDates(slot.date, today)
         : [slot.date]
   ).filter((d) => d !== today || slot.endMinute > (slot.currentMinute ?? 0));
-  const dates = allDates.filter(
+  const requestedDates = allDates.filter(
     (d) =>
       !excluded.includes(d) &&
       (period === "day" ||
         weekdays.includes(new Date(`${d}T12:00:00`).getDay())),
   );
+  const dates = requestedDates.filter((d) => !fullDates.includes(d));
+  const requestedList = requestedDates.join(",");
   const dateList = dates.join(",");
   const primaryCalendar = useQuery<WorkdayCalendar>(
     `workday/calendar?branchId=${branch}&year=${slot.date.slice(0, 4)}`,
@@ -86,8 +108,9 @@ export default function WorkdayAssignment({
           }
         : undefined,
   };
-  const candidates = useQuery<{
+  const batch = useQuery<{
     users: Row[];
+    conflicts?: Row[];
     slots: { workDate: string; remaining: number }[];
     floorPairs?: FloorPair[] | null;
   }>(
@@ -96,6 +119,35 @@ export default function WorkdayAssignment({
       : null,
     revision,
   );
+  const remaining = new Map(
+    batch.data?.slots.map((s) => [s.workDate, s.remaining]),
+  );
+  const incomplete =
+    !!batch.data &&
+    (batch.data.slots.length !== dates.length ||
+      dates.some((d) => !remaining.has(d)));
+  const hasFullDates =
+    period !== "day" &&
+    !batch.loading &&
+    !incomplete &&
+    batch.data?.slots.some((s) => s.remaining === 0);
+  // Eligibility, hours tokens and floor pairs belong to the exact dates queried.
+  // Each follow-up request drops at least one date from the previous batch.
+  useEffect(() => {
+    if (!hasFullDates || !batch.data) return;
+    const full = batch.data.slots
+      .filter((s) => s.remaining === 0)
+      .map((s) => s.workDate);
+    setFullDates((old) => [...old, ...full]);
+  }, [batch.data, hasFullDates]);
+  const candidates = {
+    ...batch,
+    loading: batch.loading || hasFullDates,
+    data: incomplete || hasFullDates ? undefined : batch.data,
+  };
+  useEffect(() => {
+    setError("");
+  }, [requestedList, period]);
   useEffect(() => {
     if (!requiresFloorPair || !dateList) {
       setUsers([]);
@@ -103,7 +155,6 @@ export default function WorkdayAssignment({
     }
     setAcknowledged(false);
     setHoursAcknowledged("");
-    setError("");
   }, [dateList, requiresFloorPair]);
   useEffect(() => {
     if (!requiresFloorPair || !candidates.data) return;
@@ -144,13 +195,20 @@ export default function WorkdayAssignment({
   });
   const hoursConfirmed =
     warnings.length === 0 || hoursAcknowledged === hoursFingerprint;
-  const capacity = Math.min(
-    ...(candidates.data?.slots.map((s) => s.remaining) ?? [0]),
-  );
+  const slots = candidates.data?.slots ?? [];
+  const capacity = slots.length
+    ? Math.min(...slots.map((s) => s.remaining))
+    : 0;
+  const limitingDates = slots
+    .filter((s) => s.remaining === capacity)
+    .map((s) => calendarDate(s.workDate));
+  const shiftLabel = `${slot.name} (${shiftTime(slot.startMinute)}–${shiftTime(slot.endMinute)})`;
+  const conflicts = candidates.data?.conflicts ?? [];
   const markers = calendar.data?.markers ?? [];
   const holidayDates = dates.filter((d) => markers.some((m) => m.date === d));
   const canSubmit =
     !pending &&
+    !staleShift &&
     selectedFloors !== null &&
     selected.length > 0 &&
     dates.length > 0 &&
@@ -163,6 +221,7 @@ export default function WorkdayAssignment({
     hoursConfirmed &&
     (holidayDates.length === 0 || acknowledged);
   const selectUsers = (next: number[]) => {
+    setError("");
     setUsers(next);
     setFloorSelections((old) =>
       Object.fromEntries(
@@ -184,8 +243,8 @@ export default function WorkdayAssignment({
       }}
     >
       <p>
-        {slot.name} · {calendarDate(slot.date)} · {shiftTime(slot.startMinute)}–
-        {shiftTime(slot.endMinute)}
+        {shiftLabel}
+        {period === "day" && ` · ${calendarDate(slot.date)}`}
       </p>
       <p className="muted">
         Ngày phân công là ngày bắt đầu ca, kể cả ca kết thúc vào ngày hôm sau.
@@ -223,15 +282,29 @@ export default function WorkdayAssignment({
             saved(result.count);
           } catch (err) {
             setHoursAcknowledged("");
-            setError(workdayMessage(err));
-            refresh((x) => x + 1);
+            if (err instanceof ApiError && err.code === "STALE_ROW_VERSION") {
+              setStaleShift(true);
+            } else {
+              const names = available
+                .filter((user) => selected.includes(user.userId))
+                .map((user) => user.fullName)
+                .join(", ");
+              const when =
+                dates.length === 1
+                  ? `ngày ${calendarDate(dates[0])}`
+                  : `${dates.length} ngày đã chọn`;
+              setError(
+                `${shiftLabel} · ${when} · ${names}. ${assignmentMessage(err, dates)}`,
+              );
+              refresh((x) => x + 1);
+            }
             invalidate();
           } finally {
             setPending(false);
           }
         }}
       >
-        <fieldset disabled={pending}>
+        <fieldset disabled={pending || staleShift}>
           <label>
             Phạm vi phân ca
             <select
@@ -239,6 +312,7 @@ export default function WorkdayAssignment({
               onChange={(e) => {
                 setPeriod(e.target.value);
                 setExcluded([]);
+                setFullDates([]);
                 selectUsers([]);
               }}
             >
@@ -255,8 +329,7 @@ export default function WorkdayAssignment({
                 {period === "week"
                   ? "Chọn các ngày trong tuần chứa ngày đã chọn, từ thứ Hai đến Chủ nhật."
                   : "Chọn các ngày trong tháng đã chọn."}{" "}
-                Bỏ các ngày đã qua và ca đã hết giờ; có thể chọn thứ hoặc bỏ
-                từng ngày bên dưới.
+                Chỉ chọn ngày còn chỗ và ca chưa hết giờ.
               </p>
               <div
                 className="workday-weekdays"
@@ -318,7 +391,7 @@ export default function WorkdayAssignment({
                           type="checkbox"
                           checked={dates.includes(d)}
                           disabled={
-                            period !== "day" &&
+                            fullDates.includes(d) ||
                             !weekdays.includes(
                               new Date(`${d}T12:00:00`).getDay(),
                             )
@@ -333,6 +406,11 @@ export default function WorkdayAssignment({
                         />
                         <span>
                           {weekdayDate(d)}
+                          {fullDates.includes(d) ? (
+                            <small>Đã đủ người</small>
+                          ) : remaining.has(d) && !incomplete ? (
+                            <small>Còn {remaining.get(d)} chỗ</small>
+                          ) : null}
                           {markers
                             .filter((m) => m.date === d)
                             .map((m) => (
@@ -342,25 +420,72 @@ export default function WorkdayAssignment({
                       </label>
                     ))}
                   </div>
+                  {fullDates.length > 0 && dates.length > 0 && (
+                    <p role="status">
+                      Đã bỏ chọn {fullDates.length} ngày vì {slot.name} đã đủ
+                      người
+                      {fullDates.length <= 3 &&
+                        ` (${fullDates.map(calendarDate).join(", ")})`}
+                      .
+                    </p>
+                  )}
                 </>
               )}
             </State>
           )}
           {!dates.length ? (
-            <Empty>Chọn ít nhất một ngày.</Empty>
-          ) : candidates.error ? (
+            <Empty>
+              {requestedDates.length
+                ? `${shiftLabel} đã đủ người vào tất cả các ngày đã chọn. Hãy chọn ngày hoặc ca khác.`
+                : "Chọn ít nhất một ngày."}
+            </Empty>
+          ) : candidates.error || incomplete ? (
             <AlertPopup tone="error">
-              {workdayMessage(candidates.error)}{" "}
+              {shiftLabel} ·{" "}
+              {incomplete
+                ? "Chưa xác định được số chỗ trống cho từng ngày."
+                : assignmentMessage(candidates.error, dates)}{" "}
               <button type="button" onClick={() => refresh((x) => x + 1)}>
                 Thử lại
               </button>
             </AlertPopup>
+          ) : capacity === 0 && candidates.data ? (
+            <p role="alert">
+              {shiftLabel} ngày {calendarDate(slot.date)} đã đủ người. Hãy chọn
+              ngày hoặc ca khác.
+            </p>
           ) : (
             <State {...candidates}>
               <p>
                 Nhân viên đủ điều kiện trên tất cả {dates.length} ngày · Còn ít
-                nhất {Number.isFinite(capacity) ? capacity : 0} chỗ mỗi ngày.
+                nhất {capacity} chỗ mỗi ngày.
               </p>
+              {conflicts.length > 0 && (
+                <details open={!available.length || !!error}>
+                  <summary>Trùng lịch ({conflicts.length} lượt)</summary>
+                  {conflicts.map((conflict, index) => (
+                    <p key={index}>
+                      <strong>{conflict.fullName}</strong> · {shiftLabel} ngày{" "}
+                      {calendarDate(conflict.requestedDate)} trùng với{" "}
+                      {conflict.shiftName
+                        ? `${conflict.shiftName} ngày ${calendarDate(conflict.workDate)} (${shiftTime(conflict.startMinute)}–${shiftTime(conflict.endMinute)})`
+                        : "ca đã phân ở chi nhánh khác"}
+                      .
+                    </p>
+                  ))}
+                  <p>
+                    Chọn ngày hoặc nhân viên khác, hoặc kiểm tra lại khung giờ
+                    ca.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={openSettings}
+                  >
+                    Kiểm tra cấu hình ca
+                  </button>
+                </details>
+              )}
               {available.length > 0 ? (
                 <>
                   <label className="workday-check">
@@ -397,18 +522,27 @@ export default function WorkdayAssignment({
                 </>
               ) : (
                 <Empty>
-                  Không có nhân viên đúng nhóm, bộ phận và không trùng lịch trên
-                  tất cả ngày đã chọn.
+                  Không có nhân viên đủ điều kiện cho {slot.name}
+                  {slot.role && ` · ${slot.role}`}
+                  {slot.department && ` · ${slot.department}`} trên tất cả ngày
+                  đã chọn. Hãy đổi ca hoặc bỏ bớt ngày.
                 </Empty>
               )}
-              {capacity === 0 && (
-                <p role="alert">
-                  Có ngày đã đủ người. Bỏ ngày đó hoặc chọn ca khác.
+              {available.length > capacity && (
+                <p role={selected.length > capacity ? "alert" : "status"}>
+                  {slot.name} chỉ còn {capacity} chỗ vào{" "}
+                  {limitingDates.length === dates.length && dates.length > 1
+                    ? "tất cả ngày đã chọn"
+                    : limitingDates.join(", ")}
+                  .
+                  {selected.length > capacity
+                    ? ` Đã chọn ${selected.length} người. Hãy bớt nhân viên hoặc bỏ ngày thiếu chỗ.`
+                    : ` Có thể chọn tối đa ${capacity} nhân viên.`}
                 </p>
               )}
               <details>
                 <summary>Sức chứa theo ngày</summary>
-                {candidates.data?.slots.map((s) => (
+                {slots.map((s) => (
                   <p key={s.workDate}>
                     {calendarDate(s.workDate)}: còn {s.remaining} chỗ
                   </p>
@@ -556,6 +690,15 @@ export default function WorkdayAssignment({
             Xác nhận phân ca
           </button>
         </fieldset>
+        {staleShift && (
+          <AlertPopup tone="error" persistent>
+            Cấu hình {shiftLabel} đã thay đổi. Đóng biểu mẫu và chọn lại ca trên
+            lịch mới.
+            <button type="button" className="back-navigation" onClick={close}>
+              Quay lại lịch
+            </button>
+          </AlertPopup>
+        )}
         {error && <AlertPopup>{error}</AlertPopup>}
       </form>
     </Dialog>

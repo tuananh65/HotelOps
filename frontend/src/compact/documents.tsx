@@ -1,9 +1,10 @@
 import Transfers from "./transfers";
 import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
-import { documentNumber, inventoryEvents } from "./inventory-document-model";
+import { documentNames, documentItemName } from "./inventory-document-model";
 import MaterialRequestHistory from "./material-request-history";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
 import MaterialRequestDecision from "./material-request-decision";
+import InitialIssue, { initialIssueLabel } from "./initial-issue";
 import RoomAllocation from "./room-allocation";
 import { MaterialReturns } from "./material-handovers";
 import { AlertPopup } from "./alert-popup";
@@ -21,13 +22,12 @@ import {
   timestamp,
 } from "./api";
 import { useAuth } from "./auth";
+import { detailText } from "./detail-text";
 import {
   Badge,
-  itemName,
   ConfirmationActions,
   Dialog,
   Empty,
-  History,
   Pager,
   State,
   useQuery,
@@ -129,10 +129,11 @@ function DocumentList({
   const roomOptions = useQuery(kind === "MATERIAL_REQUEST" && roomCreator && doc?.receivingRoomId
     ? `documents/room-allocation/options?branchId=${branch}` : null);
   const lineItems = roomOptions.data?.items ?? options.data?.items ?? [];
-  const materialLines =
-    doc?.kind === "MATERIAL_REQUEST"
-      ? detail.data?.inventory?.lines ?? detail.data?.history?.lines
-      : undefined;
+  const documentLines = fields(detail.data?.lines);
+  const initial = readScope === undefined && doc?.kind === "MATERIAL_REQUEST" && doc.branchId === branch && detail.data?.inventory?.isInitial === true;
+  const fulfillment = fields(detail.data?.fulfillment);
+  const showFulfillment = materialOnly && fulfillment.length > 0;
+  const materialLines = detail.data?.inventory?.lines ?? detail.data?.history?.lines;
   const maintenanceSources = useQuery<Page>(
     creating && kind === "MATERIAL_REQUEST" && can("MAINTENANCE_VIEW")
       ? `work?branchId=${branch}&kind=MAINTENANCE&assignedToMe=true&pageSize=100`
@@ -200,18 +201,6 @@ function DocumentList({
     if (write && kind === "STOCKTAKE" && doc.status === "IN_PROGRESS")
       actions.push(["count", "Chốt kiểm kê"]);
     if (
-      write &&
-      ownsDocument &&
-      !doc.postedAt &&
-      [
-        "DRAFT",
-        "IN_PROGRESS",
-        "PENDING_APPROVAL",
-        "NEEDS_INFORMATION",
-      ].includes(doc.status)
-    )
-      actions.push(["cancel", "Hủy"]);
-    if (
       ["MATERIAL_REQUEST", "REPLENISHMENT"].includes(kind) &&
       (kind === "MATERIAL_REQUEST"
         ? detail.data?.canApprove === true &&
@@ -250,9 +239,6 @@ function DocumentList({
                 ? "Yêu cầu vật tư"
                 : "Vật tư & chứng từ"}
           </h1>
-          {kind !== "MATERIAL_REQUEST" && (
-            <p>Duyệt yêu cầu và ghi sổ kho là hai bước riêng biệt</p>
-          )}
         </PageTitle>
       </div>
       {!materialOnly &&
@@ -416,19 +402,19 @@ function DocumentList({
                   <td data-label="Chứng từ">
                     {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> : <strong>#{d.documentId}</strong>}
                     <small>
-                      {d.supplierName ||
-                        d.reason ||
+                      {detailText(d.supplierName) ||
+                        detailText(d.reason) ||
                         visible.find((t) => t[0] === kind)?.[1]}
                     </small>
                   </td>
                   {readScope !== undefined && (
                     <td data-label="Chi nhánh">
                       {profile.branches.find((b) => b.branchId === d.branchId)
-                        ?.name || "—"}
+                        ?.name}
                     </td>
                   )}
                   <td data-label="Trạng thái">
-                    <Badge value={d.status} />
+                    <Badge value={d.status} text={initialIssueLabel(d)} />
                   </td>
                   <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
                   <td data-label="Thao tác">
@@ -590,14 +576,18 @@ function DocumentList({
       )}
       {id && (
         <Dialog
-          title={doc ? documentNumber(doc) : `Chứng từ #${id}`}
+          title={documentNames[doc?.kind ?? kind] || "Chi tiết chứng từ"}
           className={
-            materialOnly || readScope !== undefined ? "room-drawer" : undefined
+            initial ? "room-drawer initial-issue-drawer" : materialOnly || readScope !== undefined ? "room-drawer" : undefined
           }
           close={() => {
             if (!pending) setId(null);
           }}
         >
+          {initial ? (
+            <InitialIssue key={doc.rowVersion} detail={detail.data!} busy={pending || detail.loading}
+              setBusy={setPending} refresh={() => bump(n => n + 1)} />
+          ) : <>
           {kind === "MATERIAL_REQUEST" && readScope === undefined && (
             <MaterialRequestDecision
               key={id}
@@ -609,7 +599,7 @@ function DocumentList({
           <State {...detail}>
             {doc && (
               <>
-                <div className="toolbar">
+                <div className="status-actions">
                   <Badge value={doc.status} />
                   {kind === "MATERIAL_REQUEST" && readScope === undefined && <ConfirmPersonalIssue key={doc.documentId} doc={doc} linen={detail.data?.inventory?.isLinenSupply === true} allowed={detail.data?.inventory?.canConfirmIssue === true} saved={() => { bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                   {actions.map(([a, n]) => (
@@ -626,34 +616,29 @@ function DocumentList({
                     </button>
                   ))}
                 </div>
-                <p>{detail.data?.history?.reason ?? doc.reason}</p>
-                {detail.data?.history?.events?.filter((event: Row) => event.eventType === "REJECT")
-                  .map((event: Row) => <p key={event.documentEventId}>Thủ kho {event.actor} từ chối · {timestamp(event.occurredAt)} · {event.reason}</p>)}
+                {doc.status === "REJECTED" && detail.data?.history?.events?.filter((event: Row) => event.eventType === "REJECT").slice(-1)
+                  .map((event: Row) => <p key={event.documentEventId}>{[event.actor ? `Thủ kho ${event.actor} từ chối` : "Thủ kho từ chối", timestamp(event.occurredAt), event.reason].filter(Boolean).join(" · ")}</p>)}
                 <div className="table-scroll">
-                  <table className="mobile-records">
+                  <table className="document-quantities">
                     <thead>
                       <tr>
                         <th>Vật tư</th>
                         <th>Số lượng</th>
-                        <th>Đã duyệt</th>
-                        {materialOnly && (
+                        {showFulfillment && (
                           <>
-                            <th>Đã cấp (đơn vị gốc)</th>
-                            <th>Còn thiếu (đơn vị gốc)</th>
+                            <th>Đã cấp</th>
+                            <th>Còn thiếu</th>
                           </>
                         )}
                       </tr>
                     </thead>
                     <tbody>
-                      {fields(detail.data?.lines).map((l) => (
+                      {documentLines.map((l) => (
                         <tr key={l.lineId}>
                           <td data-label="Vật tư">
-                            {itemName(
-                              materialLines?.find((line: Row) => line.lineId === l.lineId)?.name ||
-                                lineItems.find((i: Row) => i.itemId === l.itemId)?.name,
-                              materialLines?.find((line: Row) => line.lineId === l.lineId)?.code ||
-                                lineItems.find((i: Row) => i.itemId === l.itemId)?.code,
-                              l.itemId,
+                            {documentItemName(
+                              materialLines?.find((line: Row) => line.lineId === l.lineId),
+                              lineItems.find((i: Row) => i.itemId === l.itemId),
                             )}
                           </td>
                           <td data-label="Số lượng">
@@ -661,18 +646,17 @@ function DocumentList({
                               ? l.requestedQty ?? l.actualQty
                               : l.actualQty}
                           </td>
-                          <td data-label="Đã duyệt">{l.approvedQty ?? "—"}</td>
-                          {materialOnly && (
+                          {showFulfillment && (
                             <>
-                              <td data-label="Đã cấp (đơn vị gốc)">
-                                {fields(detail.data?.fulfillment).find(
+                              <td data-label="Đã cấp">
+                                {fulfillment.find(
                                   (f) => f.lineId === l.lineId,
-                                )?.issuedBaseQty ?? "—"}
+                                )?.issuedBaseQty}
                               </td>
-                              <td data-label="Còn thiếu (đơn vị gốc)">
-                                {fields(detail.data?.fulfillment).find(
+                              <td data-label="Còn thiếu">
+                                {fulfillment.find(
                                   (f) => f.lineId === l.lineId,
-                                )?.missingBaseQty ?? "—"}
+                                )?.missingBaseQty}
                               </td>
                             </>
                           )}
@@ -818,7 +802,7 @@ function DocumentList({
                         Lý do / ghi chú
                         <textarea
                           name="reason"
-                          required={["cancel", "close", "reject"].includes(
+                          required={["close", "reject"].includes(
                             command,
                           )}
                         />
@@ -834,11 +818,10 @@ function DocumentList({
                 {error && !adding && !command && (
                   <AlertPopup>{error}</AlertPopup>
                 )}
-                <h3>Lịch sử</h3>
-                <History rows={inventoryEvents(fields(detail.data?.events))} />
               </>
             )}
           </State>
+          </>}
         </Dialog>
       )}
     </>

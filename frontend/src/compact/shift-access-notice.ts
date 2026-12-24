@@ -1,3 +1,5 @@
+import { displayTime } from "./date-display";
+
 export interface ShiftAccess {
   canOperate: boolean;
   block?: {
@@ -26,18 +28,8 @@ export function shiftAccessNotice(
     case "OTHER_BRANCH_SHIFT":
       return `Bạn đang có ${shift} tại chi nhánh khác. Vui lòng kiểm tra lịch và hoàn tất ca đó trước khi làm việc tại chi nhánh này.`;
     case "SUPPLY_RETURN_PENDING": {
-      const due = block.returnDueAt
-        ? new Date(
-            block.returnDueAt.endsWith("Z") ||
-              /[+-]\d\d:\d\d$/.test(block.returnDueAt)
-              ? block.returnDueAt
-              : `${block.returnDueAt}Z`,
-          )
-        : null;
-      const deadline =
-        due && Number.isFinite(due.getTime())
-          ? ` (mốc xử lý: ${due.toLocaleString("vi-VN")})`
-          : "";
+      const due = displayTime(block.returnDueAt);
+      const deadline = due ? ` (mốc xử lý: ${due})` : "";
       return `Ca đã kết thúc. Vật tư của ${shift} đang chờ xử lý hoàn trả${deadline}. Hệ thống sẽ tự cập nhật khi hoàn tất; không cần phân ca lại.`;
     }
     case "SUPPLY_VERIFICATION_PENDING":

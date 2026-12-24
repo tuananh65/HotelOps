@@ -44,13 +44,13 @@ test(
         import {createRoot} from 'react-dom/client';
         import {Auth, useAuth} from './src/compact/auth';
         import ShiftClose from './src/compact/shift-close';
-        import Requests from './src/compact/requests';
+        import PersonalMaterials from './src/compact/personal-materials';
         import './src/compact/compact.css';
         function Harness() {
           const {branch, setBranch, refresh} = useAuth();
           const [hash, setHash] = useState(location.hash);
           useEffect(() => { const changed = () => setHash(location.hash); window.addEventListener('hashchange', changed); return () => window.removeEventListener('hashchange', changed); }, []);
-          return <><header className="topbar"><button onClick={() => setBranch(branch === 1 ? 2 : 1)}>Switch branch</button><button onClick={refresh}>Refresh profile</button><ShiftClose /></header><div id="shift-notices" /><main><Requests key={branch + ':' + hash} /></main></>;
+          return <><header className="topbar"><button onClick={() => setBranch(branch === 1 ? 2 : 1)}>Switch branch</button><button onClick={refresh}>Refresh profile</button><ShiftClose /></header><div id="shift-notices" /><main><PersonalMaterials key={branch + ':' + hash} /></main></>;
         }
         createRoot(document.getElementById('root')).render(<Auth><Harness /></Auth>);`,
       },
@@ -256,7 +256,7 @@ test(
         completed.push({ path, active: json?.active?.assignmentId ?? null });
       });
       await page.goto(
-        `${origin}/#requests?tab=materials&kind=MATERIAL_REQUEST`,
+        `${origin}/#my-materials`,
       );
       await expect(
         page.getByRole("button", { name: "Switch branch", exact: true }),
@@ -396,14 +396,14 @@ test(
             await expect(materialReminder(page)).toHaveCount(0);
             assert.equal(
               await page.evaluate(() => location.hash),
-              "#requests?tab=materials&kind=MATERIAL_REQUEST&create=1",
+              "#my-materials?create=1",
             );
             await materialForm(page)
               .getByRole("button", { name: "Đóng", exact: true })
               .click();
             await expect(closingReminder(page)).toBeVisible();
             await page.evaluate(() => {
-              location.hash = "#requests?tab=materials&kind=MATERIAL_REQUEST";
+              location.hash = "#my-materials";
             });
             await page.reload();
             await expect(closingReminder(page)).toBeVisible();
@@ -622,7 +622,7 @@ test(
             await expect(materialReminder(page)).toHaveCount(0);
             await page.evaluate(() => {
               location.hash =
-                "#requests?tab=materials&kind=MATERIAL_REQUEST&create=1";
+                "#my-materials?create=1";
             });
             await expect(materialForm(page)).toHaveCount(0);
             assert.deepEqual(
@@ -630,7 +630,7 @@ test(
               [],
             );
             await page.evaluate(() => {
-              location.hash = "#requests?tab=materials&kind=MATERIAL_REQUEST";
+              location.hash = "#my-materials";
             });
             state.permissions = [...permissions];
             await page.reload();

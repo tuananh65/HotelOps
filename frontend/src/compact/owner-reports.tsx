@@ -109,13 +109,6 @@ export default function OwnerReports({
           <h1>
             {visible.find((t) => t[0] === report)?.[1] || "Báo cáo & Phân tích"}
           </h1>
-          <p>
-            {snapshot
-              ? "Số liệu hiện tại, không phải số dư lịch sử"
-              : report === "staffing"
-                ? "Nhân sự hiện tại và phân ca trong kỳ · Asia/Ho_Chi_Minh"
-                : "Lọc theo ngày tạo · các mốc hoàn thành và nghiệm thu được hiển thị riêng · Asia/Ho_Chi_Minh"}
-          </p>
         </PageTitle>
       )}
       {!onlyReport && (
@@ -329,7 +322,7 @@ export default function OwnerReports({
                               r.capacity,
                               r.capacity > 0
                                 ? `${Math.round((100 * r.assignedSlots) / r.capacity)}% (${r.assignedSlots}/${r.capacity})`
-                                : "—",
+                                : null,
                               r.underfilledShifts,
                               r.completedTasks,
                             ].map((v, i) => (
@@ -371,7 +364,7 @@ export default function OwnerReports({
                           <td>{r.branch}</td>
                           <td>
                             {r.title}
-                            <small>{r.code}</small>
+                            {r.code && <small>{r.code}</small>}
                           </td>
                           <td>
                             <Badge
@@ -390,7 +383,7 @@ export default function OwnerReports({
                           <td>
                             {r.quantity != null
                               ? `${r.quantity} ${r.unit || ""}`
-                              : "—"}
+                              : null}
                           </td>
                           <td>
                             {r.kind === "PREVENTIVE" ? (
@@ -423,21 +416,16 @@ export default function OwnerReports({
       {id && (
         <Dialog
           className="room-drawer"
-          title="Kế hoạch bảo trì"
+          title={detail.data?.template.title || "Kế hoạch bảo trì"}
           close={() => setId(null)}
         >
           <State {...detail}>
             {detail.data && (
               <>
-                <h2>{detail.data.template.title}</h2>
-                <p>
-                  {detail.data.template.code} · {detail.data.template.frequency}{" "}
-                  · {detail.data.template.frequencyInterval}
-                </p>
-                <p>{detail.data.template.instruction}</p>
-                <p>
-                  Lần tiếp theo: {timestamp(detail.data.template.nextDueAt)}
-                </p>
+                {detail.data.template.instruction && <div><strong>Hướng dẫn</strong> {detail.data.template.instruction}</div>}
+                {detail.data.template.nextDueAt && (
+                  <div>Lần tiếp theo: {timestamp(detail.data.template.nextDueAt)}</div>
+                )}
                 <h3>Các công việc đã phát sinh</h3>
                 {detail.data.occurrences.map((w: Row) => (
                   <a

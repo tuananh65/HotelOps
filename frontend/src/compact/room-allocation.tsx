@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { api, fields, message, type Row } from "./api";
 import { useAuth } from "./auth";
 import { AlertPopup } from "./alert-popup";
-import { Dialog, State, useQuery, label } from "./ui";
+import { Badge, Dialog, State, useQuery } from "./ui";
 
 
 export default function RoomAllocation({
@@ -216,12 +216,12 @@ function RoomDeliveryProgress({ documentId, rooms }: { documentId: number; rooms
   return <section>
     <State {...query} retry={() => refresh(n => n + 1)}>
       {document && <>
-        <p>Phòng {rooms.find(r => r.roomId === document.receivingRoomId)?.code || document.receivingRoomId} · {label(document.status)}</p>
-        <table><thead><tr><th>Đề nghị</th><th>Được duyệt</th><th>Đã giao</th><th>Còn được cấp</th></tr></thead>
+        <p>Phòng {rooms.find(r => r.roomId === document.receivingRoomId)?.code || document.receivingRoomId} · <Badge value={document.status} /></p>
+        <table><thead><tr><th>Đề nghị</th><th>Đã giao</th><th>Còn được cấp</th></tr></thead>
           <tbody>{fields(query.data?.lines).map(line => {
             const issued = Number(progress.find(row => row.lineId === line.lineId)?.issuedBaseQty || 0);
             const approved = Number(line.approvedQty || 0) * Number(line.conversionFactor || 1);
-            return <tr key={line.lineId}><td>{line.requestedQty ?? line.actualQty}</td><td>{line.approvedQty ?? "Chờ duyệt"}</td><td>{issued}</td><td>{Math.max(0, approved - issued)}</td></tr>;
+            return <tr key={line.lineId}><td>{line.requestedQty ?? line.actualQty}</td><td>{issued}</td><td>{Math.max(0, approved - issued)}</td></tr>;
           })}</tbody></table>
         <a href={`#fulfillment?id=${documentId}`}>Tiếp tục theo phiếu hiện có</a>
       </>}

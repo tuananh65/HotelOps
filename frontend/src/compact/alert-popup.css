@@ -120,15 +120,15 @@ dialog.confirmation-popup {
   color: white;
 }
 .confirmation-actions > button.confirm-cancel {
-  background: #b42318;
-  border-color: #b42318;
-  color: white;
+  background: #fff;
+  border-color: #a7bdb9;
+  color: #193d39;
 }
 .confirmation-actions > button.confirm-accept:hover {
   background: #184f48;
 }
 .confirmation-actions > button.confirm-cancel:hover {
-  background: #912018;
+  background: #edf5f3;
 }
 
 .alert-popup.warning {

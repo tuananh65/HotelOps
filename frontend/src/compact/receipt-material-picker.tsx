@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { api, message, type Row } from "./api";
 import { Dialog } from "./ui";
+import ReceiptMaterialChecklist from "./receipt-material-checklist";
+import { receiptLines, type ReceiptSelection } from "./receipt-lines";
 
 export default function ReceiptMaterialPicker({
   doc,
@@ -17,47 +19,40 @@ export default function ReceiptMaterialPicker({
   close: () => void;
   changed: () => void;
 }) {
-  const [selected, setSelected] = useState<Record<number, string>>({});
+  const [selected, setSelected] = useState<ReceiptSelection>({});
   const [saved, setSaved] = useState<number[]>([]);
-  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const guard = useRef(false);
   const version = useRef(doc.rowVersion);
   const choices = items.filter(
-    (i) =>
-      i.isActive !== false &&
-      !existing.some((l) => l.itemId === i.itemId) &&
-      !saved.includes(i.itemId),
+    (item) =>
+      item.isActive !== false &&
+      !existing.some((line) => line.itemId === item.itemId) &&
+      !saved.includes(item.itemId),
   );
-  const entries = Object.entries(selected);
-  const invalid =
-    !entries.length ||
-    entries.some(
-      ([, qty]) => !Number.isSafeInteger(Number(qty)) || Number(qty) < 1,
-    );
+  const lines = receiptLines(selected, choices);
+
   async function save() {
-    if (guard.current || invalid || uncertain) return;
+    if (guard.current || !lines || uncertain || importing) return;
     guard.current = true;
     setBusy(true);
     setError("");
     try {
-      for (const [id, quantity] of entries) {
-        const item = items.find((i) => i.itemId === Number(id))!;
+      for (const line of lines) {
         const result = await api(`documents/${doc.documentId}/lines`, {
           rowVersion: version.current,
-          itemId: item.itemId,
-          unitId: item.baseUnitId,
-          quantity: Number(quantity),
+          ...line,
           unitCost: null,
           sourceLineId: null,
         });
         version.current = result.document.fields.rowVersion;
-        setSaved((old) => [...old, item.itemId]);
+        setSaved((old) => [...old, line.itemId]);
         setSelected((old) => {
           const next = { ...old };
-          delete next[item.itemId];
+          delete next[line.itemId];
           return next;
         });
       }
@@ -74,106 +69,35 @@ export default function ReceiptMaterialPicker({
       setBusy(false);
     }
   }
+
   return (
-    <Dialog
-      title="Chọn vật tư nhập kho"
-      close={() => {
-        if (!busy) close();
-      }}
-    >
+    <Dialog title="Chọn vật tư nhập kho" close={close} closeDisabled={busy}>
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
+        className="receipt-picker-form"
+        onSubmit={(event) => {
+          event.preventDefault();
           void save();
         }}
       >
-        <label>
-          Tìm vật tư
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <div className="table-scroll">
-          <table className="mobile-records">
-            <thead>
-              <tr>
-                <th>Chọn</th>
-                <th>Vật tư</th>
-                <th>Số lượng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {choices
-                .filter((i) =>
-                  `${i.name} ${i.code}`
-                    .toLocaleLowerCase("vi")
-                    .includes(search.toLocaleLowerCase("vi")),
-                )
-                .map((i) => (
-                  <tr key={i.itemId}>
-                    <td data-label="Chọn">
-                      <input
-                        type="checkbox"
-                        disabled={busy || uncertain}
-                        aria-label={`Chọn ${i.name}`}
-                        checked={selected[i.itemId] !== undefined}
-                        onChange={(e) =>
-                          setSelected((old) => {
-                            const next = { ...old };
-                            if (e.target.checked) next[i.itemId] = "1";
-                            else delete next[i.itemId];
-                            return next;
-                          })
-                        }
-                      />
-                    </td>
-                    <td data-label="Vật tư">
-                      {i.name}
-                      <small>
-                        {
-                          references.find((u) => u.referenceId === i.baseUnitId)
-                            ?.name
-                        }
-                      </small>
-                    </td>
-                    <td data-label="Số lượng">
-                      <input
-                        aria-label={`Số lượng ${i.name}`}
-                        type="number"
-                        min="1"
-                        step="1"
-                        required={selected[i.itemId] !== undefined}
-                        disabled={
-                          busy || uncertain || selected[i.itemId] === undefined
-                        }
-                        value={selected[i.itemId] ?? ""}
-                        onChange={(e) =>
-                          setSelected((old) => ({
-                            ...old,
-                            [i.itemId]: e.target.value,
-                          }))
-                        }
-                      />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-        {!choices.length && (
-          <p>
-            Đã thêm tất cả vật tư. Bạn có thể sửa số lượng trong chi tiết phiếu.
+        <ReceiptMaterialChecklist
+          items={choices}
+          references={references}
+          selected={selected}
+          onChange={setSelected}
+          disabled={busy || uncertain}
+          onImportStateChange={setImporting}
+        />
+        {error && (
+          <p className="receipt-error" role="alert">
+            {error}
           </p>
         )}
-        {error && <p role="alert">{error}</p>}
         <div className="actions">
-          <button className="primary" disabled={busy || invalid || uncertain}>
-            Thêm {entries.length} vật tư
-          </button>
-          <button type="button" disabled={busy} onClick={close}>
-            Đóng
+          <button
+            className="primary"
+            disabled={busy || !lines || uncertain || importing}
+          >
+            {busy ? "Đang lưu…" : `Thêm ${Object.keys(selected).length} vật tư`}
           </button>
         </div>
       </form>

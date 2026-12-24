@@ -6,22 +6,21 @@ a.button-link.back-navigation {
   gap: 8px;
   padding: 8px 14px;
   min-height: 36px;
-  background: #174c87;
-  border: 1px solid #174c87;
+  background: #dcf3e5;
+  border: 1px solid #8dc9a8;
   border-radius: 8px;
-  color: #ffffff;
+  color: #145638;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 2px 4px #174c8726;
   white-space: normal;
 }
 button.back-navigation:hover:not(:disabled),
 a.button-link.back-navigation:hover {
-  background: #103965;
-  border-color: #103965;
-  color: #ffffff;
+  background: #c4ead3;
+  border-color: #47996b;
+  color: #10462e;
 }
 .back-navigation:focus-visible {
-  outline: 3px solid #60a5fa;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }

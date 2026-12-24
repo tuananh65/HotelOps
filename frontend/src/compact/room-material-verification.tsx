@@ -122,7 +122,7 @@ export default function RoomMaterialVerification({
                           data.confirmed,
                           data.historical,
                         ) === null
-                          ? "—"
+                          ? null
                           : supplyQuantity(
                               materialQuantity(
                                 line,

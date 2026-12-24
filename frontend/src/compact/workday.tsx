@@ -4,6 +4,7 @@ import PageTitle from "./page-title";
 import { useEffect, useState } from "react";
 import ShiftSupplyBalances from "./shift-supply-balances";
 import WorkdayAssignment from "./workday-assignment";
+import WorkdayCancellation from "./workday-cancellation";
 import WorkdaySettings from "./workday-settings";
 import type { WorkdayCalendar } from "./workday-scheduling";
 import {
@@ -11,7 +12,7 @@ import {
   audienceKey,
   hoursText,
   housekeepingCycleRequired,
-  housekeepingConflicts,
+  shiftConfigurationConflicts,
   protectedCycles,
   shiftAudiences,
   shiftTime as time,
@@ -20,14 +21,64 @@ import {
 } from "./workday-scheduling";
 import { api, action, dateKey, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
+import { canViewDetailHistory } from "./detail-history";
 import { Badge, Dialog, Empty, History, State, useQuery } from "./ui";
 import { ShiftBlockers, ShiftEndConfirmation } from "./shift-end-confirmation";
 const visibleAssignment = (assignment: Row) =>
   assignment.status !== "CANCELLED" || assignment.expiredWithoutStart === true;
-const assignmentStatus = (assignment: Row) =>
-  assignment.expiredWithoutStart === true
-    ? "Đã kết thúc · chưa vào ca"
-    : assignment.status;
+
+const startBlockMessages = {
+  WORK_AND_SUPPLIES: {
+    reason: "còn việc và vật tư",
+    guidance: "Hoàn thành hoặc bàn giao công việc, sau đó kết thúc ca cũ và đối soát vật tư với thủ kho.",
+  },
+  WORK_OPEN: {
+    reason: "còn việc dở dang",
+    guidance: "Hoàn thành hoặc bàn giao công việc còn lại của ca cũ.",
+  },
+  SUPPLIES_OPEN: {
+    reason: "còn vật tư",
+    guidance: "Kết thúc ca cũ và đối soát vật tư với thủ kho.",
+  },
+  SUPPLY_VERIFICATION_PENDING: {
+    reason: "còn vật tư chờ xác minh",
+    guidance: "Liên hệ thủ kho để xác minh vật tư của ca cũ.",
+  },
+  OTHER_BRANCH_SHIFT: {
+    reason: "đang mở ở chi nhánh khác",
+    guidance: "Kiểm tra lịch và kết thúc ca ở chi nhánh đó.",
+  },
+  PREVIOUS_SHIFT_OPEN: {
+    reason: "chưa kết thúc",
+    guidance: "Kiểm tra và kết thúc ca cũ.",
+  },
+};
+type StartBlock = { code: keyof typeof startBlockMessages; workDate: string | null };
+
+function AssignmentStatus({
+  assignment,
+  blocks,
+  showGuidance = false,
+}: {
+  assignment: Row;
+  blocks?: Record<string, StartBlock>;
+  showGuidance?: boolean;
+}) {
+  if (assignment.expiredWithoutStart === true)
+    return <Badge value="Đã kết thúc · chưa vào ca" />;
+  const block = assignment.status === "PLANNED" ? blocks?.[assignment.assignmentId] : undefined;
+  const message = block && startBlockMessages[block.code];
+  if (!message) return <Badge value={assignment.status} />;
+  const reason = `Ca ${calendarDate(block.workDate) || "trước"} ${message.reason}`;
+  return (
+    <span>
+      <Badge value="BLOCKED" text="Chưa vào ca" />
+      <br />
+      {showGuidance ? `${reason}. ${message.guidance}` : <small>{reason}</small>}
+    </span>
+  );
+}
+
 function days(start: string) {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(`${start}T12:00:00`);
@@ -53,6 +104,7 @@ export default function Workday() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [settings, setSettings] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [showHistorical, setShowHistorical] = useState(
     initial.history ?? false,
   );
@@ -61,6 +113,7 @@ export default function Workday() {
     const timer = window.setInterval(() => {
       if (
         !settings &&
+        !cancelling &&
         !pending &&
         !slot &&
         !detail &&
@@ -69,11 +122,12 @@ export default function Workday() {
         bump((n) => n + 1);
     }, 30000);
     return () => window.clearInterval(timer);
-  }, [settings, pending, slot, detail]);
+  }, [settings, cancelling, pending, slot, detail]);
   useEffect(() => {
     setSlot(null);
     setDetail(null);
     setSettings(false);
+    setCancelling(false);
     setEnding(null);
     setError("");
     setNotice("");
@@ -93,12 +147,14 @@ export default function Workday() {
   const visibleShifts = shifts.filter(
     (s: Row) => audienceKey(s) === selectedAudience,
   );
+  const shiftConflicts = data?.canManage ? shiftConfigurationConflicts(visibleShifts) : [];
   const incompleteHousekeepingCycle =
     data?.canManage &&
     visibleShifts[0]?.roleCode === "HK_STAFF" &&
     !protectedCycles(visibleShifts).has(selectedAudience);
+  const showHistory = canViewDetailHistory(profile.roles, branch);
   const history = useQuery<Row[]>(
-    detail ? `workday/assignments/${detail.assignmentId}/history` : null,
+    detail && showHistory ? `workday/assignments/${detail.assignmentId}/history` : null,
     revision,
   );
   async function mutate(path: string, body: Row) {
@@ -166,10 +222,6 @@ export default function Workday() {
       <div className="page-heading workday-controls">
         <PageTitle>
           <h1>Lịch làm việc</h1>
-          <p>
-            Ca tự có hiệu lực trong giờ được phân · Nhân viên buồng phòng chủ
-            động kết thúc ca và hoàn phần vật tư còn giữ về kho
-          </p>
         </PageTitle>
         {data?.canManage && (
           <label className="workday-audience">
@@ -193,6 +245,19 @@ export default function Workday() {
           </label>
         )}
         <div className="toolbar">
+          {data?.canManage && visibleShifts.length > 0 && (
+            <button
+              className="shift-delete"
+              disabled={query.loading}
+              onClick={() => {
+                setError("");
+                setNotice("");
+                setCancelling(true);
+              }}
+            >
+              Hủy phân ca hàng loạt
+            </button>
+          )}
           {data?.canManage && (
             <button
               onClick={() => {
@@ -203,6 +268,7 @@ export default function Workday() {
             </button>
           )}
           <button
+            className={data?.canManage ? "workday-nav" : undefined}
             disabled={query.loading}
             onClick={() => jump(data?.canManage ? -7 : -1)}
             aria-label={data?.canManage ? "Tuần trước" : "Ngày trước"}
@@ -217,13 +283,14 @@ export default function Workday() {
             onChange={(e) => setDate(e.target.value || dateKey())}
           />
           <button
+            className={data?.canManage ? "workday-nav" : undefined}
             disabled={query.loading}
             onClick={() => jump(data?.canManage ? 7 : 1)}
             aria-label={data?.canManage ? "Tuần sau" : "Ngày sau"}
           >
             {data?.canManage ? "Tuần sau" : "Ngày sau"} →
           </button>
-          <button onClick={() => setDate(data?.today || dateKey())}>
+          <button className={data?.canManage ? "workday-nav" : undefined} onClick={() => setDate(data?.today || dateKey())}>
             Hôm nay
           </button>
         </div>
@@ -263,7 +330,7 @@ export default function Workday() {
                 </div>
                 {shift.canEnd && (
                   <button
-                    className="primary"
+                    className="end-shift-button"
                     disabled={pending}
                     onClick={() => setEnding(shift)}
                   >
@@ -292,7 +359,8 @@ export default function Workday() {
               <section key={shift.assignmentId} className="panel" role="status">
                 <h3>{shift.name} · Còn vật tư cần đối soát</h3>
                 <p>
-                  Đã kết thúc: {timestamp(shift.endedAt)}. Liên hệ thủ kho để
+                  {timestamp(shift.endedAt) && `Đã kết thúc: ${timestamp(shift.endedAt)}. `}
+                  Liên hệ thủ kho để
                   đối soát và xác nhận vật tư thực trả.
                 </p>
               </section>
@@ -330,10 +398,10 @@ export default function Workday() {
               Ngày lịch là ngày bắt đầu ca. Ca qua đêm tiếp tục sang ngày hôm
               sau.
             </p>
-            {incompleteHousekeepingCycle && (
+            {(incompleteHousekeepingCycle || shiftConflicts.length > 0) && (
               <div role="alert">
-                <p>{housekeepingCycleRequired}</p>
-                {housekeepingConflicts(visibleShifts).map((text, index) => <p key={index}>{text}</p>)}
+                {incompleteHousekeepingCycle && <p>{housekeepingCycleRequired}</p>}
+                {shiftConflicts.map((text, index) => <p key={index}>{text}</p>)}
                 <button onClick={openSettings}>Kiểm tra cấu hình ca</button>
               </div>
             )}
@@ -415,7 +483,7 @@ export default function Workday() {
                                         "Chưa ghi nhận tầng (lịch cũ)"}
                                     </small>
                                   )}
-                                  <Badge value={assignmentStatus(a)} />
+                                  <AssignmentStatus assignment={a} blocks={data.startBlocks} />
                                 </button>
                               ))}
                               {s.isActive &&
@@ -438,6 +506,7 @@ export default function Workday() {
                                       setSlot({
                                         ...s,
                                         date: d,
+                                        today: data.today,
                                         currentMinute: data.currentMinute,
                                       });
                                     }}
@@ -476,7 +545,6 @@ export default function Workday() {
                         <p>
                           {time(s.startMinute)}–{time(s.endMinute)}
                         </p>
-                        <Badge value={assignmentStatus(a)} />
                         {calendar.data?.markers
                           .filter((m) => m.date === a.workDate)
                           .map((m) => (
@@ -488,7 +556,8 @@ export default function Workday() {
                             </small>
                           ))}
                       </div>
-                      <div className="toolbar">
+                      <div className="status-actions">
+                        <AssignmentStatus assignment={a} blocks={data.startBlocks} />
                         <button onClick={() => setDetail(a)}>Chi tiết</button>
                       </div>
                     </article>
@@ -502,13 +571,34 @@ export default function Workday() {
           </>
         )}
       </State>
+      {cancelling && data?.canManage && visibleShifts.length > 0 && (
+        <WorkdayCancellation
+          branch={branch}
+          date={date}
+          shifts={visibleShifts}
+          close={() => {
+            setCancelling(false);
+            bump((x) => x + 1);
+          }}
+          saved={(count) => {
+            setCancelling(false);
+            setNotice(`Đã hủy ${count} lượt phân công.`);
+            window.dispatchEvent(new Event("compact:shift-required"));
+            bump((x) => x + 1);
+          }}
+        />
+      )}
       {slot && slot.roleCode !== "OPERATION_MANAGER" && (
         <WorkdayAssignment
           key={`${branch}:${slot.shiftId}:${slot.date}`}
           slot={slot}
-          today={data.today}
+          today={slot.today}
           branch={branch}
           close={() => setSlot(null)}
+          openSettings={() => {
+            setSlot(null);
+            openSettings();
+          }}
           invalidate={() => bump((x) => x + 1)}
           saved={(count) => {
             setSlot(null);
@@ -539,7 +629,7 @@ export default function Workday() {
           )}
           <p>
             {calendarDate(detail.workDate)} ·{" "}
-            <Badge value={assignmentStatus(detail)} />
+            <AssignmentStatus assignment={detail} blocks={data?.startBlocks} showGuidance />
           </p>
           {detail.expiredWithoutStart === true && (
             <p>
@@ -547,11 +637,8 @@ export default function Workday() {
               viên chưa vào ca; không ghi nhận thời gian làm việc.
             </p>
           )}
-          <p>
-            Bắt đầu: {timestamp(detail.startedAt)}
-            <br />
-            Kết thúc: {timestamp(detail.endedAt)}
-          </p>
+          {timestamp(detail.startedAt) && <p>Bắt đầu: {timestamp(detail.startedAt)}</p>}
+          {timestamp(detail.endedAt) && <p>Kết thúc: {timestamp(detail.endedAt)}</p>}
           {data?.canManage && detail.status === "PLANNED" && (
             <form
               onSubmit={(e) => {
@@ -567,19 +654,23 @@ export default function Workday() {
                 Lý do hủy ca
                 <textarea name="reason" required maxLength={2000} />
               </label>
-              <button disabled={pending}>Hủy phân công</button>
+              <button className="shift-delete" disabled={pending}>Hủy phân công</button>
             </form>
           )}
-          <h3>Lịch sử</h3>
-          <State {...history}>
-            <History
-              rows={(history.data || []).map((row: Row) =>
-                row.action === "AUTO_CANCEL_EXPIRED"
-                  ? { ...row, action: "Tự động kết thúc ca chưa bắt đầu" }
-                  : row,
-              )}
-            />
-          </State>
+          {showHistory && (
+            <>
+              <h3>Lịch sử</h3>
+              <State {...history}>
+                <History
+                  rows={(history.data || []).map((row: Row) =>
+                    row.action === "AUTO_CANCEL_EXPIRED"
+                      ? { ...row, action: "Tự động kết thúc ca chưa bắt đầu" }
+                      : row,
+                  )}
+                />
+              </State>
+            </>
+          )}
           {error && <AlertPopup>{error}</AlertPopup>}
         </Dialog>
       )}

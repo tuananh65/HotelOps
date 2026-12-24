@@ -21,7 +21,17 @@ function compile(file) {
   }).outputText;
 }
 const compiled = compile("room-issues.tsx");
-function render(overrides = {}) {
+const ui = {};
+vm.runInNewContext(compile("ui.tsx"), {
+  exports: ui,
+  require: (id) => {
+    if (id === "./status-colors") return require("../src/compact/status-colors.ts");
+    if (id === "./asset-presentation") return require("../src/compact/asset-presentation.ts");
+    if (id === "react" || id === "react/jsx-runtime") return require(id);
+    return {};
+  },
+});
+function render(overrides = {}, role = "HOUSEKEEPING_SUPERVISOR") {
   const data = {
     info: { reusable: true, kind: "BROKEN", quantity: 3, objectName: "Linen" },
     work: { fields: { title: "Incident", rowVersion: "v1", status: "OPEN" } },
@@ -45,13 +55,14 @@ function render(overrides = {}) {
     require: (id) => {
       if (id === "react" || id === "react/jsx-runtime") return require(id);
       if (id.endsWith(".css")) return {};
+      if (id === "./detail-text") return require("../src/compact/detail-text.ts");
       if (id === "./auth")
         return {
           useAuth: () => ({
             branch: 1,
             can: () => true,
             profile: {
-              roles: [{ code: "HOUSEKEEPING_SUPERVISOR", branchId: 1 }],
+              roles: [{ code: role, branchId: 1 }],
               memberships: [],
               user: { fields: { userId: 3 } },
             },
@@ -65,6 +76,7 @@ function render(overrides = {}) {
         };
       if (id === "./ui")
         return {
+          Badge: ui.Badge,
           Dialog: pass,
           State: pass,
           Empty: pass,
@@ -92,6 +104,24 @@ function render(overrides = {}) {
     React.createElement(exports.default, { detailOnly: true, selectedId: 9 }),
   );
 }
+test("the current repair determines the manager decision link and room issue status", () => {
+  const detail = {
+    info: { kind: "BROKEN", objectName: "Điều hòa" },
+    stage: "ROOM_ISSUE_REPAIR_CREATED",
+    maintenance: [
+      { workId: 15, result: "FAIL", status: "COMPLETED", replacementState: "REPLACEMENT_CONFIRMED" },
+      { workId: 12, result: "FAIL", status: "CANCELLED", replacementState: "REPLACEMENT_REJECTED" },
+    ],
+  };
+  const html = render(detail, "OPERATION_MANAGER");
+  assert.match(html, /Chờ OM xử lý/);
+  assert.match(html, /#requests\?domain=replacement&amp;id=15/);
+  assert.doesNotMatch(render(detail), /#requests\?domain=replacement/);
+  detail.maintenance[0].replacementState = "REPLACEMENT_APPROVED";
+  assert.match(render(detail, "OPERATION_MANAGER"), /#assets\?replacement=15/);
+  detail.stage = "ROOM_ISSUE_INSPECTION_REQUESTED";
+  assert.doesNotMatch(render(detail, "OPERATION_MANAGER"), /#assets\?replacement/);
+});
 test("warehouse requests replacement for separate approval and physical issue", () => {
   const html = render();
   assert.doesNotMatch(html, /name="returnedQuantity"/);
@@ -166,7 +196,7 @@ test("lost assets offer condition recovery before a room move", () => {
   const pass = ({ children }) => children;
   function detail(conditionCode) {
     const asset = {
-      fields: { assetId: 9, name: "TV", conditionCode, isActive: true },
+      fields: { assetId: 9, name: "TV", conditionCode, isActive: true, serialNumber: " — ", assetCode: "TV-9" },
     };
     const exports = {};
     vm.runInNewContext(assets, {
@@ -188,6 +218,7 @@ test("lost assets offer condition recovery before a room move", () => {
           };
         if (id === "./ui")
           return {
+            Badge: ui.Badge,
             Dialog: pass,
             State: pass,
             History: () => null,
@@ -198,6 +229,8 @@ test("lost assets offer condition recovery before a room move", () => {
           };
         if (id === "./use-catalog-rows")
           return { useCatalogRows: () => ({ data: [] }) };
+        if (id === "./detail-text") return require("../src/compact/detail-text.ts");
+        if (id === "./detail-history") return require("../src/compact/detail-history.ts");
         if (id === "./api") return { fields: () => [] };
         if (id === "./asset-presentation")
           return { assetConditionLabel: String };
@@ -208,6 +241,8 @@ test("lost assets offer condition recovery before a room move", () => {
     return renderToStaticMarkup(React.createElement(exports.default));
   }
   const lost = detail("LOST");
+  assert.doesNotMatch(lost, /<dt>Số máy<\/dt>/);
+  assert.match(lost, /<dd>TV-9<\/dd>/);
   assert.doesNotMatch(lost, />Di chuyển<|Đang sử dụng/);
   assert.match(lost, />Cập nhật tình trạng</);
   assert.match(lost, /Khi tìm thấy tài sản/);

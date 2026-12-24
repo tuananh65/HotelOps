@@ -512,9 +512,7 @@ try {
   await expect(page.locator(".room-tile")).toHaveCount(0);
   assert(!reads.some((r) => r.path === "rooms"));
   await open("work");
-  await expect(page.locator(".topbar")).toContainText(
-    "Công việc vận hành được giao cho bạn",
-  );
+  await expect(page.locator(".topbar-heading p")).toHaveCount(0);
   assert(
     reads.some(
       (r) =>

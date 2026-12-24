@@ -6,6 +6,7 @@ import {
   dispatchPath,
   dispatchReason,
   dispatchTime,
+  isCleaningRoomConflict,
   type DispatchCandidate,
   type DispatchResult,
 } from "./cleaning-dispatch";
@@ -14,6 +15,7 @@ export default function CleaningDispatchFields({
   roomId,
   workId,
   parentWorkId,
+  handoverRequesterId,
   name = "assigneeUserId",
   revision,
   pending,
@@ -25,6 +27,7 @@ export default function CleaningDispatchFields({
   roomId?: number;
   workId?: number;
   parentWorkId?: number;
+  handoverRequesterId?: number;
   name?: string;
   revision: number;
   pending: boolean;
@@ -34,7 +37,6 @@ export default function CleaningDispatchFields({
   onHint?: (message: string) => void;
 }) {
   const { branch } = useAuth();
-  const [duration, setDuration] = useState(30);
   const [support, setSupport] = useState(initialSupport);
   const [retry, refresh] = useState(0);
   const path = dispatchPath({
@@ -42,7 +44,6 @@ export default function CleaningDispatchFields({
     roomId,
     workId,
     parentWorkId,
-    durationMinutes: duration,
     support,
   });
   useEffect(() => {
@@ -53,26 +54,8 @@ export default function CleaningDispatchFields({
   return (
     <section
       className="cleaning-dispatch-fields"
-      aria-label="Chọn nhân viên theo thời lượng"
+      aria-label="Phân công dọn phòng"
     >
-      <fieldset className="duration-options" disabled={pending}>
-        <legend>Thời lượng dọn từ giờ bắt đầu dự kiến</legend>
-        <div>
-          {[20, 25, 30].map((minutes) => (
-            <label key={minutes}>
-              <input
-                type="radio"
-                name="durationMinutes"
-                value={minutes}
-                checked={duration === minutes}
-                onChange={() => setDuration(minutes)}
-                required
-              />
-              {minutes} phút
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <strong>{support ? "Giao cho nhân viên hỗ trợ khác tầng" : "Giao cho nhân viên phụ trách tầng"}</strong>
       <label className="dispatch-support-choice">
         <input
@@ -93,6 +76,7 @@ export default function CleaningDispatchFields({
         key={`${path}:${revision}:${retry}`}
         path={path}
         support={support}
+        handoverRequesterId={handoverRequesterId}
         name={name}
         pending={pending}
         onReady={onReady}
@@ -116,6 +100,7 @@ function workload(person: DispatchCandidate) {
 function DispatchAssignee({
   path,
   support,
+  handoverRequesterId,
   name,
   pending,
   onReady,
@@ -125,6 +110,7 @@ function DispatchAssignee({
 }: {
   path: string | null;
   support: boolean;
+  handoverRequesterId?: number;
   name: string;
   pending: boolean;
   onReady: (ready: boolean) => void;
@@ -139,7 +125,8 @@ function DispatchAssignee({
   } | null>(null);
   const data = !query.loading && !query.error ? query.data : undefined;
   const pool = data?.candidates.filter((person) => person.isSupport === support) ?? [];
-  const candidates = pool.filter((person) => !person.unavailableReason);
+  const requester = pool.find((person) => person.userId === handoverRequesterId);
+  const candidates = pool.filter((person) => !person.unavailableReason && person !== requester);
   const idle = candidates.filter((person) => !person.isBusy);
   const selected = support
     ? selection?.data === data
@@ -148,7 +135,7 @@ function DispatchAssignee({
     : (idle[0] ?? candidates[0]);
   const hint = support && candidates.length ? "Chọn nhân viên hỗ trợ để xác nhận." : "";
   const roomConflict = !!onRoomConflict && query.error instanceof ApiError &&
-    ["ROOM_NO_LONGER_NEEDS_CLEANING", "ROOM_UNAVAILABLE", "CLEANING_ALREADY_ACTIVE"].includes(query.error.code);
+    isCleaningRoomConflict(query.error.code);
   useEffect(() => {
     if (roomConflict) onRoomConflict?.();
   }, [roomConflict, onRoomConflict]);
@@ -165,6 +152,7 @@ function DispatchAssignee({
         <Empty>Chọn phòng hoặc công việc gốc trước khi tìm nhân viên.</Empty>
       ) : (
         <State {...query} retry={retry}>
+          {data?.durationMinutes != null && <p>Thời gian dọn dự kiến: <strong>{data.durationMinutes} phút</strong></p>}
           {data?.returnBufferMinutes != null && (
             <p className="hint">Dành {data.returnBufferMinutes} phút cuối ca để trả đồ về kho.</p>
           )}
@@ -215,6 +203,9 @@ function DispatchAssignee({
               thúc dự kiến:{" "}
               {dispatchTime(selected.expectedEndAt, data!.timeZone)}
             </p>
+          )}
+          {requester && !requester.unavailableReason && (
+            <p className="hint">{requester.fullName} vừa đề nghị bàn giao việc này. Chọn người nhận khác.</p>
           )}
           {!candidates.length && (
             <Empty>

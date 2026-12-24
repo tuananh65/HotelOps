@@ -18,6 +18,7 @@ test("Login Forgot Password link opens identifier form and returns to Login", ()
         .waitFor();
       await p.getByRole("link", { name: "Quay lại đăng nhập" }).click();
       await p.waitForURL("**/login");
+      await p.locator("input[type=password]").waitFor();
       assert.equal(await p.locator("input[type=password]").count(), 1);
     },
     "/login",

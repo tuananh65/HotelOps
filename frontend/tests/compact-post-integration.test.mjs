@@ -4,9 +4,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
-async function fixture(component, props, respond, role = "HK_STAFF", granted = null) {
+async function fixture(component, props, respond, role = "HK_STAFF", granted = null, exportName = "default") {
   const bundle = await build({
-    stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import {useVietnameseValidation} from './src/compact/form-validation';import Component from './src/compact/${component}';function Fixture(){useVietnameseValidation(); const [revision,reopen] = React.useState(0); return <Auth><Component key={revision} {...${JSON.stringify(props)}} close={()=>{}} saved={id=>{window.saved=id;reopen(n=>n+1)}}/></Auth>;}createRoot(document.getElementById('root')).render(<Fixture/>);` },
+    stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import {useVietnameseValidation} from './src/compact/form-validation';import {${exportName} as Component} from './src/compact/${component}';function Fixture(){useVietnameseValidation(); const [revision,reopen] = React.useState(0); return <Auth><Component key={revision} {...${JSON.stringify(props)}} close={()=>{}} saved={id=>{window.saved=id;reopen(n=>n+1)}}/></Auth>;}createRoot(document.getElementById('root')).render(<Fixture/>);` },
     bundle: true, write: false, outfile: "test.js", format: "iife", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"test"', "import.meta.env": "{}" },
   });
@@ -56,6 +56,128 @@ for (const status of [400, 403]) test(`terminal ${status} clears loading and nev
     await expect(f.page.getByText(/Bạn cần được phân ca và đang trong giờ ca/)).toBeVisible();
     await f.page.getByRole("button", { name: "Thử lại", exact: true }).click();
     await expect.poll(() => reads).toBe(2);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("counting shift returns isolates employees and resumes after an uncertain line", async () => {
+  const row = { userId: 10, employee: "An", assignmentId: 15, canConfirm: true, quantity: 5, confirmed: 2, condition: "GOOD" };
+  const rows = [
+    { ...row, returnId: 51, itemName: "Dầu gội" },
+    { ...row, returnId: 52, itemName: "Khăn tắm", positionId: 19 },
+    { ...row, returnId: 53, itemName: "Xà phòng", assignmentId: 16 },
+    { ...row, returnId: 54, itemName: "Khăn mặt", userId: 11 },
+    { ...row, returnId: 55, itemName: "Dầu xả", canConfirm: false },
+    { ...row, returnId: 56, itemName: "Lược" },
+  ];
+  const writes = [];
+  const f = await fixture("material-handovers", { branch: 7, storekeeper: true }, (route, path) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: rows });
+    writes.push({path, body: route.request().postDataJSON()});
+    return writes.length === 2 ? route.fulfill({ status: 503, json: {title: "UNAVAILABLE"} }) : route.fulfill({json:{}});
+  }, "STOREKEEPER", ["STOCK_RETURN_POST"], "MaterialReturns");
+  try {
+    await f.page.locator("summary").click();
+    await f.page.getByRole("button", { name: /Xác nhận nhận đủ tất cả.*Ca #15 \(3\)/ }).click();
+    const dialog = f.page.getByRole("dialog");
+    await expect(dialog.getByRole("spinbutton")).toHaveCount(3);
+    const submit = dialog.getByRole("button", { name: "Xác nhận", exact: true });
+    const counted = dialog.getByRole("checkbox", { name: /đã kiểm đếm thực tế/ });
+    await expect(submit).toBeDisabled();
+    await expect(dialog.locator('[name="qty-51"]')).toHaveValue("3");
+    await counted.check();
+    await expect(submit).toBeEnabled();
+    await dialog.locator('[name="qty-51"]').fill("2");
+    await expect(submit).toBeDisabled();
+    await dialog.locator('[name="condition-52"]').selectOption("DIRTY");
+    await dialog.locator('[name="qty-56"]').fill("0");
+    await counted.check();
+    await submit.click();
+    await f.page.getByRole("button", { name: "Đóng thông báo" }).click();
+    await expect(dialog.locator('[name="qty-52"]')).toBeDisabled();
+    await expect(counted).toBeDisabled();
+    await submit.click();
+    await expect(dialog).toHaveCount(0);
+    assert.equal(writes.length, 3);
+    assert.match(writes[0].path, /returns\/51\/confirm$/);
+    assert.equal(writes[0].body.quantity, 2);
+    assert.match(writes[1].path, /returns\/52\/confirm$/);
+    assert.equal(writes[1].body.condition, "DIRTY");
+    assert.deepEqual(writes[1], writes[2]);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("receipt conflict reloads outstanding quantities and preserves valid entries for a new operation", async () => {
+  const writes = [];
+  let reads = 0;
+  const f = await fixture("material-handovers", { branch: 7 }, (route, path) => {
+    if (path.endsWith("/workspace/options")) return route.fulfill({ json: options });
+    if (route.request().method() === "GET") {
+      reads++;
+      return route.fulfill({ json: writes.length > 1 ? [] : [{
+        documentId: 42, postedAt: "2026-12-08T09:00:00Z",
+        lines: [
+          { lineId: 51, itemId: 21, issued: 5, received: reads === 1 ? 0 : 3, outstanding: reads === 1 ? 5 : 2 },
+          { lineId: 52, itemId: 22, issued: 4, received: 0, outstanding: 4 },
+        ],
+      }] });
+    }
+    writes.push(route.request().postDataJSON());
+    return writes.length === 1
+      ? route.fulfill({ status: 409, json: { title: "RECEIPT_EXCEEDS_OUTSTANDING" } })
+      : route.fulfill({ json: {} });
+  });
+  try {
+    await f.page.locator("summary").click();
+    await f.page.getByRole("button", { name: "Xác nhận thực nhận" }).click();
+    await expect(f.page.getByText("Vật tư chờ nhận thực tế")).toHaveCount(0);
+    await expect(f.page.getByText("Tải lại bàn giao")).toHaveCount(0);
+    const dialog = f.page.getByRole("dialog");
+    const first = dialog.locator('[name="line-51"]');
+    const second = dialog.locator('[name="line-52"]');
+    const reason = dialog.locator('[name="reason"]');
+    const submit = dialog.getByRole("button", { name: "Xác nhận", exact: true });
+    await expect(first).toHaveValue("5");
+    await expect(second).toHaveValue("4");
+    await second.fill("3");
+    await reason.fill("Thiếu một khăn");
+    await submit.click();
+    await f.page.getByRole("button", { name: "Đóng thông báo" }).click();
+    await expect(first).toHaveAttribute("max", "2");
+    await expect(first).toBeEditable();
+    await expect(first).toHaveValue("2");
+    await expect(second).toHaveValue("3");
+    await expect(reason).toHaveValue("Thiếu một khăn");
+    await submit.click();
+    await expect(dialog).toHaveCount(0);
+    assert.equal(writes.length, 2);
+    assert.notEqual(writes[1].operationKey, writes[0].operationKey);
+    assert.deepEqual(writes[1].lines, [{ lineId: 51, quantity: 2 }, { lineId: 52, quantity: 3 }]);
+    assert.equal(writes[1].discrepancyReason, "Thiếu một khăn");
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("personal refill displays available quantities and sends the selected keeper", async () => {
+  const writes = [];
+  const f = await fixture("personal-material-request", {initial: false}, (route, path) => {
+    if (path.endsWith("/refill-options")) return route.fulfill({json: {
+      ...options, items: options.items.map(i => ({...i, purpose:"PERSONAL"})),
+      availableQty: {22: 2}, storekeepers: [{userId: 51, fullName:"Mai"}],
+    }});
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({json:{documentId:44}});
+  });
+  try {
+    await f.page.getByRole("combobox", {name:"Thủ kho nhận thông báo"}).selectOption("51");
+    await f.page.getByRole("checkbox", { name: "Chọn Khăn lau", exact: true }).check();
+    await f.page.getByRole("spinbutton", {name:"Số lượng Khăn lau"}).fill("3");
+    await expect(f.page.getByText(/Kho còn 2 Cái có thể cấp. Không đủ/)).toBeVisible();
+    await f.page.getByRole("textbox", {name:"Lý do yêu cầu"}).fill("Cần khăn lau");
+    await f.page.getByRole("button", {name:"Gửi yêu cầu", exact:true}).click();
+    await expect.poll(() => writes.length).toBe(1);
+    assert.equal(writes[0].linenRecipientId, 51);
     assert.deepEqual(f.errors, []);
   } finally { await f.browser.close(); }
 });
@@ -271,7 +393,10 @@ for(const role of ["MAINTENANCE_STAFF","OPERATION_MANAGER","HOUSEKEEPING_SUPERVI
 
 test("HK workspace exposes current shift holdings and request history without management navigation",async()=>{
   const item={balanceId:1,itemId:21,name:"Dung dịch đang giữ",initialIssued:5,additionalIssued:2,used:3,returned:1,remaining:3,available:3};
-  const allocation={allocationId:1,assignmentId:15,status:"OPEN",items:[item]};
+  const gloves={...item,balanceId:2,itemId:22,code:"DEMO-ITEM-5",name:"Găng tay dùng một lần",initialIssued:4,additionalIssued:0,used:0,returned:0,remaining:4,available:4};
+  const mop={positionId:3,itemId:23,code:"CL-MOP",name:"Cây lau nhà",status:"STAFF_HOLDING",initialIssued:1,additionalIssued:0,used:0,returned:0,quantity:1};
+  const cloth={...mop,positionId:4,itemId:24,code:"CL-CLOTH",name:"Khăn lau",initialIssued:3,additionalIssued:2,used:1,returned:2,quantity:2};
+  const allocation={allocationId:1,assignmentId:15,status:"OPEN",items:[item,gloves],reusableItems:[mop,cloth]};
   const paths=[];const f=await fixture("personal-materials",{},(route,path)=>{
     paths.push(route.request().url());
     if(path.endsWith("/workday"))return route.fulfill({json:{active:{assignmentId:15,shiftId:4,name:"Ca hiện tại",status:"WORKING"},shifts:[{shiftId:4,roleCode:"HK_STAFF"}]}});
@@ -285,16 +410,28 @@ test("HK workspace exposes current shift holdings and request history without ma
     await expect(f.page.getByRole("button",{name:"Bổ sung vật tư giữa ca",exact:true})).toBeVisible();
     const holdings=f.page.getByRole("region",{name:"Vật tư đang giữ trong ca"});
     await expect(holdings.getByRole("row").filter({hasText:"Dung dịch đang giữ"}).getByRole("cell")).toHaveText(["Dung dịch đang giữ","5","2","3","1","3","Ghi nhận sử dụng"]);
-    await expect(holdings.getByRole("button",{name:"Ghi nhận sử dụng",exact:true})).toBeEnabled();
+    const stockRow=name=>holdings.getByRole("row").filter({hasText:name});
+    const quantities=name=>stockRow(name).locator("td[data-label]");
+    await expect(stockRow(item.name).getByRole("button",{name:"Ghi nhận sử dụng",exact:true})).toBeEnabled();
+    await expect(quantities(mop.name)).toHaveText(["1","0","0","0","1"]);
+    await expect(quantities(cloth.name)).toHaveText(["3","2","1","2","2"]);
+    await expect(quantities(gloves.name)).toHaveText(["4","0","0","0","4"]);
     await expect(holdings.getByText(/Vật tư ca trước|Lượt cấp đã đóng/)).toHaveCount(0);
+    Object.assign(gloves,{used:4,remaining:0,available:0});
+    Object.assign(mop,{returned:1,quantity:0});
+    await f.page.evaluate(() => window.dispatchEvent(new Event("compact:materials-changed")));
+    await expect(quantities(gloves.name)).toHaveText(["4","0","4","0","0"]);
+    await expect(quantities(mop.name)).toHaveText(["1","0","0","1","0"]);
+    await expect.poll(() => paths.filter(p => p.includes("/supplies/handovers?branchId=7")).length).toBeGreaterThan(1);
     await expect(f.page.getByRole("heading",{name:"Vật tư chờ nhận thực tế"})).toHaveCount(0);
+    await expect(holdings.getByText(/Kiểm đếm trước khi xác nhận|Tải lại bàn giao|Không còn phiếu chờ nhận/)).toHaveCount(0);
     await f.page.getByText("Lịch sử yêu cầu vật tư và đồ dùng phòng",{exact:true}).click();
     await expect(f.page.getByText(/Vật tư thật \(Thùng\): Yêu cầu 2 · Được duyệt 2 · Đã xuất 1/)).toBeVisible();
     const allocations=paths.filter(p=>p.includes("supplies/allocations?"));
     assert.ok(allocations.length>0);
     for(const path of allocations)assert.deepEqual(Object.fromEntries(new URL(path).searchParams),{branchId:"7",userId:"10",assignmentId:"15"});
     assert.ok(paths.some(p=>p.includes("workday?branchId=7")));
-    assert.ok(!paths.some(p=>/\/catalog\/|\/inventory\/|\/handovers|\/returns/.test(p)));assert.deepEqual(f.errors,[]);
+    assert.ok(!paths.some(p=>/\/catalog\/|\/inventory\/|\/returns/.test(p)));assert.deepEqual(f.errors,[]);
   }finally{await f.browser.close();}
 });
 

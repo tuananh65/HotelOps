@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { api, message, timestamp, type Row } from "./api";
+import { api, ApiError, message, timestamp, type Row } from "./api";
 import { EvidencePhoto } from "./cleaning-completion-report";
 import { AlertPopup } from "./alert-popup";
-import { State, useQuery, Empty, Dialog } from "./ui";
+import { Badge, State, useQuery, Empty, Dialog } from "./ui";
 const labels: Record<string, string> = {
   NONE: "Chưa có đề xuất",
   REPLACEMENT_PROPOSED: "Chờ giám sát xác nhận",
@@ -14,27 +14,31 @@ const labels: Record<string, string> = {
 
 export function ReplacementPanel({
   id,
+  showHistory,
   onSaved,
   installation = false,
 }: {
   id: number;
+  showHistory: boolean;
   onSaved?: () => void;
   installation?: boolean;
 }) {
   const [revision, bump] = useState(0),
     [error, setError] = useState(""),
     [pending, setPending] = useState(false),
+    [retry, setRetry] = useState<Row | null>(null),
     [rejecting, setRejecting] = useState(false),
     [approving, setApproving] = useState(false);
   const q = useQuery<Row>(`work/${id}/replacement`, revision);
   const d = q.data;
+  const locked = pending || !!retry;
   return (
     <section className="panel">
       <h3>Đề xuất thay mới thiết bị</h3>
       <State {...q}>
         {d && (
           <>
-            <p>{labels[d.state] || d.state}</p>
+            <p><Badge value={d.state} text={labels[d.state]} /></p>
             {d.technicianReason && (
               <section>
                 <strong>Không sửa được — đề xuất thay</strong>
@@ -47,7 +51,10 @@ export function ReplacementPanel({
                 </div>
               </section>
             )}
-            {d.history.map((h: Row, index: number) => {
+            {!showHistory && d.state === "REPLACEMENT_REJECTED" && d.history.at(-1)?.reason && (
+              <p>Lý do từ chối: {d.history.at(-1).reason}</p>
+            )}
+            {showHistory && d.history.map((h: Row, index: number) => {
               let snapshot: Row = {};
               try {
                 snapshot = JSON.parse(h.snapshotJson || "{}");
@@ -60,6 +67,22 @@ export function ReplacementPanel({
                   <small>{[h.actor, timestamp(h.occurredAt)].filter(Boolean).join(" · ")}</small>
                   {h.reason && <p>{h.reason}</p>}
                   {snapshot.Plan && <p>Phương án: {snapshot.Plan}</p>}
+                  {snapshot.PurchaseDocumentNumber && (
+                    <p>
+                      Nhà cung cấp: {snapshot.SupplierName}
+                      <br />
+                      Chi phí: {snapshot.PurchaseCostVnd.toLocaleString("vi-VN")} VND
+                      <br />
+                      Chứng từ mua: {snapshot.PurchaseDocumentNumber}
+                    </p>
+                  )}
+                  {snapshot.AssetRowVersion && (
+                    <p>
+                      Số máy: {snapshot.PreviousSerialNumber || "Chưa ghi"} → {snapshot.SerialNumber || "Chưa ghi"}
+                      <br />
+                      Bảo hành đến: {snapshot.PreviousWarrantyUntil || "Chưa ghi"} → {snapshot.WarrantyUntil || "Chưa ghi"}
+                    </p>
+                  )}
                   {snapshot.ReplacementAssetId && (
                     <p>Đã ghi nhận tài sản thay thế.</p>
                   )}
@@ -76,31 +99,54 @@ export function ReplacementPanel({
                   const button = (e.nativeEvent as SubmitEvent)
                     .submitter as HTMLButtonElement | null;
                   if (!button?.value || (button.value === "approve" && !approving)) return;
+                  const value = (key: string) => String(form.get(key) ?? "").trim();
+                  const purchase = button.value === "install" && d.assetRowVersion;
+                  const purchaseCostVnd = Number(value("purchaseCostVnd"));
+                  if (button.value === "reject" && !value("reason"))
+                    return setError("Nhập lý do từ chối.");
+                  if (purchase && !retry) {
+                    if (!value("supplierName")) return setError("Nhập tên nhà cung cấp.");
+                    if (!Number.isSafeInteger(purchaseCostVnd) || purchaseCostVnd <= 0)
+                      return setError("Nhập chi phí mua bằng số nguyên dương (VND).");
+                    if (!value("purchaseDocumentNumber")) return setError("Nhập mã hoặc số chứng từ mua.");
+                    if (!value("reason")) return setError("Nhập ghi chú lắp đặt.");
+                  }
+                  const body = retry ?? {
+                    rowVersion: d.rowVersion,
+                    operationKey: crypto.randomUUID(),
+                    reason: form.get("reason"),
+                    plan: form.get("plan"),
+                    ...(purchase ? {
+                      assetRowVersion: d.assetRowVersion,
+                      supplierName: value("supplierName"),
+                      purchaseCostVnd,
+                      purchaseDocumentNumber: value("purchaseDocumentNumber"),
+                      serialNumber: value("serialNumber") || null,
+                      warrantyUntil: form.get("warrantyUntil") || null,
+                    } : {}),
+                    replacementAssetId: form.get("asset") ? Number(form.get("asset")) : null,
+                  };
                   setPending(true);
                   setError("");
                   try {
-                    if (
-                      button.value === "reject" &&
-                      !String(form.get("reason") || "").trim()
-                    ) {
-                      setError("Nhập lý do từ chối.");
-                      return;
-                    }
-                    await api(`work/${id}/replacement/${button.value}`, {
-                      rowVersion: d.rowVersion,
-                      operationKey: crypto.randomUUID(),
-                      reason: form.get("reason"),
-                      plan: form.get("plan"),
-                      replacementAssetId: form.get("asset")
-                        ? Number(form.get("asset"))
-                        : null,
-                    });
+                    await api(`work/${id}/replacement/${button.value}`, body);
+                    setRetry(null);
                     bump((x) => x + 1);
                     onSaved?.();
                     if (button.value === "approve")
                       location.hash = `assets?replacement=${id}`;
                   } catch (error) {
-                    setError(message(error));
+                    if (purchase && error instanceof ApiError && (!error.status || error.status >= 500)) {
+                      setRetry(body);
+                      setError("Chưa xác định được kết quả. Thử lại với thông tin đã gửi.");
+                      return;
+                    }
+                    setRetry(null);
+                    if (error instanceof ApiError && error.code === "INVALID_ASSET_WARRANTY")
+                      setError("Hạn bảo hành phải từ ngày mua trở đi.");
+                    else if (error instanceof ApiError && error.code === "DUPLICATE_ASSET_SERIAL")
+                      setError("Số máy đã được đăng ký. Kiểm tra số máy của thiết bị mới.");
+                    else setError(message(error));
                   } finally {
                     setPending(false);
                   }
@@ -133,10 +179,35 @@ export function ReplacementPanel({
                     />
                   </label>
                 )}
+                {d.canInstall && installation && d.assetRowVersion && (
+                  <>
+                    <label>
+                      Nhà cung cấp
+                      <input name="supplierName" required maxLength={200} disabled={locked} />
+                    </label>
+                    <label>
+                      Chi phí mua (VND)
+                      <input type="number" name="purchaseCostVnd" inputMode="numeric" required min={1} max={Number.MAX_SAFE_INTEGER} step={1} disabled={locked} />
+                    </label>
+                    <label>
+                      Mã hoặc số chứng từ mua
+                      <input name="purchaseDocumentNumber" required maxLength={100} disabled={locked} />
+                    </label>
+                    <label>
+                      Số máy mới
+                      <input name="serialNumber" maxLength={100} disabled={locked} />
+                    </label>
+                    <label>
+                      Bảo hành đến
+                      <input type="date" name="warrantyUntil" disabled={locked} />
+                    </label>
+                    <p>Để trống số máy hoặc hạn bảo hành để giữ thông tin hiện tại.</p>
+                  </>
+                )}
                 {d.canInstall && installation && (
                   <label>
-                    Chỉ xác nhận khi đã nhận và lắp thiết bị. Ghi rõ thiết bị, số máy và bảo hành mới nếu có.
-                    <textarea name="reason" required maxLength={2000} disabled={pending} />
+                    Ghi chú lắp đặt. Chỉ xác nhận khi đã nhận và lắp thiết bị.
+                    <textarea name="reason" required maxLength={2000} disabled={locked} />
                   </label>
                 )}
                 <div className="actions">
@@ -158,7 +229,7 @@ export function ReplacementPanel({
                   {approving && d.canDecide && (
                     <>
                     <p>Xác nhận duyệt mua cho {d.title}? Ghi nhận lắp đặt riêng sau khi nhận hàng.</p>
-                    <button type="button" disabled={pending} onClick={() => setApproving(false)}>Quay lại</button>
+                    <button type="button" className="back-navigation" disabled={pending} onClick={() => setApproving(false)}>Quay lại</button>
                     <button
                       value="approve"
                       className="primary"
@@ -204,7 +275,7 @@ export function ReplacementPanel({
                       className="primary"
                       disabled={pending}
                     >
-                      Xác nhận đã thay và gửi kiểm tra
+                      {retry ? "Thử lại xác nhận lắp đặt" : "Xác nhận đã thay và gửi kiểm tra"}
                     </button>
                   )}
                   {d.canInstall && !installation && (
@@ -241,7 +312,7 @@ export default function ReplacementQueue({ branch }: { branch: number }) {
         {q.data?.length ? (
           q.data.map((w) => (
             <button key={w.workId} onClick={() => setId(w.workId)}>
-              {w.title} · {labels[w.status] || w.status}
+              {w.title} · <Badge value={w.status} text={labels[w.status]} />
             </button>
           ))
         ) : (
@@ -250,7 +321,7 @@ export default function ReplacementQueue({ branch }: { branch: number }) {
       </State>
       {id && (
         <Dialog title="Xử lý đề xuất thay tài sản" close={() => setId(null)}>
-          <ReplacementPanel id={id} onSaved={() => bump((x) => x + 1)} />
+          <ReplacementPanel id={id} showHistory={false} onSaved={() => bump((x) => x + 1)} />
         </Dialog>
       )}
     </section>

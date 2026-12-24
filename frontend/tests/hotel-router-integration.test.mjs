@@ -115,7 +115,6 @@ async function withHotel(path, scenario, run) {
     errors = [],
     logs = [],
     network = [];
-  p.setDefaultTimeout(6000);
   p.on("pageerror", (e) => errors.push(e.stack));
   p.on("console", (m) => logs.push(m.text()));
   await p.route("**/*", (route) => {
@@ -129,6 +128,7 @@ async function withHotel(path, scenario, run) {
   });
   try {
     await p.goto(`http://hotelops.test${path}`);
+    p.setDefaultTimeout(6000);
     await p.evaluate((s) => {
       window.scenario = s;
       window.storageTouches = 0;
@@ -1080,6 +1080,12 @@ test("UC023 canonical read-only directory preserves effective readiness and scop
 
 test("UC023 directory rows open scoped detail and recorded history without entering IDs", async () => {
   await withHotel("/rooms?branchId=1", {}, async (p) => {
+    const action = p.getByRole("combobox", {
+      name: "Thao tác",
+      exact: true,
+      includeHidden: true,
+    });
+    await ready(p);
     await load(p);
     const results = p.getByRole("region", {
       name: "Kết quả danh mục phòng",
@@ -1101,8 +1107,10 @@ test("UC023 directory rows open scoped detail and recorded history without enter
     await p.getByRole("link", { name: "Phòng", exact: true }).click();
     // The route remounts its workspace and collapses the filters. Wait for
     // the list state before load() inspects the previous detail panel.
-    await expect(p.getByRole("combobox", { name: "Thao tác", exact: true, includeHidden: true })).toHaveValue("browse");
-    await expect(p.getByRole("button", { name: "Bộ lọc", exact: true })).toHaveAttribute("aria-expanded", "false");
+    await expect(action).toHaveValue("browse");
+    await expect(
+      p.getByRole("button", { name: "Bộ lọc", exact: true }),
+    ).toHaveAttribute("aria-expanded", "false");
     await load(p);
     await p
       .getByRole("link", {
@@ -1110,6 +1118,7 @@ test("UC023 directory rows open scoped detail and recorded history without enter
         exact: true,
       })
       .click();
+    await expect(action).toHaveValue("history");
     await expandFilters(p);
     assert.equal(
       await p

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import ReceiptCreateForm from "./receipt-create-form";
 import { useAuth } from "./auth";
 import { action, type Row } from "./api";
 import { ConfirmationActions, State, useQuery } from "./ui";
@@ -13,7 +14,7 @@ type Props = {
   options: Row;
   pending: boolean;
   cancel: () => void;
-  submit: (path: string, body: Row, method?: string) => Promise<void>;
+  submit: (path: string, body: Row, method?: string) => Promise<unknown>;
 };
 export default function InventoryDocumentForm({
   form,
@@ -46,9 +47,6 @@ export default function InventoryDocumentForm({
         String(l.remaining[form.target!] ?? 0),
       ]),
     ),
-  );
-  const [destination, setDestination] = useState(
-    kind === "RECEIPT" && options.warehouses.length === 1 ? String(options.warehouses[0].warehouseId) : "",
   );
   const actualKind = doc?.kind || kind;
   const baseItem = options.items.find((i: Row) => i.itemId === itemId);
@@ -90,49 +88,40 @@ export default function InventoryDocumentForm({
       </select>
     </label>
   );
+  if (form.type === "create" && kind === "RECEIPT")
+    return <ReceiptCreateForm branchId={branch} options={options} pending={pending} cancel={cancel} submit={submit} />;
   if (form.type === "create")
     return (
       <form
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
-          const delivery = String(data.get("delivery") || "").trim();
           const reason = String(data.get("reason") || "").trim();
           submit("documents", {
             branchId: branch,
             kind,
             operationKey: key,
-            sourceWarehouseId: ["TRANSFER", "STOCKTAKE"].includes(kind)
+            sourceWarehouseId: kind === "STOCKTAKE"
               ? Number(data.get("sourceWarehouseId"))
               : null,
-            destinationWarehouseId: [
-              "RECEIPT",
-              "REPLENISHMENT",
-              "TRANSFER",
-            ].includes(kind)
+            destinationWarehouseId: kind === "REPLENISHMENT"
               ? Number(data.get("destinationWarehouseId"))
               : null,
             supplierName: data.get("supplierName") || null,
             expectedOn: data.get("expectedOn") || null,
-            reason: delivery ? [`Phiếu giao: ${delivery}`, reason].filter(Boolean).join("\n") : reason || null,
+            reason: reason || null,
           });
         }}
       >
-        {["TRANSFER", "STOCKTAKE"].includes(kind) &&
+        {kind === "STOCKTAKE" &&
           selectWarehouse(
             "sourceWarehouseId",
             "Kho xuất / kiểm kê",
             warehouseId,
             (v) => setWarehouse(Number(v)),
           )}
-        {["RECEIPT", "REPLENISHMENT", "TRANSFER"].includes(kind) &&
-          selectWarehouse(
-            "destinationWarehouseId",
-            "Kho nhận",
-            destination,
-            setDestination,
-          )}
-        {["RECEIPT", "REPLENISHMENT"].includes(kind) && (
+        {kind === "REPLENISHMENT" && selectWarehouse("destinationWarehouseId", "Kho nhận")}
+        {kind === "REPLENISHMENT" && (
           <label>
             Nhà cung cấp
             <input name="supplierName" maxLength={200} />
@@ -144,26 +133,12 @@ export default function InventoryDocumentForm({
             <input name="expectedOn" type="date" />
           </label>
         )}
-        {kind === "RECEIPT" && (
-          <label>Số phiếu giao (lưu trong ghi chú)
-            <input name="delivery" maxLength={100} />
-          </label>
-        )}
         <label>
-          {kind === "RECEIPT" ? "Ghi chú" : "Lý do"}
-          <textarea name="reason" maxLength={kind === "RECEIPT" ? 1880 : 2000} required={kind !== "RECEIPT"} />
+          Lý do
+          <textarea name="reason" maxLength={2000} required />
         </label>
-        {kind === "TRANSFER" && (
-          <p>Chuyển giữa hai kho được phép trong cùng chi nhánh.</p>
-        )}
-        <button
-          className="primary"
-          disabled={
-            pending ||
-            (kind === "TRANSFER" && String(warehouseId) === destination)
-          }
-        >
-          {kind === "RECEIPT" ? "Lưu bản nháp" : "Tạo bản nháp"}
+        <button className="primary" disabled={pending}>
+          Tạo bản nháp
         </button>
       </form>
     );
@@ -195,6 +170,9 @@ export default function InventoryDocumentForm({
               .map((l: Row) => ({
                 lineId: l.lineId,
                 quantity: Number(quantities[l.lineId]),
+                ...(target === "RECEIPT" && {
+                  expiresOn: data.get(`expiresOn-${l.lineId}`) || null,
+                }),
               })),
           });
         }}
@@ -228,7 +206,7 @@ export default function InventoryDocumentForm({
               : current +
                 Number(quantities[l.lineId]) *
                   source.conversionFactor *
-                  (target === "ISSUE"
+                  (target === "ISSUE" || target === "TRANSFER"
                     ? -1
                     : target === "ADJUSTMENT"
                       ? Math.sign(source.countedQty - source.expectedQty)
@@ -240,27 +218,39 @@ export default function InventoryDocumentForm({
                           : 1
                         : 1);
           return (
-            <label key={l.lineId}>
-              {l.name} · {l.unit}
-              <small>
-                Còn được xử lý: {l.remaining[target]} {l.unit}
-                {current !== null
-                  ? ` · Tồn cơ sở: ${current} → ${predicted}`
-                  : ""}
-              </small>
-              <input
-                type="number"
-                min={0}
-                max={l.remaining[target]}
-                step="0.000001"
-                required
-                readOnly={["ADJUSTMENT", "REVERSAL"].includes(target)}
-                value={quantities[l.lineId]}
-                onChange={(e) =>
-                  setQuantities({ ...quantities, [l.lineId]: e.target.value })
-                }
-              />
-            </label>
+            <Fragment key={l.lineId}>
+              <label>
+                {l.name} · {l.unit}
+                <small>
+                  Còn được xử lý: {l.remaining[target]} {l.unit}
+                  {current !== null
+                    ? ` · Tồn cơ sở: ${current} → ${predicted}`
+                    : ""}
+                </small>
+                <input
+                  type="number"
+                  min={0}
+                  max={l.remaining[target]}
+                  step="0.000001"
+                  required
+                  readOnly={["ADJUSTMENT", "REVERSAL"].includes(target)}
+                  value={quantities[l.lineId]}
+                  onChange={(e) =>
+                    setQuantities({ ...quantities, [l.lineId]: e.target.value })
+                  }
+                />
+              </label>
+              {target === "RECEIPT" && (
+                <label>
+                  Hạn sử dụng · {l.name}
+                  <input
+                    name={`expiresOn-${l.lineId}`}
+                    type="date"
+                    disabled={Number(quantities[l.lineId]) <= 0}
+                  />
+                </label>
+              )}
+            </Fragment>
           );
         })}
         <label>
@@ -271,7 +261,7 @@ export default function InventoryDocumentForm({
           <p>Bản nháp cần được người khác duyệt trước khi ghi sổ.</p>
         )}
         <button className="primary" disabled={pending || invalid}>
-          Tạo chứng từ liên kết
+          {target === "TRANSFER" ? "Tạo bản nháp" : "Tạo chứng từ liên kết"}
         </button>
       </form>
     );
@@ -298,6 +288,9 @@ export default function InventoryDocumentForm({
                   ? Number(data.get("countedQty"))
                   : null,
               sourceLineId: form.line?.sourceLineId || null,
+              ...(actualKind === "RECEIPT" && {
+                expiresOn: data.get("expiresOn") || null,
+              }),
             },
             form.line ? "PUT" : "POST",
           );
@@ -333,6 +326,12 @@ export default function InventoryDocumentForm({
             </label>
           </>
         )}
+        {actualKind === "RECEIPT" && (
+          <label>
+            Hạn sử dụng
+            <input name="expiresOn" type="date" defaultValue={form.line?.expiresOn || ""} />
+          </label>
+        )}
         {actualKind === "STOCKTAKE" && (
           <label>
             Số lượng thực đếm · {unit?.name}
@@ -364,6 +363,8 @@ export default function InventoryDocumentForm({
         </button>
       </form>
     );
+  const differences = lines.filter(line => line.countedQty != null && line.expectedQty != null)
+    .map(line => line.countedQty - line.expectedQty).filter(delta => delta !== 0);
   return (
     <form
       onSubmit={(e) => {
@@ -386,6 +387,13 @@ export default function InventoryDocumentForm({
               ? "Đóng yêu cầu sẽ ngừng tiếp nhận phần còn lại."
               : "Xác nhận thay đổi trạng thái chứng từ."}
       </p>
+      {form.type === "count" && (
+        <p role="status">
+          Đã đếm {lines.length} dòng · {differences.length} dòng chênh lệch ·
+          Thừa +{differences.reduce((total, delta) => total + Math.max(0, delta), 0).toLocaleString("vi-VN", {maximumFractionDigits: 6})} ·
+          Thiếu −{differences.reduce((total, delta) => total + Math.max(0, -delta), 0).toLocaleString("vi-VN", {maximumFractionDigits: 6})}
+        </p>
+      )}
       {form.type === "post" && (
         <State {...stock}>
           <div>
@@ -406,6 +414,7 @@ export default function InventoryDocumentForm({
               return (
                 <p key={line.lineId}>
                   {info?.name} · {line.actualQty} {info?.unit}
+                  {actualKind === "RECEIPT" && line.expiresOn && ` · Hạn sử dụng: ${line.expiresOn}`}
                   {info?.balance != null &&
                   !["REVERSAL", "ADJUSTMENT"].includes(actualKind)
                     ? ` · Tồn cơ sở: ${info.balance} → ${info.balance + delta}`

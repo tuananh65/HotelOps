@@ -89,6 +89,8 @@ export const p0Errors: Record<string, string> = {
     "Nhận hoặc bắt đầu nhận phòng tự động ghi nhận tiêu hao. Hoàn thành không trừ thêm.",
   ROOM_SUPPLY_ASSESSMENT_REQUIRED:
     "Luồng kiểm đếm thủ công đã dừng. Tải lại công việc để xem định mức.",
+  EXPIRY_BEFORE_RECEIPT:
+    "Hạn sử dụng phải từ ngày nhận hàng trở đi. Kiểm tra lại ngày trên từng dòng vật tư.",
   BATCH_NOT_SAFE_TO_ISSUE:
     "Lô chưa đủ thông tin hạn dùng hoặc không còn đủ điều kiện cấp phát.",
   BATCH_AVAILABLE_INSUFFICIENT:

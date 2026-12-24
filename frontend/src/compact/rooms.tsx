@@ -1,8 +1,16 @@
 import { AlertPopup } from "./alert-popup";
 import PageTitle from "./page-title";
 import { useEffect, useRef, useState } from "react";
-import { action, api, fields, message, type Row } from "./api";
+import { fields, message, type Row } from "./api";
+import ReceptionRoomBoard, {
+  StayDialog,
+  type StayRequest,
+  applyRoomAction,
+  reserved,
+  stayActions,
+} from "./reception-room-board";
 import { useAuth } from "./auth";
+import { canViewDetailHistory } from "./detail-history";
 import {
   Badge,
   ConfirmationActions,
@@ -27,11 +35,24 @@ export default function Rooms({
   housekeeping?: boolean;
 }) {
   const { branch, can, profile } = useAuth();
+  const showHistory = canViewDetailHistory(profile.roles, branch, readScope);
   const operationsManager = readScope === undefined && can("ROOM_VIEW") && profile.roles.some(r => r.code === "OPERATION_MANAGER" && (r.branchId === branch || r.branchId === null));
   const [typeFilter, setTypeFilter] = useState("");
+  const [capacity, setCapacity] = useState("");
   const [roomActions, setRoomActions] = useState(false);
+  const [stayRequest, setStayRequest] = useState<StayRequest | null>(null);
   const previousBranch=useRef(branch);
-  useEffect(() => {if(previousBranch.current!==branch){setSelected(null);setRoomActions(false);setFloor("");setTypeFilter("");setPage(1);previousBranch.current=branch;}}, [branch]);
+  useEffect(() => {
+    if (previousBranch.current === branch) return;
+    setSelected(null);
+    setRoomActions(false);
+    setStayRequest(null);
+    setFloor("");
+    setTypeFilter("");
+    setCapacity("");
+    setPage(1);
+    previousBranch.current = branch;
+  }, [branch]);
   const [revision, bump] = useState(0),
     [selected, setSelected] = useState<number | null>(
       readScope !== undefined || housekeeping || operationsManager
@@ -50,15 +71,15 @@ export default function Rooms({
   const [filters, setFilters] = useState(false),
     [floor, setFloor] = useState("");
   useEffect(() => {
-    if (command || pending) return;
+    if (command || pending || stayRequest) return;
     const timer = window.setInterval(() => bump((x) => x + 1), 30000);
     return () => window.clearInterval(timer);
-  }, [command, pending]);
+  }, [command, pending, stayRequest]);
   // Stays change outside this app (PMS), so room statuses are re-read often and
   // as soon as the tab is shown again.
   const [live, tick] = useState(0);
   useEffect(() => {
-    if (command || pending) return;
+    if (command || pending || stayRequest) return;
     const refresh = () => {
       if (!document.hidden) tick((x) => x + 1);
     };
@@ -68,7 +89,7 @@ export default function Rooms({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [command, pending]);
+  }, [command, pending, stayRequest]);
   const [table, setTable] = useState(false),
     [cleanliness, setCleanliness] = useState(""),
     [occupancy, setOccupancy] = useState(""),
@@ -92,10 +113,11 @@ export default function Rooms({
     branch,
     revision,
   );
-  const roomType = (r: Row) =>
-    r.roomTypeName
-      ? { name: r.roomTypeName, capacity: r.capacity }
-      : roomTypes.data?.find((t) => t.roomTypeId === r.roomTypeId);
+  const catalog = new Map(roomTypes.data?.map((t) => [t.roomTypeId, t]));
+  const roomType = (r: Row) => ({
+    name: r.roomTypeName || catalog.get(r.roomTypeId)?.name,
+    capacity: r.capacity ?? catalog.get(r.roomTypeId)?.capacity,
+  });
   const typeName = (name?: string) =>
     name
       ? {
@@ -105,8 +127,6 @@ export default function Rooms({
           superior: "Nâng cao",
         }[name.toLowerCase()] || name
       : "Chưa có thông tin";
-  const reserved = (r: Row) =>
-    r.isReserved || r.operationalStatus === "RESERVED";
   const links = useQuery(
     selected && readScope !== undefined && can("INCIDENT_VIEW")
       ? `insights/owner/room-links/${selected}`
@@ -149,16 +169,14 @@ export default function Rooms({
       r.code === "RECEPTION" && (r.branchId === branch || r.branchId === null),
   );
   const stayDesk = reception && !pmsIntegrated;
+  const receptionBoard = reception && readScope === undefined && !housekeeping;
+  const branchName = profile.branches.find((b) => b.branchId === branch)?.name;
+  const allowed = room && stayDesk ? stayActions(room, can) : null;
   const staff =
     profile.roles.length > 0 &&
     profile.roles
       .filter((r) => r.branchId === null || r.branchId === branch)
       .every((r) => r.code === "HK_STAFF");
-  const floors = useCatalogRows(
-    staff && selected ? "locations" : null,
-    branch,
-    revision,
-  );
   const category = (r: Row) =>
     reserved(r)
       ? "RESERVED"
@@ -174,17 +192,19 @@ export default function Rooms({
     (value === "BLOCKED"
       ? r.isBlocked || r.readiness === "BLOCKED"
       : category(r) === value);
-  const filteredRooms =
-    query.data?.filter(
-      (r) =>
-        r.code.toLowerCase().includes(search.toLowerCase()) &&
-        (!floor || r.locationId === Number(floor)) &&
-        (!typeFilter || r.roomTypeId === Number(typeFilter)) &&
-        (!cleanliness || (r.cleaningStatus || "NONE") === cleanliness) &&
-        (!occupancy || r.isOccupied === (occupancy === "occupied")) &&
-        (!blocked || r.isBlocked === (blocked === "blocked")) &&
-        matchesGroup(r, group),
-    ) || [];
+  const rooms = query.data ?? [];
+  const matchingRooms = rooms.filter(
+    (r) =>
+      r.code.toLowerCase().includes(search.toLowerCase()) &&
+      (!floor || r.locationId === Number(floor)) &&
+      (!capacity || roomType(r).capacity === Number(capacity)) &&
+      (!typeFilter || r.roomTypeId === Number(typeFilter)) &&
+      (!cleanliness || (r.cleaningStatus || "NONE") === cleanliness) &&
+      (!occupancy || r.isOccupied === (occupancy === "occupied")) &&
+      (!blocked || r.isBlocked === (blocked === "blocked")),
+  );
+  const filteredRooms = matchingRooms.filter((r) => matchesGroup(r, group));
+  const countRooms = receptionBoard ? matchingRooms : rooms;
   const pageSize = 15;
   const pages = Math.max(1, Math.ceil(filteredRooms.length / pageSize));
   const currentPage = Math.min(page, pages);
@@ -201,14 +221,11 @@ export default function Rooms({
       (r) => r.roomId === Number(f.get("target")),
     );
     try {
-      await api(
-        `rooms/${room.roomId}/actions/${command}`,
-        action(room.rowVersion, {
-          reason: f.get("reason") || null,
-          targetRoomId: target?.roomId,
-          targetRowVersion: target?.rowVersion,
-        }),
-      );
+      await applyRoomAction(room, command, {
+        reason: f.get("reason") || null,
+        targetRoomId: target?.roomId,
+        targetRowVersion: target?.rowVersion,
+      });
       setCommand("");
       setNotice("Đã cập nhật phòng.");
       bump((x) => x + 1);
@@ -221,15 +238,101 @@ export default function Rooms({
   }
   if (operationsManager && selected && !roomActions) return <RoomOperationalDetail key={`${branch}:${selected}`} roomId={selected} close={() => setSelected(null)}
     actions={(can("ROOM_BLOCK_MANAGE") || can("CLEANING_ASSIGN") || stayDesk) ? <button onClick={() => setRoomActions(true)}>Thao tác phòng</button> : undefined} />;
+  function resetFilters() {
+    setSearch("");
+    setFloor("");
+    setCapacity("");
+    setTypeFilter("");
+    setCleanliness("");
+    setOccupancy("");
+    setBlocked("");
+    setGroup("ALL");
+    setPage(1);
+  }
+  const floors = new Map<number, string>();
+  const capacities = new Set<number>();
+  const types = new Map<number, string>();
+  for (const r of rooms) {
+    const type = roomType(r);
+    if (r.locationId != null) {
+      const prefix = r.branchName ? `${r.branchName} · ` : "";
+      floors.set(r.locationId, prefix + (r.floor || r.locationId));
+    }
+    if (type.capacity > 0) capacities.add(type.capacity);
+    if (r.roomTypeId != null && type.name)
+      types.set(r.roomTypeId, receptionBoard ? typeName(type.name) : type.name);
+  }
+  const floorFilter = (
+    <label>
+      {receptionBoard ? "Tầng" : "Tầng / khu vực"}
+      <select
+        value={floor}
+        onChange={(e) => {
+          setFloor(e.target.value);
+          setPage(1);
+        }}
+      >
+        <option value="">Tất cả tầng</option>
+        {[...floors]
+          .sort((a, b) => a[1].localeCompare(b[1], "vi", { numeric: true }))
+          .map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+  const capacityFilter = (
+    <label>
+      Sức chứa
+      <select
+        value={capacity}
+        onChange={(e) => {
+          setCapacity(e.target.value);
+          setPage(1);
+        }}
+      >
+        <option value="">Tất cả</option>
+        {[...capacities]
+          .sort((a, b) => a - b)
+          .map((size) => (
+            <option key={size} value={size}>
+              {size} người
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+  const roomTypeFilter = (
+    <label>
+      {receptionBoard ? "Hạng phòng" : "Loại phòng"}
+      <select
+        value={typeFilter}
+        onChange={(e) => {
+          setTypeFilter(e.target.value);
+          setPage(1);
+        }}
+      >
+        <option value="">
+          {receptionBoard ? "Tất cả hạng" : "Tất cả loại phòng"}
+        </option>
+        {[...types].map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <>
       <div className="page-heading">
         <PageTitle>
           <h1>Tình trạng phòng</h1>
-          <p>Theo dõi khách lưu trú và mức sẵn sàng của phòng</p>
         </PageTitle>
       </div>
-      <div className="toolbar filters room-board-filters">
+      <div className={`toolbar filters room-board-filters${receptionBoard ? " reception-filters" : ""}`}>
         <label className="search">
           Tìm phòng
           <input
@@ -241,6 +344,14 @@ export default function Rooms({
             }}
           />
         </label>
+        {receptionBoard && (
+          <>
+            {floorFilter}
+            {capacityFilter}
+            {roomTypeFilter}
+            <button onClick={resetFilters}>Xóa bộ lọc</button>
+          </>
+        )}
         {(readScope !== undefined || housekeeping) && (
           <button aria-expanded={filters} onClick={() => setFilters(!filters)}>
             <SlidersHorizontal size={16} /> Bộ lọc
@@ -262,6 +373,7 @@ export default function Rooms({
           ].map(([v, n]) => (
             <button
               key={v}
+              data-state={v}
               aria-pressed={group === v}
               onClick={() => {
                 setGroup(v);
@@ -270,41 +382,16 @@ export default function Rooms({
             >
               {n}{" "}
               <span>
-                {query.data?.filter((r) => matchesGroup(r, v)).length || 0}
+                {countRooms.filter((r) => matchesGroup(r, v)).length}
               </span>
             </button>
           ))}
         </div>
       </div>
-      {(operationsManager || ((readScope !== undefined || housekeeping) && filters)) && (
+      {((operationsManager && !receptionBoard) || ((readScope !== undefined || housekeeping) && filters)) && (
         <div className="toolbar filters">
-          <label>Loại phòng<select value={typeFilter} onChange={e => {setTypeFilter(e.target.value);setPage(1);}}><option value="">Tất cả loại phòng</option>{Array.from(new Map((query.data || []).map(r => [r.roomTypeId,r.roomTypeName])).entries()).map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-          <label>
-            Tầng / khu vực
-            <select
-              value={floor}
-              onChange={(e) => {
-                setFloor(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả tầng</option>
-              {Array.from(
-                new Map(
-                  query.data
-                    ?.filter((r) => r.locationId)
-                    .map((r) => [
-                      r.locationId,
-                      `${r.branchName ? `${r.branchName} · ` : ""}${r.floor || r.locationId}`,
-                    ]),
-                ).entries(),
-              ).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {roomTypeFilter}
+          {floorFilter}
           {housekeeping && (
             <>
               <label>
@@ -356,19 +443,7 @@ export default function Rooms({
               </label>
             </>
           )}
-          <button
-            onClick={() => {
-              setFloor("");
-              setCleanliness("");
-              setOccupancy("");
-              setBlocked("");
-              setSearch("");
-              setGroup("ALL");
-              setPage(1);
-            }}
-          >
-            Đặt lại
-          </button>
+          <button onClick={resetFilters}>Đặt lại</button>
         </div>
       )}
       {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
@@ -379,7 +454,31 @@ export default function Rooms({
         </AlertPopup>
       )}
       <State {...query} retry={() => bump((x) => x + 1)}>
-        {table && housekeeping ? (
+        {receptionBoard ? (
+          <ReceptionRoomBoard
+            key={branch}
+            rooms={filteredRooms}
+            pageRooms={pageRooms}
+            total={rooms.length}
+            category={category}
+            status={status}
+            branchName={branchName}
+            describe={(r) => {
+              const type = roomType(r);
+              return [
+                type.name && typeName(type.name),
+                r.floor,
+                type.capacity && `${type.capacity} người`,
+              ].filter(Boolean).join(" · ");
+            }}
+            open={(r) => {
+              setSelected(r.roomId);
+              setCommand("");
+              setError("");
+            }}
+            startRequest={setStayRequest}
+          />
+        ) : table && housekeeping ? (
           <div className="table-scroll">
             <table>
               <thead>
@@ -452,16 +551,8 @@ export default function Rooms({
         {!filteredRooms.length && (
           <Empty>
             <p>Không tìm thấy phòng phù hợp.</p>
-            {(search || group !== "ALL") && (
-              <button
-                onClick={() => {
-                  setSearch("");
-                  setGroup("ALL");
-                  setPage(1);
-                }}
-              >
-                Xóa bộ lọc
-              </button>
+            {!receptionBoard && (search || group !== "ALL") && (
+              <button onClick={resetFilters}>Xóa bộ lọc</button>
             )}
           </Empty>
         )}
@@ -479,6 +570,16 @@ export default function Rooms({
           />
         </nav>
       </State>
+      {stayRequest && receptionBoard && (
+        <StayDialog
+          request={stayRequest}
+          close={() => setStayRequest(null)}
+          refresh={(result) => {
+            setNotice(result);
+            bump((n) => n + 1);
+          }}
+        />
+      )}
       {selected && room && (
         <Dialog
           className="room-drawer"
@@ -487,111 +588,10 @@ export default function Rooms({
             if (!pending) { if (operationsManager) setRoomActions(false); else setSelected(null); }
           }}
         >
-          <div className="toolbar">
+          <div className="status-actions">
             <Badge value={status(room)} />
             {(room.isOccupied || reserved(room)) &&
               room.readiness !== "READY" && <Badge value={room.readiness} />}
-          </div>
-          {roomInfo(room)}
-          {reception && pmsIntegrated && (
-            <p>
-              Đặt phòng, hủy đặt, nhận phòng, trả phòng và chuyển phòng được
-              thực hiện trên Booking Simulator.
-            </p>
-          )}
-          {reception && room.canOperate !== true && (
-            <p role="status">
-              Bạn cần được phân ca và đang trong giờ làm việc để thay đổi trạng
-              thái phòng. Liên hệ quản lý vận hành nếu cần kiểm tra phân ca.
-            </p>
-          )}
-          {housekeeping && (
-            <p>
-              Vệ sinh:{" "}
-              <Badge value={room.cleaningStatus || "Chưa có công việc"} /> ·
-              Kiểm tra:{" "}
-              <Badge
-                value={room.inspectionStatus || "Chưa có phiếu kiểm tra"}
-              />
-            </p>
-          )}
-          {housekeeping && (
-            <>
-              <p>
-                {room.floor} · {room.isOccupied ? "Có khách" : "Trống"} ·{" "}
-                {room.isBlocked ? "Bảo trì" : "Không bảo trì"}
-              </p>
-              <State {...workflow} retry={() => bump((x) => x + 1)}>
-                {[
-                  ["cleaning", "Công việc vệ sinh"],
-                  ["inspections", "Kiểm tra gần nhất"],
-                  ["incidents", "Sự cố liên quan"],
-                ].map(
-                  ([key, title]) =>
-                    workflow.data?.[key] && (
-                      <section key={key}>
-                        <h3>{title}</h3>
-                        {workflow.data[key].map((w: Row) => (
-                          <a
-                            className="overview-task"
-                            key={w.workId}
-                            href={`#work?kind=${w.kind}&id=${w.workId}`}
-                          >
-                            {w.title} <Badge value={w.status} />
-                          </a>
-                        ))}
-                        {!workflow.data[key].length && <Empty />}
-                      </section>
-                    ),
-                )}
-              </State>
-            </>
-          )}
-          {readScope !== undefined && (
-            <>
-              <p>
-                {room.branchName} · {room.floor}
-              </p>
-              <p>
-                Công việc vệ sinh:{" "}
-                <Badge
-                  value={room.cleaningStatus || "Chưa có công việc hiện tại"}
-                />
-              </p>
-              <p>
-                Kiểm tra:{" "}
-                <Badge value={room.inspectionStatus || "Chưa có kết quả"} />
-              </p>
-              <p>
-                Mức sẵn sàng: <Badge value={room.readiness} /> ·{" "}
-                {room.isBlocked ? "Bảo trì" : "Không bảo trì"}
-              </p>
-              <h3>Sự cố liên quan</h3>
-              <State {...links}>
-                {links.data?.map((w: Row) => (
-                  <a
-                    className="overview-task"
-                    key={w.workId}
-                    href={`#work?kind=INCIDENT&id=${w.workId}`}
-                  >
-                    {w.title} · <Badge value={w.status} />
-                  </a>
-                ))}
-                {!links.data?.length && <Empty />}
-              </State>
-            </>
-          )}
-          {staff && (
-            <State {...floors} retry={() => bump((n) => n + 1)}>
-              <p>
-                Tầng / khu vực:{" "}
-                {floors.data?.find(
-                  (floor) => floor.locationId === room.locationId,
-                )?.name || "Chưa có thông tin"}
-              </p>
-            </State>
-          )}
-          <div className="toolbar">
             {staff && can("CLEANING_VIEW") && (
               <a
                 className="button-link"
@@ -600,12 +600,7 @@ export default function Rooms({
                 Việc dọn phòng & checklist của tôi
               </a>
             )}
-            {stayDesk &&
-              room.canOperate === true &&
-              !room.isOccupied &&
-              !reserved(room) &&
-              room.readiness === "READY" &&
-              can("ROOM_CHECKIN") && (
+            {allowed?.reserve && (
                 <button
                   className="primary"
                   onClick={() => setCommand("reserve")}
@@ -620,24 +615,21 @@ export default function Rooms({
                 <>
                   <button
                     className="primary"
-                    disabled={room.readiness !== "READY"}
+                    disabled={!allowed?.["check-in"]}
                     onClick={() => setCommand("check-in")}
                   >
                     Khách đến nhận phòng
                   </button>
                   <button
                     className="room-action-cancel"
-                    disabled={room.readiness !== "READY"}
+                    disabled={!allowed?.["cancel-reservation"]}
                     onClick={() => setCommand("cancel-reservation")}
                   >
                     Hủy đặt phòng
                   </button>
                 </>
               )}
-            {stayDesk &&
-              room.canOperate === true &&
-              room.isOccupied &&
-              can("ROOM_CHECKOUT") && (
+            {allowed?.["check-out"] && (
                 <button
                   className="primary"
                   onClick={() => setCommand("check-out")}
@@ -697,6 +689,81 @@ export default function Rooms({
                 </a>
               )}
           </div>
+          {reception && room.canOperate !== true && (
+            <p role="status">
+              Bạn cần được phân ca và đang trong giờ làm việc để thay đổi trạng
+              thái phòng. Liên hệ quản lý vận hành nếu cần kiểm tra phân ca.
+            </p>
+          )}
+          {housekeeping && (
+            <p>
+              Vệ sinh:{" "}
+              <Badge value={room.cleaningStatus || "Chưa có công việc"} /> ·
+              Kiểm tra:{" "}
+              <Badge
+                value={room.inspectionStatus || "Chưa có phiếu kiểm tra"}
+              />
+            </p>
+          )}
+          {housekeeping && (
+            <>
+              <State {...workflow} retry={() => bump((x) => x + 1)}>
+                {[
+                  ["cleaning", "Công việc vệ sinh"],
+                  ["inspections", "Kiểm tra gần nhất"],
+                  ["incidents", "Sự cố liên quan"],
+                ].map(
+                  ([key, title]) =>
+                    workflow.data?.[key] && (
+                      <section key={key}>
+                        <h3>{title}</h3>
+                        {workflow.data[key].map((w: Row) => (
+                          <a
+                            className="overview-task"
+                            key={w.workId}
+                            href={`#work?kind=${w.kind}&id=${w.workId}`}
+                          >
+                            {w.title} <Badge value={w.status} />
+                          </a>
+                        ))}
+                        {!workflow.data[key].length && <Empty />}
+                      </section>
+                    ),
+                )}
+              </State>
+            </>
+          )}
+          {readScope !== undefined && (
+            <>
+              <p>
+                Công việc vệ sinh:{" "}
+                <Badge
+                  value={room.cleaningStatus || "Chưa có công việc hiện tại"}
+                />
+              </p>
+              <p>
+                Kiểm tra:{" "}
+                <Badge value={room.inspectionStatus || "Chưa có kết quả"} />
+              </p>
+              <p>
+                Mức sẵn sàng: <Badge value={room.readiness} /> ·{" "}
+                {room.isBlocked ? "Bảo trì" : "Không bảo trì"}
+              </p>
+              <h3>Sự cố liên quan</h3>
+              <State {...links}>
+                {links.data?.map((w: Row) => (
+                  <a
+                    className="overview-task"
+                    key={w.workId}
+                    href={`#work?kind=INCIDENT&id=${w.workId}`}
+                  >
+                    {w.title} · <Badge value={w.status} />
+                  </a>
+                ))}
+                {!links.data?.length && <Empty />}
+              </State>
+            </>
+          )}
           {command && (
             <Dialog
               title="Xác nhận thao tác phòng"
@@ -761,7 +828,7 @@ export default function Rooms({
                 )}
                 <p className="hint">
                   {command === "check-out"
-                    ? "Phòng sẽ chuyển sang cần dọn. Không thể nhận khách mới trước khi hoàn tất kiểm tra."
+                    ? "Hệ thống sẽ giao việc và báo cho nhân viên đang trực tầng. Nếu thiếu người trực, phòng sẽ chờ điều phối. Chỉ nhận khách mới sau khi kiểm tra đạt."
                     : command === "move"
                       ? reserved(room)
                         ? "Khách chưa vào ở: phòng nguồn trở về sẵn sàng, phòng đích chuyển sang đã đặt."
@@ -781,7 +848,7 @@ export default function Rooms({
             </Dialog>
           )}
           {error && !command && <AlertPopup>{error}</AlertPopup>}
-          <h3>Thông tin và lịch sử phòng</h3>
+          {showHistory && <h3>Thông tin và lịch sử phòng</h3>}
           <State {...history}>
             {history.data?.canViewAssets && (
               <>
@@ -859,8 +926,12 @@ export default function Rooms({
                 </p>
               </>
             )}
-            <h3>Sự kiện phòng</h3>
-            <History rows={fields(history.data?.events)} />
+            {showHistory && (
+              <>
+                <h3>Sự kiện phòng</h3>
+                <History rows={fields(history.data?.events)} />
+              </>
+            )}
           </State>
         </Dialog>
       )}

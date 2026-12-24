@@ -1,6 +1,32 @@
 .staff-work-list tr[role="button"] {
   cursor: pointer;
 }
+.cleaning-assignment {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+dialog.confirmation-popup.cleaning-start {
+  width: min(420px, calc(100vw - 24px));
+}
+.cleaning-start > header {
+  margin-bottom: 16px;
+}
+.cleaning-start > header h2 {
+  max-width: 100%;
+  font-size: 16px;
+  text-wrap: balance;
+}
+.cleaning-start > form,
+.cleaning-start .confirmation-actions {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+dialog.cleaning-start .confirmation-actions > button {
+  flex: 1;
+  min-height: 44px;
+}
 .room-issue-list {
   display: grid;
   gap: 12px;

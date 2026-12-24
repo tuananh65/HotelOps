@@ -271,6 +271,7 @@ export default function CleaningCompletionReport({
       )}
       {!showPhotos && (
         <CleaningMaterialChecklist
+          key={step}
           materials={checklist}
           linen={step === 2}
           validate={validate}
@@ -398,6 +399,7 @@ export default function CleaningCompletionReport({
         <footer className="completion-nav">
           <button
             type="button"
+            className="back-navigation"
             disabled={disabled}
             onClick={() => (step === 1 ? cancel() : goTo(step - 1))}
           >
@@ -485,7 +487,7 @@ export function EvidencePhoto({ file }: { file: Row }) {
     </figure>
   );
 }
-export function CleaningReportHistory({ detail }: { detail: Row }) {
+export function CleaningReportHistory({ detail, reviewing = false }: { detail: Row; reviewing?: boolean }) {
   const photos: Row[] = (detail.attachments || [])
     .map((file: Row) => file.fields || file)
     .filter((file: Row) => ["image/png", "image/jpeg"].includes(file.mimeType));
@@ -532,8 +534,18 @@ export function CleaningReportHistory({ detail }: { detail: Row }) {
               · {timestamp(event.occurredAt || event.createdAt)}
             </h4>
             {event.reason && <p>{event.reason}</p>}
-            {materials && <p>Phòng {detail.context?.room || execution.roomId} · {personName(detail.assignmentDetails?.find((a: Row) => a.assignmentId === execution.assignmentId)?.assignee, execution.userId)} · Phân công #{execution.assignmentId} · Lần thực hiện #{execution.executionEventId}</p>}
-            {materials ? <MaterialReportRows materials={materials} compact={!!detail.capabilities?.canRecordPaperInspection}/> : <p>Báo cáo này chưa ghi checklist vật tư.</p>}
+            {materials && (
+              <p>
+                Phòng {detail.context?.room || execution.roomId} ·{" "}
+                {personName(
+                  detail.assignmentDetails?.find(
+                    (a: Row) => a.assignmentId === execution.assignmentId,
+                  )?.assignee,
+                  execution.userId,
+                )}
+              </p>
+            )}
+            {materials ? <MaterialReportRows materials={materials} compact={reviewing || !!detail.capabilities?.canRecordPaperInspection}/> : <p>Báo cáo này chưa ghi checklist vật tư.</p>}
             <div className="cleaning-photo-grid">
               {images.map((file) => (
                 <EvidencePhoto key={file.attachmentId} file={file} />
@@ -563,9 +575,14 @@ export function MaterialReportRows({materials, compact = false}:{materials:Row; 
   const answers = (materials.answers || []).filter((answer: Row) => {
     if (!compact || (answer.Actual ?? answer.actual) !== 0 || !(answer.Checked ?? answer.checked)) return true;
     const row = rows.find((r: Row) => (r.ItemId ?? r.itemId) === (answer.ItemId ?? answer.itemId));
-    return (row?.Purpose ?? row?.purpose) !== "CONSUMABLE";
+    const purpose = row?.Purpose ?? row?.purpose;
+    if (purpose === "CONSUMABLE") return false;
+    return purpose !== "LINEN" ||
+      (answer.RecoveredDirty ?? answer.recoveredDirty) !== 0 ||
+      (answer.RecoveredDamaged ?? answer.recoveredDamaged) !== 0;
   });
-  if (!answers.length && materials.answers?.length) return <p>Không sử dụng vật tư tiêu hao.</p>;
+  if (!answers.length && materials.answers?.length)
+    return <p>Đã kiểm tra. Không phát sinh sử dụng vật tư hoặc thu hồi đồ vải.</p>;
   return <table><thead><tr><th>Vật tư</th><th>Đã kiểm tra</th><th>Thực tế</th></tr></thead><tbody>
     {answers.map((answer:Row)=>{
       const id=answer.ItemId ?? answer.itemId, row=rows.find((r:Row)=>(r.ItemId ?? r.itemId)===id);
@@ -573,7 +590,7 @@ export function MaterialReportRows({materials, compact = false}:{materials:Row; 
     })}
   </tbody></table>;
 }
-export function RelatedCleaningReport({ workId }: { workId: number }) {
+export function RelatedCleaningReport({ workId, reviewing }: { workId: number; reviewing?: boolean }) {
   const [revision, refresh] = useState(0);
   const detail = useQuery(`work/${workId}`, revision);
   return (
@@ -581,7 +598,7 @@ export function RelatedCleaningReport({ workId }: { workId: number }) {
       {detail.data && (
         <section>
           <h3>{detail.data.work.fields.title}</h3>
-          <CleaningReportHistory detail={detail.data} />
+          <CleaningReportHistory detail={detail.data} reviewing={reviewing} />
         </section>
       )}
     </State>

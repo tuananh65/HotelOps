@@ -1,8 +1,11 @@
 import { AlertPopup } from "./alert-popup";
+import LocalDateTimeField from "./local-date-time-field";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./auth";
+import { detailText } from "./detail-text";
 import { api, ApiError, message, timestamp, type Row } from "./api";
 import {
+  Badge,
   ConfirmationActions,
   label,
   Dialog,
@@ -14,6 +17,7 @@ import {
 import PageTitle from "./page-title";
 import RoomIssueReportForm from "./room-issue-report-form";
 import { ReplacementPanel } from "./asset-replacement";
+import { EvidencePhoto } from "./cleaning-completion-report";
 import { roomIssueActionStatus } from "./room-issue-action-status";
 import "./housekeeping-mobile.css";
 import "./room-issue-detail.css";
@@ -39,17 +43,24 @@ const stages: Record<string, string> = {
   ASSET_DELIVERED: "Đã bổ sung tài sản — chờ giám sát kiểm tra",
   ASSET_DELIVERY_REJECTED: "Chưa đạt — cần bổ sung lại tài sản",
 };
-const stageName = (value: string) =>
-  value === "LEGACY_ROOM_ISSUE_RECOVERED"
+export function stageName(value: string, replacement?: string) {
+  if (value === "ROOM_ISSUE_REPAIR_CREATED") {
+    if (replacement === "REPLACEMENT_CONFIRMED") return "Chờ OM xử lý";
+    if (replacement === "REPLACEMENT_APPROVED") return "Đã đồng ý thay mới";
+  }
+  return value === "LEGACY_ROOM_ISSUE_RECOVERED"
     ? "Xác minh hồ sơ cũ và chuyển sửa chữa"
     : stages[value?.replace("ROOM_ISSUE_", "")] || value;
+}
 export default function RoomIssues({
   detailOnly = false,
+  requestView = false,
   selectedId,
   onClose,
   onChanged,
 }: {
   detailOnly?: boolean;
+  requestView?: boolean;
   selectedId?: number;
   onClose?: () => void;
   onChanged?: () => void;
@@ -64,12 +75,13 @@ export default function RoomIssues({
   const [revision, bump] = useState(0),
     [pending, setPending] = useState(false),
     [error, setError] = useState("");
+  const supervisor = profile.roles.some(
+    (r) =>
+      r.code === "HOUSEKEEPING_SUPERVISOR" &&
+      (r.branchId === branch || r.branchId === null),
+  );
   const isHead =
-    profile.roles.some(
-      (r) =>
-        r.code === "HOUSEKEEPING_SUPERVISOR" &&
-        (r.branchId === branch || r.branchId === null),
-    ) &&
+    supervisor &&
     can("IR_PROCESS", false) &&
     !profile.roles.some(
       (r) =>
@@ -80,6 +92,7 @@ export default function RoomIssues({
   const retries = useRef(new Map<string, Row>());
   const [confirmation, setConfirmation] = useState("");
   const [inspectionOpen, setInspectionOpen] = useState(false),
+    [inspectionNote, setInspectionNote] = useState(""),
     [inspectionResult, setInspectionResult] = useState("");
   const reception = profile.roles.some(
     (r) =>
@@ -123,12 +136,13 @@ export default function RoomIssues({
     detail.data?.canVerifyMissingAsset === true ||
     detail.data?.canRecordMissingAssetDelivery === true ||
     detail.data?.canInspectMissingAssetDelivery === true;
+  const needsAssignedWork = !reception && !Number(params.get("work"));
   const types = useQuery(
-    creating ? `work/room-issue-types?branchId=${branch}` : null,
+    creating && !needsAssignedWork ? `work/room-issue-types?branchId=${branch}` : null,
     revision,
   );
   const objects = useQuery(
-    creating
+    creating && !needsAssignedWork
       ? `work/room-issue-objects?branchId=${branch}&roomId=${roomId}${params.get("work") ? `&workId=${Number(params.get("work"))}` : ""}`
       : null,
     revision,
@@ -145,6 +159,9 @@ export default function RoomIssues({
     w = data?.work?.fields,
     stage = data?.stage?.replace("ROOM_ISSUE_", "");
   const reusable = data?.info?.reusable === true;
+  const currentDecision = data?.events?.find((event: Row) => event.eventType === data.stage);
+  const currentRepair = data?.maintenance?.find((repair: Row) => repair.status !== "CANCELLED");
+  const replacement = currentRepair?.replacementState;
   const missingReusable =
     reusable &&
     data?.info?.kind === "MISSING" &&
@@ -209,12 +226,19 @@ export default function RoomIssues({
       onChanged?.();
       return true;
     } catch (e) {
-      if (e instanceof ApiError && e.status < 500)
+      if (e instanceof ApiError && e.status > 0 && e.status < 500)
         retries.current.delete(retryKey);
       const issueErrors: Record<string, string> = {
+        INVALID_PRIORITY: "Mức ưu tiên đã thay đổi. Chọn lại trong danh sách.",
+        PRIORITY_AND_FUTURE_DEADLINE_REQUIRED: "Chọn mức ưu tiên và hạn xử lý sau thời điểm hiện tại.",
+        INVALID_CLEANING_IMAGE: "Ảnh sự cố bị lỗi. Chọn ảnh JPEG hoặc PNG khác.",
+        CLEANING_IMAGE_PNG_JPEG_ONLY: "Chọn ảnh sự cố định dạng JPEG hoặc PNG.",
+        CLEANING_IMAGE_DIMENSIONS: "Ảnh sự cố vượt quá 40 triệu điểm ảnh. Chọn ảnh nhỏ hơn.",
         CLEANING_NOT_READY_FOR_REVIEW: "Nhân viên chưa nộp kết quả dọn phòng. Chờ nộp kết quả rồi xác nhận sự cố.",
         ASSET_DAMAGE_ALREADY_REPORTED: "Tài sản này đã có sự cố đang xử lý. Kiểm tra danh sách vừa cập nhật trước khi chọn tài sản khác.",
         INVALID_SEVERITY: "Mức độ sự cố đã thay đổi. Chọn lại mức độ trong danh sách mới.",
+        ROOM_SPARE_UNAVAILABLE: "Đồ dùng dự phòng đã thay đổi. Vui lòng chọn lại trong danh sách.",
+        ROOM_SPARE_NOTE_TOO_LONG: "Tên đồ dùng, số lượng và mô tả vượt quá 2.000 ký tự. Hãy rút ngắn mô tả.",
         STALE_ROW_VERSION: "Phòng hoặc sự cố vừa được cập nhật. Kiểm tra thông tin mới trước khi xác nhận.",
       };
       setError((e instanceof ApiError && issueErrors[e.code]) || message(e));
@@ -237,7 +261,6 @@ export default function RoomIssues({
       {!detailOnly && (
         <PageTitle>
           <h1>Sự cố phòng & Khắc phục</h1>
-          <p>Theo dõi duyệt, sửa chữa hoặc bổ sung và kiểm tra lại</p>
         </PageTitle>
       )}
       {error && !creating && !id && <AlertPopup tone="error">{error}</AlertPopup>}
@@ -268,11 +291,13 @@ export default function RoomIssues({
                 }}
               >
                 <strong>{r.title}</strong>
-                <span>
-                  {r.legacy
-                    ? "Sự cố cần xử lý theo hồ sơ gốc"
-                    : stageName(r.stage)}
-                </span>
+                <Badge
+                  value={
+                    r.legacy
+                      ? "Sự cố cần xử lý theo hồ sơ gốc"
+                      : stageName(r.stage, r.replacementState)
+                  }
+                />
               </button>
             ))}
           </div>
@@ -301,20 +326,25 @@ export default function RoomIssues({
             }
           }}
         >
+          {needsAssignedWork && (
+            <p role="alert">Mở công việc dọn phòng hoặc kiểm tra phòng được giao rồi chọn Báo sự cố trong lúc thực hiện.</p>
+          )}
           <State {...objects}>
             <State {...types}>
               {objects.data && (
                 <RoomIssueReportForm
                   objects={objects.data}
                   types={types.data || []}
+                  supervisor={supervisor}
                   reception={reception}
                   pending={pending}
                   cleaningWorkId={Number(params.get("work")) || null}
-                  submit={(type, lines, note, severityId) => {
+                  submit={(type, lines, note, severityId, title, photo) => {
                     const impacts = type.impacts || [
                       { code: "READINESS", isActive: true },
                     ];
-                    save("work/room-issues/batch", {
+                    const single = lines.length === 1 && !!(title || photo);
+                    save(single ? "work/room-issues" : "work/room-issues/batch", {
                       branchId: branch,
                       roomId,
                       typeId: type.referenceId,
@@ -329,7 +359,7 @@ export default function RoomIssues({
                         impacts.find((i: Row) => i.isActive)?.code ||
                         "READINESS",
                       cleaningWorkId: Number(params.get("work")) || null,
-                      lines,
+                      ...(single ? { ...lines[0], title: title || null, photo } : { lines }),
                     });
                   }}
                 />
@@ -418,19 +448,28 @@ export default function RoomIssues({
             {data && !data.legacy && w && (
               <div className="room-issue-detail">
                 <p>
-                  <strong>
-                    {reusable && !missingReusable && stage === "REPORTED"
-                      ? "Chờ kho cấp thay thế"
-                      : stageName(data.stage)}
-                  </strong>
+                  <Badge
+                    value={
+                      reusable && !missingReusable && stage === "REPORTED"
+                        ? "Chờ kho cấp thay thế"
+                        : stageName(data.stage, replacement)
+                    }
+                  />
                 </p>
-                <p>
-                  Phòng {data.room.code} · {data.info.objectName}
-                </p>
-                {w.description && <p>{w.description}</p>}
-                {data.isOccupied != null && <p>{data.isOccupied ? "Đang có khách" : "Chưa có khách nhận phòng"}{data.isBlocked && " · Đang chặn phòng do sự cố này"}</p>}
-                {data.severity && <p>Mức độ {data.severity}</p>}
-                {data.info.kind === "BROKEN" && !reusable && <p>Ưu tiên {data.priority || "chưa phân loại"} · {w.dueAt ? "Hạn " + timestamp(w.dueAt) : "Chưa có hạn xử lý"}</p>}
+                {manager && can("ASSET_MANAGE", false) && stage === "REPAIR_CREATED" && (
+                  replacement === "REPLACEMENT_CONFIRMED" ? (
+                    <a className="button-link" href={`#requests?domain=replacement&id=${currentRepair.workId}`}>Xem đề xuất thay mới</a>
+                  ) : replacement === "REPLACEMENT_APPROVED" && (
+                    <a className="button-link" href={`#assets?replacement=${currentRepair.workId}`}>Ghi nhận lắp đặt</a>
+                  )
+                )}
+                {!!data.photos?.length && (
+                  <div className="cleaning-photo-grid">
+                    {data.photos.map((attachmentId: number) => (
+                      <EvidencePhoto key={attachmentId} file={{ attachmentId }} />
+                    ))}
+                  </div>
+                )}
                 {missingReusable && (
                   <section className="panel">
                     <h3>Đồ thay thế bị thiếu</h3>
@@ -709,8 +748,15 @@ export default function RoomIssues({
                     onSubmit={(e) => {
                       e.preventDefault();
                       const f = new FormData(e.currentTarget);
+                      const due = new Date(String(f.get("dueAt")));
+                      if (!(due.getTime() > Date.now())) {
+                        setError("Chọn hạn xử lý sau thời điểm hiện tại.");
+                        return;
+                      }
                       act("create-repair", {
                         userId: Number(f.get("technician")),
+                        priorityId: Number(f.get("priorityId")),
+                        dueAt: due.toISOString(),
                         note: f.get("note"),
                       });
                     }}
@@ -741,6 +787,16 @@ export default function RoomIssues({
                         </p>
                       )}
                     </State>
+                    <label>
+                      Mức ưu tiên
+                      <select name="priorityId" required defaultValue={w.priorityId || ""}>
+                        <option value="">Chọn mức ưu tiên</option>
+                        {data.priorities?.map((priority: Row) => (
+                          <option key={priority.referenceId} value={priority.referenceId}>{priority.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <LocalDateTimeField label="Hạn xử lý" name="dueAt" required />
                     <label>
                       Hướng dẫn xử lý
                       <textarea name="note" maxLength={2000} />
@@ -777,12 +833,6 @@ export default function RoomIssues({
                       Kiểm tra lại
                     </button>
                   </section>
-                )}
-                {workflow.data?.request?.handlerUserId && (
-                  <p>
-                    Người đang xử lý:{" "}
-                    {workflow.data.request.handlerName || "Chưa rõ họ tên"}
-                  </p>
                 )}
                 {!reusable &&
                   isHead &&
@@ -953,17 +1003,25 @@ export default function RoomIssues({
                             m.title
                           )}{" "}
                           ·{" "}
-                          {m.result === "FAIL"
-                            ? "Không thể sửa chữa — Cần thay thế"
-                            : m.status === "CLOSED"
-                              ? "Đã kiểm tra đạt"
-                              : m.status === "COMPLETED"
-                                ? "Đã sửa xong — Chờ kiểm tra phòng"
-                                : "Đang xử lý"}
+                          <Badge
+                            value={
+                              m === currentRepair && stage === "REPAIR_CREATED" &&
+                              ["REPLACEMENT_CONFIRMED", "REPLACEMENT_APPROVED"].includes(replacement)
+                                ? stageName(data.stage, replacement)
+                                : m.result === "FAIL"
+                                  ? "Không thể sửa chữa — Cần thay thế"
+                                  : m.status === "CLOSED"
+                                    ? "Đã kiểm tra đạt"
+                                    : m.status === "COMPLETED"
+                                      ? "Đã sửa xong — Chờ kiểm tra phòng"
+                                      : "Đang xử lý"
+                            }
+                          />
                         </p>
                         {data.lead && m.result === "FAIL" && (
                           <ReplacementPanel
                             id={m.workId}
+                            showHistory={manager && !requestView}
                             onSaved={() => bump((n) => n + 1)}
                           />
                         )}
@@ -986,9 +1044,7 @@ export default function RoomIssues({
                           "Phiếu vật tư"
                         )}{" "}
                         ·{" "}
-                        {d.status === "FULLY_ISSUED"
-                          ? "Đã cấp đủ"
-                          : "Đang xử lý"}
+                        <Badge value={d.status === "FULLY_ISSUED" ? d.status : "Đang xử lý"} />
                       </p>
                     ))}
                   </section>
@@ -1093,6 +1149,7 @@ export default function RoomIssues({
                       disabled={pending || !canHandle}
                       onClick={() => {
                         setInspectionResult("");
+                        setInspectionNote("");
                         setInspectionOpen(true);
                         setError("");
                       }}
@@ -1109,19 +1166,27 @@ export default function RoomIssues({
                     Đóng lệnh sửa cũ sau thay thế
                   </button>
                 )}
-                <section className="room-issue-history">
-                  <h3>Lịch sử xử lý</h3>
-                  {data.events.map((e: Row, i: number) => (
-                    <article key={i}>
-                      <strong>{stageName(e.eventType)}</strong>
-                      <small>{[e.actor, e.role, timestamp(e.occurredAt)].filter(Boolean).join(" · ")}</small>
-                      {e.fromStatus && e.toStatus && e.fromStatus !== e.toStatus && (
-                        <p>{label(e.fromStatus)} → {label(e.toStatus)}</p>
-                      )}
-                      {e.reason && <p>{e.reason}</p>}
-                    </article>
-                  ))}
-                </section>
+                {!requestView && detailText(w.description) && (
+                  <div><strong>Nội dung báo cáo</strong><p>{w.description}</p></div>
+                )}
+                {(!manager || requestView) && detailText(currentDecision?.reason) && currentDecision.reason !== w.description && (
+                  <div><strong>Ghi chú xử lý</strong><p>{currentDecision.reason}</p></div>
+                )}
+                {manager && !requestView && (
+                  <section className="room-issue-history">
+                    <h3>Lịch sử xử lý</h3>
+                    {data.events.map((e: Row, i: number) => (
+                      <article key={i}>
+                        <strong>{stageName(e.eventType)}</strong>
+                        <small>{[e.actor, e.role, timestamp(e.occurredAt)].filter(Boolean).join(" · ")}</small>
+                        {e.fromStatus && e.toStatus && e.fromStatus !== e.toStatus && (
+                          <p>{label(e.fromStatus)} → {label(e.toStatus)}</p>
+                        )}
+                        {detailText(e.reason) && <p>{e.reason}</p>}
+                      </article>
+                    ))}
+                  </section>
+                )}
               </div>
             )}
           </State>
@@ -1137,7 +1202,7 @@ export default function RoomIssues({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!inspectionResult) return;
+              if (!inspectionResult || (inspectionResult === "FAIL" && !inspectionNote.trim())) return;
               const f = new FormData(e.currentTarget);
               if (
                 await act(
@@ -1173,6 +1238,8 @@ export default function RoomIssues({
               <textarea
                 name="note"
                 required={inspectionResult === "FAIL"}
+                value={inspectionNote}
+                onChange={(e) => setInspectionNote(e.target.value)}
                 maxLength={2000}
               />
             </label>
@@ -1181,6 +1248,7 @@ export default function RoomIssues({
               pending={pending}
               disabled={
                 !canHandle || !inspectionResult ||
+                (inspectionResult === "FAIL" && !inspectionNote.trim()) ||
                 (inspectionResult === "PASS" && incompleteReusable)
               }
               cancel={() => setInspectionOpen(false)}

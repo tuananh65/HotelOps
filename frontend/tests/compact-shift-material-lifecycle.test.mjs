@@ -355,7 +355,7 @@ test(
             assert.equal(calls.some(call => call.path.endsWith("/receive")), false);
             await page.getByText(/Phiếu xuất #852/).click();
             await page.getByRole("button", {name:"Xác nhận thực nhận"}).click();
-            await page.getByLabel("Thực nhận Dung dịch vệ sinh").fill("2");
+            await expect(page.getByLabel("Thực nhận Dung dịch vệ sinh")).toHaveValue("2");
             await page.getByRole("dialog").getByRole("button", {name:"Xác nhận",exact:true}).click();
             await expect(page.getByRole("dialog")).toHaveCount(0);
             await expect(item.getByRole("cell").nth(2)).toHaveText("2");

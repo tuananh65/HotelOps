@@ -64,7 +64,7 @@ export function useVietnameseValidation() {
       }
     };
     const submit = (event: Event) => {
-      if (!(event.target instanceof HTMLFormElement)) return;
+      if (!(event.target instanceof HTMLFormElement) || event.target.noValidate) return;
       for (const input of Array.from(event.target.elements)) {
         if (!isControl(input) || !isBlankRequired(input)) continue;
         input.setCustomValidity("Vui lòng nhập hoặc chọn thông tin này.");

@@ -31,6 +31,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Auth, useAuth } from "./auth";
+import { materialRequestCreateRoute } from "./shift-reminders";
 import { useVietnameseValidation } from "./form-validation";
 import SetupPassword from "./setup-password";
 import { message } from "./api";
@@ -41,6 +42,7 @@ import "./compact.css";
 import "./back-navigation.css";
 import "./task-ux.css";
 import "./inventory.css";
+import "./responsive.css";
 import { documentRoute } from "./inventory-document-model";
 const Workday = lazy(() => import("./workday")),
   Rooms = lazy(() => import("./rooms")),
@@ -718,15 +720,30 @@ function Shell() {
     (storekeeper &&
       page === "documents" &&
       params.get("kind") === "MATERIAL_REQUEST");
-  if (legacyFulfillment && materialRequestAccess) requestedPage = "requests";
+  const legacyPersonalMaterials = housekeepingStaff && personalMaterials && (
+    page === "fulfillment" ||
+    (page === "requests" && (params.get("tab") === "materials" || kind === "MATERIAL_REQUEST" || !can("IR_VIEW")))
+  );
+  let materialRedirect = "";
+  if (legacyPersonalMaterials) {
+    if (params.has("id") || params.has("status")) {
+      requestedPage = "documents";
+      params.delete("tab");
+      params.delete("create");
+      params.set("kind", "MATERIAL_REQUEST");
+      materialRedirect = `#documents?${params}`;
+    } else {
+      requestedPage = "my-materials";
+      materialRedirect = params.get("create") === "1" ? materialRequestCreateRoute : "#my-materials";
+    }
+  } else if (legacyFulfillment && materialRequestAccess) {
+    requestedPage = "requests";
+    params.set("tab", "materials");
+    materialRedirect = `#requests?${params}`;
+  }
   useEffect(() => {
-    if (!legacyFulfillment || !materialRequestAccess) return;
-    const query = new URLSearchParams(location.hash.split("?")[1]);
-    query.set("tab", "materials");
-    location.replace(
-      `${location.pathname}${location.search}#requests?${query}`,
-    );
-  }, [route, legacyFulfillment, branch]);
+    if (materialRedirect) location.replace(materialRedirect);
+  }, [materialRedirect]);
   const active =
     nav.some((n) => n.id === requestedPage) || extraPages[requestedPage]
       ? requestedPage
@@ -763,7 +780,7 @@ function Shell() {
         >
           Bỏ qua điều hướng
         </a>
-        <aside className={open ? "sidebar open" : "sidebar"}>
+        <aside id="app-navigation" className={open ? "sidebar open" : "sidebar"}>
           <a
             className="brand"
             href={`#${preferred}`}
@@ -848,6 +865,8 @@ function Shell() {
             <button
               className="mobile-menu"
               aria-label="Mở điều hướng"
+              aria-controls="app-navigation"
+              aria-expanded={open}
               onClick={() => setOpen(!open)}
             >
               <Menu size={21} />
@@ -1010,7 +1029,6 @@ function Shell() {
                   <>
                     <PageTitle>
                       <h1>Tổng quan cá nhân</h1>
-                      <p>Lịch làm việc và thời gian đã làm của bạn</p>
                     </PageTitle>
                     <AttendanceSummary />
                   </>

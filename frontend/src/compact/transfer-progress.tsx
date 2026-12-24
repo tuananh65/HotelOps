@@ -11,7 +11,6 @@ export function TransferProgress({ rows }: { rows: Row[] }) {
             <tr>
               <th>Vật tư</th>
               <th>Đề nghị</th>
-              <th>Được duyệt</th>
               <th>Đã gửi</th>
               <th>Thực nhận</th>
               <th>Chờ đối soát</th>
@@ -22,7 +21,6 @@ export function TransferProgress({ rows }: { rows: Row[] }) {
               <tr key={r.lineId}>
                 <td data-label="Vật tư">{r.name}</td>
                 <td data-label="Đề nghị">{r.requestedQuantity}</td>
-                <td data-label="Được duyệt">{r.approvedQuantity ?? "—"}</td>
                 <td data-label="Đã gửi">{r.shippedQuantity}</td>
                 <td data-label="Thực nhận">{r.receivedQuantity}</td>
                 <td data-label="Chờ đối soát">

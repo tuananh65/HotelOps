@@ -282,6 +282,10 @@ nav {
   flex-wrap: wrap;
   padding: 16px 0;
 }
+.workflow-next:empty,
+.inventory-context:empty {
+  display: none;
+}
 .workflow-next h3,
 .workflow-next p {
   width: 100%;
@@ -466,18 +470,6 @@ nav button[aria-current] {
   white-space: normal;
   background: #eff2f1;
   color: #425c55;
-}
-.badge.good {
-  background: #e1eee6;
-  color: #285e43;
-}
-.badge.bad {
-  background: #f8e9e5;
-  color: #923e30;
-}
-.badge.warning {
-  background: #ffe49a;
-  color: #704800;
 }
 .room-grid {
   display: grid;

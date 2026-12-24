@@ -1,12 +1,14 @@
 ﻿import { useState } from "react";
 import { api, fields, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
+import { matchesDocumentNumber, searchText } from "./inventory-search";
+import { documentNames, documentItemName } from "./inventory-document-model";
+import { detailText } from "./detail-text";
 import {
   Badge,
   ConfirmationActions,
   Dialog,
   Empty,
-  History,
   Pager,
   State,
   useQuery,
@@ -21,7 +23,6 @@ const labels: Record<string, string> = {
   submit: "Gửi yêu cầu",
   approve: "Duyệt điều chuyển",
   reject: "Từ chối",
-  cancel: "Hủy yêu cầu",
   post: "Xác nhận ghi sổ",
   line: "Thêm vật tư",
   TRANSFER: "Chuẩn bị xuất kho",
@@ -55,6 +56,7 @@ export default function Transfers() {
       : null,
     revision,
   );
+  const term = searchText(search);
   const rows = [
     ...(requests.data || []),
     ...(tab === "history" ? dispatches.data || [] : []),
@@ -67,11 +69,8 @@ export default function Transfers() {
           ? r.destinationBranchId === branch
           : r.branchId === branch),
     )
-    .filter((r) =>
-      `${r.documentNo} ${r.reason || ""}`
-        .toLocaleLowerCase("vi")
-        .includes(search.toLocaleLowerCase("vi")),
-    )
+    .filter((r) => searchText(r.reason).includes(term) ||
+      matchesDocumentNumber(term, r.documentId, r.documentNo))
     .sort((a, b) =>
       sort === "oldest"
         ? a.documentId - b.documentId
@@ -170,7 +169,6 @@ export default function Transfers() {
         ...(t?.canSubmit && lines.length ? ["submit"] : []),
         ...(t?.canApprove ? ["approve"] : []),
         ...(t?.canReject ? ["reject"] : []),
-        ...(t?.canCancel ? ["cancel"] : []),
         ...(t?.canEdit ? ["line"] : []),
         ...(inv?.canPost ? ["post"] : []),
         ...(inv?.derivations || []).filter((x: string) =>
@@ -182,7 +180,6 @@ export default function Transfers() {
     <div className="request-workspace">
       <PageTitle>
         <h1>Điều chuyển vật tư</h1>
-        <p>Theo dõi yêu cầu giữa các cơ sở, xuất kho và hàng thực nhận</p>
       </PageTitle>
       <nav className="request-tabs" aria-label="Điều chuyển">
         {[
@@ -271,7 +268,7 @@ export default function Transfers() {
                     >
                       {r.documentNo}
                     </button>
-                    <small>{r.reason}</small>
+                    {r.reason && <small>{r.reason}</small>}
                   </td>
                   <td data-label="Trạng thái">
                     <Badge value={r.status} />
@@ -288,47 +285,39 @@ export default function Transfers() {
       </State>
       {!!id && (
         <Dialog
-          title={d?.documentNo || "Điều chuyển"}
+          title={documentNames[d?.kind] || "Điều chuyển"}
           className="room-drawer"
           close={() => !pending && setId(0)}
         >
           <State {...detail} retry={() => bump((n) => n + 1)}>
             {d && (
               <>
-                <p>
+                <div className="request-actions status-actions">
                   <Badge value={t?.workflowStatus || d.status} />
-                </p>
-                <p>{d.reason}</p>
-                <p>
-                  {inv?.sourceWarehouse || "Kho xuất"} →{" "}
-                  {inv?.destinationWarehouse || "Kho nhận"}
-                </p>
-                <p>
-                  Người tạo: {inv?.creator || "—"} · Người duyệt:{" "}
-                  {inv?.approver || "Chưa duyệt"}
-                </p>
-                <div className="request-lines">
-                  {lines.map((l) => (
-                    <div className="panel" key={l.lineId}>
-                      <strong>
-                        {inv?.lines.find((x: Row) => x.lineId === l.lineId)
-                          ?.name || "Vật tư"}
-                      </strong>
-                      <p>
-                        Đề nghị: {l.requestedQty ?? l.actualQty} · Được duyệt:{" "}
-                        {l.approvedQty ?? "—"} · Chứng từ này: {l.actualQty}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <TransferProgress rows={t?.progress || []} />
-                <div className="request-actions">
                   {actions.map((a) => (
                     <button key={a} onClick={() => open(a)}>
                       {labels[a]}
                     </button>
                   ))}
                 </div>
+                <dl className="inventory-context">
+                  {detailText(inv?.sourceWarehouse) && <><dt>Kho xuất</dt><dd>{inv.sourceWarehouse}</dd></>}
+                  {detailText(inv?.destinationWarehouse) && <><dt>Kho nhận</dt><dd>{inv.destinationWarehouse}</dd></>}
+                </dl>
+                <div className="request-lines">
+                  {lines.map((l) => (
+                    <div className="panel" key={l.lineId}>
+                      <strong>
+                        {documentItemName(inv?.lines.find((x: Row) => x.lineId === l.lineId))}
+                      </strong>
+                      <p>
+                        Đề nghị: {l.requestedQty ?? l.actualQty}
+                        {" · "}Chứng từ này: {l.actualQty}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <TransferProgress rows={t?.progress || []} />
                 {d.sourceDocumentId && (
                   <button onClick={() => setId(d.sourceDocumentId)}>
                     Mở chứng từ nguồn
@@ -337,13 +326,11 @@ export default function Transfers() {
                 {fields(t?.children || []).map((c) => (
                   <p key={c.documentId}>
                     <button onClick={() => setId(c.documentId)}>
-                      {c.documentNo}
+                      {documentNames[c.kind] || "Mở chứng từ liên quan"}
                     </button>{" "}
                     <Badge value={c.status} />
                   </p>
                 ))}
-                <h3>Lịch sử xử lý</h3>
-                <History rows={fields(detail.data.events)} />
               </>
             )}
           </State>

@@ -9,20 +9,27 @@ const eventLabels: Record<string,string> = { CREATED:"Tạo yêu cầu", LINE_SA
 export function MaterialHistoryEntry({ request: d }: { request: Row }) {
   return <article className="panel">
     <h3>{documentNumber(d)} · <Badge value={d.status}/></h3>
-    <p>{d.room ? `Cấp đồ dùng phòng ${d.room}` : "Vật tư cá nhân"} · {d.requester} · {d.department} · {d.warehouse}</p>
-    <p>{d.reason} · {timestamp(d.createdAt)}</p>
-    {d.approvedAt && <p>Người duyệt: {d.approver} · {timestamp(d.approvedAt)}</p>}
-    {d.status === "REJECTED" && d.events?.filter((e: Row) => e.eventType === "REJECT").map((e: Row) => <p key={e.documentEventId}>Thủ kho {e.actor} từ chối · {timestamp(e.occurredAt)} · {e.reason}</p>)}
+    <p>{[d.room ? `Cấp đồ dùng phòng ${d.room}` : "Vật tư cá nhân", d.requester, d.department, d.warehouse].filter(Boolean).join(" · ")}</p>
+    {(d.reason || d.createdAt) && <p>{[d.reason, timestamp(d.createdAt)].filter(Boolean).join(" · ")}</p>}
+    {d.approvedAt && <p>{d.approver && `Người duyệt: ${d.approver} · `}{timestamp(d.approvedAt)}</p>}
+    {d.status === "REJECTED" && d.events?.filter((e: Row) => e.eventType === "REJECT").map((e: Row) => <p key={e.documentEventId}>{[e.actor ? `Thủ kho ${e.actor} từ chối` : "Thủ kho từ chối", timestamp(e.occurredAt), e.reason].filter(Boolean).join(" · ")}</p>)}
     {(d.lines || []).map((i: Row) => <div key={i.lineId || i.itemId}>
-      <p>{itemName(i.name, i.code, i.itemId)} ({i.unit}): Yêu cầu {i.requested ?? 0} · Được duyệt {i.approved ?? (["REJECTED", "CANCELLED"].includes(d.status) ? "—" : "Chờ duyệt")} · Đã xuất {i.issued ?? 0} · Còn được cấp {i.outstanding ?? 0}
-        {i.received != null && <> · Thực nhận {i.received} · Chờ nhận {i.awaitingReceipt}</>}</p>
-      {[...(i.receipts || []), ...(i.reusableReceipts || [])].map((r: Row, index) => <small key={index}>Nhận {r.quantity} đơn vị cơ sở · {auditTime(r.occurredAt)} · {personName(r.actor, r.actorUserId)} </small>)}
+      <p>
+        {itemName(i.name, i.code, i.itemId)}{i.unit && ` (${i.unit})`}: Yêu cầu {i.requested ?? 0}
+        {(i.approved != null || !["REJECTED", "CANCELLED"].includes(d.status)) && (
+          <> · Được duyệt {i.approved ?? "Chờ duyệt"}</>
+        )}
+        {" · "}Đã xuất {i.issued ?? 0} · Còn được cấp {i.outstanding ?? 0}
+        {i.received != null && <> · Thực nhận {i.received}</>}
+        {i.received != null && i.awaitingReceipt != null && <> · Chờ nhận {i.awaitingReceipt}</>}
+      </p>
+      {[...(i.receipts || []), ...(i.reusableReceipts || [])].map((r: Row, index) => <small key={index}>{[`Nhận ${r.quantity} đơn vị cơ sở`, auditTime(r.occurredAt), personName(r.actor, r.actorUserId)].filter(Boolean).join(" · ")}</small>)}
       {!!(i.balanceReturns?.length || i.custodyReturns?.length) && <details><summary>Hoàn trả từ số dư chung, có thể gồm nhiều yêu cầu</summary>
-        {[...(i.balanceReturns || []), ...(i.custodyReturns || [])].map((r: Row, index) => <p key={index}>Đã xác nhận trả {r.quantity} đơn vị cơ sở · {r.actor} · {auditTime(r.occurredAt)} {r.reason}</p>)}
+        {[...(i.balanceReturns || []), ...(i.custodyReturns || [])].map((r: Row, index) => <p key={index}>{[`Đã xác nhận trả ${r.quantity} đơn vị cơ sở`, r.actor, auditTime(r.occurredAt), r.reason].filter(Boolean).join(" · ")}</p>)}
       </details>}
     </div>)}
-    {(d.issues || []).map((i: Row) => <p key={i.documentId}>Phiếu xuất {documentNumber(i)} · {i.issuer} · {timestamp(i.postedAt)}</p>)}
-    {!!d.events?.length && <details><summary>Lịch sử xử lý</summary>{d.events.map((e: Row) => <p key={e.documentEventId}>{eventLabels[e.eventType?.toUpperCase()] || "Cập nhật chứng từ"} · {e.actor} · {auditTime(e.occurredAt)} {e.reason && `· ${e.reason}`}</p>)}</details>}
+    {(d.issues || []).map((i: Row) => <p key={i.documentId}>{[`Phiếu xuất ${documentNumber(i)}`, i.issuer, timestamp(i.postedAt)].filter(Boolean).join(" · ")}</p>)}
+    {!!d.events?.length && <details><summary>Lịch sử xử lý</summary>{d.events.map((e: Row) => <p key={e.documentEventId}>{[eventLabels[e.eventType?.toUpperCase()] || "Cập nhật chứng từ", e.actor, auditTime(e.occurredAt), e.reason].filter(Boolean).join(" · ")}</p>)}</details>}
   </article>;
 }
 

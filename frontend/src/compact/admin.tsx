@@ -85,7 +85,6 @@ export default function Admin() {
       <div className="page-heading">
         <PageTitle>
           <h1>Nhân sự & truy cập</h1>
-          <p>Cấp quyền theo vai trò và phạm vi chi nhánh</p>
         </PageTitle>
       </div>
       <State {...query}>
@@ -149,9 +148,9 @@ export default function Admin() {
                   </td>
                   <td>
                     {u.username}
-                    <small>{u.email || ""}</small>
+                    {u.email && <small>{u.email}</small>}
                   </td>
-                  <td>{u.phone || "—"}</td>
+                  <td>{u.phone}</td>
                   <td>
                     {directoryLabels(u.branches ?? u.employments, "branchName")
                       .length ? (
@@ -340,7 +339,6 @@ function CreateAccountForm({
           });
         }}
       >
-        <p>Mã nhân viên được hệ thống tự sinh khi tạo tài khoản.</p>
         <label>
           Tên đăng nhập
           <input

@@ -1,0 +1,105 @@
+dialog.room-drawer.initial-issue-drawer {
+  width: min(860px, 100vw);
+  max-width: 100vw;
+}
+.initial-issue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.initial-issue-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow-x: auto;
+}
+.initial-issue-actions > * {
+  flex: none;
+  white-space: nowrap;
+  margin: 0;
+}
+.initial-issue .inventory-context {
+  margin: 4px 0;
+}
+.initial-issue-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.initial-issue-table table {
+  width: 100%;
+  min-width: 636px;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.initial-issue-table :is(td, th) {
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  padding: 8px 6px;
+}
+.initial-issue-table :is(th, td):first-child {
+  text-align: left;
+  width: 23%;
+  padding-left: 12px;
+}
+.initial-issue-table th:nth-child(4) {
+  width: 17%;
+}
+.initial-issue-table th:nth-child(5) {
+  width: 158px;
+}
+.initial-issue-table small {
+  display: block;
+}
+.initial-issue .short {
+  background: #fff4dc;
+  color: #824700;
+  font-weight: 600;
+}
+.initial-issue [role="alert"] {
+  color: #ad3027;
+}
+.initial-quantity {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  gap: 4px;
+}
+.initial-issue-table input {
+  appearance: textfield;
+  text-align: center;
+  min-width: 0;
+  width: 100%;
+  padding-inline: 2px;
+}
+.initial-issue-table input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.initial-quantity button,
+.initial-issue-table button.remove-extra {
+  min-width: 0;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--tint);
+  border: 1px solid var(--accent);
+}
+.initial-issue-table button.remove-extra {
+  margin-left: 8px;
+  color: #ad3027;
+  background: transparent;
+  border-color: var(--line);
+}
+@media (max-width: 480px) {
+  .initial-issue-actions {
+    gap: 4px;
+  }
+  .initial-issue-actions > button {
+    min-width: 0;
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}

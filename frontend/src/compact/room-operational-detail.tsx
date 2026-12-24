@@ -12,7 +12,7 @@ export default function RoomOperationalDetail({ roomId, close, actions }: { room
     <p>{report.turnoverNo === detail?.overview.turnoverNo ? "Lượt phòng hiện tại" : "Lượt phòng trước"}</p>
     {!report.materials ? <p>Báo cáo cũ chưa ghi checklist vật tư.</p> : <div className="table-scroll"><table><thead><tr><th>Vật tư</th><th>Tham chiếu khi báo cáo</th><th>Đã kiểm tra</th><th>Thực tế</th></tr></thead><tbody>{report.materials.lines.filter((r:Row)=>r.purpose===purpose).map((r:Row)=><tr key={r.itemId}><td>{r.name}</td><td>{r.reference == null ? "Chưa có định mức" : `${r.reference} ${r.unit}`}</td><td>{r.checked ? "Đã kiểm tra" : "Chưa kiểm tra"}</td><td>{r.actual} {r.unit}{r.purpose==="LINEN" && <small>{r.recoveredDirty == null ? "Báo cáo cũ chưa ghi thu hồi" : `Thu hồi bẩn: ${r.recoveredDirty} · hỏng: ${r.recoveredDamaged}`}</small>}</td></tr>)}</tbody></table></div>}</div>);
   return <article aria-label="Chi tiết phòng">
-    <div className="toolbar"><button onClick={close}>← Danh sách phòng</button>{actions}</div>
+    <div className="toolbar"><button className="back-navigation" onClick={close}>← Danh sách phòng</button>{actions}</div>
     <State {...query} retry={() => refresh(n => n + 1)}>{detail && <>
       <PageTitle><h1>Phòng {detail.overview.code}</h1></PageTitle>
       <section aria-label="Tổng quan"><h2>Tổng quan</h2>

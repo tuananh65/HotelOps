@@ -1,0 +1,179 @@
+import { useRef, useState } from "react";
+import { api, ApiError, message, type Row } from "./api";
+import { Badge, ConfirmPopup } from "./ui";
+import "./initial-issue.css";
+
+export function initialIssueLabel(row: Row) {
+  return row.initial && row.status === "APPROVED" ? "Chờ cấp đồ" : undefined;
+}
+
+type Props = {
+  detail: Row;
+  busy: boolean;
+  setBusy: (locked: boolean) => void;
+  refresh: () => void;
+};
+
+type Item = {
+  itemId: number;
+  name: string;
+  unit: string;
+  requested: number;
+  issued: number;
+  balance: number;
+  availableQty: number;
+  classification: string;
+  extra?: boolean;
+};
+
+const round = (value: number) => Number(value.toFixed(4));
+
+export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) {
+  const { inventory, history } = detail;
+  const doc = detail.document.fields;
+  const pending = doc.status === "PENDING_APPROVAL";
+  const canWait = pending && detail.canApprove && !doc.approvedBy && !doc.closedAt;
+  const canIssue = pending ? canWait && detail.canApproveAndIssue : inventory.canConfirmIssue;
+  const [adding, setAdding] = useState(false);
+  const [extras, setExtras] = useState<Item[]>([]);
+  const [edited, setEdited] = useState<Record<number, string>>({});
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState("");
+  const locked = useRef(false);
+  const retry = useRef({ payload: "", key: "" });
+  const items: Item[] = inventory.lines.map((stock: Row) => {
+    const line = history.lines.find((l: Row) => l.lineId === stock.lineId);
+    return { ...stock, balance: stock.beforeIssue ?? stock.balance, itemId: line.itemId,
+      requested: line.requested, issued: line.issued };
+  });
+  const choices: Item[] = (inventory.extraItems || []).filter((option: Item) =>
+    !extras.some(item => item.itemId === option.itemId));
+  const rows = [...items, ...extras].map(item => {
+    const remaining = round(item.requested - item.issued);
+    const maximum = Math.max(0, Math.min(remaining, item.availableQty ?? 0));
+    const value = edited[item.itemId] ?? String(maximum);
+    const quantity = canIssue ? Number(value) : 0;
+    const invalid = canIssue && (value === "" || quantity < 0 || quantity > maximum ||
+      quantity !== round(quantity) || (item.classification === "REUSABLE" && !Number.isInteger(quantity)));
+    const missing = Math.max(0, round(remaining - quantity));
+    return { ...item, maximum, value, quantity, invalid, missing };
+  });
+  const validExtras = extras.every(l => l.requested > 0 && l.requested < 1e13);
+  const issuable = validExtras && !rows.some(l => l.invalid) && rows.some(l => l.quantity > 0);
+
+  function edit(itemId: number, value: string) {
+    setEdited(current => ({ ...current, [itemId]: value }));
+  }
+
+  async function save(wait: boolean) {
+    if (busy || locked.current || (wait ? !canWait : !canIssue || !issuable)) return;
+    const body = {
+      rowVersion: doc.rowVersion, wait,
+      lines: wait ? [] : rows.map(({ itemId, quantity }) => ({ itemId, quantity })),
+      extraItems: extras.map(item => ({ itemId: item.itemId, quantity: item.requested })),
+    };
+    const payload = JSON.stringify(body);
+    if (retry.current.payload !== payload) retry.current = { payload, key: crypto.randomUUID() };
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`documents/${doc.documentId}/initial-issue`, { ...body, operationKey: retry.current.key });
+      setConfirming(false);
+      refresh();
+      window.dispatchEvent(new Event("compact:materials-changed"));
+    } catch (e) {
+      setConfirming(false);
+      setError(message(e));
+      if (e instanceof ApiError && e.code === "STALE_ROW_VERSION") refresh();
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <section className="initial-issue">
+    <div className="initial-issue-actions">
+      <Badge value={doc.status} text={doc.status === "APPROVED" ? "Chờ cấp đồ" : undefined} />
+      {canIssue && <button className="primary" disabled={busy || !issuable}
+        onClick={() => setConfirming(true)}>{pending ? "Duyệt" : "Xác nhận cấp"}</button>}
+      {canWait && <>
+        <button disabled={busy || !validExtras} onClick={() => save(true)}>Chờ</button>
+        <button aria-expanded={adding} disabled={busy || !choices.length || rows.length >= 100}
+          onClick={() => setAdding(!adding)}>Thêm vật tư</button>
+      </>}
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {!validExtras && <p role="alert">Nhập số lượng bổ sung lớn hơn 0 và tối đa 13 chữ số.</p>}
+    <dl className="inventory-context">
+      <dt>Người nhận</dt><dd>{history.requester || inventory.creator}</dd>
+      <dt>Kho xuất</dt><dd>{inventory.sourceWarehouse}</dd>
+      {inventory.approver && <><dt>Người duyệt</dt><dd>{inventory.approver}</dd></>}
+    </dl>
+    {adding && canWait && <label>Chọn vật tư bổ sung
+      <select value="" disabled={busy} onChange={event => {
+        const choice = choices.find(item => item.itemId === Number(event.target.value));
+        if (!choice) return;
+        setExtras([...extras, { ...choice, requested: 1, issued: 0, extra: true }]);
+        setAdding(false);
+      }}>
+        <option value="">Chọn vật tư</option>
+        {choices.map(item => <option value={item.itemId} key={item.itemId}>{item.name} · {item.unit}</option>)}
+      </select>
+    </label>}
+    <div className="initial-issue-table">
+      <table>
+        <thead><tr>
+          <th>Tên vật tư</th><th>Đơn vị</th><th>Số lượng</th>
+          <th>Tồn kho trước khi cấp</th><th>Xác nhận cấp</th><th>Còn thiếu</th>
+        </tr></thead>
+        <tbody>{rows.map(item => <tr key={item.itemId}>
+          <td>{item.name}{item.extra && <button className="remove-extra" disabled={busy}
+            aria-label={`Bỏ ${item.name}`} onClick={() => {
+              setExtras(extras.filter(extra => extra.itemId !== item.itemId));
+              setEdited(current => {
+                const next = { ...current };
+                delete next[item.itemId];
+                return next;
+              });
+            }}>×</button>}</td>
+          <td>{item.unit}</td>
+          <td>{item.extra ? <input type="number" aria-label={`Số lượng ${item.name}`} min="1"
+            value={item.requested || ""} disabled={busy} onChange={event => {
+              const requested = Math.max(0, Math.trunc(Number(event.target.value)));
+              setExtras(extras.map(extra => extra.itemId === item.itemId ? { ...extra, requested } : extra));
+              edit(item.itemId, String(Math.min(requested, item.availableQty)));
+            }} /> : item.requested}
+            {canIssue && item.issued > 0 && <small>Đã cấp {item.issued}</small>}
+          </td>
+          <td>{item.balance}
+            {canIssue && item.balance !== item.availableQty && <small>Có thể cấp {item.availableQty}</small>}
+          </td>
+          <td>{canIssue ? <>
+            <div className="initial-quantity">
+              <button aria-label={`Giảm ${item.name}`} disabled={busy || item.quantity <= 0}
+                onClick={() => edit(item.itemId, String(Math.max(0, round(item.quantity - 1))))}>−</button>
+              <input type="number" min={0} max={item.maximum} step={item.classification === "REUSABLE" ? 1 : "any"}
+                aria-label={`Xác nhận cấp ${item.name}`} aria-invalid={item.invalid}
+                value={item.value} disabled={busy || !item.maximum}
+                onChange={e => edit(item.itemId, e.target.value)} />
+              <button aria-label={`Tăng ${item.name}`} disabled={busy || item.quantity >= item.maximum}
+                onClick={() => edit(item.itemId, String(Math.min(item.maximum, round(item.quantity + 1))))}>+</button>
+            </div>
+            {item.invalid && <small role="alert">Nhập {item.classification === "REUSABLE" && "số nguyên "}từ 0 đến {item.maximum}</small>}
+          </> : item.issued}</td>
+          <td className={item.missing > 0 ? "short" : ""}>{item.missing}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    {canIssue && !rows.some(row => row.quantity > 0) &&
+      <p role="status">Cần ít nhất một vật tư có số lượng cấp lớn hơn 0 để xuất kho.</p>}
+    {confirming && <ConfirmPopup title={pending ? "Duyệt và xuất kho" : "Xác nhận cấp vật tư"}
+      pending={busy} disabled={busy || !issuable} cancel={() => setConfirming(false)} confirm={() => save(false)}>
+      <p>Xuất cho {history.requester}</p>
+      <ul>{rows.filter(l => l.quantity > 0).map(l =>
+        <li key={l.itemId}>{l.name} · {l.quantity} {l.unit}</li>)}</ul>
+      {rows.some(l => l.missing > 0) && <p>Phần còn thiếu sẽ được giữ lại để cấp tiếp.</p>}
+    </ConfirmPopup>}
+  </section>;
+}

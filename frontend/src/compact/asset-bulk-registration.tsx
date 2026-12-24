@@ -57,9 +57,9 @@ export default function AssetBulkRegistration({ branch, close, saved }: {
       else setUncertain(true);
     } finally { lock.current = false; setPending(false); }
   }
-  return <Dialog title="Thêm tài sản cố định" className="asset-registration" close={() => { if (!pending && (!uncertain || window.confirm("Kết quả chưa rõ. Kiểm tra danh sách tài sản trước khi gửi yêu cầu mới. Đóng cửa sổ?"))) close(); }}>
+  return <Dialog title="Thêm tài sản cố định" className="asset-registration" closeDisabled={pending} close={() => { if (!uncertain || window.confirm("Kết quả chưa rõ. Kiểm tra danh sách tài sản trước khi gửi yêu cầu mới. Đóng cửa sổ?")) close(); }}>
     {newType && <AssetTypes branch={branch} createOnly close={() => setNewType(false)} created={row => { refresh(n => n + 1); setType(String(row.referenceId)); }} />}
-    {result ? <><p role="status">Đã ghi nhận {result.assetIds.length} tài sản.</p><div className="asset-code-results">{result.assetCodes.map((code: string) => <div key={code}>{code}</div>)}</div><button onClick={close}>Đóng</button></> :
+    {result ? <><p role="status">Đã ghi nhận {result.assetIds.length} tài sản.</p><div className="asset-code-results">{result.assetCodes.map((code: string) => <div key={code}>{code}</div>)}</div></> :
       <State {...options}><State {...types}>
         {preview ? <>
           <p>{preview.typeName} · {assetConditionLabel(preview.condition)}</p>
@@ -70,7 +70,7 @@ export default function AssetBulkRegistration({ branch, close, saved }: {
           </tbody></table></div>
           <p>Mã xem trước chưa được giữ chỗ. Hệ thống kiểm tra lại khi lưu.</p>
           {uncertain && <p role="alert">Chưa rõ kết quả. Thử lại cùng yêu cầu để tránh ghi nhận trùng.</p>}
-          <div className="asset-registration-actions"><button disabled={pending || uncertain} onClick={() => { setPreview(null); request.current = null; }}>Quay lại</button>
+          <div className="asset-registration-actions"><button className="back-navigation" disabled={pending || uncertain} onClick={() => { setPreview(null); request.current = null; }}>Quay lại</button>
             <button className="primary" disabled={pending || !preview.total} onClick={() => void confirm()}>{uncertain ? "Thử lại cùng yêu cầu" : mode === "single" ? "Lưu tài sản" : "Xác nhận ghi nhận"}</button></div>
         </> : <form onSubmit={e => { e.preventDefault(); void viewPreview(); }}>
           <fieldset disabled={pending} className="asset-registration-fields">

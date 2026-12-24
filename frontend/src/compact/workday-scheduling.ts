@@ -42,12 +42,14 @@ export function workdayParams(
 
 export const housekeepingStarts = [0, 480, 960];
 
-export function housekeepingConflicts(shifts: Row[]) {
-  const active = shifts.filter(s => s.isActive && s.roleCode === "HK_STAFF");
+export function shiftConfigurationConflicts(shifts: Row[]) {
+  const active = shifts.filter(s => s.isActive);
   const conflicts: string[] = [];
   const describe = (s: Row) => s.name + " (" + shiftTime(s.startMinute) + "–" + shiftTime(s.endMinute) + ")";
   active.forEach((a, index) => {
     for (const b of active.slice(index + 1)) {
+      if (a.name?.trim().toLocaleLowerCase("vi") === b.name?.trim().toLocaleLowerCase("vi") && a.name)
+        conflicts.push(describe(a) + " trùng tên với " + describe(b));
       if (audienceKey(a) !== audienceKey(b)) continue;
       if ([-1440, 0, 1440].some(offset =>
         a.startMinute < b.endMinute + offset && b.startMinute + offset < a.endMinute))
@@ -172,6 +174,7 @@ const errors: Record<string, string> = {
   SHIFT_EMPLOYEES_REQUIRED: "Chọn từ 1 đến 100 nhân viên, không trùng người.",
   SHIFT_HOLIDAY_ACKNOWLEDGEMENT_REQUIRED:
     "Xác nhận đã xem các mốc lễ trong những ngày phân ca.",
+  SHIFT_NAME_EXISTS: "Tên ca đã được dùng trong chi nhánh. Hãy chọn tên khác.",
   SHIFT_NAME_REQUIRED: "Nhập tên ca, tối đa 150 ký tự.",
   INVALID_SHIFT_DEFINITION:
     "Giờ kết thúc phải sau giờ bắt đầu, thời lượng tối đa 24 giờ; chọn ngày hôm sau cho ca qua đêm. Sức chứa từ 1 đến 100.",

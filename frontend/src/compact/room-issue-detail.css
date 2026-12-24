@@ -81,6 +81,11 @@
 .room-report-item.is-selected {
   background: #edf6f3;
 }
+.room-report-spares {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px;
+}
 .room-report-item-choice {
   display: flex !important;
   flex-direction: row;

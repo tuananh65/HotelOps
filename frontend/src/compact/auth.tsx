@@ -10,6 +10,7 @@ import { api, session, hasSession, message, type Row } from "./api";
 import { PasswordChecklist, accountMessage } from "./account-policy";
 import { Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import ForgotPassword from "./forgot-password";
+import { clearOrdinaryRequests } from "./ordinary-request-draft";
 import "./login-refresh.css";
 export type Profile = {
   user: { fields: Row };
@@ -59,6 +60,7 @@ export function Auth({ children }: { children: ReactNode }) {
         .finally(() => setLoading(false));
     else setLoading(false);
     const expired = () => {
+      clearOrdinaryRequests();
       setProfile(null);
       setError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
     };
@@ -67,6 +69,7 @@ export function Auth({ children }: { children: ReactNode }) {
   }, []);
   async function logout() {
     await api("auth/logout", {});
+    clearOrdinaryRequests();
     session("");
     location.hash = "";
     setProfile(null);
@@ -86,13 +89,9 @@ export function Auth({ children }: { children: ReactNode }) {
             src="/duc-vuong-logo-transparent.png"
             alt="Đức Vượng Group"
           />
-          <p className="eyebrow">VẬN HÀNH KHÁCH SẠN</p>
+          <div className="eyebrow">VẬN HÀNH KHÁCH SẠN</div>
           <h1>{profile ? "Đổi mật khẩu" : "Đăng nhập"}</h1>
-          <p>
-            {profile
-              ? "Đặt mật khẩu mới để tiếp tục."
-              : "Đăng nhập bằng tên đăng nhập và mật khẩu của bạn."}
-          </p>
+          {profile && <p>Đặt mật khẩu mới để tiếp tục.</p>}
           <form
             noValidate={!profile}
             onSubmit={async (e) => {
@@ -117,6 +116,7 @@ export function Auth({ children }: { children: ReactNode }) {
                     currentPassword: f.get("password"),
                     newPassword: f.get("newPassword"),
                   });
+                  clearOrdinaryRequests();
                   session("");
                   setProfile(null);
                   setError("Đã đổi mật khẩu. Vui lòng đăng nhập lại.");
@@ -125,6 +125,7 @@ export function Auth({ children }: { children: ReactNode }) {
                     username: f.get("username"),
                     password: f.get("password"),
                   });
+                  clearOrdinaryRequests();
                   session(r.accessToken);
                   await refresh();
                 }

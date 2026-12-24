@@ -71,12 +71,12 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
       row.assignmentId === active?.assignmentId && row.status !== "CLOSED",
   );
   const consumables = rows.flatMap((row) =>
-    row.items.filter((item) => item.remaining > 0),
-  );
-  const reusable = rows.flatMap((row) =>
-    (row.reusableItems || []).filter((item) => item.quantity > 0),
+    row.items.filter((item) => item.remaining > 0 || item.used > 0 || item.returned > 0),
   );
   const linenCodes=["LIN-SHEET","LIN-PILLOWCASE","DEMO-ITEM-3","LIN-BLANKET","LIN-PILLOW","P0-FILL-FACETOWEL"];
+  const reusable = rows.flatMap((row) =>
+    (row.reusableItems || []).filter((item) => !linenCodes.includes(item.code)),
+  );
   useEffect(() => {
     setUsing(null);
   }, [active?.assignmentId]);
@@ -85,7 +85,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
       {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       {active && (
         <MaterialHandovers
-          key={active.assignmentId}
+          key={`handovers-${active.assignmentId}`}
           branch={branch}
           revision={revision + refresh}
           saved={() => {
@@ -107,7 +107,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
               <Empty>Chưa có vật tư đang giữ trong ca này.</Empty>
             ) : (
               <div className="table-scroll">
-                <table>
+                <table className="request-stock">
                   <thead>
                     <tr>
                       <th>Vật tư</th>
@@ -123,11 +123,11 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
                     {consumables.map((item) => (
                       <tr key={`balance-${item.balanceId}`}>
                         <td>{item.name}</td>
-                        <td>{supplyQuantity(item.initialIssued)}</td>
-                        <td>{supplyQuantity(item.additionalIssued)}</td>
-                        <td>{supplyQuantity(item.used)}</td>
-                        <td>{supplyQuantity(item.returned)}</td>
-                        <td>{supplyQuantity(item.remaining)}</td>
+                        <td data-label="Đầu ca">{supplyQuantity(item.initialIssued)}</td>
+                        <td data-label="Bổ sung">{supplyQuantity(item.additionalIssued)}</td>
+                        <td data-label="Đã dùng">{supplyQuantity(item.used)}</td>
+                        <td data-label="Đã trả">{supplyQuantity(item.returned)}</td>
+                        <td data-label="Còn giữ">{supplyQuantity(item.remaining)}</td>
                         <td>
                           {!["DEMO-ITEM-2","P0-FILL-BODYWASH","P0-FILL-TOOTHBRUSH","P0-FILL-TOOTHPASTE","DEMO-ITEM-4","P0-FILL-TOILETPAPER"].includes(item.code) ? <button
                             disabled={item.available <= 0}
@@ -141,18 +141,18 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
                         </td>
                       </tr>
                     ))}
-                    {reusable.filter(item=>!linenCodes.includes(item.code)).map((item) => (
+                    {reusable.map((item) => (
                       <tr key={`reusable-${item.positionId}`}>
                         <td>
                           {item.name}
                           <small>Vật tư tái sử dụng</small>
                         </td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td>{supplyQuantity(item.quantity)}</td>
-                        <td>Chờ thủ kho đếm khi kết ca</td>
+                        <td data-label="Đầu ca">{item.initialIssued != null && supplyQuantity(item.initialIssued)}</td>
+                        <td data-label="Bổ sung">{item.additionalIssued != null && supplyQuantity(item.additionalIssued)}</td>
+                        <td data-label="Đã dùng">{item.used != null && supplyQuantity(item.used)}</td>
+                        <td data-label="Đã trả">{item.returned != null && supplyQuantity(item.returned)}</td>
+                        <td data-label="Còn giữ">{supplyQuantity(item.quantity)}</td>
+                        <td>{item.quantity > 0 && "Chờ thủ kho đếm khi kết ca"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -241,6 +241,7 @@ function Allocation({
   saved: () => void;
 }) {
   const [showHistory, setShowHistory] = useState(false);
+  const heldReusable = allocation.reusableItems?.filter((item) => item.quantity > 0);
   const history = useQuery<SupplyLedger[]>(
     showHistory
       ? `supplies/allocations/${allocation.allocationId}/history`
@@ -257,7 +258,7 @@ function Allocation({
   };
   return (
     <section>
-      <h3>Vật tư ca · {timestamp(allocation.createdAt)}</h3>
+      <h3>Vật tư ca{allocation.createdAt && ` · ${timestamp(allocation.createdAt)}`}</h3>
       {allocation.status !== "CLOSED" && allocation.returnDueAt && (
         <p>
           Lịch hoàn trả cũ: {timestamp(allocation.returnDueAt)}. Vật tư cần được
@@ -266,7 +267,7 @@ function Allocation({
       )}
       <p>
         {allocation.status === "CLOSED"
-          ? `Đã đóng lượt cấp · ${timestamp(allocation.closedAt ?? undefined)}`
+          ? ["Đã đóng lượt cấp", timestamp(allocation.closedAt)].filter(Boolean).join(" · ")
           : pendingReturn
             ? "Ca đã kết thúc · Còn vật tư cần đối soát với thủ kho"
             : active
@@ -305,9 +306,9 @@ function Allocation({
           </tbody>
         </table>
       </div>
-      {!!allocation.reusableItems?.length && (
+      {!!heldReusable?.length && (
         <ul>
-          {allocation.reusableItems.map((item) => (
+          {heldReusable.map((item) => (
             <li key={item.positionId}>
               {item.name}: {supplyQuantity(item.quantity)} ·{" "}
               {(
@@ -343,7 +344,7 @@ function Allocation({
           <ol>
             {(history.data || []).map((entry) => (
               <li key={entry.ledgerId}>
-                {timestamp(entry.occurredAt)} ·{" "}
+                {entry.occurredAt && `${timestamp(entry.occurredAt)} · `}
                 {kinds[entry.kind] || entry.kind} ·{" "}
                 {allocation.items.find((item) => item.itemId === entry.itemId)
                   ?.name || "Vật tư"}

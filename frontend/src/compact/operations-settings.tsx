@@ -48,7 +48,6 @@ export default function OperationsSettings() {
     <>
       <PageTitle>
         <h1>Cấu hình vận hành</h1>
-        <p>Danh mục trong chi nhánh hiện tại, theo quyền được cấp</p>
       </PageTitle>
       <nav className="operations-settings-tabs" aria-label="Danh mục vận hành">
         {available.map((s) => (
@@ -61,10 +60,6 @@ export default function OperationsSettings() {
           </button>
         ))}
       </nav>
-      <p className="hint">
-        Quyền xem danh mục không bao gồm quyền chỉnh sửa. Các nút thay đổi chỉ
-        xuất hiện khi có quyền quản lý tương ứng.
-      </p>
       {section ? (
         <Catalog
           key={`${branch}:${section.id}:${requested}`}

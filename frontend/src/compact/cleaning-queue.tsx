@@ -70,10 +70,12 @@ export default function CleaningQueue({
           <ul>
             {alerts.map(({ assignee, floors, workload, deadlines }) => (
               <li key={workload.assigneeUserId}>
-                <strong>{assignee} · {floors}</strong> · Trả đồ lúc {branchTime(workload.cutoffAt)}
+                <strong>{[assignee, floors].filter(Boolean).join(" · ")}</strong>
+                {workload.cutoffAt && ` · Trả đồ lúc ${branchTime(workload.cutoffAt)}`}
                 {deadlines?.map((item: Row) => (
                   <div key={item.workId}>
-                    Phòng {item.room} · {item.overdue ? "Quá hạn" : "Hạn"} {branchTime(item.dueAt)}
+                    Phòng {item.room}
+                    {item.dueAt && ` · ${item.overdue ? "Quá hạn" : "Hạn"} ${branchTime(item.dueAt)}`}
                   </div>
                 ))}
               </li>
@@ -87,28 +89,26 @@ export default function CleaningQueue({
         role="group"
         aria-label="Lọc hàng đợi"
       >
-        {groups.map(([key, name, statuses]) => (
-          <button
-            key={key}
-            aria-pressed={queue === key}
-            onClick={() => {
-              setQueue(key);
-              setBoard(false);
-              setPage(1);
-            }}
-          >
-            {name}{" "}
-            <b>
-              {key === "rework" && query.data?.reworkCount != null ? query.data.reworkCount : query.data?.counts
-                ?.filter(
-                  (r: Row) =>
-                    key === "all" ||
-                    (statuses as readonly string[]).includes(r.status),
-                )
-                .reduce((sum: number, r: Row) => sum + r.count, 0) ?? "—"}
-            </b>
-          </button>
-        ))}
+        {groups.map(([key, name, statuses]) => {
+          const count = key === "rework" && query.data?.reworkCount != null
+            ? query.data.reworkCount
+            : query.data?.counts
+                ?.filter((r: Row) => key === "all" || (statuses as readonly string[]).includes(r.status))
+                .reduce((sum: number, r: Row) => sum + r.count, 0);
+          return (
+            <button
+              key={key}
+              aria-pressed={queue === key}
+              onClick={() => {
+                setQueue(key);
+                setBoard(false);
+                setPage(1);
+              }}
+            >
+              {name} {count != null && <b>{count}</b>}
+            </button>
+          );
+        })}
       </div>
       <div className="housekeeping-filter-panel">
         <label>
@@ -133,8 +133,8 @@ export default function CleaningQueue({
           <label>
             Sắp xếp công việc
             <select value={sort} onChange={(e) => onSort(e.target.value)}>
+              <option value="due">Hạn gần nhất, quá hạn trước</option>
               <option value="latest">Mới nhất</option>
-              <option value="due">Hạn gần nhất</option>
               <option value="title">Tên công việc</option>
             </select>
           </label>
@@ -178,15 +178,16 @@ export default function CleaningQueue({
                         <strong className="queue-overdue">Quá hạn</strong>}
                       <small>
                         {r.isRoom
-                          ? `${r.roomType} · ${r.capacity} người`
-                          : `${r.title} · hạn ${branchTime(r.dueAt)}`}
+                          ? [r.roomType, r.capacity != null && `${r.capacity} người`].filter(Boolean).join(" · ")
+                          : [r.title, r.dueAt && `hạn ${branchTime(r.dueAt)}`].filter(Boolean).join(" · ")}
                       </small>
                     </td>
                     <td data-label="Người dọn">
                       {r.assignee || "Chưa giao"}
                       {r.workload && (
                         <small className={r.workload.overCapacity ? "queue-overdue" : undefined}>
-                          Tổng còn {r.workload.remainingMinutes} phút · Dự kiến xong {branchTime(r.workload.expectedEndAt)}
+                          Tổng còn {r.workload.remainingMinutes} phút
+                          {r.workload.expectedEndAt && ` · Dự kiến xong ${branchTime(r.workload.expectedEndAt)}`}
                         </small>
                       )}
                     </td>

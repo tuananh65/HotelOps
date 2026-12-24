@@ -26,11 +26,6 @@ export default function HousekeepingReviewQueue({
     <>
       <PageTitle>
         <h1>{defects ? "Lỗi kiểm tra" : "Phòng chờ kiểm tra"}</h1>
-        <p>
-          {defects
-            ? "Theo dõi lỗi và công việc làm lại liên quan"
-            : "Kiểm tra theo checklist giấy và xác nhận kết quả trên công việc"}
-        </p>
       </PageTitle>
       <PageToolbar>
         <label className="search">

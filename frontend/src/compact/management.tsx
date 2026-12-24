@@ -20,7 +20,6 @@ export default function Management() {
     <>
       <PageTitle>
         <h1>Tổng quan quản trị</h1>
-        <p>Theo dõi cơ sở và tài khoản trên toàn hệ thống</p>
       </PageTitle>
       <State {...query} retry={() => bump((n) => n + 1)}>
         <div className="metrics dashboard-metrics">

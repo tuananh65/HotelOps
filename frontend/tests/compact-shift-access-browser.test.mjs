@@ -31,7 +31,7 @@ test("shift notice follows backend reasons, keeps continuation and closes stale 
           );
           build.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({
             contents:
-              'export const useAuth=()=>({branch:1,profile:{roles:[{code:"HK_STAFF",branchId:1}]},can:()=>true});',
+              'export const useAuth=()=>({branch:1,profile:{user:{fields:{userId:9}},roles:[{code:"HK_STAFF",branchId:1}]},can:()=>true});',
             loader: "js",
           }));
         },
@@ -105,6 +105,16 @@ test("shift notice follows backend reasons, keeps continuation and closes stale 
       window.dispatchEvent(new Event("compact:shift-required")),
     );
     await expect(page.getByRole("status")).toHaveCount(0);
+    await expect(command).toBeEnabled();
+    reply = { canOperate: false, reason: "ACTIVE_SHIFT_REQUIRED", block: null };
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("compact:shift-ended", { detail: { branch: 1, userId: 9 } }));
+      window.dispatchEvent(new Event("compact:shift-required"));
+    });
+    await expect(page.getByRole("status")).toContainText("Bạn đã kết thúc ca");
+    await expect(command).toBeDisabled();
+    reply = { canOperate: true };
+    await page.evaluate(() => window.dispatchEvent(new Event("compact:shift-required")));
     await expect(command).toBeEnabled();
     fail = true;
     await page.evaluate(() =>

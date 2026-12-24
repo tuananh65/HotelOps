@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 const browser = await chromium.launch({
   executablePath:
@@ -8,6 +9,7 @@ const browser = await chromium.launch({
 });
 const errors = [];
 let reads = 0;
+let historyReads = 0;
 const state = {
   weekStart: "2026-11-23",
   today: "2026-11-23",
@@ -37,6 +39,7 @@ const state = {
     },
   ],
   active: {
+    canEnd: true,
     assignmentId: 1,
     shiftId: 1,
     name: "Lễ tân · đêm",
@@ -55,8 +58,8 @@ try {
   );
   await page.clock.install({ time: new Date("2026-11-23T00:59:00Z") });
   await page.route("**/api/v2/**", async (route) => {
-    assert.equal(route.request().method(), "GET");
     const path = new URL(route.request().url()).pathname;
+    assert.equal(route.request().method(), "GET");
     let json = [];
     if (path.endsWith("/auth/me"))
       json = {
@@ -70,19 +73,28 @@ try {
       reads++;
       json = state;
     } else if (path.endsWith("/calendar")) json = { markers: [] };
-    else if (path.endsWith("/history"))
-      json = [
-        {
-          eventId: -1,
-          action: "AUTO_END",
-          actor: "Hệ thống",
-          occurredAt: "2026-11-23T01:00:00Z",
-          reason: "Hệ thống tự động kết thúc ca khi hết giờ làm việc.",
-        },
-      ];
+    else if (path.endsWith("/history")) historyReads++;
     await route.fulfill({ status: 200, json });
   });
-  await page.goto("http://127.0.0.1:5186/#workday");
+  // Personal workday details are embedded. The top-level schedule route is for shift managers.
+  const bundle = await build({
+    stdin: {
+      resolveDir: process.cwd(), loader: "tsx", contents: `
+        import { createRoot } from "react-dom/client";
+        import { Auth } from "./src/compact/auth";
+        import Workday from "./src/compact/workday";
+        import "./src/compact/compact.css";
+        createRoot(document.getElementById("root")).render(<Auth><Workday /></Auth>);`,
+    },
+    bundle: true, write: false, outfile: "workday.js", jsx: "automatic",
+    external: ["/*.jpeg"], define: { "import.meta.env": "{}" },
+  });
+  await page.route("https://workday.test/", route => route.fulfill({
+    contentType: "text/html", body: '<!doctype html><html lang="vi"><div id="root"></div></html>',
+  }));
+  await page.goto("https://workday.test/");
+  await page.addStyleTag({ content: bundle.outputFiles.find(file => file.path.endsWith(".css")).text });
+  await page.addScriptTag({ content: bundle.outputFiles.find(file => file.path.endsWith(".js")).text });
   await expect(
     page.getByRole("button", { name: "Kết thúc ca", exact: true }),
   ).toBeVisible();
@@ -97,11 +109,12 @@ try {
   await expect(page.locator(".shift-list .badge")).toHaveText("Đã kết thúc");
   assert.ok(reads >= 2);
   await page.getByRole("button", { name: "Chi tiết", exact: true }).click();
-  await expect(page.getByRole("dialog")).toContainText("Tự động kết thúc ca");
-  await expect(page.getByRole("dialog")).toContainText("Hệ thống");
+  await expect(page.getByRole("dialog")).toContainText("Đã kết thúc");
+  await expect(page.getByRole("dialog")).not.toContainText("Lịch sử");
   await page.keyboard.press("Escape");
   state.assignments[0].status = "PLANNED";
   await page.clock.runFor(31000);
+  assert.equal(historyReads, 0);
   await expect(page.locator(".shift-list .badge")).toHaveText("Đã phân ca");
   await expect(
     page.getByRole("button", { name: "Bắt đầu ca", exact: true }),
@@ -110,7 +123,7 @@ try {
   await page.clock.runFor(31000);
   await expect(
     page.getByRole("button", { name: "Bắt đầu ca", exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   fs.mkdirSync("../artifacts/shift-expiry", { recursive: true });
   await page.screenshot({
     path: "../artifacts/shift-expiry/personal-workday.png",
@@ -128,9 +141,9 @@ try {
           "auto refresh",
           "ended badge",
           "no end button after expiry",
-          "Vietnamese system history",
+          "personal shift detail omits history and its API request",
           "no start outside hours",
-          "start within hours",
+          "automatic shift start within hours",
         ],
       },
       null,

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { BedDouble, Layers, RectangleHorizontal } from "lucide-react";
 import { message } from "./api";
 import { useQuery } from "./ui";
 
@@ -35,13 +36,19 @@ type Answer = {
 type Line = { row: MaterialRow; answer: Answer };
 type Issue = { field: keyof Answer; text: string };
 
-function needsReason(answer: Answer) {
-  return (
-    answer.linenAction === "ADD" ||
-    (answer.linenAction === "REPLACE" &&
-      answer.actual !==
-        Number(answer.recoveredDirty) + Number(answer.recoveredDamaged))
-  );
+function linenAnswer(row: MaterialRow, answer: Answer): Answer {
+  const changed = Number(answer.actual);
+  const damaged = Number(answer.recoveredDamaged);
+  let linenAction: string | null = null;
+  if (changed > 0) linenAction = row.roomQuantity ? "REPLACE" : "FIRST";
+  else if (damaged > 0) linenAction = "RECOVER";
+  return {
+    ...answer,
+    linenAction,
+    recoveredDirty:
+      linenAction === "REPLACE" ? Math.max(0, changed - damaged) : 0,
+    reason: null,
+  };
 }
 
 function validQuantity(q: Quantity | undefined) {
@@ -57,7 +64,7 @@ export function materialIssue(
   { row, answer }: Line,
   requireCheck = true,
 ): Issue | undefined {
-  const { actual, recoveredDirty, recoveredDamaged, linenAction } = answer;
+  const { actual, recoveredDamaged } = answer;
   const quantityMessage = "Nhập số nguyên từ 0 trở lên.";
   if (!validQuantity(actual)) return { field: "actual", text: quantityMessage };
   if (row.recorded > 0 && actual !== 0)
@@ -71,87 +78,23 @@ export function materialIssue(
       text: `Không đủ vật tư. Chỉ còn ${row.available} ${row.unit}.`,
     };
   if (row.purpose === "LINEN") {
-    if (!validQuantity(recoveredDirty))
-      return { field: "recoveredDirty", text: quantityMessage };
     if (!validQuantity(recoveredDamaged))
       return { field: "recoveredDamaged", text: quantityMessage };
-    const recovered = Number(recoveredDirty) + Number(recoveredDamaged);
     const limit = row.recoverable ?? 0;
-    if (recovered > limit)
+    if (Number(recoveredDamaged) > limit)
       return {
-        field:
-          Number(recoveredDirty) > limit
-            ? "recoveredDirty"
-            : "recoveredDamaged",
-        text: `Tổng bẩn và hỏng là ${recovered}. Chỉ được thu hồi tối đa ${limit} ${row.unit}.`,
+        field: "recoveredDamaged",
+        text: `Chỉ có thể thu hỏng tối đa ${limit} ${row.unit} trong phòng.`,
       };
-    switch (linenAction) {
-      case "LEGACY":
-        return {
-          field: "linenAction",
-          text: "Cần quản lý đối soát số dư tại phòng. Báo thiếu hoặc hỏng qua Sự cố phòng.",
-        };
-      case "FIRST":
-        if (row.roomQuantity)
-          return {
-            field: "linenAction",
-            text: "Phòng đã có đồ vải. Chọn thay thế hoặc bổ sung.",
-          };
-        if (recovered)
-          return {
-            field: "linenAction",
-            text: "Đặt lần đầu không kèm thu hồi đồ cũ.",
-          };
-        if (!actual)
-          return { field: "actual", text: "Nhập số lượng sạch đặt lần đầu." };
-        break;
-      case "REPLACE":
-        if (!actual)
-          return {
-            field: "actual",
-            text: "Nhập số lượng sạch đặt mới để thay thế.",
-          };
-        if (!recovered)
-          return {
-            field: "recoveredDirty",
-            text: "Nhập lượng bẩn hoặc hỏng đã thu hồi khi thay thế.",
-          };
-        break;
-      case "ADD":
-        if (recovered)
-          return {
-            field: "linenAction",
-            text: "Khi có thu hồi, chọn thay thế hoặc chỉ thu hồi.",
-          };
-        if (!actual)
-          return { field: "actual", text: "Nhập số lượng sạch bổ sung." };
-        break;
-      case "RECOVER":
-        if (actual)
-          return {
-            field: "actual",
-            text: "Khi chỉ thu hồi, số lượng sạch đặt mới phải bằng 0.",
-          };
-        if (!recovered)
-          return {
-            field: "recoveredDirty",
-            text: "Nhập số lượng bẩn hoặc hỏng đã thu hồi.",
-          };
-        break;
-      default:
-        if (actual || recovered || linenAction)
-          return {
-            field: "linenAction",
-            text: "Chọn thao tác phù hợp với số lượng đã nhập.",
-          };
-    }
-    if (needsReason(answer) && !answer.reason?.trim())
+    if (row.roomQuantity && Number(actual) > limit)
       return {
-        field: "reason",
-        text:
-          linenAction === "ADD"
-            ? "Nhập lý do bổ sung."
-            : "Ghi lý do số đặt mới khác số thu hồi.",
+        field: "actual",
+        text: `Chỉ có thể thay tối đa ${limit} ${row.unit} trong phòng.`,
+      };
+    if (actual && Number(recoveredDamaged) > actual)
+      return {
+        field: "recoveredDamaged",
+        text: "Số thu hỏng không được vượt số thay. Nhập Thay bằng 0 nếu chỉ thu hỏng.",
       };
   }
   if (requireCheck && !answer.checked)
@@ -173,20 +116,25 @@ function matchAnswers(data: Preview, saved: Answer[]) {
     const prev = saved.find((a) => a?.itemId === row.itemId);
     const quantity = (value?: Quantity) =>
       typeof value === "number" || value === "" ? value : 0;
-    return {
+    const answer: Answer = {
       itemId: row.itemId,
       actual: quantity(prev?.actual),
       checked: prev?.checked === true,
-      reason:
-        typeof prev?.reason === "string" ? prev.reason.slice(0, 2000) : null,
-      ...(row.purpose === "LINEN"
-        ? {
-            recoveredDirty: quantity(prev?.recoveredDirty),
-            recoveredDamaged: quantity(prev?.recoveredDamaged),
-            linenAction: prev?.linenAction || null,
-          }
-        : {}),
+      reason: null,
     };
+    if (row.purpose !== "LINEN") return answer;
+    answer.recoveredDamaged = quantity(prev?.recoveredDamaged);
+    const derived = linenAnswer(row, answer);
+    // Older drafts can describe a different movement with the same two counts.
+    if (
+      prev &&
+      (prev.linenAction !== derived.linenAction ||
+        prev.recoveredDirty !== derived.recoveredDirty ||
+        prev.reason)
+    ) {
+      derived.checked = false;
+    }
+    return derived;
   });
 }
 
@@ -233,14 +181,20 @@ export function useCleaningMaterials(workId: number | null) {
     !preview.error &&
     lines.length > 0 &&
     lines.length === data.lines.length;
-  const update = (id: number, change: Partial<Answer>) => {
+  const update = (items: number | number[], change: Partial<Answer>) => {
+    const ids = new Set(Array.isArray(items) ? items : [items]);
     setDraft(
       (current) =>
         current && {
           ...current,
-          answers: current.answers.map((answer) =>
-            answer.itemId === id ? { ...answer, ...change } : answer,
-          ),
+          answers: current.answers.map((answer) => {
+            if (!ids.has(answer.itemId)) return answer;
+            const row = data?.lines.find(
+              (item) => item.itemId === answer.itemId,
+            );
+            const next = { ...answer, ...change };
+            return row?.purpose === "LINEN" ? linenAnswer(row, next) : next;
+          }),
         },
     );
   };
@@ -278,9 +232,27 @@ export default function CleaningMaterialChecklist({
   disabled,
 }: ChecklistProps) {
   const { ready, lines, loading, error, update, reload } = materials;
+  const [showEmpty, setShowEmpty] = useState(false);
   const group = lines.filter(
     ({ row }) => row.purpose === (linen ? "LINEN" : "CONSUMABLE"),
   );
+  const empty = group.filter(
+    ({ row, answer }) =>
+      row.available === 0 &&
+      !row.recorded &&
+      !row.roomQuantity &&
+      !row.recoverable &&
+      answer.actual === 0 &&
+      !answer.linenAction &&
+      (!linen ||
+        (answer.recoveredDirty === 0 && answer.recoveredDamaged === 0)),
+  );
+  const checkedEmpty = empty.filter(({ answer }) => answer.checked).length;
+  const needsReview = validate && checkedEmpty < empty.length;
+  const revealEmpty = showEmpty || needsReview;
+  useEffect(() => {
+    if (needsReview) setShowEmpty(true);
+  }, [needsReview]);
   function suggestCombo() {
     for (const { row } of group) {
       if (["LIN-SHEET", "LIN-PILLOWCASE", "DEMO-ITEM-3"].includes(row.code))
@@ -302,179 +274,200 @@ export default function CleaningMaterialChecklist({
     );
   if (!group.length)
     return <p>Không có {linen ? "đồ vải" : "vật tư tiêu hao"} cần kiểm tra.</p>;
+  const checkedCount = group.filter(({ answer }) => answer.checked).length;
+  const allChecked = checkedCount === group.length;
+  const bulkLabel = allChecked ? "Bỏ tích tất cả" : "Tích tất cả";
+  const toggleGroup = () =>
+    update(
+      group.map(({ row }) => row.itemId),
+      { checked: !allChecked },
+    );
+  const title = linen ? "Đồ vải" : "Vật tư tiêu hao";
+
   return (
     <>
       <div className="completion-instructions">
-        <span>
-          {linen
-            ? "Nhập riêng số đặt mới và số thu hồi."
-            : "Nhập số thực dùng. Giữ 0 nếu không dùng."}
-        </span>
-        <strong aria-live="polite">
-          Đã kiểm {group.filter(({ answer }) => answer.checked).length}/
-          {group.length}
-        </strong>
-      </div>
-      {linen && (
-        <div className="completion-combo">
-          <button type="button" onClick={suggestCombo} disabled={disabled}>
-            Thay đủ 1 combo
-          </button>
-          <small>1 ga, 2 vỏ gối, 2 khăn tắm sạch</small>
+        {linen ? (
+          group.some(({ row }) => row.roomQuantity) && (
+            <span>Khi thay, số thu bẩn bằng số thay trừ số thu hỏng.</span>
+          )
+        ) : (
+          <span>Nhập số thực dùng. Giữ 0 nếu không dùng.</span>
+        )}
+        <div className="completion-bulk">
+          {linen && empty.length !== group.length && (
+            <button type="button" onClick={suggestCombo} disabled={disabled}>
+              <Layers size={17} aria-hidden="true" />
+              Thay đủ 1 combo
+            </button>
+          )}
+          {!linen && (
+            <button type="button" disabled={disabled} onClick={toggleGroup}>
+              {bulkLabel}
+            </button>
+          )}
+          <strong aria-live="polite">
+            Đã kiểm {checkedCount}/{group.length}
+          </strong>
         </div>
+      </div>
+      {empty.length > 0 && (
+        <button
+          type="button"
+          disabled={disabled || needsReview}
+          aria-expanded={revealEmpty}
+          onClick={() => setShowEmpty(!showEmpty)}
+        >
+          {revealEmpty ? "Thu gọn" : "Hiện thêm"} {empty.length} mục có số dư 0
+          · Đã kiểm {checkedEmpty}/{empty.length}
+        </button>
       )}
-      <div className={linen ? "completion-linen" : "completion-consumables"}>
-        {group.map(({ row, answer }) => {
-          const issue = materialIssue(
-            { row, answer },
-            validate || answer.checked,
-          );
-          const id = `material-error-${row.itemId}`;
-          const validity = (field: keyof Answer) =>
-            issue?.field === field
-              ? { "aria-invalid": true, "aria-describedby": id }
-              : {};
-          const change = (patch: Partial<Answer>) => update(row.itemId, patch);
-          function quantity(
-            field: "actual" | "recoveredDirty" | "recoveredDamaged",
-            label: string,
-          ) {
-            return (
-              <input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                required
-                aria-label={`${label} ${row.name}`}
-                {...validity(field)}
-                value={answer[field] ?? ""}
-                onChange={(e) =>
-                  change({
-                    [field]:
-                      e.target.value === "" ? "" : e.target.valueAsNumber,
-                  })
-                }
-              />
-            );
-          }
-          return (
-            <fieldset
-              key={row.itemId}
-              disabled={disabled}
-              className="completion-line"
-              aria-label={row.name}
-              data-invalid={issue ? "true" : undefined}
-            >
-              <div className="completion-line-head">
+      <table
+        className={linen ? "completion-linen" : "completion-consumables"}
+        aria-label={title}
+      >
+        <thead>
+          <tr>
+            <th scope="col">
+              {linen ? (
                 <label className="completion-check">
                   <input
                     type="checkbox"
-                    aria-label={`Đã kiểm tra ${row.name}`}
-                    {...validity("checked")}
-                    checked={answer.checked}
-                    onChange={(e) => change({ checked: e.target.checked })}
+                    aria-label={bulkLabel}
+                    ref={(input) => {
+                      if (input)
+                        input.indeterminate = checkedCount > 0 && !allChecked;
+                    }}
+                    checked={allChecked}
+                    disabled={disabled}
+                    onChange={toggleGroup}
                   />
-                  <span>
-                    {row.name}
-                    <small>
-                      Còn {row.available} {row.unit}
-                      {!linen &&
-                        row.reference != null &&
-                        ` · Gợi ý\u00a0${row.reference}`}
-                    </small>
-                  </span>
+                  {title}
                 </label>
-                {linen ? (
-                  <small>
-                    Trong phòng {row.roomQuantity ?? 0}
-                    <br />
-                    Có thể thu {row.recoverable ?? 0}
-                  </small>
-                ) : (
-                  <div className="completion-quantity">
-                    <button
-                      type="button"
-                      aria-label={`Giảm ${row.name}`}
-                      disabled={!answer.actual}
-                      onClick={() =>
-                        change({
-                          actual: Math.max(0, Number(answer.actual) - 1),
-                        })
-                      }
-                    >
-                      −
-                    </button>
-                    {quantity("actual", "Thực tế")}
-                    <button
-                      type="button"
-                      aria-label={`Tăng ${row.name}`}
-                      onClick={() =>
-                        change({ actual: Number(answer.actual) + 1 })
-                      }
-                    >
-                      +
-                    </button>
-                  </div>
-                )}
-              </div>
-              {row.recorded > 0 && (
-                <small>
-                  Đã ghi dùng {row.recorded} {row.unit}. Cần đối soát trước khi
-                  ghi thêm.
-                </small>
+              ) : (
+                title
               )}
-              {linen && (
-                <>
-                  <select
-                    aria-label={`Thao tác ${row.name}`}
-                    {...validity("linenAction")}
-                    value={answer.linenAction || ""}
-                    onChange={(e) =>
-                      change({ linenAction: e.target.value || null })
+            </th>
+            <th scope="col">{linen ? "Thay" : "Thực dùng"}</th>
+            {linen && <th scope="col">Thu hỏng</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {group.map((line) => {
+            if (!revealEmpty && empty.includes(line)) return null;
+            const { row, answer } = line;
+            const issue = materialIssue(line, validate || answer.checked);
+            const id = `material-error-${row.itemId}`;
+            const validity = (field: keyof Answer) =>
+              issue?.field === field
+                ? { "aria-invalid": true, "aria-describedby": id }
+                : {};
+            const change = (patch: Partial<Answer>) =>
+              update(row.itemId, patch);
+            const Icon =
+              row.code === "LIN-SHEET"
+                ? BedDouble
+                : row.code === "LIN-PILLOWCASE"
+                  ? RectangleHorizontal
+                  : Layers;
+
+            function quantity(
+              field: "actual" | "recoveredDamaged",
+              label: string,
+            ) {
+              const value = answer[field] ?? "";
+              const name = linen ? `${label} ${row.name}` : row.name;
+              return (
+                <div className="completion-quantity">
+                  <button
+                    type="button"
+                    aria-label={`Giảm ${name}`}
+                    disabled={disabled || !value}
+                    onClick={() =>
+                      change({ [field]: Math.max(0, Number(value) - 1) })
                     }
                   >
-                    <option value="">Không thay đổi</option>
-                    <option value="FIRST">Đặt lần đầu</option>
-                    <option value="REPLACE">Thay đồ tại phòng</option>
-                    <option value="ADD">Bổ sung thêm</option>
-                    <option value="RECOVER">Chỉ thu hồi</option>
-                    <option value="LEGACY">Cần đối soát số dư</option>
-                  </select>
-                  <div className="completion-counts">
-                    <label>Đặt sạch{quantity("actual", "Thực tế")}</label>
-                    <label>
-                      Thu bẩn{quantity("recoveredDirty", "Thu hồi bẩn")}
-                    </label>
-                    <label>
-                      Thu hỏng{quantity("recoveredDamaged", "Thu hồi hỏng")}
-                    </label>
-                  </div>
-                  {needsReason(answer) && (
-                    <label>
-                      {answer.linenAction === "ADD"
-                        ? "Lý do bổ sung"
-                        : "Lý do chênh lệch"}
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    step="1"
+                    required
+                    disabled={disabled}
+                    aria-label={`${label} ${row.name}`}
+                    {...validity(field)}
+                    value={value}
+                    onChange={(e) =>
+                      change({
+                        [field]:
+                          e.target.value === "" ? "" : e.target.valueAsNumber,
+                      })
+                    }
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Tăng ${name}`}
+                    disabled={disabled}
+                    onClick={() => change({ [field]: Number(value) + 1 })}
+                  >
+                    +
+                  </button>
+                </div>
+              );
+            }
+
+            return (
+              <Fragment key={row.itemId}>
+                <tr>
+                  <td>
+                    <label className="completion-check">
                       <input
-                        aria-label={`Lý do chênh lệch ${row.name}`}
-                        {...validity("reason")}
-                        maxLength={2000}
-                        value={answer.reason || ""}
-                        onChange={(e) => change({ reason: e.target.value })}
+                        type="checkbox"
+                        aria-label={`Đã kiểm tra ${row.name}`}
+                        {...validity("checked")}
+                        checked={answer.checked}
+                        disabled={disabled}
+                        onChange={(e) => change({ checked: e.target.checked })}
                       />
+                      {linen && <Icon size={20} aria-hidden="true" />}
+                      <span>
+                        {row.name}
+                        <small>
+                          Còn {row.available} {row.unit}
+                          {!linen &&
+                            row.reference != null &&
+                            ` · Gợi ý\u00a0${row.reference}`}
+                        </small>
+                      </span>
                     </label>
-                  )}
-                </>
-              )}
-              {issue && (
-                <p className="completion-error" role="alert" id={id}>
-                  {issue.text}
-                </p>
-              )}
-            </fieldset>
-          );
-        })}
-      </div>
+                  </td>
+                  <td>{quantity("actual", linen ? "Thay" : "Thực tế")}</td>
+                  {linen && <td>{quantity("recoveredDamaged", "Thu hỏng")}</td>}
+                </tr>
+                {(row.recorded > 0 || issue) && (
+                  <tr>
+                    <td colSpan={linen ? 3 : 2}>
+                      {row.recorded > 0 && (
+                        <small>
+                          Đã ghi dùng {row.recorded} {row.unit}. Cần đối soát
+                          trước khi ghi thêm.
+                        </small>
+                      )}
+                      {issue && (
+                        <p className="completion-error" role="alert" id={id}>
+                          {issue.text}
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
       <div className="completion-tools">
         <a href="#my-materials">Vật tư của tôi</a>
         <button type="button" onClick={reload} disabled={disabled}>

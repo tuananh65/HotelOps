@@ -391,7 +391,6 @@ export default function HotelWorkspace() {
             <div className="page-heading">
               <PageTitle>
                 <h1>Khách sạn</h1>
-                <p>Chọn khách sạn để xem và quản lý cấu trúc.</p>
               </PageTitle>
               {canGlobal("MASTER_DATA_MANAGE") && (
                 <button className="primary" onClick={() => setCreating(true)}>

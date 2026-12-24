@@ -1,5 +1,4 @@
-export const materialRequestCreateRoute =
-  "#requests?tab=materials&kind=MATERIAL_REQUEST&create=1";
+export const materialRequestCreateRoute = "#my-materials?create=1";
 export const materialRequestOpenedEvent = "compact:material-request-opened";
 export const openMaterialRequestEvent = "compact:open-material-request";
 

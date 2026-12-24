@@ -26,7 +26,7 @@ export function materialRequestInboxRow(
     DRAFT: "Bản nháp",
     NEEDS_INFORMATION: "Cần bổ sung thông tin",
     PENDING_APPROVAL: "Chờ duyệt",
-    APPROVED: "Đã duyệt · Chờ cấp phát",
+    APPROVED: document.initial ? "Chờ cấp đồ" : "Đã duyệt · Chờ cấp phát",
     PARTIALLY_ISSUED: "Đã cấp một phần",
     FULLY_ISSUED: "Đã cấp đủ",
     REMAINDER_CLOSED: "Đã đóng phần còn lại",
@@ -64,6 +64,25 @@ export function materialRequestInboxRow(
   };
 }
 
+/** Keep the actual linen document and hide only its generated handover work. */
+export function linenCoordinationIndex(documents: Row[]) {
+  const links = new Map<number, { document: Row; legacy: boolean }>();
+  for (const document of documents) {
+    for (const part of document.submission || []) {
+      // Older submissions can store the link only on the first document.
+      if (part.resource !== "work" || !part.documentId) continue;
+      if (part.purpose === "LINEN") links.set(part.id, { document, legacy: false });
+      else if (!part.purpose && !links.has(part.id)) links.set(part.id, { document, legacy: true });
+    }
+  }
+  if (!links.size) return undefined;
+  return (work: Row) => {
+    const link = links.get(work.workId);
+    if (!link || link.document.branchId !== work.branchId || link.document.createdBy !== work.createdBy) return false;
+    return !link.legacy || /^Yêu cầu đồ vải\s*[-–—]\s*phối hợp bàn giao$/iu.test(work.title?.trim());
+  };
+}
+
 /** Group only records already visible in this queue, using the original submission links. */
 export function groupMaterialSubmissions(rows: Row[]): Row[] {
   const byId = new Map(rows.filter((r) => r.domain === "materials").map((r) => [r.documentId, r]));
@@ -84,7 +103,26 @@ export function groupMaterialSubmissions(rows: Row[]): Row[] {
       if (work && work.branchId === row.branchId && work.createdBy === row.createdBy) members.push(work);
     }
     if (members.length < 2 || !members.includes(row)) continue;
-    const group = { ...row, members };
+    // The main link and queue must point at the document still awaiting action.
+    const documents = members.filter((member) => member.domain === "materials");
+    const pending = documents.find((doc) => doc.status === "PENDING_APPROVAL")
+      || documents.find((doc) => !doc.completed && !doc.rejected);
+    const primary = pending || row;
+    const group: Row = { ...primary, members };
+    const sameStatus = documents.filter((doc) => doc.status === primary.status).length;
+    if (sameStatus < documents.length) {
+      group.statusLabel = pending
+        ? `${primary.statusLabel} (${sameStatus}/${documents.length} phiếu)`
+        : [...new Set(documents.map((doc) => doc.statusLabel))].join(" · ");
+    } else if (!pending && members.some((member) =>
+      member.requestType === "GENERAL_INTERNAL_REQUEST" &&
+      !["CLOSED", "COMPLETED", "CANCELLED", "REJECTED"].includes(member.status)
+    )) {
+      group.statusLabel = `${primary.statusLabel} · Còn việc phối hợp`;
+    }
+    group.actionable = members.some((member) => member.actionable);
+    group.completed = members.every((member) => member.completed);
+    group.rejected = documents.every((doc) => doc.rejected);
     for (const member of members) grouped.set(member, group);
   }
   return Array.from(new Set(rows.map((row) => grouped.get(row) || row)));

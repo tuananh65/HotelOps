@@ -37,9 +37,6 @@ export default function CrossBranchStock({ branch }: { branch: number }) {
     <>
       <PageTitle>
         <h1>Tồn kho vật tư</h1>
-        <p>
-          Xem kho chi nhánh khác và đề nghị điều chuyển về chi nhánh quản lý.
-        </p>
       </PageTitle>
       <State {...query}>
         <div className="stock-context">
@@ -148,9 +145,9 @@ export default function CrossBranchStock({ branch }: { branch: number }) {
                   <td data-label="Đơn vị">
                     {query.data.units.find(
                       (u: Row) => u.referenceId === r.baseUnitId,
-                    )?.name || "—"}
+                    )?.name}
                   </td>
-                  <td data-label="Tối thiểu">{r.minimumQty ?? "—"}</td>
+                  <td data-label="Tối thiểu">{r.minimumQty}</td>
                 </tr>
               ))}
             </tbody>

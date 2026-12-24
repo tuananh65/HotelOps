@@ -35,7 +35,8 @@ try{
   const denied={branchId:config.branch,warehouseId:config.warehouse,items:[{itemId:config.itemId,quantity:10}],reason:"Browser authorization",supplierName:"Browser supplier",requirementKey:crypto.randomUUID(),operationKey:crypto.randomUUID()};
   await send(om,"requests/replenishments",denied,403);await send(hk,"requests/replenishments",denied,403);
   await keeper.goto(`${base.href}#requests?tab=inbox`);
-  await keeper.getByRole("button",{name:"Tạo yêu cầu vật tư",exact:true}).click();
+  await keeper.getByRole("button",{name:"Tạo đơn",exact:true}).click();
+  await keeper.getByRole("button",{name:"Tạo bổ sung hàng cho kho",exact:true}).click();
   const create=keeper.getByRole("dialog",{name:"Yêu cầu bổ sung hàng cho kho",exact:true});
   await create.getByLabel("Kho nhận",{exact:true}).selectOption(String(config.warehouse));
   await create.getByLabel("Nhà cung cấp / nguồn hàng",{exact:true}).fill("Browser supplier");

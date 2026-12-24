@@ -5,7 +5,7 @@ import { useAuth } from "./auth";
 import { action, api, dateKey, message } from "./api";
 import { ShiftBlockers, ShiftEndConfirmation } from "./shift-end-confirmation";
 import { AlertPopup } from "./alert-popup";
-import { Dialog, State, useQuery } from "./ui";
+import { Dialog, PopupClose, State, useQuery } from "./ui";
 import {
   acknowledgeMaterialReminder,
   activeHousekeepingShift,
@@ -25,12 +25,6 @@ export default function ShiftClose() {
     !!branch && (can("ATTENDANCE_RECORD") || can("SHIFT_MANAGE", false));
   const canRequestMaterials = can("MR_VIEW") && can("MR_CREATE", true) && can("IR_CREATE", true) &&
     !profile.roles.some(role => role.code === "OPERATION_MANAGER" && (role.branchId === branch || role.branchId === null));
-  const branchRoles = profile.roles.filter(
-    (role) => role.branchId === null || role.branchId === branch,
-  );
-  const onlyHousekeeping =
-    branchRoles.length > 0 &&
-    branchRoles.every((role) => role.code === "HK_STAFF");
   const [open, setOpen] = useState(false);
   const [ended, setEnded] = useState<number>();
   const [revision, refresh] = useState(0),
@@ -102,6 +96,7 @@ export default function ShiftClose() {
         action(shift.rowVersion),
       );
       setEnded(shift.assignmentId);
+      window.dispatchEvent(new CustomEvent("compact:shift-ended", { detail: { branch, userId } }));
       setOpen(false);
       window.dispatchEvent(new Event("compact:shift-required"));
     } catch (e) {
@@ -123,10 +118,10 @@ export default function ShiftClose() {
         <div className="shift-material-notice">
           <span>Vật tư đầu ca · {shift?.name}</span>
           <button aria-label="Vật tư đầu ca" onClick={openMaterialRequest}>Xem</button>
-          <button aria-label="Đóng nhắc vật tư đầu ca" onClick={() => {
+          <PopupClose label="Đóng nhắc vật tư đầu ca" onClick={() => {
             acknowledgeMaterialReminder(materialKey);
             refreshMaterials(n => n + 1);
-          }}>Đóng</button>
+          }} />
         </div>
       )}
     </div>
@@ -134,8 +129,8 @@ export default function ShiftClose() {
   const outlet = document.getElementById("shift-notices");
   return (
     <>
-      {(onlyHousekeeping || shift) && can("ATTENDANCE_RECORD") && (
-        <button onClick={showClose}>Kết thúc ca</button>
+      {shift && can("ATTENDANCE_RECORD") && (
+        <button className="end-shift-button" onClick={showClose}>Kết thúc ca</button>
       )}
       {(remindEnd || remindMaterials) && (outlet ? createPortal(notices, outlet) : notices)}
       {open && !shift?.canEnd && (

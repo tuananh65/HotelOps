@@ -308,7 +308,7 @@ const errors: Record<string, string> = {
   HOUSEKEEPING_EVIDENCE_NOT_SUPPORTED:
     "Công việc dọn phòng không yêu cầu nhân viên gửi minh chứng.",
   CLEANING_DURATION_REQUIRED:
-    "Chọn 20, 25 hoặc 30 phút, tính từ lúc giao việc.",
+    "Thời gian dọn phòng của loại phòng phải là 20, 25 hoặc 30 phút.",
   ROOM_REPORT_EXECUTION_REQUIRED:
     "Chỉ báo sự cố trong lúc thực hiện dọn phòng hoặc kiểm tra phòng được giao.",
   INSPECTION_VERSION_REQUIRED:
@@ -376,6 +376,8 @@ const errors: Record<string, string> = {
     "Phiếu của lần khắc phục này chưa được kho cấp đủ.",
   ROOM_ISSUE_OBJECT_NOT_IN_ROOM:
     "Đồ vật không còn được ghi nhận thuộc phòng này.",
+  ROOM_ISSUE_ASSET_STILL_FAULTY:
+    "Tài sản trong phòng vẫn ở trạng thái hỏng. Chọn Không đạt để chuyển lại cho bảo trì.",
   ROOM_ISSUE_BROKEN_ASSET_REQUIRED:
     "Hỏng đồ chỉ áp dụng cho tài sản. Vật tư thay thế chỉ được báo mất hoặc thiếu đồ.",
   ROOM_ISSUE_ROOM_IN_USE:

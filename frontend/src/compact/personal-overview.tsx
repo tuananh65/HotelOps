@@ -80,10 +80,6 @@ export default function PersonalOverview() {
       <div className="page-heading">
         <PageTitle>
           <h1>Tổng quan của tôi</h1>
-          <p>
-            {profile.user.fields.fullName} ·{" "}
-            {profile.branches.find((b) => b.branchId === branch)?.name}
-          </p>
         </PageTitle>
       </div>
       <PageToolbar>

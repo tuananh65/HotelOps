@@ -2,7 +2,7 @@ import { type Row } from "./api";
 import { useAuth } from "./auth";
 import { useQuery } from "./ui";
 import { usePagedRows } from "./use-paged-rows";
-import { materialRequestInboxRow } from "./material-request-inbox";
+import { linenCoordinationIndex, materialRequestInboxRow } from "./material-request-inbox";
 
 /** Read-only projection: decisions still use each domain's transactional workflow. */
 export function useDomainRequests(
@@ -97,6 +97,9 @@ export function useDomainRequests(
             ? "STOREKEEPER"
             : null,
       createdBy: r.createdBy,
+      createdAt: r.createdAt,
+      decidedAt: r.decidedAt,
+      decisionReason: r.decisionReason,
       updatedAt: r.decidedAt || r.createdAt,
       actionable:
         (role("STOREKEEPER") && !!r.canConfirm) ||
@@ -120,6 +123,7 @@ export function useDomainRequests(
   ];
   const term = search.trim().toLocaleLowerCase("vi");
   return {
+    isLinenCoordination: linenCoordinationIndex(materialRequests.data || []),
     loading:
       writeOffs.loading ||
       replacements.loading ||

@@ -13,10 +13,22 @@ for (const initial of [true,false]) for (const count of [0,1,2]) test(`configure
       items:[{itemId:2,code:"LIN-SHEET",name:"Ga giường",unit:"Cái",purpose:"LINEN",categoryId:1,categoryCode:"LINEN",classification:"REUSABLE",selectable:true}],
       kit:{lines:[{itemId:2,name:"Ga giường",unit:"Cái",section:"LINEN",quantity:5}],warnings:[],version:"kit-v1"}}});
     writes.push(route.request().postDataJSON());
-    return route.fulfill({json:{groups:[{id:31,purpose:"LINEN",resource:"work",documentId:32}]}});
+    return route.fulfill({json:{groups:initial ? [{id:32,purpose:"PERSONAL",resource:"document"}] : [{id:31,purpose:"LINEN",resource:"work",documentId:32}]}});
   });
   try{
-    if(!initial){await f.page.getByRole("checkbox",{name:"Chọn Ga giường",exact:true}).check();await f.page.getByLabel("Lý do yêu cầu").fill("Cấp ga thực tế");}
+    if(initial){
+      await expect(f.page.getByText("Ga giường",{exact:true})).toBeVisible();
+      await expect(f.page.getByRole("combobox")).toHaveCount(0);
+      await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
+      await expect(f.page.getByRole("link",{name:"Xem phiếu"})).toHaveCount(1);
+      assert.equal(writes.length,1);
+      assert.deepEqual(writes[0].items,[{itemId:2,quantity:5}]);
+      assert.equal(writes[0].linenRecipientId,null);
+      assert.equal(writes[0].linenRequestTypeId,null);
+      return;
+    }
+    await f.page.getByRole("checkbox",{name:"Chọn Ga giường",exact:true}).check();
+    await f.page.getByLabel("Lý do yêu cầu").fill("Cấp ga thực tế");
     const type=f.page.getByLabel("Loại yêu cầu đồ vải",{exact:true});
     if(count===0){await expect(f.page.getByRole("alert")).toContainText("Chưa có loại cấp đồ vải");await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toBeDisabled();assert.equal(writes.length,0);return;}
     if(count===1)await expect(type).toHaveValue("40");
@@ -29,6 +41,57 @@ for (const initial of [true,false]) for (const count of [0,1,2]) test(`configure
     assert.equal(writes[0].linenRequestTypeId,chosen+20);assert.equal(writes[0].linenRecipientId,chosen);
     assert.equal(writes[0].initial,initial);assert.deepEqual(f.errors,[]);
   }finally{await f.browser.close();}
+});
+
+test("initial kit groups all shortages in one mobile table and submits once without a recipient", async () => {
+  const lines = [
+    { itemId: 1, name: "Ga giường", unit: "Cái", section: "LINEN", quantity: 5 },
+    { itemId: 2, name: "Bàn chải đánh răng", unit: "Cái", section: "ROOM", quantity: 10 },
+    { itemId: 3, name: "Găng tay dùng một lần", unit: "Đôi", section: "CLEANING", quantity: 4 },
+    { itemId: 4, name: "Cây lau nhà", unit: "Cái", section: "TOOLS", quantity: 1 },
+    { itemId: 5, name: "Khăn lau", unit: "Cái", section: "TOOLS", quantity: 0 },
+  ];
+  const writes = [];
+  const f = await fixture("personal-material-request", { initial: true }, (route, path) => {
+    if (path.endsWith("/refill-options")) return route.fulfill({ json: {
+      branchId: 7, warehouseId: 1, assignmentId: 15, shiftName: "Buồng phòng • sáng", workDate: "2026-12-23",
+      kit: { lines, warnings: [], version: "kit-v1" }, shortages: [2],
+      storekeepers: [{ userId: 20, fullName: "Kho A" }],
+    } });
+    assert.ok(path.endsWith("/requests/materials"));
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { documentId: 32 } });
+  });
+  try {
+    const table = f.page.getByRole("table");
+    await expect(table).toHaveCount(1);
+    await expect(table.getByRole("columnheader")).toHaveText(["Tên vật tư", "Loại vật tư", "Số lượng cần cấp", "Đơn vị"]);
+    await expect(f.page.getByRole("combobox")).toHaveCount(0);
+    const rows = table.locator("tbody tr");
+    await expect(rows.locator("td:first-child span")).toHaveText(["Găng tay dùng một lần", "Cây lau nhà", "Bàn chải đánh răng", "Ga giường"]);
+    await expect(rows.locator("td:nth-child(2)")).toHaveText(["Dụng cụ vệ sinh", "Dụng cụ vệ sinh", "Vật tư tiêu hao", "Đồ vải sạch"]);
+    await expect(rows.nth(2)).toContainText("Kho chưa đủ số lượng đầu ca.");
+    for (const width of [1280, 390, 320]) {
+      await f.page.setViewportSize({ width, height: 800 });
+      const colors = await rows.evaluateAll(elements => elements.map(row =>
+        [...row.cells].map(cell => getComputedStyle(cell).backgroundColor)));
+      assert.ok(colors.every(row => new Set(row).size === 1 && row[0] !== "rgba(0, 0, 0, 0)"));
+      assert.equal(colors[0][0], colors[1][0]);
+      assert.equal(new Set(colors.flat()).size, 3);
+      assert.ok(await table.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return rect.left >= 0 && rect.right <= innerWidth &&
+          [...element.querySelectorAll("th, td")].every(cell => cell.scrollWidth <= cell.clientWidth);
+      }), `Table should fit at ${width}px`);
+    }
+    await f.page.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click();
+    await expect(f.page.getByRole("link", { name: "Xem phiếu" })).toHaveCount(1);
+    assert.equal(writes.length, 1);
+    assert.deepEqual(writes[0].items, lines.slice(0, 4).map(({ itemId, quantity }) => ({ itemId, quantity })));
+    assert.equal(writes[0].linenRecipientId, null);
+    assert.equal(writes[0].linenRequestTypeId, null);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
 });
 
 const shampoo = {
@@ -81,29 +144,56 @@ async function completionFixture(lines, { kind = "CLEANING", failFirst = false, 
   };
 }
 
-test("rework accepts an empty consumables step and submits independent dirty and damaged counts", async () => {
+test("zero stock expands on validation and recoverable linen remains visible", async () => {
+  const f = await completionFixture([{...shampoo, available:0}, {...sheet, available:0}], {kind:"REWORK"});
+  try {
+    await expect(f.form.getByRole("button", {name:/Hiện thêm 1 mục có số dư 0/})).toBeVisible();
+    const check = f.form.getByLabel("Đã kiểm tra Dầu gội", {exact:true});
+    await expect(check).toHaveCount(0);
+    await f.form.getByRole("button", { name: "Tích tất cả", exact: true }).click();
+    await expect(f.form.getByRole("button", { name: /Hiện thêm 1 mục có số dư 0 · Đã kiểm 1\/1/ })).toBeVisible();
+    await f.form.getByRole("button", { name: "Bỏ tích tất cả" }).click();
+    await f.expectBlocked(check);
+    await check.check();
+    await f.next.click();
+    await expect(f.form.getByRole("spinbutton", {name:"Thu hỏng Ga giường", exact:true})).toBeVisible();
+    assert.deepEqual(f.writes, []);
+  } finally {
+    await f.browser.close();
+  }
+});
+
+test("rework accepts an empty consumables step and derives dirty linen from the replacement and damaged counts", async () => {
   const f = await completionFixture([sheet], { kind: "REWORK" });
   try {
-    const actual = f.form.getByLabel("Thực tế Ga giường", { exact: true });
+    const actual = f.form.getByRole("spinbutton", { name: "Thay Ga giường", exact: true });
+    const damaged = f.form.getByRole("spinbutton", { name: "Thu hỏng Ga giường", exact: true });
+    const checked = f.form.getByLabel("Đã kiểm tra Ga giường", { exact: true });
     await expect(f.form.getByRole("heading", { name: "Vật tư tiêu hao" })).toBeVisible();
     await expect(actual).toHaveCount(0);
     await f.next.click();
-    await actual.fill("2");
-    const dirty = f.form.getByLabel("Thu hồi bẩn Ga giường", { exact: true });
-    const damaged = f.form.getByLabel("Thu hồi hỏng Ga giường", { exact: true });
-    await expect(dirty).toHaveValue("0");
+    await expect(actual).toHaveValue("0");
     await expect(damaged).toHaveValue("0");
-    await f.form.getByLabel("Thao tác Ga giường", { exact: true }).selectOption("REPLACE");
-    await f.form.getByLabel("Đã kiểm tra Ga giường", { exact: true }).check();
-    await dirty.fill("1");
-    const reason = f.form.getByLabel("Lý do chênh lệch Ga giường", { exact: true });
-    await f.expectBlocked(reason);
-    await actual.fill("4");
-    await damaged.fill("3");
-    await f.expectBlocked(damaged);
+    await expect(f.form.getByRole("spinbutton")).toHaveCount(2);
+    await expect(f.form.getByRole("combobox")).toHaveCount(0);
     await actual.fill("2");
     await damaged.fill("1");
-    await expect(reason).toHaveCount(0);
+    await expect(checked).not.toBeChecked();
+    await f.expectBlocked(checked);
+    await checked.check();
+    await actual.fill("4");
+    await f.expectBlocked(actual);
+    await actual.fill("2");
+    for (const invalid of ["", "-1", "1.5", "3"]) {
+      await damaged.fill(invalid);
+      await f.expectBlocked(damaged);
+    }
+    await damaged.fill("1");
+    await expect(f.form.getByRole("textbox")).toHaveCount(0);
+    await f.form.getByRole("button", { name: "Tải lại số dư" }).click();
+    await expect(actual).toHaveValue("2");
+    await expect(damaged).toHaveValue("1");
+    await expect(checked).toBeChecked();
     await f.next.click();
     await expect(f.submit).toBeDisabled();
     await f.photo.setInputFiles(roomPhoto);
@@ -115,6 +205,38 @@ test("rework accepts an empty consumables step and submits independent dirty and
       itemId: 2, actual: 2, checked: true, reason: null,
       recoveredDirty: 1, recoveredDamaged: 1, linenAction: "REPLACE",
     }]);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    await f.browser.close();
+  }
+});
+
+test("linen reports first placement, damaged-only recovery and a checked zero from the same step", async () => {
+  const f = await completionFixture([
+    { ...sheet, roomQuantity: 0, recoverable: 0 },
+    { ...sheet, itemId: 3, code: "LIN-PILLOWCASE", name: "Vỏ gối", available: 0 },
+    { ...sheet, itemId: 4, code: "DEMO-ITEM-3", name: "Khăn tắm", available: 0, roomQuantity: 0, recoverable: 0 },
+  ]);
+  try {
+    await f.next.click();
+    const table = f.form.getByRole("table", { name: "Đồ vải", exact: true });
+    await table.getByRole("spinbutton", { name: "Thay Ga giường" }).fill("1");
+    const damaged = table.getByRole("spinbutton", { name: "Thu hỏng Vỏ gối" });
+    await damaged.fill("4");
+    await expect(table.getByLabel("Đã kiểm tra Khăn tắm")).toHaveCount(0);
+    await table.getByRole("checkbox", { name: "Tích tất cả", exact: true }).check();
+    await expect(f.form.getByText("Đã kiểm 3/3", { exact: true })).toBeVisible();
+    await f.expectBlocked(damaged);
+    await damaged.fill("3");
+    await f.next.click();
+    await f.photo.setInputFiles(roomPhoto);
+    await f.submit.click();
+    await expect.poll(() => f.reports.length).toBe(1);
+    assert.deepEqual(f.reports[0].materialReport.lines, [
+      { itemId: 2, actual: 1, checked: true, reason: null, recoveredDirty: 0, recoveredDamaged: 0, linenAction: "FIRST" },
+      { itemId: 3, actual: 0, checked: true, reason: null, recoveredDirty: 0, recoveredDamaged: 3, linenAction: "RECOVER" },
+      { itemId: 4, actual: 0, checked: true, reason: null, recoveredDirty: 0, recoveredDamaged: 0, linenAction: null },
+    ]);
     assert.deepEqual(f.errors, []);
   } finally {
     await f.browser.close();
@@ -171,28 +293,226 @@ test("stocktake loads a warehouse category and distinguishes a blank count from 
   }
 });
 
-test("receipt opens without a write and saves only after confirmation", async () => {
+test("keeper waits, adds items and issues only outstanding quantities from an initial kit", async () => {
+  const doc={documentId:24,kind:"MATERIAL_REQUEST",branchId:7,status:"PENDING_APPROVAL",createdBy:12,
+    initial:true,rowVersion:"v1",requester:"Hoa",createdAt:"2026-12-24T02:00:00Z"};
+  const lines=[{lineId:5,itemId:6,name:"Ga giường",unit:"Cái",balance:8,availableQty:4,requested:5,issued:0}];
+  const extra={itemId:7,name:"Khăn mặt",unit:"Cái",balance:2,availableQty:2,classification:"REUSABLE"};
+  const writes=[];
+  const f=await fixture("inventory-documents",{group:"fulfillment"},(route,path)=>{
+    if(path.endsWith("/workspace/options"))return route.fulfill({json:{warehouses:[],items:[],references:[]}});
+    if(path.endsWith("/documents/24/initial-issue")){
+      const body=route.request().postDataJSON();
+      writes.push(body);
+      if(body.wait){
+        lines.push({...extra,lineId:8,requested:body.extraItems[0].quantity,issued:0});
+        Object.assign(doc,{status:"APPROVED",approvedBy:10,rowVersion:"v2"});
+      }else{
+        for(const row of body.lines)lines.find(item=>item.itemId===row.itemId).issued+=row.quantity;
+        Object.assign(doc,{status:"PARTIALLY_ISSUED",rowVersion:"v3"});
+      }
+      return route.fulfill({json:{fields:doc}});
+    }
+    if(path.endsWith("/documents/24"))return route.fulfill({json:{
+      document:{fields:doc},history:{requester:"Hoa",lines},lines:lines.map(fields=>({fields})),events:[],
+      inventory:{lines,sourceWarehouse:"Kho A",isInitial:true,extraItems:[extra],canConfirmIssue:!!doc.approvedBy},
+      canApprove:!doc.approvedBy,canApproveAndIssue:!doc.approvedBy,
+    }});
+    return route.fulfill({json:{items:[{fields:doc}],total:1}});
+  },"STOREKEEPER",["MR_VIEW","MR_APPROVE_L1","MR_FULFILL","INVENTORY_VIEW","STOCK_ISSUE_POST"]);
+  try{
+    const page=f.page;
+    await page.getByRole("button",{name:"Chi tiết"}).click();
+    const panel=page.locator(".initial-issue");
+    await expect(panel.getByRole("columnheader")).toHaveText(["Tên vật tư","Đơn vị","Số lượng","Tồn kho trước khi cấp","Xác nhận cấp","Còn thiếu"]);
+    await expect(panel).toContainText("Người nhận");
+    await expect(page.getByText("Từ chối",{exact:true})).toHaveCount(0);
+    await page.setViewportSize({width:375,height:830});
+    const actions=panel.locator(".initial-issue-actions");
+    assert.ok(await actions.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth));
+    await panel.getByText("Thêm vật tư").click();
+    await panel.getByLabel("Chọn vật tư bổ sung").selectOption("7");
+    await panel.getByLabel("Số lượng Khăn mặt").fill("2");
+    await panel.getByText("Chờ",{exact:true}).click();
+    await expect(panel.getByText("Chờ cấp đồ")).toBeVisible();
+    assert.deepEqual(writes[0].extraItems,[{itemId:7,quantity:2}]);
+    assert.deepEqual(writes[0].lines,[]);
+    await expect(panel.getByLabel("Xác nhận cấp Ga giường")).toHaveValue("4");
+    await panel.getByLabel("Giảm Ga giường").click();
+    await expect(panel.getByRole("row").nth(1).getByRole("cell").last()).toHaveText("2");
+    await panel.getByText("Xác nhận cấp",{exact:true}).first().click();
+    await page.getByRole("button",{name:"Xác nhận",exact:true}).click();
+    await expect.poll(()=>writes.length).toBe(2);
+    assert.deepEqual(writes[1].lines,[{itemId:6,quantity:3},{itemId:7,quantity:2}]);
+    await expect(panel.getByLabel("Xác nhận cấp Ga giường")).toHaveValue("2");
+    await expect(panel.getByLabel("Xác nhận cấp Khăn mặt")).toHaveValue("0");
+    assert.deepEqual(f.errors,[]);
+  } finally {await f.browser.close();}
+});
+
+test("receipt posts selected lines once and preserves the form on a failed response", async () => {
   const writes = [];
   const f = await fixture("inventory-documents", {group:"transactions"}, (route, path) => {
     if (path.endsWith("/workspace/options"))
-      return route.fulfill({json:{warehouses:[{warehouseId:2,name:"Kho A"}],items:[],references:[]}});
+      return route.fulfill({json:{warehouses:[{warehouseId:2,name:"Kho A"}],items:[{itemId:4,baseUnitId:5,name:"Ga giường"}],references:[]}});
     if (path.endsWith("/insights/stock")) return route.fulfill({json:[]});
     if (route.request().method() === "POST") {
+      assert.ok(path.endsWith("/documents/receipts"));
       writes.push(route.request().postDataJSON());
-      return route.fulfill({json:{fields:{documentId:8}}});
+      if(writes.length===1)return route.fulfill({status:409,json:{title:"TRANSACTION_RETRY_REQUIRED"}});
+      return route.fulfill({json:{fields:{documentId:8,status:"POSTED"}}});
     }
     if (path.endsWith("/documents/8"))
-      return route.fulfill({json:{document:{fields:{documentId:8,kind:"RECEIPT",status:"DRAFT"}},lines:[],events:[]}});
+      return route.fulfill({json:{document:{fields:{documentId:8,kind:"RECEIPT",status:"POSTED"}},lines:[],events:[]}});
     return route.fulfill({json:{items:[],total:0}});
   }, "STOREKEEPER", ["INVENTORY_VIEW","STOCK_RECEIPT_POST"]);
   try {
     await f.page.getByRole("button",{name:"Tạo nhập kho"}).click();
     await f.page.getByLabel("Số phiếu giao").fill("PX-316");
     assert.equal(writes.length,0);
-    await f.page.getByRole("button",{name:"Lưu bản nháp"}).click();
+    await f.page.getByLabel("Chọn Ga giường").check();
+    const save=f.page.getByRole("button",{name:"Lưu phiếu nhập"});
+    await save.click();
     await expect.poll(()=>writes.length).toBe(1);
+    await expect(f.page.getByLabel("Số phiếu giao")).toHaveValue("PX-316");
+    await save.click();
+    await expect.poll(()=>writes.length).toBe(2);
+    await expect(save).toHaveCount(0);
+    assert.deepEqual(writes[0],writes[1]);
+    assert.deepEqual(writes[0].lines,[{itemId:4,unitId:5,quantity:1,expiresOn:null}]);
     assert.equal(writes[0].destinationWarehouseId,2);
     assert.equal(writes[0].reason,"Phiếu giao: PX-316");
+    assert.deepEqual(f.errors,[]);
+  } finally {
+    await f.browser.close();
+  }
+});
+
+test("keeper searches by d or đ without matching unrelated material codes", async () => {
+  const items = [
+    {itemId:1,baseUnitId:3,code:"DEMO-ITEM-1",name:"Xà phòng"},
+    {itemId:2,baseUnitId:3,code:"LED",name:"Đèn ngủ"},
+    {itemId:3,baseUnitId:3,code:"SH",name:"Dầu gội"},
+  ];
+  const f = await fixture("inventory-documents", {group:"transactions"}, (route,path) => {
+    if (path.endsWith("/workspace/options"))
+      return route.fulfill({json:{warehouses:[{warehouseId:2,name:"Kho A"}],items,references:[]}});
+    if (path.endsWith("/insights/stock")) return route.fulfill({json:[]});
+    return route.fulfill({json:{items:[],total:0}});
+  }, "STOREKEEPER", ["INVENTORY_VIEW","STOCK_RECEIPT_POST"]);
+  try {
+    await f.page.getByRole("button",{name:"Tạo nhập kho"}).click();
+    const input = f.page.getByLabel("Tìm vật tư",{exact:true});
+    for (const term of ["d"," Đ ","đ"]) {
+      await input.fill(term);
+      await expect(f.page.getByLabel("Chọn Xà phòng")).toHaveCount(0);
+      await expect(f.page.getByLabel("Chọn Đèn ngủ")).toBeVisible();
+      await expect(f.page.getByLabel("Chọn Dầu gội")).toBeVisible();
+    }
+    await input.fill("den ngu");
+    await expect(f.page.getByLabel("Chọn Đèn ngủ")).toBeVisible();
+    await input.fill("DEMO-ITEM-1");
+    await expect(f.page.getByLabel("Chọn Xà phòng")).toBeVisible();
+    assert.deepEqual(f.errors,[]);
+  } finally { await f.browser.close(); }
+});
+
+test("keeper selects a remote destination and derives only from the approved request", async () => {
+  let approved = false;
+  const writes = [];
+  const request = {documentId:42,kind:"TRANSFER_REQUEST",status:"APPROVED",branchId:7,
+    sourceWarehouseId:1,destinationBranchId:8,destinationWarehouseId:2,approvedBy:5,rowVersion:"v1",reason:"Cấp thêm"};
+  const f = await fixture("inventory-documents", {group:"transactions"}, (route,path) => {
+    if (route.request().method()==="POST") {
+      writes.push([path,route.request().postDataJSON()]);
+      return route.fulfill({json:{fields:{documentId:56,kind:"TRANSFER",status:"DRAFT"}}});
+    }
+    if (path.endsWith("/workspace/options"))
+      return route.fulfill({json:{warehouses:[{warehouseId:1,name:"Kho Bùi Viện"}],items:[],references:[]}});
+    if (path.endsWith("/documents/transfer-destinations"))
+      return route.fulfill({json:{warehouses:[{warehouseId:2,name:"Kho Cao Thắng",branchId:8}],requests:approved?[request]:[]}});
+    if (path.endsWith("/documents/42"))
+      return route.fulfill({json:{document:{fields:request},lines:[{fields:{lineId:8,itemId:21,conversionFactor:1}}],
+        inventory:{derivations:["TRANSFER"],lines:[{lineId:8,name:"Dầu gội",unit:"Chai",remaining:{TRANSFER:3}}]}}});
+    if (path.endsWith("/insights/stock")) return route.fulfill({json:[{itemId:21,warehouseId:1,baseQty:10}]});
+    return route.fulfill({json:{items:[],total:0}});
+  }, "STOREKEEPER", ["INVENTORY_VIEW","STOCK_TRANSFER_POST"]);
+  try {
+    const page=f.page;
+    await page.locator("select").first().selectOption("TRANSFER");
+    const show=async()=>{
+      await page.getByRole("button",{name:"Tạo chuyển kho"}).click();
+      const dialog=page.getByRole("dialog");
+      await expect(dialog.getByLabel("Kho nhận").locator("option")).toHaveText(["Chọn kho","Kho Cao Thắng"]);
+      await dialog.getByLabel("Kho nhận").selectOption("2");
+      return dialog;
+    };
+    let dialog=await show();
+    await expect(dialog.getByText(/Chưa có đề nghị/)).toBeVisible();
+    await expect(dialog.getByRole("button",{name:"Tạo bản nháp"})).toBeDisabled();
+    await dialog.getByRole("button",{name:"Đóng"}).click();
+    approved=true;
+    dialog=await show();
+    const quantity=dialog.getByRole("spinbutton");
+    await expect(quantity).toHaveValue("3");
+    await quantity.fill("2");
+    await expect(dialog.getByText(/10 → 8/)).toBeVisible();
+    await dialog.getByLabel("Lý do").fill("Điều chuyển");
+    await dialog.getByRole("button",{name:/Tạo bản nháp/}).click();
+    await expect.poll(()=>writes.length).toBe(1);
+    assert.equal(writes[0][0],"/api/v2/documents/42/derive");
+    assert.equal(writes[0][1].kind,"TRANSFER");
+    assert.equal(writes[0][1].rowVersion,"v1");
+    assert.deepEqual(writes[0][1].lines,[{lineId:8,quantity:2}]);
+    assert.deepEqual(f.errors,[]);
+  } finally { await f.browser.close(); }
+});
+
+test("receipt retains each selected expiry through search, edit and posting preview", async () => {
+  const doc = {documentId:8,kind:"RECEIPT",status:"DRAFT",rowVersion:"v1",destinationWarehouseId:2};
+  const items = [
+    {itemId:1,baseUnitId:3,code:"DG",name:"Dầu gội"},
+    {itemId:2,baseUnitId:3,code:"ST",name:"Sữa tắm"},
+  ];
+  const lines = [], writes = [];
+  const f = await fixture("inventory-documents", {group:"transactions"}, (route, path) => {
+    if (path.endsWith("/workspace/options"))
+      return route.fulfill({json:{warehouses:[{warehouseId:2,name:"Kho A"}],items,references:[{referenceId:3,name:"Chai"}]}});
+    if (path.endsWith("/insights/stock")) return route.fulfill({json:[]});
+    if (path.includes("/documents/8/lines")) {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      const line = {fields:{lineId:body.itemId,itemId:body.itemId,unitId:3,actualQty:body.quantity,conversionFactor:1,expiresOn:body.expiresOn}};
+      lines[body.itemId-1] = line;
+      doc.rowVersion = `v${writes.length+1}`;
+      return route.fulfill({json:{document:{fields:doc},line}});
+    }
+    if (path.endsWith("/documents/8")) {
+      const info = items.map(item=>({lineId:item.itemId,name:item.name,unit:"Chai",balance:5,remaining:{}}));
+      return route.fulfill({json:{document:{fields:doc},lines,events:[],inventory:{canEdit:true,canPost:true,lines:info,children:[],derivations:[]}}});
+    }
+    return route.fulfill({json:{items:[{fields:doc}],total:1}});
+  }, "STOREKEEPER", ["INVENTORY_VIEW","STOCK_RECEIPT_POST"]);
+  try {
+    const page = f.page;
+    await page.getByRole("button",{name:"Chi tiết"}).click();
+    await page.getByRole("button",{name:"+ Thêm vật tư"}).click();
+    await page.getByLabel("Chọn Dầu gội").check();
+    await page.getByLabel("Hạn sử dụng Dầu gội").fill("2099-06-09");
+    await page.getByLabel("Tìm vật tư").fill("Sữa");
+    await page.getByLabel("Chọn Sữa tắm").check();
+    await page.getByRole("button",{name:"Thêm 2 vật tư"}).click();
+    await expect(page.getByText("2099-06-09")).toBeVisible();
+    assert.deepEqual(writes.map(x=>[x.itemId,x.expiresOn,x.rowVersion]),[[1,"2099-06-09","v1"],[2,null,"v2"]]);
+    await page.getByRole("button",{name:"Sửa",exact:true}).first().click();
+    const expiry = page.getByLabel("Hạn sử dụng",{exact:true});
+    await expect(expiry).toHaveValue("2099-06-09");
+    await expiry.fill("2099-08-09");
+    await page.getByRole("button",{name:"Lưu vật tư"}).click();
+    await expect(page.getByText("2099-08-09")).toBeVisible();
+    await page.getByRole("dialog").getByRole("button",{name:"Đóng",exact:true}).click();
+    await page.getByRole("row").filter({hasText:"Nhập kho"}).getByRole("button",{name:"Xác nhận ghi sổ"}).click();
+    await expect(page.getByText(/Hạn sử dụng: 2099-08-09/)).toBeVisible();
     assert.deepEqual(f.errors,[]);
   } finally {
     await f.browser.close();
@@ -257,10 +577,12 @@ test("mobile checklist validates each step, keeps zero independent from checks a
   ]);
   try {
     const actual = name => f.form.getByLabel(`Thực tế ${name}`, { exact: true });
+    const replace = name => f.form.getByRole("spinbutton", { name: `Thay ${name}`, exact: true });
+    const damaged = name => f.form.getByRole("spinbutton", { name: `Thu hỏng ${name}`, exact: true });
     const checked = name => f.form.getByLabel(`Đã kiểm tra ${name}`, { exact: true });
     const fitsMobile = () => f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     await expect(actual("Dầu gội")).toHaveValue("0");
-    await expect(actual("Ga giường")).toHaveCount(0);
+    await expect(replace("Ga giường")).toHaveCount(0);
     await expect(f.photo).toHaveCount(0);
     await f.expectBlocked(checked("Dầu gội"));
     await checked("Dầu gội").check();
@@ -277,46 +599,43 @@ test("mobile checklist validates each step, keeps zero independent from checks a
     await expect(f.form.getByRole("heading", { name: "Đồ vải" })).toBeVisible();
     await expect(actual("Dầu gội")).toHaveCount(0);
     await expect(f.photo).toHaveCount(0);
+    await f.form.getByRole("checkbox", { name: "Tích tất cả", exact: true }).check();
+    await expect(f.form.getByText("Đã kiểm 3/3", { exact: true })).toBeVisible();
     await f.form.getByRole("button", { name: "Thay đủ 1 combo", exact: true }).click();
+    await expect(f.form.getByText("Đã kiểm 0/3", { exact: true })).toBeVisible();
     for (const [name, quantity] of [["Ga giường", "1"], ["Vỏ gối", "2"], ["Khăn tắm", "2"]]) {
-      await expect(actual(name)).toHaveValue(quantity);
+      await expect(replace(name)).toHaveValue(quantity);
       await expect(checked(name)).not.toBeChecked();
-      await expect(f.form.getByLabel(`Thu hồi bẩn ${name}`, { exact: true })).toHaveValue("0");
-      await expect(f.form.getByLabel(`Thu hồi hỏng ${name}`, { exact: true })).toHaveValue("0");
-      await f.form.getByLabel(`Thao tác ${name}`, { exact: true }).selectOption("REPLACE");
-      await f.form.getByLabel(`Thu hồi bẩn ${name}`, { exact: true }).fill(quantity);
+      await expect(damaged(name)).toHaveValue("0");
       await checked(name).check();
     }
-    await actual("Ga giường").fill("2");
-    const reason = f.form.getByLabel("Lý do chênh lệch Ga giường", { exact: true });
-    await reason.fill("Phòng cần thêm ga");
+    await replace("Ga giường").fill("2");
+    await damaged("Ga giường").fill("1");
     await expect(f.next).toBeEnabled();
-    await actual("Ga giường").fill("6");
-    await f.expectBlocked(actual("Ga giường"));
+    await replace("Ga giường").fill("6");
+    await f.expectBlocked(replace("Ga giường"));
     await expect(f.form.getByText(/Không đủ vật tư/)).toBeVisible();
     assert.ok(await fitsMobile());
-    await actual("Ga giường").fill("2");
+    await replace("Ga giường").fill("2");
     await f.next.click();
 
     await expect(f.form.getByRole("heading", { name: "Ảnh và gửi" })).toBeVisible();
-    await expect(actual("Ga giường")).toHaveCount(0);
+    await expect(replace("Ga giường")).toHaveCount(0);
     await expect(f.submit).toBeDisabled();
     await f.note.fill("Phòng đã sẵn sàng kiểm tra");
     await f.photo.setInputFiles(roomPhoto);
     await expect(f.submit).toBeEnabled();
     assert.ok(await fitsMobile());
     await f.back.click();
-    await expect(actual("Ga giường")).toHaveValue("2");
+    await expect(replace("Ga giường")).toHaveValue("2");
     await expect(checked("Ga giường")).toBeChecked();
-    await expect(f.form.getByLabel("Thao tác Ga giường", { exact: true })).toHaveValue("REPLACE");
-    await expect(f.form.getByLabel("Thu hồi bẩn Ga giường", { exact: true })).toHaveValue("1");
-    await expect(reason).toHaveValue("Phòng cần thêm ga");
+    await expect(damaged("Ga giường")).toHaveValue("1");
     await f.back.click();
     await expect(checked("Dầu gội")).toBeChecked();
     await expect(actual("Dầu gội")).toHaveValue("3");
     await actual("Dầu gội").fill("4");
     await f.next.click();
-    await expect(actual("Ga giường")).toHaveValue("2");
+    await expect(replace("Ga giường")).toHaveValue("2");
     await f.next.click();
     await expect(f.note).toHaveValue("Phòng đã sẵn sàng kiểm tra");
     await expect(f.form.getByRole("img", { name: /room\.png/ })).toBeVisible();
@@ -328,7 +647,11 @@ test("mobile checklist validates each step, keeps zero independent from checks a
     assert.deepEqual(report.attachmentIds, [91]);
     assert.equal(report.materialReport.lines.length, 4);
     assert.equal(report.materialReport.lines.find(line => line.itemId === 1).actual, 4);
-    assert.equal(report.materialReport.lines.find(line => line.itemId === 2).reason, "Phòng cần thêm ga");
+    assert.deepEqual(report.materialReport.lines.slice(1), [
+      { itemId: 2, actual: 2, checked: true, reason: null, recoveredDirty: 1, recoveredDamaged: 1, linenAction: "REPLACE" },
+      { itemId: 3, actual: 2, checked: true, reason: null, recoveredDirty: 2, recoveredDamaged: 0, linenAction: "REPLACE" },
+      { itemId: 4, actual: 2, checked: true, reason: null, recoveredDirty: 2, recoveredDamaged: 0, linenAction: "REPLACE" },
+    ]);
     assert.deepEqual(f.errors, []);
   } finally {
     await f.browser.close();

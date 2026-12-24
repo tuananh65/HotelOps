@@ -1,4 +1,5 @@
-.workday-assignment fieldset {
+.workday-assignment fieldset,
+.workday-cancellation fieldset {
   border: 0;
   padding: 0;
   margin: 0;
@@ -7,6 +8,7 @@
   gap: 12px;
 }
 .workday-assignment .workday-check,
+.workday-cancellation .workday-check,
 .workday-settings .workday-check {
   display: flex;
   flex-direction: row;
@@ -24,6 +26,40 @@
 }
 .workday-check small {
   display: block;
+}
+.workday-controls button.workday-nav {
+  background: #16713d;
+  border-color: #126032;
+  color: #fff;
+}
+.workday-controls button.workday-nav:hover:not(:disabled) {
+  background: #12552f;
+}
+.workday-cancellation .cancel-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+.cancel-filters :is(label, select, input) {
+  min-width: 0;
+  width: 100%;
+}
+.cancel-assignments {
+  max-height: min(34vh, 320px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.cancel-assignments label {
+  margin: 0;
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+}
+.cancel-assignments label + label {
+  border-top: 1px solid var(--line);
+}
+.cancel-assignments label:has(:checked) {
+  background: #fff2f0;
 }
 .workday-weekdays {
   display: flex;
@@ -158,4 +194,15 @@ button.shift-delete:hover:not(:disabled) {
 .cleaning-dispatch-fields select {
   max-width: 100%;
   width: 100%;
+}
+
+@media (max-width: 768px) {
+  .workday-assignment .workday-check,
+  .workday-settings .workday-check,
+  .workday-controls .checkbox-label,
+  .checkbox-label:has(input[type="checkbox"]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
 }

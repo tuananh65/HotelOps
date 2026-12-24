@@ -1,0 +1,225 @@
+.reception-filters [data-state="READY"],
+.reception-card[data-state="READY"] {
+  --stripe: #16824d;
+  --wash: #e6f6ed;
+}
+.reception-filters [data-state="RESERVED"],
+.reception-card[data-state="RESERVED"] {
+  --stripe: #8052bd;
+  --wash: #f1eafb;
+}
+.reception-filters [data-state="OCCUPIED"],
+.reception-card[data-state="OCCUPIED"] {
+  --stripe: #1675b8;
+  --wash: #e5f3fe;
+}
+.reception-filters [data-state="TO_SERVICE"],
+.reception-card[data-state="TO_SERVICE"] {
+  --stripe: #b86107;
+  --wash: #fff2dd;
+}
+.reception-filters [data-state="BLOCKED"],
+.reception-card[data-state="BLOCKED"] {
+  --stripe: #c73930;
+  --wash: #ffebe9;
+}
+.room-board-filters.reception-filters > label {
+  flex: 1 1 130px;
+  max-width: none;
+}
+.room-board-filters.reception-filters .tabs {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  gap: 6px;
+}
+.reception-filters .tabs button[data-state] {
+  background: var(--wash, white);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.reception-filters .tabs button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.reception-bulk,
+.stay-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reception-bulk {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.reception-bulk > span {
+  margin-right: auto;
+  color: var(--muted);
+}
+.reception-bulk button,
+.stay-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.reception-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.reception-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--stripe);
+  border-radius: var(--radius);
+  background: white;
+}
+.reception-card-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.reception-card-main > button {
+  grid-area: 1 / 1;
+}
+.reception-card .room-tile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  align-items: center;
+  flex: 1;
+  gap: 7px;
+  min-height: 0;
+  border: none;
+  padding: 12px 14px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.reception-card .room-tile:hover {
+  background: #f7faf9;
+  box-shadow: none;
+}
+.reception-card .room-tile > strong {
+  font-size: 19px;
+  margin: 0;
+}
+.room-turnover,
+.room-description {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.room-description,
+.room-badges {
+  grid-column: 1 / -1;
+}
+.room-description {
+  align-self: start;
+}
+.room-description > span {
+  display: block;
+}
+.room-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-self: end;
+}
+.room-badges .badge {
+  border-radius: 20px;
+}
+.reception-card:has(.room-booking) .room-badges {
+  padding-right: 105px;
+}
+.reception-card .room-booking {
+  align-self: end;
+  justify-self: end;
+  margin: 0 10px 10px 0;
+  z-index: 1;
+  padding: 3px 6px;
+  color: var(--accent);
+  font-size: 12px;
+  min-height: 26px;
+}
+.stay-actions {
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+}
+.stay-actions button {
+  flex: 1;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.stay-actions button:disabled {
+  color: #61716e;
+  background: #f3f6f5;
+  border-color: #e0e8e6;
+  opacity: 1;
+}
+.stay-actions button:last-child:enabled {
+  color: #fff;
+  background: #175b91;
+  border-color: #175b91;
+}
+.stay-confirmation fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.stay-confirmation fieldset label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+.stay-confirmation input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.stay-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  max-height: 38dvh;
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.stay-choices label:has(:checked) {
+  background: var(--tint);
+}
+@media (max-width: 1260px) {
+  .reception-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1010px) {
+  .reception-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .reception-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reception-bulk > span {
+    flex-basis: 100%;
+  }
+  .reception-bulk button {
+    flex: 1;
+    padding-inline: 4px;
+  }
+  .reception-card .room-booking {
+    min-height: 36px;
+  }
+  .reception-card:has(.room-booking) .room-badges {
+    min-height: 34px;
+    align-items: center;
+  }
+}

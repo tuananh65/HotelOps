@@ -387,6 +387,9 @@ test("branch change aborts late current and preserves FE01/FE02 navigation", () 
         .getByRole("menuitem", { name: "Hồ sơ cá nhân", exact: true })
         .click();
       await p.waitForURL("**/profile");
+      await p
+        .getByRole("heading", { name: "Hồ sơ cá nhân", exact: true })
+        .waitFor();
       await p.goBack();
       await p.waitForURL("**/workday");
       await p
@@ -400,6 +403,9 @@ test("branch change aborts late current and preserves FE01/FE02 navigation", () 
         .getByRole("link", { name: "Cấu trúc khách sạn", exact: true })
         .click();
       await p.waitForURL("**/hotel");
+      await p
+        .getByRole("heading", { name: "Cấu trúc khách sạn", exact: true })
+        .waitFor();
       assert.equal(
         await p
           .getByRole("heading", {

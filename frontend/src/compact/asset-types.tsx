@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { api, message, type Row } from "./api";
-import { Dialog, State, useQuery } from "./ui";
+import { Badge, Dialog, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
 
 export function suggestAssetTypeCode(name: string) {
@@ -30,12 +30,11 @@ export default function AssetTypes({ branch, close, created, createOnly = false 
   }
   return <Dialog title={createOnly ? "Thêm loại tài sản" : "Loại tài sản"} close={() => { if (!pending) close(); }}>
     <State {...query}>
-      <p>Danh mục dùng chung toàn hệ thống. Tạo loại chưa đăng ký thiết bị thực tế.</p>
       {!query.data?.canManage && <p>Chỉ tài khoản có quyền quản lý danh mục toàn hệ thống được tạo hoặc sửa loại tài sản.</p>}
       {!createOnly && <>
         {query.data?.canManage && <button onClick={() => { edit({}); setName(""); setCode(""); setManualCode(false); }}>Thêm loại tài sản</button>}
         <div className="table-scroll"><table className="mobile-records"><thead><tr><th>Mã loại</th><th>Tên loại tài sản</th><th>Trạng thái</th><th>Tài sản tại chi nhánh</th><th>Thao tác</th></tr></thead>
-          <tbody>{query.data?.items.map((row: Row) => <tr key={row.referenceId}><td data-label="Mã loại">{row.code}</td><td data-label="Tên loại tài sản">{row.name}</td><td data-label="Trạng thái">{row.isActive ? "Đang dùng" : "Đã ngừng"}</td><td data-label="Tài sản tại chi nhánh">{row.assetCount ?? "—"}</td><td data-label="Thao tác">
+          <tbody>{query.data?.items.map((row: Row) => <tr key={row.referenceId}><td data-label="Mã loại">{row.code}</td><td data-label="Tên loại tài sản">{row.name}</td><td data-label="Trạng thái"><Badge value={row.isActive ? "ACTIVE" : "INACTIVE"} text={row.isActive ? "Đang dùng" : "Đã ngừng"} /></td><td data-label="Tài sản tại chi nhánh">{row.assetCount}</td><td data-label="Thao tác">
             {query.data?.canManage && <><button disabled={pending} onClick={() => { edit(row); setName(row.name); setCode(row.code); setManualCode(true); }}>Sửa tên</button>
               <button disabled={pending} onClick={() => void save(row, !row.isActive)}>{row.isActive ? "Ngừng sử dụng" : "Kích hoạt"}</button></>}
           </td></tr>)}</tbody></table></div>

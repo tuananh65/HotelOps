@@ -31,7 +31,7 @@ export function ShiftEndConfirmation({ shift, pending, cancel, confirm, navigate
 }) {
   return (
     <ConfirmPopup title="Xác nhận kết thúc ca" pending={pending} disabled={!shift.canEnd} cancel={cancel} confirm={confirm}>
-      <p><strong>{shift.name}</strong> · Bắt đầu {timestamp(shift.startedAt)}</p>
+      <p><strong>{shift.name}</strong>{timestamp(shift.startedAt) && ` · Bắt đầu ${timestamp(shift.startedAt)}`}</p>
       {shift.canEnd ? (
         <>
           <p>Kết thúc khi xác nhận · Hiện tại {timestamp(new Date().toISOString())}</p>

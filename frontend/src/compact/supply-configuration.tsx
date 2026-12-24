@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "./auth";
 import { timestamp, type Row } from "./api";
-import { Dialog, Empty, State, useQuery } from "./ui";
+import { Badge, Dialog, Empty, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import PageTitle from "./page-title";
 import InventoryLifecycle from "./inventory-lifecycle";
@@ -89,7 +89,6 @@ function ConfigurationBranch() {
     <div className="supply-page">
       <PageTitle>
         <h1>Cấu hình vật tư phòng</h1>
-        <p>Định mức cấp theo công việc và sức chứa tối đa của phòng</p>
       </PageTitle>
       {!read ? (
         <Empty>Bạn chưa được cấp quyền xem cấu hình vật tư.</Empty>
@@ -262,11 +261,10 @@ function ConfigurationBranch() {
                           }
                         />
                       ) : (
-                        <span
-                          className={`badge ${row.isActive ? "good" : "bad"}`}
-                        >
-                          {row.isActive ? "Đang áp dụng" : "Ngừng áp dụng"}
-                        </span>
+                        <Badge
+                          value={row.isActive ? "ACTIVE" : "INACTIVE"}
+                          text={row.isActive ? "Đang áp dụng" : "Ngừng áp dụng"}
+                        />
                       )}
                     </td>
                     {write && (
@@ -358,8 +356,7 @@ function ConfigurationForm({
   const unitId = row?.unitId || item?.baseUnitId || null;
   const unit =
     options.references.find((r) => r.referenceId === unitId)?.name ||
-    row?.unit ||
-    "—";
+    row?.unit;
   return (
     <form
       className="supply-form"
@@ -447,9 +444,11 @@ function ConfigurationForm({
       )}
       {!isAsset && (
         <>
-          <p>
-            Đơn vị cơ sở: <strong>{unit}</strong>
-          </p>
+          {unit && (
+            <p>
+              Đơn vị cơ sở: <strong>{unit}</strong>
+            </p>
+          )}
           <p>
             Kho chi nhánh:{" "}
             <strong>

@@ -239,9 +239,7 @@ try {
     }
     await page.goto(`${base}/#catalog`);
     await expect(page.locator(".topbar h1")).toHaveText("Khách sạn");
-    await expect(page.locator(".topbar-heading p")).toHaveText(
-      "Chọn khách sạn để xem và quản lý cấu trúc.",
-    );
+    await expect(page.locator(".topbar-heading p")).toHaveCount(0);
     await page
       .getByRole("button", { name: "+ Thêm khách sạn", exact: true })
       .click();

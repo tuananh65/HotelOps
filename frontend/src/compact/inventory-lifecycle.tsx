@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { matchesMaterial, searchText } from "./inventory-search";
 import { api, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
-import { Dialog, Empty, Pager, State, useQuery } from "./ui";
+import { canViewDetailHistory } from "./detail-history";
+import { Badge, Dialog, Empty, Pager, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
+import LocalDateTimeField from "./local-date-time-field";
 import "./inventory-button-colors.css";
 const classes: Record<string, string> = {
   CONSUMABLE: "Tiêu hao",
@@ -52,8 +55,9 @@ export default function InventoryLifecycle({
     `inventory-lifecycle/${configuration ? "profiles" : "batches"}?branchId=${branch}${configuration ? "" : `&page=${page}&pageSize=25&search=${encodeURIComponent(search)}`}`,
     revision,
   );
+  const showHistory = !configuration && canViewDetailHistory(profile.roles, branch);
   const historyQuery = useQuery(
-    history
+    showHistory && history
       ? `inventory-lifecycle/batches/${history.batchId}/history?page=${historyPage}&pageSize=25`
       : null,
     revision,
@@ -67,11 +71,10 @@ export default function InventoryLifecycle({
       profile.roles.some(
         (r) => r.code === "STOREKEEPER" && r.branchId === branch,
       );
+  const term = searchText(search);
   const profiles: Row[] = configuration
     ? (query.data || []).filter((r: Row) =>
-        `${r.name} ${r.code}`
-          .toLocaleLowerCase("vi")
-          .includes(search.trim().toLocaleLowerCase("vi")),
+        matchesMaterial(term, r.name, r.code),
       )
     : [];
   const total = configuration ? profiles.length : query.data?.total || 0;
@@ -157,8 +160,8 @@ export default function InventoryLifecycle({
                     <>
                       <td data-label="Lô / Kho">
                         {row.lotNumber}
-                        <small>{row.warehouse}</small>
-                        <small>Nhập: {timestamp(row.receivedAt)}</small>
+                        {row.warehouse && <small>{row.warehouse}</small>}
+                        {row.receivedAt && <small>Nhập: {timestamp(row.receivedAt)}</small>}
                       </td>
                       <td data-label="Hạn dùng">
                         {row.expiresOn || "Chưa có"}
@@ -171,12 +174,15 @@ export default function InventoryLifecycle({
                         {row.staffQuantity}
                       </td>
                       <td data-label="Trạng thái">
-                        {row.expired ? "Hết hạn" : statuses[row.status]}
+                        <Badge
+                          value={row.expired ? "EXPIRED" : row.status}
+                          text={row.expired ? statuses.EXPIRED : statuses[row.status]}
+                        />
                       </td>
                     </>
                   )}
                   <td data-label="Thao tác">
-                    {!configuration && (
+                    {showHistory && (
                       <button
                         className="inventory-action inventory-history"
                         onClick={() => {
@@ -216,18 +222,12 @@ export default function InventoryLifecycle({
           onPage={setPage}
         />
       </State>
-      {history && (
+      {showHistory && history && (
         <Dialog
           title={`Lịch sử lô ${history.lotNumber}`}
           close={() => setHistory(null)}
         >
-          <p>
-            {history.item} · {history.warehouse}
-          </p>
-          <p>
-            Biến động số lượng giữ nguyên theo lô gốc; số âm là lượng ra, số
-            dương là lượng vào.
-          </p>
+          <p>{[history.item, history.warehouse].filter(Boolean).join(" · ")}</p>
           <State {...historyQuery}>
             <div className="table-scroll">
               <table className="mobile-records">
@@ -257,7 +257,7 @@ export default function InventoryLifecycle({
                           ? `Giao dịch kho #${r.movementId}`
                           : r.ledgerId
                             ? `Sổ vật tư #${r.ledgerId}`
-                            : "—"}
+                            : null}
                       </td>
                     </tr>
                   ))}
@@ -373,24 +373,21 @@ export default function InventoryLifecycle({
                     defaultValue={edit.lotNumber}
                   />
                 </label>
-                <label>
-                  Thời điểm nhập thực tế
-                  <input
-                    name="receivedAt"
-                    type="datetime-local"
-                    required
-                    defaultValue={
-                      edit.receivedAt
-                        ? new Date(
-                            new Date(edit.receivedAt).getTime() -
-                              new Date().getTimezoneOffset() * 60000,
-                          )
-                            .toISOString()
-                            .slice(0, 16)
-                        : ""
-                    }
-                  />
-                </label>
+                <LocalDateTimeField
+                  label="Thời điểm nhập thực tế"
+                  name="receivedAt"
+                  required
+                  defaultValue={
+                    edit.receivedAt
+                      ? new Date(
+                          new Date(edit.receivedAt).getTime() -
+                            new Date().getTimezoneOffset() * 60000,
+                        )
+                          .toISOString()
+                          .slice(0, 16)
+                      : ""
+                  }
+                />
                 <label>
                   Hạn dùng
                   <input

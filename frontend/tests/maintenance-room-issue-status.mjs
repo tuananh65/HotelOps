@@ -6,6 +6,13 @@ let reason = "ROLE_PERMISSION_PATH_REQUIRED";
 let stage = "INSPECTION_REQUESTED";
 let queueRole = "HOUSEKEEPING_SUPERVISOR";
 const errors = [];
+const repair = {
+  workId: 2,
+  kind: "MAINTENANCE",
+  branchId: 1,
+  title: "Sửa điều hòa phòng 102",
+  status: "IN_PROGRESS",
+};
 try {
   const context = await browser.newContext();
   await context.addInitScript(() =>
@@ -31,12 +38,24 @@ try {
         memberships: [],
         grants: [
           "MAINTENANCE_VIEW",
+          "MAINTENANCE_ASSIGN",
           "MAINTENANCE_EXECUTE",
           "IR_VIEW",
           "INCIDENT_VIEW",
         ].map((code) => ({ code, branchId: 1, dataScope: "BRANCH" })),
         requiresPasswordChange: false,
       };
+    else if (path === "work/maintenance-inbox")
+      json = { items: [{ ...repair, queue: "doing" }], total: 1 };
+    else if (path === "work/2")
+      json = {
+        work: { fields: repair },
+        assignments: [],
+        events: [],
+        reviews: [],
+        attachments: [],
+      };
+    else if (path === "work/2/related") json = [];
     else if (path === "work/room-issues/1")
       json = {
         work: {
@@ -110,9 +129,19 @@ try {
   await expect(
     drawer.getByRole("button", { name: "Kiểm tra lại", exact: true }),
   ).toHaveCount(0);
+  await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole("button", { name: "Xem chi tiết", exact: true }).click();
+    await expect(drawer.getByRole("heading", { name: repair.title })).toBeVisible();
+    await expect(
+      drawer.getByRole("button", { name: /^(Phân công|Hủy công việc)$/ }),
+    ).toHaveCount(0);
+    await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
+  }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: maintenance handoff, inspection queue, shift/claim reasons and actionable repair; no browser errors.",
+    "PASS: maintenance handoff, inspection queue, shift/claim reasons, repair intake and supervisor actions on desktop and mobile.",
   );
 } finally {
   await browser.close();

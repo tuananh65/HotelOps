@@ -18,17 +18,12 @@ export function documentNumber(doc: Record<string, any>) {
     ? `#${doc.documentId}`
     : doc.documentNo;
 }
-const eventNames: Record<string, string> = {
-  BATCH_ADJUSTMENT_SELECTED: "Đã chọn lô điều chỉnh",
-  SUBMIT: "Đã gửi duyệt",
-  CANCEL: "Đã hủy phiếu",
-  REJECT: "Đã từ chối",
-  "REQUEST-INFORMATION": "Đề nghị bổ sung thông tin",
-  ISSUE_CONFIRMED: "Đã xác nhận cấp phát",
-  CLOSE: "Đã đóng phiếu",
-};
-export function inventoryEvents(rows: Record<string, any>[]) {
-  return rows.map((row) => ({ ...row, eventType: eventNames[row.eventType] || row.eventType }));
+export function documentItemName(...sources: (Record<string, any> | undefined)[]) {
+  for (const item of sources) {
+    const name = item?.name?.trim();
+    if (name && name !== item?.code) return name;
+  }
+  return "Chưa có tên vật tư";
 }
 
 export const documentTitle = (doc: Record<string, any>) => {

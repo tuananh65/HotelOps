@@ -1,23 +1,24 @@
-import { Bf04Create, Bf04Command, Bf04History } from "./bf04-replenishment";
-import { auditTime } from "./date-display";
-import PersonalMaterials from "./personal-materials";
-import PersonalMaterialRequest from "./personal-material-request";
+import { ClipboardCheck, FilePlus2, Inbox } from "lucide-react";
+import { matchesDocumentNumber, searchText } from "./inventory-search";
+import RequestCatalog, { type RequestForm } from "./request-catalog";
+import RoomAllocation from "./room-allocation";
+import { Bf04Create, Bf04Command, Bf04DeliveryPlan } from "./bf04-replenishment";
 import { usePagedRows } from "./use-paged-rows";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
-import { ConfirmationActions, Dialog, Empty, State, useQuery, itemName, personName } from "./ui";
+import { Badge, ConfirmationActions, Dialog, Empty, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import PageTitle, { PageTitleTarget } from "./page-title";
 import Work from "./work";
 import Documents from "./documents";
-import { openMaterialRequest } from "./shift-reminders";
 import InventoryDocuments from "./inventory-documents";
 import RoomIssues from "./room-issues";
 import ReusableInventory from "./reusable-inventory";
 import ReplacementQueue, { ReplacementPanel } from "./asset-replacement";
 import { useDomainRequests } from "./use-domain-requests";
 import { groupMaterialSubmissions, materialRequestRepresented } from "./material-request-inbox";
+import { documentItemName, documentNumber } from "./inventory-document-model";
 import MaterialRequestSummary, { MaterialStatuses, waitStart } from "./material-request-summary";
 import "./requests.css";
 
@@ -49,7 +50,6 @@ const actions: Record<string, string> = {
   approve: "Xác nhận yêu cầu",
   reject: "Từ chối",
   issue: "Xác nhận cấp phát",
-  cancel: "Hủy yêu cầu",
   receive: "Ghi nhận hàng thực nhận",
   "delivery-plan": "Cập nhật kế hoạch giao hàng",
 };
@@ -69,14 +69,6 @@ const queues = [
   ["completed", "Hoàn thành"],
   ["rejected", "Từ chối"],
 ];
-const queueHelp: Record<string, string> = {
-  all: "Tất cả yêu cầu trong phạm vi bạn được phép xem.",
-  mine: "Yêu cầu do bạn tạo, ở mọi trạng thái, bao gồm cả yêu cầu đã hoàn thành.",
-  action: "Yêu cầu đang chờ bạn hoặc vai trò của bạn xử lý.",
-  progress: "Yêu cầu chưa kết thúc và đang trong quy trình xử lý.",
-  completed: "Yêu cầu đã hoàn tất xử lý, không phân biệt người tạo.",
-  rejected: "Yêu cầu đã bị từ chối hoặc hủy.",
-};
 const roomTypes: Record<string, string> = {
   ROOM_DURABLE_ITEM_MISSING: "Báo thiếu đồ dùng",
   ROOM_EQUIPMENT_DAMAGE: "Báo thiết bị hỏng",
@@ -129,6 +121,23 @@ const textStatus = (value: string, type?: string) =>
     } as Record<string, string>
   )[value] ||
   value;
+function RequestStatus({ row, member = false }: { row: Row; member?: boolean }) {
+  const text = row.statusLabel || textStatus(row.status, row.requestType);
+  let value = row.status;
+  if (row.requestType === "WAREHOUSE_REPLENISHMENT_REQUEST") {
+    if (value === "FULFILLED") value = "FULLY_RECEIVED";
+    else if (value === "PENDING_STOREKEEPER" || value === "PENDING_RECEIPT")
+      value = text;
+  }
+  if (row.domain === "write-offs" && row.completed) value = "WRITTEN_OFF";
+  return (
+    <Badge
+      className={member ? "" : "request-status"}
+      value={value}
+      text={text}
+    />
+  );
+}
 function requestTone(status: string, completed = false) {
   if (status === "APPROVED") return completed ? "done" : "progress";
   if (
@@ -198,17 +207,30 @@ export default function Requests() {
       (r.branchId === branch || r.branchId === null),
   );
   const requestAccess = can("IR_VIEW");
-  const inboxAccess = requestAccess || can("MR_VIEW");
-  const materialAccess = can("MR_VIEW") || profile.roles.some(r => r.branchId === branch && r.code === "HOUSEKEEPING_SUPERVISOR") && can("CLEANING_ASSIGN");
   const branchRoles = profile.roles.filter(
     (r) => r.branchId === branch || r.branchId === null,
   );
   const storekeeper =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "STOREKEEPER");
-  const housekeeping = !manager && profile.roles.some((role) => role.branchId === branch && role.code === "HK_STAFF");
-  const canCreateHousekeepingMaterials =
-    housekeeping && can("MR_VIEW") && can("MR_CREATE", true) && can("IR_CREATE", true);
+  const housekeeping = branchRoles.length > 0 && branchRoles.every((role) => role.code === "HK_STAFF");
+  const inboxAccess = requestAccess || (!housekeeping && can("MR_VIEW"));
+  const materialAccess = !housekeeping && (can("MR_VIEW") ||
+    profile.roles.some(r => r.branchId === branch && r.code === "HOUSEKEEPING_SUPERVISOR") && can("CLEANING_ASSIGN"));
+  const hasRole = (code: string) => branchRoles.some((role) => role.code === code);
+  const owner = hasRole("OWNER");
+  const canCreateOrdinary = requestAccess && can("IR_CREATE") && !owner && !manager;
+  const canAllocate = profile.roles.some((role) => role.branchId === branch && (
+    (role.code === "OPERATION_MANAGER" && can("MR_VIEW", false)) ||
+    (role.code === "HOUSEKEEPING_SUPERVISOR" && can("CLEANING_ASSIGN", false))
+  ));
+  const canReviewMaterials = can("MR_VIEW") && hasRole("STOREKEEPER") && can("MR_APPROVE_L1", false);
+  const canReviewSupply = requestAccess && manager && can("REPLENISHMENT_APPROVE", false);
+  const canReviewRooms = requestAccess && !manager && hasRole("HOUSEKEEPING_SUPERVISOR") && can("IR_PROCESS", false);
+  const canReviewRepairs = requestAccess && !manager && hasRole("MAINTENANCE_SUPERVISOR") && can("MAINTENANCE_EXECUTE", false);
+  const canReviewWriteOffs = profile.roles.some((role) => role.code === "OPERATION_MANAGER" && role.branchId === branch);
+  const canReview = !owner && (requestAccess || materialAccess) &&
+    (canReviewMaterials || canReviewSupply || canReviewRooms || canReviewRepairs || canReviewWriteOffs);
   const params = new URLSearchParams(location.hash.split("?")[1]);
   const defaultQueue = profile.roles.some(
     (r) =>
@@ -223,11 +245,13 @@ export default function Requests() {
           ? "materials"
           : "inbox"),
     ),
-    [queue, setQueue] = useState(defaultQueue),
+    [selectedQueue, setQueue] = useState(defaultQueue),
     [search, setSearch] = useState(""),
     [filters, setFilters] = useState(false),
     [page, setPage] = useState(1),
     [revision, bump] = useState(0);
+  const reviewing = tab === "review" && canReview;
+  const queue = reviewing ? "action" : selectedQueue;
   const [id, setId] = useState(
       !["replacement", "missing-assets"].includes(params.get("domain") || "") &&
         (params.get("tab") || "inbox") === "inbox" &&
@@ -255,15 +279,18 @@ export default function Requests() {
       window.removeEventListener("compact:materials-changed", refresh);
     };
   }, [pending]);
+  // Filter the keeper's combined inbox once, before grouping and pagination.
+  const querySearch = storekeeper ? "" : search;
+  const keeperTerm = storekeeper ? searchText(search) : "";
   const list = usePagedRows(
     requestAccess
-      ? `requests?branchId=${branch}&queue=${queue}&search=${encodeURIComponent(search)}`
+      ? `requests?branchId=${branch}&queue=${queue}&search=${encodeURIComponent(querySearch)}`
       : null,
     revision,
   );
   // Workflow ownership still applies when the current queue/search hides its row.
   const needsWorkflowIndex =
-    requestAccess && can("MR_VIEW") && (queue !== "all" || !!search.trim());
+    !housekeeping && requestAccess && can("MR_VIEW") && (queue !== "all" || !!querySearch.trim());
   const workflowIndex = usePagedRows(
     needsWorkflowIndex ? `requests?branchId=${branch}&queue=all` : null,
     revision,
@@ -271,7 +298,7 @@ export default function Requests() {
   const representedRequests = needsWorkflowIndex
     ? workflowIndex.data || []
     : list.data || [];
-  const domains = useDomainRequests(revision, queue, search);
+  const domains = useDomainRequests(revision, queue, querySearch);
   const [replacement, setReplacement] = useState<number | null>(
     params.get("domain") === "replacement"
       ? Number(params.get("id")) || null
@@ -298,14 +325,38 @@ export default function Requests() {
     loading: list.loading || domains.loading || workflowIndex.loading,
     error: list.error || domains.error || workflowIndex.error,
   };
+  // The action queue also contains draft corrections and fulfilment tasks.
+  function needsReview(row: Row) {
+    if (row.domain === "materials") return canReviewMaterials && row.status === "PENDING_APPROVAL" && row.actionable;
+    if (row.domain === "write-offs") return canReviewWriteOffs && row.status === "PENDING" && row.actionable;
+    if (row.domain === "replacement") return row.canDecide === true;
+    if (row.domain === "missing-assets") return row.canDecide !== false && row.status === "ROOM_ISSUE_ASSET_PURCHASE_REQUESTED";
+    if (!row.structured) return false;
+    if (row.queueRole === "HOUSEKEEPING_SUPERVISOR") return canReviewRooms && row.status === "PENDING_SUPERVISOR";
+    if (row.queueRole === "MAINTENANCE_SUPERVISOR") return canReviewRepairs && row.status === "PENDING_MAINTENANCE_SUPERVISOR";
+    return canReviewSupply && row.queueRole === "OPERATION_MANAGER" && row.status === "PENDING_OPERATIONS_MANAGER";
+  }
+  const visibleType = (code: string) =>
+    !housekeeping || (code !== "MATERIAL_REQUEST" && code !== "CONSUMABLE_REFILL_REQUEST");
+  // Older refills can also appear as ordinary work, identified only by workId.
+  const materialWorkIds = new Set((list.data || [])
+    .filter(row => !visibleType(row.requestType))
+    .map(row => row.workId));
   const ordered = groupMaterialSubmissions([
-    ...(list.data || []),
+    ...(list.data || []).filter((row) =>
+      visibleType(row.requestType) && (row.requestType !== "GENERAL_INTERNAL_REQUEST" ||
+        row.structured || !domains.isLinenCoordination?.(row)),
+    ),
     ...domains.data.filter(
       (row) =>
         row.domain !== "materials" ||
-        !materialRequestRepresented(row, representedRequests),
+        (!housekeeping && !materialRequestRepresented(row, representedRequests)),
     ),
   ]
+    .filter((row) => !keeperTerm || searchText(row.title).includes(keeperTerm) ||
+      searchText(row.reason).includes(keeperTerm) ||
+      matchesDocumentNumber(keeperTerm, row.documentId ?? row.workId, row.number ?? row.workNo))
+    .filter((row) => !reviewing || needsReview(row))
     .filter((row) => !requestType || row.requestType === requestType)
     .filter((row) => !materialStatus || (row.domain === "materials" && row.status === materialStatus))
     .sort((a, b) =>
@@ -317,17 +368,55 @@ export default function Requests() {
         : (sort === "oldest" ? 1 : -1) *
           (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()),
     ));
-  const pageRows = ordered.slice((page - 1) * 25, page * 25);
+  const pageCount = Math.max(1, Math.ceil(ordered.length / 25));
+  const currentPage = Math.min(page, pageCount);
+  const pageRows = ordered.slice((currentPage - 1) * 25, currentPage * 25);
   const allowed = useQuery(
-    requestAccess ? `requests/types?branchId=${branch}` : null,
+    requestAccess && hasRole("STOREKEEPER") && can("REPLENISHMENT_CREATE", false)
+      ? `requests/types?branchId=${branch}` : null,
     revision,
   );
+  const canReplenish = Array.isArray(allowed.data) && allowed.data.some((type: Row) => type.code === "WAREHOUSE_REPLENISHMENT_REQUEST");
+  const forms: RequestForm[] = [];
+  if (canCreateOrdinary) forms.push({
+    name: "Yêu cầu thông thường",
+    description: "Đề nghị hỗ trợ hoặc phối hợp với người nhận tại chi nhánh.",
+    open: () => navigate("ordinary", "&create=1"),
+  });
+  if ((!hasRole("HK_STAFF") || manager) && !storekeeper && !owner && can("MR_VIEW") && can("MR_CREATE")) forms.push({
+    name: types.MATERIAL_REQUEST,
+    description: "Lập phiếu đề nghị kho cấp vật tư cho bộ phận.",
+    open: () => navigate("materials", "&kind=MATERIAL_REQUEST&create=1"),
+  });
+  if (canAllocate) forms.push({
+    name: "Cấp đồ dùng cho phòng",
+    description: "Chọn các phòng cần bổ sung đồ dùng theo định mức.",
+    open: () => setCreate("room-allocation"),
+  });
+  if (canReplenish) forms.push({
+    name: types.WAREHOUSE_REPLENISHMENT_REQUEST,
+    description: "Ghi nhu cầu nhập thêm hàng, kho nhận và nguồn cung cấp.",
+    open: () => setCreate("WAREHOUSE_REPLENISHMENT_REQUEST"),
+  });
+  const groups = [
+    ...(inboxAccess ? [["inbox", "Tất cả nhóm đơn"]] : []),
+    ...(requestAccess ? [["ordinary", "Yêu cầu thông thường"]] : []),
+    ...(materialAccess ? [["materials", "Yêu cầu vật tư"]] : []),
+    ...(can("INCIDENT_VIEW") || can("IR_CREATE") ? [["rooms", "Sự cố phòng"]] : []),
+    ...(domains.writeOffAccess ? [["write-offs", "Ghi giảm vật tư"]] : []),
+    ...(domains.replacementAccess ? [["replacements", "Thay tài sản"]] : []),
+  ];
+  const group = groups.find(([key]) => key === tab)?.[0] || groups[0]?.[0];
+  const catalog = tab === "create" && forms.length > 0;
+  const viewing = !reviewing && !catalog;
+  const showList = reviewing || (viewing && group === "inbox");
   const detail = useQuery(
-    requestAccess && tab === "inbox" && id ? `requests/${id}` : null,
+    requestAccess && showList && id ? `requests/${id}` : null,
     revision,
   );
   const [operationKey, setKey] = useState(() => crypto.randomUUID());
   const data = detail.data;
+  const currentDecision = data?.history?.at(-1);
   useEffect(() => {
     if (command && !detail.loading && data && !data.replenishment && !data.actions.includes(command))
       setCommand("");
@@ -374,6 +463,21 @@ export default function Requests() {
       setPending(false);
     }
   }
+  function navigate(next: string, extra = "") {
+    setTab(next);
+    setId(0);
+    setCreate("");
+    setCommand("");
+    setError("");
+    setSearch("");
+    setFilters(false);
+    setRequestType("");
+    setMaterialStatus("");
+    setSort("latest");
+    setQueue(defaultQueue);
+    setPage(1);
+    location.hash = `requests?tab=${next}${extra}`;
+  }
   function open(row: Row) {
     if (row.domain === "materials") {
       location.hash = `requests?tab=materials&kind=MATERIAL_REQUEST&id=${row.documentId}`;
@@ -390,7 +494,7 @@ export default function Requests() {
       return;
     }
     if (row.domain === "write-offs") {
-      setTab("write-offs");
+      navigate("write-offs", `&writeOffId=${row.workId}`);
       return;
     }
     if (row.structured) {
@@ -403,71 +507,66 @@ export default function Requests() {
         : `requests?tab=ordinary&id=${row.workId}&legacy=1`;
   }
   return (
-    <div className="request-workspace">
+    <div className={housekeeping ? "request-workspace housekeeping-requests" : "request-workspace"}>
       <PageTitle>
         <h1>Yêu cầu nội bộ</h1>
-        <p>Theo dõi người xử lý, cấp phát và kết quả trong cùng một nơi</p>
       </PageTitle>
-      <nav className="request-tabs" aria-label="Nhóm yêu cầu">
-        {[
-          ...(inboxAccess ? [["inbox", "Hộp yêu cầu"]] : []),
-          ...(requestAccess ? [["ordinary", "Yêu cầu thông thường"]] : []),
-          ...(materialAccess ? [["materials", "Yêu cầu vật tư"]] : []),
-          ...(can("INCIDENT_VIEW") || can("IR_CREATE")
-            ? [["rooms", "Sự cố phòng"]]
-            : []),
-          ...(domains.writeOffAccess
-            ? [["write-offs", "Ghi giảm vật tư"]]
-            : []),
-          ...(domains.replacementAccess
-            ? [["replacements", "Thay tài sản"]]
-            : []),
-        ].map(([key, name]) => (
-          <button
-            key={key}
-            aria-pressed={tab === key}
-            onClick={() => {
-              setTab(key);
-              setId(0);
-              setCreate("");
-              location.hash = `requests?tab=${key}`;
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </nav>
+      <div className="request-navigation">
+        <nav className="request-tabs" aria-label="Yêu cầu nội bộ">
+          {(inboxAccess || materialAccess) && (
+            <button aria-pressed={viewing} onClick={() => navigate(inboxAccess ? "inbox" : "materials")}>
+              <Inbox aria-hidden="true" /> Xem đơn
+            </button>
+          )}
+          {forms.length > 0 && (
+            <button aria-pressed={catalog} onClick={() => navigate("create")}>
+              <FilePlus2 aria-hidden="true" /> Tạo đơn
+            </button>
+          )}
+          {canReview && (
+            <button aria-pressed={reviewing} onClick={() => navigate("review")}>
+              <ClipboardCheck aria-hidden="true" /> Duyệt đơn
+            </button>
+          )}
+        </nav>
+        {viewing && groups.length > 1 && (
+          <select aria-label="Nhóm đơn" value={group} onChange={(e) => navigate(e.target.value)}>
+            {groups.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        )}
+      </div>
       <PageTitleTarget.Provider value={null}>
-        {tab === "ordinary" && requestAccess ? (
-          <>
-            <p>Yêu cầu thông thường: hỗ trợ hoặc phối hợp công việc nội bộ theo loại và nơi nhận đã cấu hình. Việc tạo hoặc duyệt yêu cầu không xuất kho. Báo lỗi phòng và tài sản tại Sự cố phòng.</p>
-            <Work onlyKind="INTERNAL_REQUEST" personal={!manager} />
-          </>
-        ) : tab === "materials" && materialAccess ? (
-          <>
-            <p className="request-context">
-              Yêu cầu vật tư cá nhân và cấp đồ dùng cho phòng theo chứng từ.
-              Khi thủ kho xác nhận duyệt, hệ thống xuất đủ vật tư và trừ tồn kho ngay.
-            </p>
-            {housekeeping && !Number(params.get("id")) ? <PersonalMaterials key={branch} /> : storekeeper ? (
-              <InventoryDocuments key={branch} group="fulfillment" />
-            ) : (
-              <Documents materialOnly />
-            )}
-          </>
-        ) : tab === "rooms" ? (
-          <RoomIssues />
-        ) : tab === "write-offs" && domains.writeOffAccess ? (
+        {!!allowed.error && <State {...allowed} retry={() => bump(n => n + 1)}>{null}</State>}
+        {catalog ? (
+          <RequestCatalog forms={forms} />
+        ) : !reviewing && group === "ordinary" ? (
+          <Work
+            onlyKind="INTERNAL_REQUEST"
+            personal={!manager}
+            hideOrdinaryRequest={materialWorkIds.size
+              ? row => materialWorkIds.has(row.workId) || !!domains.isLinenCoordination?.(row)
+              : domains.isLinenCoordination}
+          />
+        ) : !reviewing && group === "materials" ? (
+          storekeeper ? (
+            <InventoryDocuments key={branch} group="fulfillment" />
+          ) : (
+            <Documents materialOnly />
+          )
+        ) : !reviewing && group === "rooms" ? (
+          <RoomIssues requestView />
+        ) : !reviewing && group === "write-offs" ? (
           <ReusableInventory
             key={branch}
             branch={branch}
             initialTab="write-offs"
+            selectedWriteOffId={Number(params.get("writeOffId")) || undefined}
           />
-        ) : tab === "replacements" && domains.replacementAccess ? (
+        ) : !reviewing && group === "replacements" ? (
           <ReplacementQueue key={branch} branch={branch} />
         ) : (
-          <>
-            <div className="toolbar">
+          <section className="panel request-panel">
+            <div className="toolbar request-search">
               <label>
                 Tìm yêu cầu
                 <input
@@ -485,36 +584,8 @@ export default function Requests() {
               >
                 Bộ lọc
               </button>
-              {(housekeeping
-                ? canCreateHousekeepingMaterials
-                : (allowed.data || []).length > 0) && (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    if (canCreateHousekeepingMaterials) {
-                      openMaterialRequest();
-                      return;
-                    }
-                    setCreate(allowed.data[0].code);
-                    setError("");
-                  }}
-                >
-                  Tạo yêu cầu vật tư
-                </button>
-              )}
-              {can("IR_CREATE") && !manager && (
-                <button
-                  onClick={() => {
-                    location.hash = "requests?tab=ordinary&create=1";
-                    setTab("ordinary");
-                    setCreate("");
-                  }}
-                >
-                  Tạo yêu cầu thông thường
-                </button>
-              )}
             </div>
-            <nav className="request-queues" aria-label="Trạng thái xử lý">
+            {!reviewing && <nav className="request-queues" aria-label="Trạng thái xử lý">
               {queues.map(([key, name]) => (
                 <button
                   key={key}
@@ -528,12 +599,9 @@ export default function Requests() {
                   {name}
                 </button>
               ))}
-            </nav>
-            <p className="request-context" role="status">
-              {queueHelp[queue]}
-            </p>
+            </nav>}
             {filters && (
-              <div className="toolbar">
+              <div className="toolbar request-filters">
                 <label>
                   Loại yêu cầu
                   <select
@@ -549,7 +617,7 @@ export default function Requests() {
                     {Object.entries(types)
                       .filter(
                         ([code]) =>
-                          code !== "MATERIAL_REQUEST" || domains.materialAccess,
+                          visibleType(code) && (code !== "MATERIAL_REQUEST" || domains.materialAccess),
                       )
                       .map(([code, name]) => (
                         <option key={code} value={code}>
@@ -601,14 +669,16 @@ export default function Requests() {
             {error && <AlertPopup tone="error">{error}</AlertPopup>}
             <State {...inbox} retry={() => bump((n) => n + 1)}>
               {pageRows.length ? (
-                <table>
+                <table className="request-table request-list">
                   <thead>
                     <tr>
-                      <th>Yêu cầu</th>
+                      <th>Nội dung đơn</th>
                       <th>Loại</th>
-                      <th>Trạng thái</th>
+                      <th>Trạng thái / kết quả</th>
                       <th>Người / bộ phận xử lý</th>
+                      <th>Ngày tạo</th>
                       <th>Cập nhật</th>
+                      <th>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -624,13 +694,19 @@ export default function Requests() {
                           >
                             {r.title}
                           </button>
-                          {r.domain === "materials" && <MaterialRequestSummary row={r} />}
+                          {r.createdByName && r.domain !== "materials" && <small>{r.createdByName}</small>}
+                          {r.domain === "materials" && <MaterialRequestSummary row={r} titled={!!r.requester} />}
                           {r.members?.filter((member: Row) => member.requestKey !== r.requestKey).map((member: Row) => (
-                            <div key={member.requestKey || `work:${member.workId}`}>
-                              <button className="request-title" onClick={() => open(member)}>
-                                {member.title}
-                              </button>
-                              <small>{member.statusLabel || textStatus(member.status, member.requestType)}</small>
+                            <div className="request-member" key={member.requestKey || `work:${member.workId}`}>
+                              <div>
+                                <button className="request-title" onClick={() => open(member)}>
+                                  {member.domain === "materials" && member.requester && member.requester === r.requester
+                                    ? documentNumber(member)
+                                    : member.title}
+                                </button>
+                                <small><RequestStatus row={member} member /></small>
+                              </div>
+                              <button type="button" title={member.title} onClick={() => open(member)}>Chi tiết</button>
                             </div>
                           ))}
                         </td>
@@ -638,51 +714,52 @@ export default function Requests() {
                           {types[r.requestType] || r.requestType}
                         </td>
                         <td data-label="Trạng thái">
-                          <span
-                            className={`badge request-status request-status-${requestTone(r.status, r.completed)}`}
-                          >
-                            {r.statusLabel || textStatus(r.status, r.requestType)}
-                          </span>
+                          <RequestStatus row={r} />
+                          {r.decisionReason && <small>{r.decisionReason}</small>}
                         </td>
                         <td data-label="Xử lý">
-                          {r.queueLabel || roles[r.queueRole] || "—"}
-                          {r.handlerUserId
-                            ? ` · ${r.handlerName || "Nhân viên " + r.handlerUserId}`
-                            : ""}
+                          {[
+                            r.queueLabel || roles[r.queueRole],
+                            r.handlerUserId && (r.handlerName || "Nhân viên " + r.handlerUserId),
+                          ].filter(Boolean).join(" · ")}
                         </td>
+                        <td data-label="Ngày tạo">{timestamp(r.createdAt)}</td>
                         <td data-label="Cập nhật">{timestamp(r.updatedAt)}</td>
+                        <td className="request-detail">
+                          <button type="button" title={r.title} onClick={() => open(r)}>Chi tiết</button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               ) : (
-                <Empty>Chưa có yêu cầu trong phạm vi đã chọn.</Empty>
+                <Empty>{reviewing ? "Không có đơn chờ duyệt trong phạm vi đã chọn." : "Chưa có yêu cầu trong phạm vi đã chọn."}</Empty>
               )}
-              <div className="toolbar">
+              <div className="toolbar request-pager">
                 <span>
-                  {ordered.length} yêu cầu · Trang {page}/
-                  {Math.max(1, Math.ceil(ordered.length / 25))}
+                  {ordered.length} yêu cầu · Trang {currentPage}/{pageCount}
                 </span>
                 <button
-                  disabled={page <= 1 || inbox.loading}
-                  onClick={() => setPage(page - 1)}
+                  disabled={currentPage <= 1 || inbox.loading}
+                  onClick={() => setPage(currentPage - 1)}
                 >
                   Trước
                 </button>
                 <button
-                  disabled={page * 25 >= ordered.length || inbox.loading}
-                  onClick={() => setPage(page + 1)}
+                  disabled={currentPage >= pageCount || inbox.loading}
+                  onClick={() => setPage(currentPage + 1)}
                 >
                   Tiếp
                 </button>
               </div>
             </State>
-          </>
+          </section>
         )}
         {missingAsset && domains.replacementAccess && (
           <RoomIssues
             key={`${branch}:missing:${missingAsset}`}
             detailOnly
+            requestView
             selectedId={missingAsset}
             onClose={() => setMissingAsset(null)}
             onChanged={() => bump((n) => n + 1)}
@@ -696,39 +773,37 @@ export default function Requests() {
             <ReplacementPanel
               key={`${branch}:${replacement}`}
               id={replacement}
+              showHistory={false}
               onSaved={() => bump((n) => n + 1)}
             />
           </Dialog>
         )}
-        {create === "CONSUMABLE_REFILL_REQUEST" && tab === "inbox" && requestAccess && (
-          <PersonalMaterialRequest key={branch} initial={false} close={() => setCreate("")} saved={() => { setCreate(""); setTab("materials"); bump(n => n + 1); }} />
+        {create === "room-allocation" && canAllocate && (
+          <RoomAllocation branch={branch} close={() => { setCreate(""); bump(n => n + 1); }} />
         )}
-        {create && create !== "CONSUMABLE_REFILL_REQUEST" && tab === "inbox" && requestAccess && (
-          <CreateRequest
-            key={create}
-            type={create}
-            choices={allowed.data || []}
-            change={setCreate}
+        {create === "WAREHOUSE_REPLENISHMENT_REQUEST" && canReplenish && (
+          <Bf04Create
             close={() => setCreate("")}
             saved={(workId) => {
-              setCreate("");
+              navigate("inbox", `&id=${workId}`);
               setId(workId);
               bump((n) => n + 1);
             }}
           />
         )}
-        {!!id && tab === "inbox" && roomDomain && (
+        {!!id && showList && roomDomain && (
           <div className="request-room-workflow">
             <RoomIssues
               key={`${branch}:${roomRoot}`}
               detailOnly
+              requestView
               selectedId={roomRoot}
               onClose={() => setId(0)}
               onChanged={() => bump((n) => n + 1)}
             />
           </div>
         )}
-        {!!id && tab === "inbox" && !roomDomain && (
+        {!!id && showList && !roomDomain && (
           <Dialog
             title={data?.request?.title || "Chi tiết yêu cầu"}
             className="request-dialog"
@@ -737,51 +812,10 @@ export default function Requests() {
             <State {...detail} retry={() => bump((n) => n + 1)}>
               {data && (
                 <>
-                  <p>
-                    <span
-                      className={`badge request-status request-status-${requestTone(data.request.status)}`}
-                    >
-                      {textStatus(data.request.status, data.request.requestType)}
-                    </span>
-                  </p>
-                  <p className="request-meta">
-                    {roles[data.request.queueRole] || "Đã kết thúc xử lý"}
-                    {data.request.handlerUserId
-                      ? ` · ${data.request.handlerName || "Nhân viên " + data.request.handlerUserId}`
-                      : ""}
-                  </p>
-                  {data.description && <p>{data.description}</p>}
-                  {data.parentRequestWorkId && (
-                    <a href={`#requests?id=${data.parentRequestWorkId}`}>
-                      Yêu cầu liên quan
-                    </a>
-                  )}
-                  {!data.request.structured && (
-                    <a
-                      href={
-                        data.request.requestType === "INCIDENT"
-                          ? `#work?kind=INCIDENT&id=${id}`
-                          : `#requests?tab=ordinary&id=${id}&legacy=1`
-                      }
-                    >
-                      Mở chi tiết yêu cầu
-                    </a>
-                  )}
-                  {!data.replenishment && data.actions.some((a: string) =>
-                    ["claim", "issue"].includes(a),
-                  ) && (
-                    <p className="request-context">
-                      Nhận xử lý ghi nhận bạn là người phụ trách; chưa xuất kho
-                      hoặc tăng vật tư đang giữ. Xác nhận cấp phát mới chuyển
-                      vật tư từ kho cho nhân viên.
-                    </p>
-                  )}
-                  <div className="request-actions">
+                  <div className="request-actions status-actions">
+                    <RequestStatus row={data.request} />
                     {data.actions
-                      .filter(
-                        (a: string) =>
-                          !roomDomain || ["claim", "release"].includes(a),
-                      )
+                      .filter((a: string) => a !== "cancel")
                       .map((a: string) => (
                         <button
                           key={a}
@@ -799,19 +833,45 @@ export default function Requests() {
                         </button>
                       ))}
                   </div>
+                  <p className="request-meta">
+                    {roles[data.request.queueRole] || "Đã kết thúc xử lý"}
+                    {data.request.handlerUserId
+                      ? ` · ${data.request.handlerName || "Nhân viên " + data.request.handlerUserId}`
+                      : ""}
+                  </p>
+                  {currentDecision?.newStatus === data.request.status &&
+                    currentDecision?.reason && currentDecision.reason !== data.description && (
+                      <p>Ghi chú xử lý: {currentDecision.reason}</p>
+                    )}
+                  {data.parentRequestWorkId && (
+                    <a href={`#requests?id=${data.parentRequestWorkId}`}>
+                      Yêu cầu liên quan
+                    </a>
+                  )}
+                  {!data.request.structured && (
+                    <a
+                      href={
+                        data.request.requestType === "INCIDENT"
+                          ? `#work?kind=INCIDENT&id=${id}`
+                          : `#requests?tab=ordinary&id=${id}&legacy=1`
+                      }
+                    >
+                      Mở chi tiết yêu cầu
+                    </a>
+                  )}
                   <div className="request-lines">
                     {data.items.map((r: Row) => (
                       <div className="panel" key={r.itemId}>
-                        <strong>{itemName(r.name, r.code, r.itemId)}</strong>
+                        <strong>{documentItemName(r)}</strong>
                         <p>
                           {data.replenishment
                             ? `Yêu cầu: ${r.requestedQuantity} · Đã nhận: ${r.receivedQuantity} · Còn chờ: ${Math.max(0, r.requestedQuantity - r.receivedQuantity)}`
                             : data.request.requestType ===
                           "CONSUMABLE_REFILL_REQUEST"
                             ? `Đề nghị: ${r.requestedQuantity} · Đã cấp: ${r.receivedQuantity} · Chưa cấp: ${Math.max(0, r.requestedQuantity - r.receivedQuantity)}`
-                            : `Đề nghị: ${r.requestedQuantity} · Được duyệt: ${r.approvedQuantity ?? "Chưa duyệt"} · Đã nhận: ${r.receivedQuantity}`}
+                            : `Đề nghị: ${r.requestedQuantity} · Đã nhận: ${r.receivedQuantity}`}
                         </p>
-                        {r.currentStock !== null && (
+                        {r.currentStock != null && (
                           <p>Tồn kho hiện tại: {r.currentStock}</p>
                         )}
                       </div>
@@ -823,35 +883,12 @@ export default function Requests() {
                       (r: Row) => r.receivedQuantity < r.requestedQuantity,
                     ) && (
                       <p>
-                        Lịch sử: yêu cầu này từng được cấp một phần theo quy
+                        Yêu cầu này từng được cấp một phần theo quy
                         trình cũ. Số đã cấp được giữ nguyên; yêu cầu mới phải
                         được cấp đủ hoặc từ chối.
                       </p>
                     )}
-                  {!data.actions.length && (
-                    <p>
-                      {roomDomain
-                        ? "Xem kết quả và thao tác được phép trong quy trình phòng."
-                        : "Chỉ xem tại bước này."}
-                    </p>
-                  )}
-                  {data.replenishment && <Bf04History detail={data} />}
-                  <h3>Lịch sử xử lý</h3>
-                  <ol className="request-timeline">
-                    {data.history.map((h: Row) => (
-                      <li key={h.eventId}>
-                        <strong>{textStatus(h.newStatus, data.request.requestType)}</strong>
-                        <small>
-                          {auditTime(h.at)} ·{" "}
-                          {roles[h.actorRole] || h.actorRole} · {personName(h.actorName, h.actorUserId)}
-                        </small>
-                        {h.newQueue && (
-                          <p>Chuyển đến: {roles[h.newQueue] || h.newQueue}</p>
-                        )}
-                        {h.reason && <p>{h.reason}</p>}
-                      </li>
-                    ))}
-                  </ol>
+                  {data.replenishment && <Bf04DeliveryPlan detail={data} />}
                 </>
               )}
             </State>
@@ -996,8 +1033,4 @@ export default function Requests() {
       </PageTitleTarget.Provider>
     </div>
   );
-}
-
-function CreateRequest({ close, saved }: { type: string; choices: Row[]; change: (v: string) => void; close: () => void; saved: (id: number) => void }) {
-  return <Bf04Create close={close} saved={saved} />;
 }

@@ -3,6 +3,25 @@
 .inventory-document .table-scroll {
   min-width: 0;
 }
+.table-scroll table.document-quantities {
+  min-width: 0;
+  table-layout: fixed;
+}
+.document-quantities :is(th, td) {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.document-quantities th:first-child {
+  width: 40%;
+}
+.document-quantities :is(th, td):not(:first-child) {
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .document-quantities :is(th, td) {
+    padding: 9px 4px;
+  }
+}
 .inventory-context {
   display: grid;
   grid-template-columns: minmax(100px, 1fr) 2fr;

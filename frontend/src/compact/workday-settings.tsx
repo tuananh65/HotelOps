@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import { action, api, type Row } from "./api";
 import { useAuth } from "./auth";
 import PageTitle from "./page-title";
-import { ConfirmationActions, Dialog, Empty, State, useQuery } from "./ui";
+import { Badge, ConfirmationActions, Dialog, Empty, State, useQuery } from "./ui";
 import {
   audienceKey,
   hoursText,
   protectedCycles,
-  housekeepingConflicts,
+  shiftConfigurationConflicts,
   shiftAudiences,
   shiftTime,
   workdayMessage,
@@ -98,7 +98,6 @@ export default function WorkdaySettings({
     <section className="workday-settings">
       <PageTitle>
         <h1>Cấu hình ca làm việc</h1>
-        <p>Bộ phận, đối tượng và giờ ca trong chi nhánh hiện tại</p>
       </PageTitle>
       <div className="page-heading workday-controls">
         <label className="workday-audience">
@@ -158,7 +157,7 @@ export default function WorkdaySettings({
         />
         Hiện ca đã xóa / ngừng sử dụng
       </label>
-      {housekeepingConflicts(shifts).map((conflict, index) => (
+      {shiftConfigurationConflicts(shifts).map((conflict, index) => (
         <p role="alert" key={index}>{conflict}. Kiểm tra lịch đã phân trước khi ngừng ca thừa.</p>
       ))}
       {target?.roleCode === "HK_STAFF" && !cycles.has(selected) ? (
@@ -214,7 +213,7 @@ export default function WorkdaySettings({
                     </td>
                     <td data-label="Số người">{s.capacity}</td>
                     <td data-label="Trạng thái">
-                      {s.isActive ? "Đang dùng" : "Đã ngừng"}
+                      <Badge value={s.isActive ? "ACTIVE" : "INACTIVE"} text={s.isActive ? "Đang dùng" : "Đã ngừng"} />
                     </td>
                     <td data-label="Thao tác">
                       <div className="shift-actions">

@@ -1,21 +1,32 @@
 import { useState } from "react";
 import type { Row } from "./api";
+import type { OrdinaryRequestDraft } from "./ordinary-request-draft";
+
+export function activeRequestType(catalog?: Row, id?: string) {
+  if (!catalog?.configured || !id) return undefined;
+  return catalog.items?.find(
+    (r: Row) => r.isActive && String(r.referenceId) === id,
+  );
+}
 
 export default function RequestRecipientFields({
   catalog,
   creatorId,
   departments,
-  onTypeChange,
+  draft,
 }: {
   catalog: Row;
   creatorId: number;
   departments: Row[];
-  onTypeChange?: (type: Row | undefined) => void;
+  draft?: OrdinaryRequestDraft;
 }) {
-  const [id, setId] = useState("");
-  const selected = catalog.items?.find(
-    (r: Row) => String(r.referenceId) === id,
-  );
+  const [id, setId] = useState(draft?.categoryId || "");
+  const selected = activeRequestType(catalog, id);
+  const restoredRecipient =
+    (selected && id === draft?.categoryId) ||
+    (!catalog.configured && !draft?.categoryId)
+      ? draft?.requestRecipient
+      : undefined;
   const restricted =
     selected &&
     (selected.recipientRoleIds != null ||
@@ -33,15 +44,8 @@ export default function RequestRecipientFields({
           <select
             name="categoryId"
             required
-            value={id}
-            onChange={(e) => {
-              setId(e.target.value);
-              onTypeChange?.(
-                catalog.items?.find(
-                  (r: Row) => String(r.referenceId) === e.target.value,
-                ),
-              );
-            }}
+            value={selected ? id : ""}
+            onChange={(e) => setId(e.target.value)}
           >
             <option value="">Chọn loại yêu cầu</option>
             {(catalog.items || [])
@@ -99,13 +103,14 @@ export default function RequestRecipientFields({
       <label>
         Gửi đến
         <select
-          key={id}
+          key={selected?.referenceId ?? ""}
           name="requestRecipient"
           required
           defaultValue={
-            selected?.defaultDepartmentId
+            restoredRecipient ??
+            (selected?.defaultDepartmentId
               ? `department:${selected.defaultDepartmentId}`
-              : ""
+              : "")
           }
           disabled={catalog.configured && !selected}
         >

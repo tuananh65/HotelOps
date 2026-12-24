@@ -48,7 +48,6 @@ export default function HousekeepingOverview() {
     <>
       <PageTitle>
         <h1>Tổng quan Housekeeping</h1>
-        <p>Điều phối vệ sinh và nghiệm thu trong chi nhánh</p>
       </PageTitle>
       <PageToolbar>
         {can("CLEANING_ASSIGN") && (

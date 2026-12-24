@@ -1,11 +1,16 @@
-.badge.shift-working {
+button.end-shift-button {
   background: #16713d;
+  border-color: #126032;
   color: #fff;
+  white-space: nowrap;
+}
+button.end-shift-button:hover {
+  background: #12552f;
+}
+.badge.shift-working {
   border: 1px solid #126032;
 }
 .badge.shift-ended {
-  background: #b42318;
-  color: #fff;
   border: 1px solid #912018;
 }
 .active-shift.shift-working {
@@ -15,6 +20,19 @@
 }
 .active-shift strong {
   color: #12552f;
+}
+.active-shift.shift-working:has(> .end-shift-button) {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.active-shift.shift-working > .end-shift-button {
+  flex: none;
+  width: auto;
+}
+.active-shift.shift-working > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .attendance-summary .badge {
   min-width: 32px;

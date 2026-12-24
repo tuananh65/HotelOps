@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { calendarDate } from "./date-display";
+import { shiftTime } from "./workday-scheduling";
 import { Users } from "lucide-react";
 import { dateKey, type Row } from "./api";
 import { useAuth } from "./auth";
@@ -7,16 +8,28 @@ import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 import { Badge, Dialog, Empty, Pager, State, useQuery } from "./ui";
 
+type PersonnelRow = {
+  userId: number;
+  employeeCode: string;
+  fullName: string;
+  department: string;
+  roles: string[];
+  working: boolean;
+  phone: string | null;
+  email: string | null;
+};
+
 export default function SchedulingStaff() {
   const { branch, profile } = useAuth();
   const [search, setSearch] = useState(""),
     [department, setDepartment] = useState(""),
+    [role, setRole] = useState(""),
     [working, setWorking] = useState("");
   const [page, setPage] = useState(1),
     [revision, refresh] = useState(0),
-    [employee, setEmployee] = useState<Row | null>(null);
+    [employee, setEmployee] = useState<PersonnelRow | null>(null);
   const [date, setDate] = useState(dateKey());
-  const query = useQuery<Row[]>(
+  const query = useQuery<PersonnelRow[]>(
     `workday/personnel?branchId=${branch}`,
     revision,
   );
@@ -30,25 +43,28 @@ export default function SchedulingStaff() {
   }, []);
   useEffect(() => {
     setEmployee(null);
+    setDepartment("");
+    setRole("");
     setPage(1);
   }, [branch]);
-  const rows = (query.data || [])
+  const personnel = query.data ?? [];
+  const roles = [...new Set(personnel.flatMap((u) => u.roles))]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, "vi"));
+  const rows = personnel
     .filter((u) =>
       `${u.fullName} ${u.employeeCode}`
         .toLocaleLowerCase("vi")
         .includes(search.trim().toLocaleLowerCase("vi")),
     )
     .filter((u) => !department || u.department === department)
+    .filter((u) => !role || u.roles.includes(role))
     .filter((u) => !working || u.working === (working === "yes"));
   const currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / 10)));
-  const currentEmployee = (query.data || []).find(
-    (u) => u.userId === employee?.userId,
-  );
+  const currentEmployee = personnel.find((u) => u.userId === employee?.userId);
   const assigned = (week.data?.assignments || []).filter(
     (a: Row) => a.userId === employee?.userId && a.status !== "CANCELLED",
   );
-  const time = (minute: number) =>
-    `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
   const moveWeek = (days: number) => {
     const value = new Date(`${date}T12:00:00`);
     value.setDate(value.getDate() + days);
@@ -58,7 +74,6 @@ export default function SchedulingStaff() {
     <>
       <PageTitle>
         <h1>Nhân sự</h1>
-        <p>Nhân viên và trạng thái ca thực tế trong chi nhánh</p>
       </PageTitle>
       <PageToolbar
         actions={
@@ -88,11 +103,26 @@ export default function SchedulingStaff() {
             }}
           >
             <option value="">Tất cả</option>
-            {[...new Set((query.data || []).map((u) => String(u.department)))]
+            {[...new Set(personnel.map((u) => u.department))]
               .filter(Boolean)
               .map((d) => (
                 <option key={d}>{d}</option>
               ))}
+          </select>
+        </label>
+        <label>
+          Chức vụ
+          <select
+            value={role}
+            onChange={(e) => {
+              setRole(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Tất cả</option>
+            {roles.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
           </select>
         </label>
         <label>
@@ -113,6 +143,7 @@ export default function SchedulingStaff() {
           onClick={() => {
             setSearch("");
             setDepartment("");
+            setRole("");
             setWorking("");
             setPage(1);
           }}
@@ -228,7 +259,7 @@ export default function SchedulingStaff() {
                             {shift?.name}
                             <small>
                               {shift &&
-                                `${time(shift.startMinute)}–${time(shift.endMinute)}`}
+                                `${shiftTime(shift.startMinute)}–${shiftTime(shift.endMinute)}`}
                             </small>
                           </td>
                           <td>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build, stop } from "esbuild";
 import { chromium, expect } from "@playwright/test";
@@ -59,7 +59,13 @@ test(
         loader: "tsx",
         contents: `import React from 'react'; import {createRoot} from 'react-dom/client';
         import {Auth, useAuth} from './src/compact/auth'; import Requests from './src/compact/requests';
-        function Harness() { const {setBranch} = useAuth(); return <><button onClick={() => setBranch(2)}>Switch branch</button><Requests /></>; }
+        import Documents from './src/compact/documents';
+        function Harness() {
+          const {setBranch} = useAuth();
+          return <><button onClick={() => setBranch(2)}>Switch branch</button>
+            {location.hash.startsWith('#documents') ? <Documents materialOnly /> : <Requests />}
+          </>;
+        }
         createRoot(document.getElementById('root')).render(<Auth><Harness /></Auth>);`,
       },
     });
@@ -78,6 +84,7 @@ test(
         documents = [],
         permissions = grants,
         role = "STOREKEEPER",
+        documentList = false,
         canApprove = false,
         canApproveAndIssue = false,
         detailBranchId,
@@ -166,6 +173,9 @@ test(
                   row.title.includes(url.searchParams.get("search"))),
             );
             json = { items: rows, total: rows.length, page: 1, pageSize: 100 };
+          } else if (path === "work" && url.searchParams.get("kind") === "INTERNAL_REQUEST") {
+            const items = workflowRows.map(row => ({ fields: { ...row, kind: "INTERNAL_REQUEST" } }));
+            json = { items, total: items.length, page: 1, pageSize: 100 };
           } else if (path === "documents") {
             assert.equal(url.searchParams.get("kind"), "MATERIAL_REQUEST");
             const rows = state.documents.filter(
@@ -218,6 +228,7 @@ test(
                 lines: lines.map(({ lineId }) => ({
                   lineId,
                   name: "Bóng đèn",
+                  code: "BULB-TEST-8",
                   availableQty: 2,
                   unit: "cái",
                   remaining: {},
@@ -226,7 +237,7 @@ test(
               transfer: null,
               lines: lines.map((line) => ({
                 type: "InventoryDocumentLine",
-                fields: { ...line, approvedQty: issued ? 3 : null },
+                fields: { ...line, approvedQty: issued || row.status === "APPROVED" ? 3 : null },
               })),
               fulfillment: lines.map(({ lineId }) => ({
                 type: "VMaterialFulfillment",
@@ -275,10 +286,11 @@ test(
           }
           await route.fulfill({ json }).catch(() => {});
         });
-        await page.goto("https://material-inbox.test/#requests?tab=inbox");
+        const hash = documentList ? "#documents?kind=MATERIAL_REQUEST" : "#requests?tab=inbox";
+        await page.goto("https://material-inbox.test/" + hash);
         await page.addScriptTag({ content: result.outputFiles[0].text });
         await expect(
-          page.getByRole("navigation", { name: "Trạng thái xử lý" }),
+          documentList ? page.getByLabel("Tìm yêu cầu vật tư") : page.getByRole("navigation", { name: "Trạng thái xử lý" }),
         ).toBeVisible();
         return { page, state, calls, errors, unexpected };
       }
@@ -334,7 +346,7 @@ test(
               issueError,
             });
             try {
-              await row(page, request.documentNo).getByRole("button").click();
+              await row(page, request.documentNo).getByRole("button", { name: "Chi tiết", exact: true }).click();
               const drawer = page.locator("dialog.inventory-document");
               await expect(drawer.getByText("Bóng đèn")).toBeVisible();
               await expect(drawer.locator(".badge")).toHaveText(/chờ duyệt/i);
@@ -405,9 +417,9 @@ test(
                 );
               }
               await page.keyboard.press("Escape");
-              await page.getByRole("button", { name: "Hộp yêu cầu" }).click();
+              await page.getByRole("button", { name: "Xem đơn" }).click();
               await expect(
-                row(page, request.reason).locator(".badge"),
+                row(page, request.reason).locator(".request-status"),
               ).toHaveText(expected);
               await queue(page, "Cần xử lý");
               await expect(row(page, workflow.title)).toBeVisible();
@@ -435,6 +447,11 @@ test(
           {},
         ],
         ["already approved", document(84, "APPROVED"), {}],
+        [
+          "an approved request on the staff screen",
+          document(88, "APPROVED", { createdBy: 11 }),
+          { role: "HK_STAFF", permissions: ["MR_VIEW", "MR_CREATE"], canApprove: false, canApproveAndIssue: false },
+        ],
         ["no lines", document(85), { hasLines: false }],
         ["another branch", document(86), { detailBranchId: 2 }],
         [
@@ -451,16 +468,38 @@ test(
         await t.test(`no storekeeper decision for ${scenario}`, async () => {
           const { page, calls, errors, unexpected } = await open({
             documents: [request],
+            documentList: options.role === "HK_STAFF",
             canApprove: true,
             canApproveAndIssue: true,
             ...options,
           });
           try {
-            await row(page, request.documentNo).getByRole("button").click();
-            const drawer = page.getByRole("dialog");
-            await expect(
-              drawer.getByText(request.reason, { exact: true }),
-            ).toBeVisible();
+            const entry = options.role === "HK_STAFF"
+              ? page.locator("tbody tr").filter({ hasText: request.reason })
+              : row(page, request.documentNo);
+            await entry.getByRole("button", { name: "Chi tiết", exact: true }).click();
+            const drawer = page.getByRole("dialog", { name: "Yêu cầu vật tư", exact: true });
+            const approved = request.status === "APPROVED";
+            const status = drawer.locator(".badge").first();
+            await expect(status).toHaveText(approved ? "Đã duyệt" : "Chờ duyệt");
+            await expect(status).toHaveCSS("background-color", approved ? "rgb(187, 247, 200)" : "rgb(255, 244, 154)");
+            await expect(drawer).not.toContainText(request.documentNo);
+            await expect(drawer).not.toContainText(request.reason);
+            await expect(drawer).not.toContainText(/BULB-TEST-8|đơn vị gốc|Lịch sử|#\d+/);
+            await expect(drawer.getByRole("button", { name: /^Hủy/ })).toHaveCount(0);
+            await expect(drawer.getByRole("columnheader", { name: /Đã duyệt|Được duyệt/ })).toHaveCount(0);
+            if (options.hasLines !== false) await expect(drawer.getByText("Bóng đèn")).toBeVisible();
+            if (options.role === "HK_STAFF") {
+              for (const sheet of ["compact", "task-ux", "inventory", "responsive", "requests"]) {
+                await page.addStyleTag({ content: readFileSync(new URL(`../src/compact/${sheet}.css`, import.meta.url), "utf8") });
+              }
+              await page.setViewportSize({ width: approved ? 1280 : 320, height: 800 });
+              await expect(drawer.getByRole("columnheader")).toHaveText(["Vật tư", "Số lượng", "Đã cấp", "Còn thiếu"]);
+              await expect(drawer.getByRole("columnheader").first()).toBeVisible();
+              await expect(drawer.getByRole("table")).toHaveCSS("display", "table");
+              assert.ok(await drawer.locator(".table-scroll").evaluate(el => el.scrollWidth <= el.clientWidth));
+              await expect(drawer.locator("td")).toHaveText(["Bóng đèn", "3", "0", "3"]);
+            }
             await expect(decisions(drawer)).toHaveCount(0);
             assert.deepEqual(writes(calls), []);
             assert.deepEqual(unexpected, []);
@@ -495,14 +534,94 @@ test(
         try {
           const grouped = page.locator("tr.request-row");
           await expect(grouped).toHaveCount(1);
-          await expect(grouped.getByRole("button")).toHaveCount(3);
+          await expect(grouped.locator(".request-title")).toHaveCount(3);
+          await expect(grouped.getByRole("button", { name: "Chi tiết", exact: true })).toHaveCount(3);
           await expect(grouped).toContainText("Chờ nhận");
           await expect(grouped).toContainText("Ngọc · Ca sáng");
+          assert.equal(((await grouped.textContent()).match(/#61/g) || []).length, 1);
           await expect(grouped).not.toContainText("aa11".repeat(8));
           assert.deepEqual(errors, []);
         } finally {
           await page.close();
         }
+      });
+
+      await t.test("linen handover work is hidden even during search while both documents and unrelated requests stay visible", async () => {
+        const title = "Yêu cầu đồ vải — phối hợp bàn giao";
+        const submission = [
+          { purpose: "CONSUMABLE", resource: "document", id: 61 },
+          { purpose: "LINEN", resource: "work", id: 51, documentId: 62 },
+        ];
+        const { page, errors } = await open({
+          documents: [document(61, "FULLY_ISSUED", { submission }), document(62, "FULLY_ISSUED")],
+          workflowRows: [51, 52].map(workId => ({
+            workId, title, branchId: 1, createdBy: 21, requestType: "GENERAL_INTERNAL_REQUEST",
+            status: "PENDING_ACCEPTANCE", structured: false,
+          })),
+        });
+        try {
+          const group = page.locator("tr.request-row").filter({ hasText: "MR-TEST-61" });
+          await expect(group.getByRole("button", { name: "Chi tiết", exact: true })).toHaveCount(2);
+          await expect(group.getByRole("button", { name: /Vật tư bảo trì 62/ })).toBeVisible();
+          await expect(group).not.toContainText(title);
+          await expect(group).not.toContainText("Còn việc phối hợp");
+          await page.getByPlaceholder("Tên yêu cầu…").fill(title);
+          await expect(page.locator("tr.request-row")).toHaveCount(1);
+          await expect(page.locator("tr.request-row")).toContainText(title);
+          await page.getByLabel("Nhóm đơn").selectOption("ordinary");
+          await expect(page.locator("tbody tr").filter({ hasText: title })).toHaveCount(1);
+          await expect(page.locator("tbody tr").filter({ hasText: title }).getByRole("button", { name: "Chi tiết" })).toBeVisible();
+          await expect(page.locator(".pager")).toContainText("1–1 / 1");
+          assert.deepEqual(errors, []);
+        } finally { await page.close(); }
+      });
+
+      await t.test("legacy submission hides only linked linen work and opens the second document on mobile", async () => {
+        const submission = [{ resource: "document", id: 61 }, { resource: "work", id: 51, documentId: 62 }];
+        const { page, calls, errors } = await open({
+          role: "MAINTENANCE_STAFF",
+          permissions: ["IR_VIEW", "MR_VIEW", "MR_CREATE"],
+          documents: [document(61, "FULLY_ISSUED", { createdBy: 11, submission }), document(62, "FULLY_ISSUED", { createdBy: 11 })],
+          workflowRows: [{
+            workId: 51, branchId: 1, createdBy: 11, requestType: "GENERAL_INTERNAL_REQUEST",
+            title: "Yêu cầu đồ vải — phối hợp bàn giao", status: "PENDING_ACCEPTANCE", structured: false,
+          }],
+        });
+        try {
+          await page.setViewportSize({ width: 375, height: 800 });
+          for (const sheet of ["compact", "task-ux", "inventory", "responsive", "requests"]) {
+            await page.addStyleTag({ content: readFileSync(new URL(`../src/compact/${sheet}.css`, import.meta.url), "utf8") });
+          }
+          await queue(page, "Tất cả");
+          const group = page.locator("tr.request-row");
+          await expect(group).toHaveCount(1);
+          await expect(group).not.toContainText(/phối hợp|Chờ nhận/i);
+          await expect(group.getByRole("button", { name: "Chi tiết", exact: true })).toHaveCount(2);
+          await expect(group.locator(".request-detail button")).toBeInViewport();
+          assert.ok(await group.evaluate(el => el.scrollWidth <= el.clientWidth));
+          await group.locator(".request-member").filter({ hasText: "Vật tư bảo trì 62" }).getByRole("button", { name: "Chi tiết" }).click();
+          await expect(page.getByRole("dialog")).toBeVisible();
+          assert.ok(calls.some(call => call.path === "documents/62"));
+          assert.deepEqual(writes(calls), []);
+          assert.deepEqual(errors, []);
+        } finally { await page.close(); }
+      });
+
+      await t.test("pending child drives the submission status and shows its requester once", async () => {
+        const submission = [{ resource: "document", id: 61 }, { resource: "work", id: 51, documentId: 62 }];
+        const details = { requester: "Ngọc", shiftName: "Ca sáng", submission };
+        const { page, errors } = await open({
+          includeWorkflow: false,
+          documents: [document(61, "FULLY_ISSUED", details), document(62, "PENDING_APPROVAL", details)],
+        });
+        try {
+          const group = page.locator("tr.request-row");
+          await expect(group).toHaveCount(1);
+          await expect(group.getByRole("button").first()).toContainText("MR-TEST-62");
+          await expect(group.locator(".request-status")).toHaveText("Chờ duyệt (1/2 phiếu)");
+          assert.equal(((await group.textContent()).match(/Ngọc/g) || []).length, 1);
+          assert.deepEqual(errors, []);
+        } finally { await page.close(); }
       });
 
       await t.test(
@@ -556,7 +675,7 @@ test(
             for (const id of [46, 47])
               await expect(row(page, `MR-TEST-${id}`)).toBeVisible();
             await queue(page, "Tất cả");
-            await row(page, "MR-TEST-41").getByRole("button").click();
+            await row(page, "MR-TEST-41").getByRole("button", { name: "Chi tiết", exact: true }).click();
             await expect(page.getByRole("dialog")).toBeVisible();
             await expect
               .poll(() => calls.some((call) => call.path === "documents/41"))
@@ -668,11 +787,40 @@ test(
         },
       );
 
+      await t.test("review shows only pending decisions in the active branch", async () => {
+        const { page, calls, errors } = await open({
+          permissions: [...grants, "IR_CREATE"],
+          documents: [
+            document(10),
+            document(12, "PENDING_APPROVAL", { createdBy: 11 }),
+            document(13, "APPROVED"),
+            document(14, "FULLY_ISSUED"),
+          ],
+        });
+        try {
+          const tabs = page.getByRole("navigation", { name: "Yêu cầu nội bộ" });
+          await expect(tabs.getByRole("button")).toHaveText(["Xem đơn", "Tạo đơn", "Duyệt đơn"]);
+          await tabs.getByRole("button", { name: "Duyệt đơn" }).click();
+          await expect(row(page, "MR-TEST-10")).toBeVisible();
+          await expect(page.locator("tr.request-row")).toHaveCount(1);
+          assert.ok(calls.some((call) => call.path === "requests" && call.query.queue === "action"));
+          await row(page, "MR-TEST-10").getByRole("button", { name: "Chi tiết", exact: true }).click();
+          await expect(page.getByRole("dialog")).toBeVisible();
+          assert.ok(calls.some(call => call.path === "documents/10"));
+          await page.keyboard.press("Escape");
+          await tabs.getByRole("button", { name: "Xem đơn" }).click();
+          await expect(row(page, "MR-TEST-14")).toBeVisible();
+          assert.deepEqual(errors, []);
+        } finally {
+          await page.close();
+        }
+      });
+
       await t.test(
-        "MR_VIEW without IR_VIEW supports own corrections and opens the non-storekeeper document screen",
+        "maintenance staff with MR_VIEW and MR_CREATE can correct their requests without IR_VIEW",
         async () => {
           const { page, calls, errors, unexpected } = await open({
-            role: "HK_STAFF",
+            role: "MAINTENANCE_STAFF",
             includeWorkflow: false,
             permissions: ["MR_VIEW", "MR_CREATE"],
             documents: [
@@ -682,12 +830,13 @@ test(
             ],
           });
           try {
+            await expect(page.getByRole("navigation", { name: "Yêu cầu nội bộ" }).getByRole("button")).toHaveText(["Xem đơn", "Tạo đơn"]);
             await expect(row(page, "MR-TEST-61")).toBeVisible();
             await queue(page, "Cần xử lý");
             await expect(row(page, "MR-TEST-61")).toBeVisible();
             await expect(row(page, "MR-TEST-62")).toHaveCount(0);
             await expect(row(page, "MR-TEST-63")).toHaveCount(0);
-            await row(page, "MR-TEST-61").getByRole("button").click();
+            await row(page, "MR-TEST-61").getByRole("button", { name: "Chi tiết", exact: true }).click();
             await expect(page.getByRole("dialog")).toBeVisible();
             await expect(
               page.getByRole("button", { name: "Gửi duyệt", exact: true }),
@@ -713,6 +862,7 @@ test(
           });
           try {
             await expect(row(page, workflow.title)).toBeVisible();
+            await expect(page.getByRole("navigation", { name: "Yêu cầu nội bộ" }).getByRole("button")).toHaveText(["Xem đơn"]);
             await page.evaluate(() =>
               window.dispatchEvent(new Event("compact:notification-change")),
             );

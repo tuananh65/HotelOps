@@ -15,7 +15,7 @@ const bundle = await build({
   define: { "process.env.NODE_ENV": '"test"', "import.meta.env": "{}" },
 });
 
-async function fixture(role = "OPERATION_MANAGER", hash = "#requests", rows) {
+async function fixture(role = "OPERATION_MANAGER", hash = "#requests", rows, missingAssets) {
   const requests = [], writes = [], errors = [];
   const data = rows || [{ writeOffId: 21, name: "Khăn hỏng", quantity: 2, status: "PENDING", createdBy: 7, rowVersion: "v1", createdAt: "2026-12-05T01:00:00Z" }];
   const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
@@ -31,7 +31,7 @@ async function fixture(role = "OPERATION_MANAGER", hash = "#requests", rows) {
       user: { fields: { userId: 1, fullName: "OM fixture" } },
       branches: [{ branchId: 1, name: "One" }, { branchId: 2, name: "Two" }],
       roles: [{ code: role, branchId: 1 }], memberships: [],
-      grants: ["IR_VIEW", "INVENTORY_VIEW", ...(role === "STOREKEEPER" ? ["STOCK_ISSUE_POST"] : [])].map(code => ({ code, branchId: 1, dataScope: "BRANCH" })),
+      grants: ["IR_VIEW", "INVENTORY_VIEW", ...(missingAssets ? ["ASSET_MANAGE"] : []), ...(role === "STOREKEEPER" ? ["STOCK_ISSUE_POST"] : [])].map(code => ({ code, branchId: 1, dataScope: "BRANCH" })),
     } });
     if (req.method() === "POST") {
       writes.push({ path, body: req.postDataJSON() });
@@ -42,6 +42,7 @@ async function fixture(role = "OPERATION_MANAGER", hash = "#requests", rows) {
     }
     if (path.endsWith("/reusable-inventory/write-offs")) return route.fulfill({ json: data });
     if (path.endsWith("/reusable-inventory")) return route.fulfill({ json: { totals: [], positions: [] } });
+    if (path.endsWith("/work/missing-asset-purchases")) return route.fulfill({ json: missingAssets });
     if (path.endsWith("/requests")) return route.fulfill({ json: { items: [], total: 0 } });
     return route.fulfill({ json: [] });
   });
@@ -52,9 +53,16 @@ async function fixture(role = "OPERATION_MANAGER", hash = "#requests", rows) {
 
 for (const approve of [true, false]) {
   test(`OM without configuration grant can ${approve ? "approve" : "reject"} from request write-offs tab only`, async () => {
-    const { browser, page, requests, writes, errors } = await fixture();
+    const { browser, page, requests, writes, errors } = await fixture("OPERATION_MANAGER", "#requests", [
+      { writeOffId: 20, name: "Ga giường", quantity: 1, status: "PENDING", createdBy: 7, rowVersion: "v0" },
+      { writeOffId: 21, name: "Khăn hỏng", quantity: 2, status: "PENDING", createdBy: 7, rowVersion: "v1" },
+    ]);
     try {
-      await page.getByRole("button", { name: "Ghi giảm vật tư", exact: true }).click();
+      const tabs = page.getByRole("navigation", { name: "Yêu cầu nội bộ" });
+      await expect(tabs.getByRole("button")).toHaveText(["Xem đơn", "Duyệt đơn"]);
+      await tabs.getByRole("button", { name: "Duyệt đơn" }).click();
+      await page.getByRole("button", { name: "Ghi giảm · Khăn hỏng · 2" }).click();
+      await expect(page.getByText("Ga giường", {exact: true})).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Đề nghị ghi giảm", exact: true })).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByRole("button", { name: "Lịch sử luân chuyển" })).toHaveCount(0);
       await expect(page.getByLabel("Configuration access")).toHaveText("false");
@@ -99,7 +107,7 @@ test("OM write-off controls disappear when switching to branch without OM role",
   try {
     await expect(page.getByRole("button", { name: "Xác nhận", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Branch two" }).click();
-    await expect(page.getByRole("button", { name: "Ghi giảm vật tư", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "Ghi giảm vật tư", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Xác nhận", exact: true })).toHaveCount(0);
     assert.ok(!requests.some(path => path.includes("write-offs?branchId=2")));
     assert.deepEqual(errors, []);
@@ -109,8 +117,8 @@ test("OM write-off controls disappear when switching to branch without OM role",
 test("unrelated role cannot open write-offs through a direct request tab", async () => {
   const { browser, page, requests, errors } = await fixture("HOUSEKEEPING_SUPERVISOR", "#requests?tab=write-offs");
   try {
-    await expect(page.getByRole("button", { name: "Hộp yêu cầu", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Ghi giảm vật tư", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Xem đơn", exact: true })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Ghi giảm vật tư", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Xác nhận", exact: true })).toHaveCount(0);
     assert.ok(!requests.some(path => path.includes("reusable-inventory")));
     assert.deepEqual(errors, []);
@@ -132,4 +140,22 @@ test("Storekeeper retains physical confirmation without OM decision controls", a
     await expect(page.getByRole("button", { name: "Từ chối", exact: true })).toHaveCount(0);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
+});
+
+test("review respects missing asset purchase status and explicit decision restrictions", async () => {
+  const status = "ROOM_ISSUE_ASSET_PURCHASE_REQUESTED";
+  const { browser, page, errors } = await fixture("OPERATION_MANAGER", "#requests?tab=review", [], [
+    { workId: 1, status, title: "Bổ sung tủ" },
+    { workId: 2, status, title: "Bổ sung bàn", canDecide: false },
+    { workId: 3, status: "ROOM_ISSUE_ASSET_PURCHASE_APPROVED", title: "Bổ sung ghế" },
+  ]);
+  try {
+    await expect(page.locator("tr.request-row")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Bổ sung tủ" })).toBeVisible();
+    await page.getByRole("button", { name: "Xem đơn" }).click();
+    await expect(page.locator("tr.request-row")).toHaveCount(3);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
 });

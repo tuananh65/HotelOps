@@ -20,7 +20,7 @@ import { timestamp, type Row } from "./api";
 import { Badge, Empty, State, useQuery } from "./ui";
 import PageTitle from "./page-title";
 import MetricHeading from "./metric-heading";
-import { documentNames, documentHref } from "./inventory-document-model";
+import { documentNames, documentHref, documentNumber } from "./inventory-document-model";
 
 export default function InventoryDashboard() {
   const { branch } = useAuth();
@@ -42,7 +42,6 @@ export default function InventoryDashboard() {
     <>
       <PageTitle>
         <h1>Tổng quan kho</h1>
-        <p>Tồn kho và chứng từ trong chi nhánh</p>
       </PageTitle>
 
       <State {...query} retry={() => bump((x) => x + 1)}>
@@ -134,7 +133,7 @@ export default function InventoryDashboard() {
                       key={row.documentId}
                     >
                       <span>
-                        {row.documentNo}
+                        {documentNumber(row)}
                         <small>{timestamp(row.createdAt)}</small>
                       </span>
                       <Badge value={row.status} />
@@ -156,7 +155,7 @@ export default function InventoryDashboard() {
                     <span>
                       {documentNames[row.kind]}
                       <small>
-                        {row.documentNo} · {timestamp(row.postedAt)}
+                        {documentNumber(row)} · {timestamp(row.postedAt)}
                       </small>
                     </span>
                     <Badge value={row.status} />

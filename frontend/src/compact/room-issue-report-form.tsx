@@ -1,31 +1,43 @@
 import { useState } from "react";
 import type { Row } from "./api";
+import { categoryLabels } from "./inventory-categories";
 
 type Props = {
   objects: Row;
   types: Row[];
   reception: boolean;
+  supervisor?: boolean;
   pending: boolean;
   cleaningWorkId: number | null;
-  submit: (type: Row, lines: Row[], note: string, severityId: number | null) => void;
+  submit: (type: Row, lines: Row[], note: string, severityId: number | null, title: string, photo: string | null) => void;
 };
 
 export default function RoomIssueReportForm({
   objects,
   types,
   reception,
+  supervisor = false,
   pending,
   cleaningWorkId,
   submit,
 }: Props) {
   const [typeId, setTypeId] = useState("");
-  const [category, setCategory] = useState("asset");
+  const [category, setCategory] = useState<"asset" | "reusable" | "general">("asset");
   const [severity, setSeverity] = useState("");
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
-  const type = types.find((t) => String(t.referenceId) === typeId);
+  const [title, setTitle] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const availableTypes = types.filter((t) => t.isActive && (!reception || t.kind === "BROKEN"));
+  const type = availableTypes.find((t) => String(t.referenceId) === typeId);
+  // General reports use the branch's damage type without attaching an object.
+  const generalType = type?.kind === "BROKEN" ? type : availableTypes.find((t) => t.kind === "BROKEN");
   const missing = type?.kind === "MISSING";
-  const general = !missing && category === "general";
+  const general = category === "general";
+  const supervisorAsset = supervisor && category === "asset";
+  const showSeverity = !missing && !supervisorAsset && category !== "reusable" && !!objects.severities?.length;
   const assets = (
     missing ? objects.missingAssets || [] : objects.assets || []
   ).map((item: Row) => ({
@@ -34,11 +46,38 @@ export default function RoomIssueReportForm({
     code: item.assetCode,
     quantity: 1,
   }));
-  const reusable = (
-    missing ? objects.missingReusableItems || [] : objects.reusableItems || []
-  ).map((item: Row) => ({ ...item, key: `item:${item.itemId}` }));
+  const spares: Row[] = supervisor ? objects.roomSpareItems || [] : [];
+  const reportable: Row[] = (missing ? objects.missingReusableItems : objects.reusableItems) || [];
+  const spareIds = new Set(spares.map((item) => item.itemId));
+  const reusable: Row[] = [
+    ...reportable.filter((item) => !spareIds.has(item.itemId)),
+    ...spares.map((item, index) => {
+      const recorded = reportable.find((row) => row.itemId === item.itemId);
+      return { ...item, ...recorded, firstSpare: index === 0, generalIssue: !recorded };
+    }),
+  ].map((item: Row) => ({ ...item, key: `item:${item.itemId}` }));
   const rows: Row[] = general ? [] : category === "asset" ? assets : reusable;
   const chosen = rows.filter((row) => selected[row.key] !== undefined);
+  const reportsSpare = chosen.some((row) => row.generalIssue);
+  const needsSingleReport = chosen.length > 1 && !!(title.trim() || photo);
+  function readPhoto(file?: File) {
+    setPhoto(null);
+    setPhotoError("");
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type) || !file.size || file.size > 10485760) {
+      setPhotoError("Chọn ảnh JPEG hoặc PNG, tối đa 10 MB.");
+      return;
+    }
+    setReading(true);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setReading(false);
+      const encoded = typeof reader.result === "string" && reader.result.split(",")[1];
+      if (encoded) setPhoto(encoded);
+      else setPhotoError("Không đọc được ảnh. Vui lòng chọn lại.");
+    };
+    reader.readAsDataURL(file);
+  }
   const valid = general ? note.trim().length > 0 :
     chosen.length > 0 &&
     chosen.every((row) => {
@@ -51,6 +90,19 @@ export default function RoomIssueReportForm({
           quantity <= Number(row.maxReportableQuantity))
       );
     });
+  function changeType(value: string) {
+    setSeverity("");
+    setSelected({});
+    if (value === "general" && generalType) {
+      setTypeId(String(generalType.referenceId));
+      setCategory("general");
+      return;
+    }
+    setTypeId(value);
+    const nextType = availableTypes.find((t) => String(t.referenceId) === value);
+    const nextAssets = nextType?.kind === "MISSING" ? objects.missingAssets : objects.assets;
+    setCategory(nextAssets?.length ? "asset" : "reusable");
+  }
   function choose(key: string, checked: boolean) {
     setSelected((previous) => {
       const next = { ...previous };
@@ -65,16 +117,19 @@ export default function RoomIssueReportForm({
       data-cleaning-continuation={cleaningWorkId ? "true" : undefined}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!type || !valid || pending) return;
+        if (!type || !valid || pending || reading || photoError || needsSingleReport) return;
         submit(
           type,
           general ? [{ assetId: null, itemId: null, quantity: 1, generalIssue: true }] : chosen.map((row) => ({
             assetId: row.assetId || null,
             itemId: row.assetId ? null : row.itemId,
             quantity: Number(selected[row.key]),
+            ...(row.generalIssue && { generalIssue: true }),
           })),
           note.trim(),
-          !missing && category !== "reusable" && severity ? Number(severity) : null,
+          showSeverity && severity ? Number(severity) : null,
+          title.trim(),
+          photo,
         );
       }}
     >
@@ -82,43 +137,39 @@ export default function RoomIssueReportForm({
         <strong>Phòng {objects.code}</strong>
         {objects.isOccupied != null && (objects.isOccupied ? " · Đang có khách" : " · Chưa có khách nhận phòng")}
       </p>
-      <fieldset disabled={pending}>
+      {objects.isOccupied && (
+        <p role="alert">Phòng đang có khách. Báo lễ tân để liên hệ khách và phối hợp chuyển phòng nếu cần.</p>
+      )}
+      <fieldset disabled={pending || reading}>
         <label>
           Loại báo cáo
           <select
             required
-            value={typeId}
-            onChange={(event) => {
-              setTypeId(event.target.value);
-              const missingType = types.find((row) => String(row.referenceId) === event.target.value)?.kind === "MISSING";
-              const hasAssets = missingType ? objects.missingAssets?.length : objects.assets?.length;
-              const hasReusable = missingType ? objects.missingReusableItems?.length : objects.reusableItems?.length;
-              setCategory(hasAssets ? "asset" : hasReusable || missingType ? "reusable" : "general");
-              setSeverity("");
-              setSelected({});
-            }}
+            value={general ? "general" : typeId}
+            onChange={(event) => changeType(event.target.value)}
           >
             <option value="">Chọn loại báo cáo</option>
-            {types
-              .filter((t) => t.isActive && (!reception || t.kind === "BROKEN"))
-              .map((t) => (
-                <option key={t.referenceId} value={t.referenceId}>
-                  {t.name}
-                </option>
-              ))}
+            {availableTypes.map((t) => (
+              <option key={t.referenceId} value={t.referenceId}>
+                {t.name}
+              </option>
+            ))}
+            {generalType && <option value="general">Sự cố khác trong phòng</option>}
           </select>
         </label>
-        {!types.some((t) => t.isActive) && (
+        {!availableTypes.length && (
           <p>Quản lý vận hành cần bật loại báo cáo trước.</p>
         )}
         {type && (
           <>
-            {!missing && (
+            {!missing && !supervisorAsset && (
               <p className="room-report-guidance">
                 Phòng sẽ bị chặn khi gửi báo cáo. Giám sát kiểm tra lại sau khi khắc phục.
               </p>
             )}
-            {
+            {general ? (
+              <p>Ghi rõ vị trí và sự cố như rò nước, điện hoặc cửa. Không cần chọn tài sản hay vật tư.</p>
+            ) : (
               <div
                 className="room-report-categories"
                 role="group"
@@ -144,21 +195,16 @@ export default function RoomIssueReportForm({
                 >
                   Tài sản trong phòng
                 </button>
-                {!missing && <button
-                  type="button"
-                  aria-pressed={general}
-                  onClick={() => { setCategory("general"); setSelected({}); }}
-                >Sự cố khác trong phòng</button>}
               </div>
-            }
-            {missing && (
+            )}
+            {missing && !(category === "reusable" && spares.length && !reportable.length) && (
               <p className="room-report-guidance">
                 {category === "reusable"
                   ? "Chọn khăn, ga hoặc đồ thay thế bị thiếu. Giám sát xác minh trước khi ghi giảm số đồ cũ không thu hồi được; báo cáo không trừ đồ sạch thêm lần nữa."
                   : "Chọn tài sản bị thiếu trong phòng. Sau khi giám sát xác minh, báo cáo được chuyển quản lý vận hành để xử lý mua bổ sung."}
               </p>
             )}
-            <div
+            {!general && <div
               className="room-report-item-list"
               role="group"
               aria-label="Đồ vật cần báo cáo"
@@ -168,6 +214,9 @@ export default function RoomIssueReportForm({
                   className={`room-report-item${selected[row.key] !== undefined ? " is-selected" : ""}`}
                   key={row.key}
                 >
+                  {row.firstSpare && (
+                    <h3 className="room-report-spares">{categoryLabels.ROOM_SPARE}</h3>
+                  )}
                   <label className="room-report-item-choice">
                     <input
                       type="checkbox"
@@ -179,7 +228,8 @@ export default function RoomIssueReportForm({
                     />
                     <span>
                       <strong>{row.name}</strong>
-                      {row.code && <small>{row.code}</small>}
+                      {!supervisor && row.code && <small>{row.code}</small>}
+                      {row.generalIssue && <small>Báo sự cố chung</small>}
                       {row.conditionCode === "FAULTY" && <small>Đang hỏng</small>}
                       {row.hasOpenIssue && <small>Đã có sự cố đang xử lý</small>}
                       {row.maxReportableQuantity != null && (
@@ -214,16 +264,20 @@ export default function RoomIssueReportForm({
                   )}
                 </div>
               ))}
-              {general && <p>Ghi rõ vị trí và sự cố như rò nước, điện hoặc cửa. Không cần chọn tài sản hay vật tư.</p>}
-              {!general && !rows.length && (
+              {!rows.length && (
                 <p className="room-report-empty">
                   {missing && category === "reusable"
                     ? "Chưa có vật tư thay thế đủ điều kiện báo thiếu cho công việc này. Liên hệ giám sát để kiểm tra dữ liệu cấp và thay đồ."
                     : "Chưa có tài sản hoặc vật tư thuộc phòng để báo cáo."}
                 </p>
               )}
-            </div>
-            {!missing && category !== "reusable" && !!objects.severities?.length && (
+            </div>}
+            {reportsSpare && (
+              <p role="status">
+                Phiếu sự cố chung sẽ ghi tên và số lượng đồ dùng để giám sát xác minh.
+              </p>
+            )}
+            {showSeverity && (
               <label>
                 Mức độ sự cố
                 <select required value={severity} onChange={(e) => setSeverity(e.target.value)}>
@@ -235,6 +289,15 @@ export default function RoomIssueReportForm({
               </label>
             )}
             <label>
+              Tiêu đề sự cố
+              <input
+                value={title}
+                maxLength={200}
+                placeholder={chosen.length === 1 ? type.name + " · " + chosen[0].name : "Để trống để tự tạo tiêu đề"}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label>
               Mô tả tình trạng{general || type.requireNote ? " (bắt buộc)" : ""}
               <textarea
                 value={note}
@@ -244,9 +307,22 @@ export default function RoomIssueReportForm({
                 placeholder="Ghi rõ vị trí và tình trạng thực tế…"
               />
             </label>
+            <label>
+              Ảnh sự cố (JPEG hoặc PNG, tối đa 10 MB)
+              <input type="file" accept="image/jpeg,image/png" onChange={(event) => readPhoto(event.target.files?.[0])} />
+            </label>
+            {(photo || photoError) && (
+              <button type="button" onClick={(event) => {
+                const input = event.currentTarget.form?.querySelector<HTMLInputElement>('input[type="file"]');
+                if (input) input.value = "";
+                readPhoto();
+              }}>Bỏ ảnh</button>
+            )}
+            {photoError && <p role="alert">{photoError}</p>}
+            {needsSingleReport && <p role="alert">Chọn một đồ vật để gắn đúng tiêu đề và ảnh, hoặc bỏ tiêu đề và ảnh để báo nhiều đồ cùng lúc.</p>}
             <div className="room-report-actions">
               <span>{general ? "Báo sự cố chung của phòng" : `Đã chọn ${chosen.length} loại đồ`}</span>
-              <button className="primary" disabled={pending || !valid}>
+              <button className="primary" disabled={pending || !valid || reading || !!photoError || needsSingleReport}>
                 Gửi báo cáo
               </button>
             </div>

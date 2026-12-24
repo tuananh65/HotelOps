@@ -64,7 +64,6 @@ export default function OperationsConfiguration() {
     <section className="operations-configuration">
       <PageTitle>
         <h1>Cấu hình</h1>
-        <p>Quản lý cấu hình vận hành theo chi nhánh</p>
       </PageTitle>
       <nav className="configuration-tabs" aria-label="Nhóm cấu hình">
         {tabs.map((tab) => (

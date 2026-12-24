@@ -1,5 +1,19 @@
 import { displayTime } from "./date-display";
 
+export function cleaningStatus(kind: string, status: string) {
+  return (kind === "CLEANING" || kind === "REWORK") && status === "CANCELLED"
+    ? "Đã đóng"
+    : status;
+}
+
+export function isCleaningRoomConflict(code: string) {
+  return [
+    "ROOM_NO_LONGER_NEEDS_CLEANING", "ROOM_UNAVAILABLE", "CLEANING_ALREADY_ACTIVE",
+    "HOUSEKEEPING_WORK_ALREADY_ACTIVE", "STALE_ROW_VERSION", "ROOM_CYCLE_NO_LONGER_CURRENT",
+    "CONCURRENCY_CONFLICT",
+  ].includes(code);
+}
+
 export type FloorPair = {
   key: string;
   label: string;
@@ -28,6 +42,7 @@ export type DispatchCandidate = {
   unavailableReason?: string | null;
 };
 export type DispatchResult = {
+  durationMinutes?: number;
   returnBufferMinutes?: number;
   candidates: DispatchCandidate[];
   excludedCandidates?: (Pick<DispatchCandidate, "userId" | "employeeCode" | "fullName"> & {
@@ -75,17 +90,14 @@ export type DispatchBoard = {
 export function dispatchPath(context: {
   branchId: number;
   roomId?: number | null;
-  durationMinutes: number;
   workId?: number;
   parentWorkId?: number;
   support?: boolean;
 }) {
-  if (!context.roomId || ![20, 25, 30].includes(context.durationMinutes))
-    return null;
+  if (!context.roomId) return null;
   const query = new URLSearchParams({
     branchId: String(context.branchId),
     roomId: String(context.roomId),
-    durationMinutes: String(context.durationMinutes),
     support: String(!!context.support),
   });
   if (context.workId) query.set("workId", String(context.workId));

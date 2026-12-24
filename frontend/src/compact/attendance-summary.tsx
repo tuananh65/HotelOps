@@ -40,7 +40,12 @@ function AttendanceSummaryContent() {
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") refresh((n) => n + 1);
     }, 30000);
-    return () => clearInterval(timer);
+    const reload = () => refresh(n => n + 1);
+    window.addEventListener("compact:shift-required", reload);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("compact:shift-required", reload);
+    };
   }, []);
   const selected = query.data?.periods.find((p) => p.period === period);
   return (

@@ -75,7 +75,6 @@ export default function InternalSettings({
     <div className="internal-settings">
       <PageTitle>
         <h1>Cấu hình nội bộ</h1>
-        <p>Quản lý loại yêu cầu và báo cáo trong chi nhánh</p>
       </PageTitle>
       {!section && (
         <div className="tabs" aria-label="Nội dung cấu hình">
@@ -144,7 +143,7 @@ export default function InternalSettings({
                 <td data-label="Tên">
                   <strong>{row.name}</strong>
                 </td>
-                <td data-label="Mô tả">{row.description || "—"}</td>
+                <td data-label="Mô tả">{row.description}</td>
                 {!room && (
                   <>
                     <td data-label="Được tạo">

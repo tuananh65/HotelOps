@@ -70,6 +70,10 @@ export type SupplyAllocation = {
     name: string;
     status: string;
     quantity: number;
+    initialIssued?: number;
+    additionalIssued?: number;
+    used?: number;
+    returned?: number;
   }[];
 };
 export type SupplyLedger = {
@@ -134,6 +138,8 @@ export function supplyMessage(error: unknown): string {
       "Chọn đơn vị và nhập định mức cho mỗi khách lớn hơn không.",
     BRANCH_REQUIRES_ONE_ACTIVE_WAREHOUSE:
       "Chi nhánh phải có đúng một kho hoạt động. Vui lòng kiểm tra cấu hình kho của chi nhánh.",
+    REQUESTER_DEPARTMENT_MEMBERSHIP_REQUIRED:
+      "Chưa xác định được bộ phận của bạn tại chi nhánh này. Vui lòng liên hệ quản lý.",
     SUPPLY_BASE_UNIT_REQUIRED: "Sử dụng đúng đơn vị cơ sở của vật tư.",
     WAREHOUSE_UNAVAILABLE:
       "Kho đã ngừng hoạt động hoặc không thuộc chi nhánh này.",

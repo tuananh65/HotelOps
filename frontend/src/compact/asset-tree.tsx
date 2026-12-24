@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import type { Row } from "./api";
 import { assetConditionLabel } from "./asset-presentation";
-import { Empty } from "./ui";
+import { Badge, Empty } from "./ui";
 
 const damaged = (asset: Row) =>
   asset.isActive && ["FAULTY", "UNDER_REPAIR"].includes(asset.conditionCode);
@@ -149,7 +149,7 @@ export default function AssetTree({
                                   {damaged(a) && (
                                     <AlertTriangle size={16} aria-hidden="true" />
                                   )}{" "}
-                                  {assetConditionLabel(a.conditionCode)}
+                                  <Badge value={assetConditionLabel(a.conditionCode)} />
                                 </span>
                               </td>
                               <td data-label="Sử dụng / Vị trí">

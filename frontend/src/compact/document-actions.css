@@ -1,9 +1,10 @@
 .document-list-actions {
   min-width: 300px;
+  white-space: nowrap;
 }
 .document-list-actions button {
   margin: 3px;
-  white-space: normal;
+  white-space: nowrap;
 }
 .compact button.document-post {
   background: #18743d;
@@ -35,4 +36,20 @@ button.document-cancel:hover {
   .document-list-actions {
     min-width: 0;
   }
+}
+
+.transfer-create,
+.transfer-create > .query-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.transfer-create form,
+.transfer-create p {
+  margin: 0;
+}
+
+.transfer-create button + button {
+  margin-inline-start: 8px;
 }

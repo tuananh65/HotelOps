@@ -45,7 +45,6 @@ export default function HousekeepingPersonal() {
     <>
       <PageTitle>
         <h1>Tổng quan cá nhân</h1>
-        <p>Công việc và ca làm việc của bạn</p>
       </PageTitle>
       <PageToolbar>
         {can("CLEANING_VIEW") && (
@@ -97,10 +96,9 @@ export default function HousekeepingPersonal() {
                   >
                     <span>
                       {work.title}
-                      <small>
-                        {work.room ? `Phòng ${work.room} · ` : ""}
-                        {timestamp(work.dueAt)}
-                      </small>
+                      {(work.room || work.dueAt) && (
+                        <small>{[work.room && `Phòng ${work.room}`, timestamp(work.dueAt)].filter(Boolean).join(" · ")}</small>
+                      )}
                     </span>
                     <Badge value={work.status} />
                   </a>
@@ -130,8 +128,10 @@ export default function HousekeepingPersonal() {
                       <Badge value={shift.status} />
                       {(shift.startedAt || shift.endedAt) && (
                         <small>
-                          Vào: {timestamp(shift.startedAt)} · Ra:{" "}
-                          {timestamp(shift.endedAt)}
+                          {[
+                            shift.startedAt && `Vào: ${timestamp(shift.startedAt)}`,
+                            shift.endedAt && `Ra: ${timestamp(shift.endedAt)}`,
+                          ].filter(Boolean).join(" · ")}
                         </small>
                       )}
                     </article>

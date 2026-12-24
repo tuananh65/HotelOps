@@ -205,12 +205,13 @@ try {
   const picker = page.getByRole("dialog", { name: "Chọn vật tư nhập kho" });
   await picker.getByLabel("Chọn Khăn tắm").check();
   await picker.getByLabel("Chọn Xà phòng").check();
-  await picker.getByLabel("Số lượng Khăn tắm").fill("3");
-  await picker.getByLabel("Số lượng Xà phòng").fill("5");
-  await expect(picker.getByLabel("Số lượng Khăn tắm")).toHaveAttribute(
-    "step",
-    "1",
-  );
+  const towels = picker.getByRole("spinbutton", { name: "Số lượng Khăn tắm", exact: true });
+  await towels.fill("3");
+  await picker.getByRole("spinbutton", { name: "Số lượng Xà phòng", exact: true }).fill("5");
+  await picker.getByRole("button", { name: "Tăng số lượng Khăn tắm" }).click();
+  await expect(towels).toHaveValue("4");
+  await picker.getByRole("button", { name: "Giảm số lượng Khăn tắm" }).click();
+  await expect(towels).toHaveValue("3");
   await picker.getByRole("button", { name: "Thêm 2 vật tư" }).click();
   await expect(picker).toHaveCount(0);
   assert.deepEqual(
@@ -235,7 +236,7 @@ try {
     drawer.getByRole("button", { name: "Hủy bản nháp" }),
   ).toHaveCount(0);
   await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
-  await expect(firstRow()).toContainText("Nhập kho · Nhà cung cấp B");
+  await expect(firstRow().locator("strong")).toHaveText("Nhập kho · #1 · Nhà cung cấp B");
   assert.equal(
     await firstRow()
       .getByRole("button", { name: "Xác nhận ghi sổ" })
@@ -256,7 +257,7 @@ try {
   await expect.poll(() => documents[1].status).toBe("POSTED");
   await page
     .locator("main tbody tr")
-    .filter({ hasText: "Nhập kho #2" })
+    .filter({ hasText: "Nhập kho · abcdef123456789" })
     .getByRole("button", { name: "Hủy bản nháp" })
     .click();
   await page

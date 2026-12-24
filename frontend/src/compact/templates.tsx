@@ -1,10 +1,11 @@
 import { AlertPopup } from "./alert-popup";
+import LocalDateTimeField from "./local-date-time-field";
 import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 import { useState } from "react";
 import { api, fields, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
-import { Dialog, Empty, State, useQuery } from "./ui";
+import { Badge, Dialog, Empty, State, useQuery } from "./ui";
 export default function Templates({
   embedded = false,
 }: { embedded?: boolean } = {}) {
@@ -34,10 +35,6 @@ export default function Templates({
         <div className="page-heading">
           <PageTitle>
             <h1>Mẫu & lịch bảo trì</h1>
-            <p>
-              Mẫu đã công bố được lưu theo phiên bản; công việc đang chạy giữ
-              nguyên checklist.
-            </p>
           </PageTitle>
         </div>
       )}
@@ -135,7 +132,7 @@ export default function Templates({
                       }
                     </td>
                     <td>{timestamp(r.nextDueAt)}</td>
-                    <td>{r.isActive ? "Đang áp dụng" : "Đã dừng"}</td>
+                    <td><Badge value={r.isActive ? "ACTIVE" : "INACTIVE"} text={r.isActive ? "Đang áp dụng" : "Đã dừng"} /></td>
                     <td>
                       {r.isActive &&
                         can(
@@ -267,10 +264,11 @@ export default function Templates({
                     defaultValue={1}
                   />
                 </label>
-                <label>
-                  Lần đến hạn đầu tiên
-                  <input name="nextDueAt" type="datetime-local" required />
-                </label>
+                <LocalDateTimeField
+                  label="Lần đến hạn đầu tiên"
+                  name="nextDueAt"
+                  required
+                />
               </>
             )}
             {error && <AlertPopup>{error}</AlertPopup>}

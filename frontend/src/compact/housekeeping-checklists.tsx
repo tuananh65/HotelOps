@@ -80,7 +80,6 @@ export default function HousekeepingChecklists({
       {!embedded && (
         <PageTitle>
           <h1>Mẫu checklist</h1>
-          <p>Mẫu đã công bố được giữ nguyên; thay đổi bằng phiên bản mới</p>
         </PageTitle>
       )}
       <PageToolbar
@@ -162,10 +161,6 @@ export default function HousekeepingChecklists({
             {detail.data && (
               <>
                 <h3>{detail.data.template.fields.name}</h3>
-                <p>
-                  {detail.data.template.fields.code} · Phiên bản{" "}
-                  {detail.data.template.fields.versionNo}
-                </p>
                 <ol>
                   {fields(detail.data.items).map((i) => (
                     <li key={i.checklistItemId}>

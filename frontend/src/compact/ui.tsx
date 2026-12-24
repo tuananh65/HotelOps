@@ -1,5 +1,8 @@
 import { AlertPopup } from "./alert-popup";
+import { X } from "lucide-react";
 import { assetConditions } from "./asset-presentation";
+import { statusColors } from "./status-colors";
+import "./popup-close.css";
 import "./shift-status.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, message, type Row } from "./api";
@@ -216,24 +219,61 @@ export const itemName = (name?: string, code?: string, id?: number) => {
   const title = name?.trim() && name !== code ? name : "Chưa có tên vật tư";
   return code ? `${title} · ${code}` : !name && id ? `${title} (mã ${id})` : title;
 };
-export function Badge({ value }: { value: string }) {
+export function Badge({
+  value,
+  text,
+  className = "",
+}: {
+  value: string;
+  text?: string;
+  className?: string;
+}) {
+  const shiftClass =
+    value === "WORKING" ? "shift-working" : value === "ENDED" ? "shift-ended" : "";
   return (
     <span
-      className={`badge ${value === "Chờ kiểm tra - sc" ? "inspection-sc" : value === "Chờ kiểm tra - dl" ? "inspection-dl" : value === "WORKING" ? "shift-working" : value === "ENDED" ? "shift-ended" : ["Chờ duyệt", "PENDING_INSPECTION", "PENDING_REINSPECTION", "Chờ kiểm tra", "Kiểm tra phòng gặp sự cố"].includes(value) ? "warning" : ["READY", "CLOSED", "PASSED", "POSTED", "COMPLETED"].includes(value) ? "good" : ["BLOCKED", "FAILED", "REJECTED", "REWORK_REQUIRED"].includes(value) ? "bad" : "neutral"}`}
+      className={["badge", shiftClass, className].filter(Boolean).join(" ")}
+      style={statusColors(value)}
     >
-      {label(value)}
+      {text ?? label(value)}
     </span>
+  );
+}
+export function PopupClose({
+  onClick,
+  disabled = false,
+  label = "Đóng",
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="popup-close"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <X size={18} aria-hidden="true" />
+    </button>
   );
 }
 export function Dialog({
   title,
   children,
   close,
+  closeDisabled = false,
+  hideCloseButton = false,
   className,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
+  closeDisabled?: boolean;
+  hideCloseButton?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -255,7 +295,7 @@ export function Dialog({
       onCancel={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        close();
+        if (!closeDisabled) close();
       }}
       onPointerDown={(e) => {
         const bounds = e.currentTarget.getBoundingClientRect();
@@ -269,6 +309,7 @@ export function Dialog({
       onClick={(e) => {
         const bounds = e.currentTarget.getBoundingClientRect();
         if (
+          !closeDisabled &&
           backdropPress.current &&
           e.target === e.currentTarget &&
           (e.clientX < bounds.left ||
@@ -282,9 +323,7 @@ export function Dialog({
     >
       <header>
         <h2>{title}</h2>
-        <button type="button" aria-label="Đóng" onClick={close}>
-          Đóng
-        </button>
+        {!hideCloseButton && <PopupClose onClick={close} disabled={closeDisabled} />}
       </header>
       {children}
     </dialog>
@@ -343,9 +382,8 @@ export function ConfirmPopup({
     <Dialog
       title={title}
       className="confirmation-popup"
-      close={() => {
-        if (!pending) cancel();
-      }}
+      close={cancel}
+      closeDisabled={pending}
     >
       {children}
       <ConfirmationActions

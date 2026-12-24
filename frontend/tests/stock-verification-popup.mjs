@@ -149,6 +149,7 @@ try {
       .fill("Đối chiếu thực tế thông tin lô.");
   };
   await openVerification();
+  await expect(page.getByRole("button", { name: "Lịch sử lô" })).toHaveCount(0);
   await page.locator('dialog select[name="status"]').selectOption("READY");
   rejectSave = true;
   await page.getByRole("button", { name: "Lưu", exact: true }).click();

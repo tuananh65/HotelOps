@@ -45,7 +45,6 @@ export default function MaintenancePersonal() {
     <>
       <PageTitle>
         <h1>Tổng quan cá nhân</h1>
-        <p>Công việc kỹ thuật được giao và kết quả nghiệm thu của bạn</p>
       </PageTitle>
       <PageToolbar>
         <a className="button-link" href="#work">
@@ -104,10 +103,9 @@ export default function MaintenancePersonal() {
                   >
                     <span>
                       {w.title}
-                      <small>
-                        {w.room ? `Phòng ${w.room} · ` : ""}
-                        {timestamp(w.dueAt)}
-                      </small>
+                      {(w.room || w.dueAt) && (
+                        <small>{[w.room && `Phòng ${w.room}`, timestamp(w.dueAt)].filter(Boolean).join(" · ")}</small>
+                      )}
                     </span>
                     <Badge value={w.status} />
                   </a>
@@ -141,8 +139,10 @@ export default function MaintenancePersonal() {
                       <Badge value={s.status} />
                       {(s.startedAt || s.endedAt) && (
                         <small>
-                          Vào: {timestamp(s.startedAt)} · Ra:{" "}
-                          {timestamp(s.endedAt)}
+                          {[
+                            s.startedAt && `Vào: ${timestamp(s.startedAt)}`,
+                            s.endedAt && `Ra: ${timestamp(s.endedAt)}`,
+                          ].filter(Boolean).join(" · ")}
                         </small>
                       )}
                     </article>

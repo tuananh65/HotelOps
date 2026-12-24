@@ -1,15 +1,13 @@
 import { useRef, useState, type RefObject } from "react";
 import { api, ApiError } from "./api";
 import { AlertPopup } from "./alert-popup";
-import { State, useQuery } from "./ui";
+import { Badge, State, useQuery } from "./ui";
 import { supplyMessage, supplyQuantity, type SupplyAllocation } from "./supply-api";
 import MaterialHandovers, { MaterialAction, MaterialReturns, RequestMaterialReturn } from "./material-handovers";
 
 type Materials = {
   branchId: number;
-  warehouses: { warehouseId: number; name: string }[];
-  departments: { departmentId: number; name: string }[];
-  items: { itemId: number; name: string }[];
+  items: { itemId: number; name: string; unit: string; categoryCode: string }[];
   requests: { documentId: number; documentNo: string; status: string }[];
   confirmed: boolean;
   holdings: { balanceId: number; itemId: number; itemName: string; available: number }[];
@@ -23,7 +21,60 @@ export type WorkMaterialDraft = {
   payload: object | null;
 };
 
-export default function WorkMaterialUse({ workId, saved, canContinueAfterShift = false, draftRef }: { workId: number; saved: () => void; canContinueAfterShift?: boolean; draftRef?: RefObject<WorkMaterialDraft | null> }) {
+function MaintenanceRequest({ workId, items, close, saved }: {
+  workId: number;
+  items: Materials["items"];
+  close: () => void;
+  saved: () => void;
+}) {
+  const [quantities, setQuantities] = useState<Record<number, number | "">>({});
+  const materials = items.filter(item => item.categoryCode === "MAINTENANCE");
+  const lines = materials.map(({ itemId }) => ({ itemId, quantity: Number(quantities[itemId] ?? 0) }))
+    .filter(line => line.quantity > 0);
+  const invalid = materials.some(({ itemId }) => {
+    const value = quantities[itemId] ?? 0;
+    return value === "" || !Number.isSafeInteger(value) || value < 0;
+  });
+  return (
+    <MaterialAction
+      title="Yêu cầu vật tư cho công việc"
+      path={`supplies/work/${workId}/requests`}
+      confirmLabel="Gửi yêu cầu"
+      disabled={invalid || lines.length === 0}
+      body={() => ({ lines })}
+      close={close}
+      saved={saved}
+    >
+      {!materials.length && <p>Chi nhánh chưa có vật tư bảo trì khả dụng.</p>}
+      {materials.map(({ itemId, name, unit }) => {
+        const quantity = quantities[itemId] ?? 0;
+        const change = (value: number | "") => setQuantities(current => ({ ...current, [itemId]: value }));
+        return (
+          <div key={itemId} className="maintenance-material-row">
+            <div>{name}<small>{unit}</small></div>
+            <div className="completion-quantity">
+              <button type="button" aria-label={`Giảm ${name}`} disabled={!quantity || quantity < 1}
+                onClick={() => change(Number(quantity) - 1)}>−</button>
+              <input type="number" inputMode="numeric" min={0} step={1} required
+                aria-label={`Số lượng ${name}`} value={quantity}
+                onChange={event => change(event.target.value === "" ? "" : event.target.valueAsNumber)} />
+              <button type="button" aria-label={`Tăng ${name}`}
+                onClick={() => change(Number(quantity) + 1)}>+</button>
+            </div>
+          </div>
+        );
+      })}
+    </MaterialAction>
+  );
+}
+
+export default function WorkMaterialUse({ workId, saved, requestOnly = false, canContinueAfterShift = false, draftRef }: {
+  workId: number;
+  saved: () => void;
+  requestOnly?: boolean;
+  canContinueAfterShift?: boolean;
+  draftRef?: RefObject<WorkMaterialDraft | null>;
+}) {
   // The work drawer owns this ref so a detail refresh cannot discard typed use
   // or an uncertain submission. It is scoped to one work item, never persisted.
   const localDraft = useRef<WorkMaterialDraft | null>(null);
@@ -46,24 +97,20 @@ export default function WorkMaterialUse({ workId, saved, canContinueAfterShift =
   const [additional, setAdditional] = useState(draft.additional);
   const refresh = () => { setRevision(n => n + 1); saved(); };
   return <section className="panel">
-    <h3>Vật tư thực tế sử dụng</h3>
+    {!requestOnly && <h3>Vật tư thực tế sử dụng</h3>}
     {query.data && <>
       <button type="button" onClick={() => setRequesting(true)}>Yêu cầu vật tư cho công việc</button>
-      {(query.data.requests || []).map(row => <p key={row.documentId}>Yêu cầu {row.documentNo} · {row.status}</p>)}
-      {requesting && <MaterialAction title="Yêu cầu vật tư cho công việc" path={`supplies/work/${workId}/requests`} close={() => setRequesting(false)} saved={() => { setRequesting(false); refresh(); }} body={data => ({
-        warehouseId: Number(data.get("warehouse")), departmentId: Number(data.get("department")), itemId: Number(data.get("item")), quantity: Number(data.get("quantity")), reason: String(data.get("reason") || "").trim(),
-      })}>
-        <p>Thủ kho duyệt và xác nhận xuất. Bạn xác nhận số thực nhận trước khi ghi sử dụng.</p>
-        <label>Kho<select name="warehouse" required defaultValue=""><option value="">Chọn kho</option>{(query.data.warehouses || []).map(row => <option key={row.warehouseId} value={row.warehouseId}>{row.name}</option>)}</select></label>
-        <label>Bộ phận<select name="department" required defaultValue=""><option value="">Chọn bộ phận</option>{(query.data.departments || []).map(row => <option key={row.departmentId} value={row.departmentId}>{row.name}</option>)}</select></label>
-        <label>Vật tư<select name="item" required defaultValue=""><option value="">Chọn vật tư</option>{(query.data.items || []).map(row => <option key={row.itemId} value={row.itemId}>{row.name}</option>)}</select></label>
-        <label>Số lượng theo đơn vị cơ sở<input name="quantity" type="number" min="0.0001" step="0.0001" required /></label>
-        <label>Lý do<textarea name="reason" required maxLength={1000} /></label>
-      </MaterialAction>}
-      {query.data.branchId && <WorkCustody branch={query.data.branchId} revision={revision} saved={refresh} />}
+      {(query.data.requests || []).map(row => <p key={row.documentId}>Yêu cầu {row.documentNo} · <Badge value={row.status} /></p>)}
+      {requesting && <MaintenanceRequest
+        workId={workId}
+        items={query.data.items ?? []}
+        close={() => setRequesting(false)}
+        saved={() => { setRequesting(false); refresh(); }}
+      />}
+      {!requestOnly && query.data.branchId && <WorkCustody branch={query.data.branchId} revision={revision} saved={refresh} />}
     </>}
     <State {...query} retry={() => setRevision(n => n + 1)}>
-      {query.data?.confirmed && !additional ? <><p>Đã ghi nhận vật tư cho công việc này.</p><button type="button" data-cleaning-continuation={canContinueAfterShift ? "true" : undefined} onClick={() => { draft.payload = null; setSubmitted(false); draft.additional = true; draft.values = {}; setValues({}); setAdditional(true); }}>Ghi nhận sử dụng phát sinh</button></> : query.data && <form data-cleaning-continuation={canContinueAfterShift ? "true" : undefined} onSubmit={async event => {
+      {!requestOnly && (query.data?.confirmed && !additional ? <><p>Đã ghi nhận vật tư cho công việc này.</p><button type="button" data-cleaning-continuation={canContinueAfterShift ? "true" : undefined} onClick={() => { draft.payload = null; setSubmitted(false); draft.additional = true; draft.values = {}; setValues({}); setAdditional(true); }}>Ghi nhận sử dụng phát sinh</button></> : query.data && <form data-cleaning-continuation={canContinueAfterShift ? "true" : undefined} onSubmit={async event => {
         event.preventDefault();
         if (busy.current || query.loading || query.error) return;
         if (!draft.payload && Object.entries(draft.values).some(([name, value]) => {
@@ -106,7 +153,7 @@ export default function WorkMaterialUse({ workId, saved, canContinueAfterShift =
           <label>{additional ? "Lý do sử dụng phát sinh" : "Ghi chú"}<textarea name="note" maxLength={1000} value={values.note ?? ""} onChange={event => change("note", event.target.value)} required={additional} /></label>
         </fieldset>
         <button type="submit" disabled={pending}>{pending ? "Đang ghi nhận…" : submitted ? "Thử lại cùng nội dung" : "Xác nhận sử dụng"}</button>
-      </form>}
+      </form>)}
     </State>
     {error && <AlertPopup>{error}</AlertPopup>}
   </section>;

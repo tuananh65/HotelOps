@@ -63,17 +63,26 @@ async function complete(page,id,mode){
   await next.click();
 
   await expect(form.getByRole("heading", { name: "Đồ vải" })).toBeVisible();
-  for (const row of preview.lines.filter(row => row.purpose === "LINEN")) {
+  const linen = form.getByRole("table", { name: "Đồ vải", exact: true });
+  const linenRows = preview.lines.filter(row => row.purpose === "LINEN");
+  if (mode === "FIRST") await form.getByRole("button", { name: "Thay đủ 1 combo", exact: true }).click();
+  const expectedLinen = [];
+  for (const row of linenRows) {
     const actual = row.code === "LIN-SHEET" ? 1 : mode === "FIRST" ? 2 : 0;
-    await form.getByLabel(`Thực tế ${row.name}`, { exact: true }).fill(String(actual));
-    if (actual > 0) {
-      await form.getByLabel(`Thao tác ${row.name}`, { exact: true }).selectOption(mode === "FIRST" ? "FIRST" : "REPLACE");
-      if (mode === "REWORK") await form.getByLabel(`Thu hồi bẩn ${row.name}`, { exact: true }).fill("1");
-    }
-    await form.getByLabel(`Đã kiểm tra ${row.name}`, { exact: true }).check();
+    const replaced = linen.getByRole("spinbutton", { name: `Thay ${row.name}`, exact: true });
+    if (mode === "REWORK") await replaced.fill(String(actual));
+    await expect(replaced).toHaveValue(String(actual));
+    await expect(linen.getByRole("spinbutton", { name: `Thu hỏng ${row.name}`, exact: true })).toHaveValue("0");
+    await expect(linen.getByLabel(`Đã kiểm tra ${row.name}`, { exact: true })).not.toBeChecked();
+    expectedLinen.push({
+      itemId: row.itemId, actual, checked: true, reason: null, recoveredDamaged: 0,
+      recoveredDirty: mode === "REWORK" ? actual : 0,
+      linenAction: mode === "FIRST" ? "FIRST" : actual ? "REPLACE" : null,
+    });
   }
-  const linen = preview.lines.find(row => row.code === "LIN-SHEET");
-  await form.getByLabel(`Thao tác ${linen.name}`, { exact: true }).scrollIntoViewIfNeeded();
+  await linen.locator("thead").getByRole("checkbox", { name: "Tích tất cả", exact: true }).check();
+  await expect(linen.getByRole("checkbox", { name: /^Đã kiểm tra /, checked: true })).toHaveCount(linenRows.length);
+  await linen.scrollIntoViewIfNeeded();
   await screenshot(page, `checklist-${mode}-mobile-recovery`);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -91,6 +100,8 @@ async function complete(page,id,mode){
   await submit.click();
   const result=await response;checks.push({path:`work/${id}/actions/complete`,method:"UI_POST",expected:200,actual:result.status()});
   assert.equal(result.status(), 200, await result.text());
+  const report = result.request().postDataJSON().materialReport;
+  assert.deepEqual(report.lines.filter(line => linenRows.some(row => row.itemId === line.itemId)), expectedLinen);
   await page.setViewportSize({ width: 1440, height: 1000 });
 }
 try{
@@ -98,15 +109,27 @@ try{
   activePage=hk;await hk.goto(`${base.href}#my-materials`);
   await hk.getByRole("button",{name:"Yêu cầu vật tư đầu ca",exact:true}).click();
   const options=await send(hk,`requests/refill-options?branchId=${config.branch}&initial=true`);assert.equal(options.kit.lines.length,12);
-  const linenRecipient=hk.getByRole("combobox",{name:/^Người nhận yêu cầu đồ vải/});await linenRecipient.selectOption(String(config.people.STOREKEEPER.userId));
+  await expect(hk.getByRole("table",{name:"Vật tư cần cấp đầu ca"}).locator("tbody tr")).toHaveCount(12);
   await screenshot(hk,"initial-kit-desktop");
   const submitted=hk.waitForResponse(r=>r.url().endsWith("/requests/materials")&&r.request().method()==="POST");
   await hk.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();const initial=await submitted;assert.equal(initial.status(),200,await initial.text());
-  const grouped=await initial.json();assert.equal(grouped.groups.length,2);
-  for(const group of grouped.groups){
-    const id=group.documentId??group.id;
-    for(const action of ["approve","confirm-issue"]){const d=await send(keeper,`documents/${id}`);await send(keeper,`documents/${id}/actions/${action}`,{rowVersion:d.document.fields.rowVersion,operationKey:key()});}
+  const grouped=await initial.json();
+  assert.equal(grouped.groups.length,1);
+  assert.equal(grouped.receipts.length,1);
+  const id=grouped.documentId;
+  assert.equal(grouped.receipts[0].documentId,id);
+  for(const action of ["approve","confirm-issue"]){
+    const d=await send(keeper,`documents/${id}`);
+    await send(keeper,`documents/${id}/actions/${action}`,{rowVersion:d.document.fields.rowVersion,operationKey:key()});
   }
+  const handovers=await send(hk,`supplies/handovers?branchId=${config.branch}`);
+  const issues=handovers.filter(row=>row.sourceDocumentId===id);
+  assert.equal(issues.length,1);
+  const issue=issues[0];
+  assert.equal(issue.lines.length,12);
+  await send(hk,`supplies/handovers/${issue.documentId}/receive`,{
+    operationKey:key(),lines:issue.lines.map(line=>({lineId:line.lineId,quantity:line.outstanding}))
+  });
   await hk.reload();await expect(hk.getByRole("heading",{name:"Vật tư của tôi",exact:true,level:1})).toBeVisible();await screenshot(hk,"holdings-desktop");
   await send(keeper,`work/${config.workId}/material-checklist`,undefined,403);
   const beforeStart=await hk.evaluate(async id=>{const r=await fetch(`/api/v2/work/${id}/material-checklist`,{headers:{Authorization:`Bearer ${sessionStorage.getItem("hotelops.compact.session")}`}});return r.status;},config.workId);assert.ok([400,409].includes(beforeStart));

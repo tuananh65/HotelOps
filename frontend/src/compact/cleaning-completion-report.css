@@ -58,8 +58,7 @@
 }
 .completion-header > div,
 .completion-instructions,
-.completion-combo,
-.completion-line-head,
+.completion-bulk,
 .completion-tools,
 .completion-nav {
   display: flex;
@@ -86,60 +85,78 @@
 .completion-progress span[data-active="true"] {
   background: var(--accent);
 }
-.completion-instructions strong {
+.completion-instructions {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.completion-bulk {
+  flex: 1 0 auto;
+}
+.completion-bulk strong {
+  margin-left: auto;
   color: var(--accent);
   white-space: nowrap;
 }
-.completion-combo {
-  justify-content: flex-start;
-}
-.completion-combo button {
+.completion-bulk button {
   flex: none;
   color: var(--accent);
   border-color: var(--accent);
-}
-.completion-consumables,
-.completion-linen {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
 }
-.completion-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+.cleaning-completion table {
+  table-layout: fixed;
+  width: 100%;
   min-width: 0;
-  margin: 0;
-  padding: 8px 12px;
-  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  background: var(--paper);
+  overflow: hidden;
 }
-.completion-linen .completion-line {
-  padding-bottom: 12px;
+.cleaning-completion :is(th, td) {
+  padding: 7px 8px;
 }
-.completion-line-head > small {
-  text-align: right;
-  flex: none;
+.cleaning-completion th {
+  color: inherit;
+  font-size: 13px;
+  letter-spacing: normal;
+  background: var(--tint);
+  padding-block: 0;
+  height: 44px;
+}
+.cleaning-completion :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--line);
+  text-align: center;
+}
+.completion-consumables th:last-child {
+  width: 162px;
+}
+.completion-linen th:not(:first-child) {
+  width: 29%;
 }
 .completion-check {
-  flex: 1;
+  display: flex;
   flex-direction: row;
   align-items: center;
-  min-width: 0;
   min-height: 44px;
-  gap: 10px;
+  gap: 8px;
   font-size: 14px;
   line-height: 1.35;
   cursor: pointer;
 }
+.completion-check svg {
+  color: var(--accent);
+  flex: none;
+}
 .completion-check small {
+  display: block;
   margin-top: 2px;
   font-weight: 400;
 }
 .completion-check input[type="checkbox"] {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
   min-height: 0;
   margin: 0;
   flex: none;
@@ -148,8 +165,15 @@
 .completion-quantity {
   --control-padding: 4px 1px;
   display: grid;
-  grid-template-columns: 44px minmax(42px, 56px) 44px;
-  flex: none;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  max-width: 144px;
+  margin-inline: auto;
+}
+.completion-linen .completion-quantity {
+  grid-template-columns: 31% minmax(0, 1fr) 31%;
+}
+.cleaning-completion .completion-linen .completion-quantity button {
+  min-width: 0;
 }
 .completion-quantity button {
   justify-self: stretch;
@@ -181,18 +205,8 @@
   appearance: none;
   margin: 0;
 }
-.completion-counts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.completion-counts label {
-  gap: 3px;
-  text-align: center;
-  font-weight: 500;
-}
-.completion-line[data-invalid],
 .cleaning-completion [aria-invalid="true"] {
+  border-color: var(--danger);
   border-color: var(--danger);
 }
 .cleaning-completion [aria-invalid="true"] {
@@ -273,17 +287,37 @@
 .completion-nav button.primary {
   flex: 2;
 }
+@media (max-width: 530px) {
+  .cleaning-completion :is(th, td) {
+    padding-inline: 4px;
+  }
+  .completion-linen th:not(:first-child) {
+    width: 30%;
+  }
+  .completion-check {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .completion-check input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+  }
+  .completion-consumables th:last-child {
+    width: 140px;
+  }
+}
+@media (max-width: 380px) {
+  .completion-check svg {
+    display: none;
+  }
+  .completion-linen :is(th, td) {
+    padding-inline: 2px;
+  }
+  .completion-linen :is(th, td):first-child {
+    padding-left: 5px;
+  }
+}
 @media (max-width: 370px) {
-  .completion-line {
-    padding-inline: 8px;
-  }
-  .completion-check,
-  .completion-line-head {
-    gap: 6px;
-  }
-  .completion-quantity {
-    grid-template-columns: 44px 42px 44px;
-  }
   .completion-header > div:first-child {
     flex-wrap: wrap;
     gap: 4px 8px;

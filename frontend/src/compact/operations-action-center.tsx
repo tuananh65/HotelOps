@@ -75,9 +75,11 @@ export default function OperationsActionCenter({ data }: { data: Row }) {
                     <a href={href(item)}>{item.title}</a>{" "}
                     <Badge value={item.status} />
                     <small>
-                      {item.canAct ? "Có thể xử lý" : "Theo dõi"} ·{" "}
-                      {timestamp(item.occurredAt)}
-                      {item.dueAt ? ` · Hạn: ${timestamp(item.dueAt)}` : ""}
+                      {[
+                        item.canAct ? "Có thể xử lý" : "Theo dõi",
+                        timestamp(item.occurredAt),
+                        timestamp(item.dueAt) && `Hạn: ${timestamp(item.dueAt)}`,
+                      ].filter(Boolean).join(" · ")}
                     </small>
                   </li>
                 ))}
@@ -97,7 +99,7 @@ export default function OperationsActionCenter({ data }: { data: Row }) {
           </details>
         ))}
       </div>
-      <small>Cập nhật {timestamp(center.updatedAt)}</small>
+      {timestamp(center.updatedAt) && <small>Cập nhật {timestamp(center.updatedAt)}</small>}
     </section>
   );
 }

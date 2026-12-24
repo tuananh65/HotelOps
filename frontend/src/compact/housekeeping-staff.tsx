@@ -35,7 +35,6 @@ export default function HousekeepingStaff() {
     <>
       <PageTitle>
         <h1>Nhân viên & Ca trực</h1>
-        <p>Nhân viên đủ điều kiện nhận việc vệ sinh trong chi nhánh</p>
       </PageTitle>
       <PageToolbar>
         <label className="search">

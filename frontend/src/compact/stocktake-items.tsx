@@ -1,7 +1,13 @@
 import { useState } from "react";
+import { matchesMaterial, searchText } from "./inventory-search";
 import { api, message, type Row } from "./api";
 import { AlertPopup } from "./alert-popup";
 import { Dialog, useQuery } from "./ui";
+
+export function compareStocktakeItems(a: Row, b: Row) {
+  const byCategory = (a.categoryName || "Chưa phân nhóm").localeCompare(b.categoryName || "Chưa phân nhóm", "vi");
+  return byCategory || (a.name || "").localeCompare(b.name || "", "vi", { numeric: true });
+}
 
 export function StocktakeItems({
   doc,
@@ -29,14 +35,14 @@ export function StocktakeItems({
   const categories = new Map(warehouse.map((row) => [
     String(row.categoryId ?? "other"), row.categoryName || "Chưa phân nhóm",
   ]));
+  const groups = new Map(warehouse.map((row) => [row.itemId, row.categoryName]));
+  const term = searchText(search);
   const choices = items.filter(
     (i) =>
       !existing.some((l) => l.itemId === i.itemId) &&
       (!category || warehouse.some((row) => row.itemId === i.itemId && String(row.categoryId ?? "other") === category)) &&
-      `${i.name} ${i.code}`
-        .toLocaleLowerCase("vi")
-        .includes(search.toLocaleLowerCase("vi")),
-  );
+      matchesMaterial(term, i.name, i.code),
+  ).map<Row>((item) => ({ ...item, categoryName: groups.get(item.itemId) })).sort(compareStocktakeItems);
   return (
     <Dialog title="Chọn vật tư kiểm kê" close={() => !pending && close()}>
       <form
@@ -113,6 +119,7 @@ export function StocktakeItems({
                   </td>
                   <td data-label="Vật tư">
                     {i.code} · {i.name}
+                    <small>{i.categoryName || "Chưa phân nhóm"}</small>
                   </td>
                 </tr>
               ))}

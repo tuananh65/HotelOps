@@ -3,7 +3,7 @@ import { useAuth } from "./auth";
 import { type Row, timestamp } from "./api";
 import { Badge, Empty, Pager, State, useQuery } from "./ui";
 import PageTitle from "./page-title";
-import RoomIssues from "./room-issues";
+import RoomIssues, { stageName } from "./room-issues";
 import Work from "./work";
 import "./housekeeping-workspace.css";
 
@@ -52,31 +52,26 @@ export default function MaintenanceWorkspace() {
     <>
       <PageTitle>
         <h1>Công việc bảo trì</h1>
-        <p>
-          Phân công sửa chữa, theo dõi kết quả và xử lý yêu cầu thay thế tài sản
-        </p>
       </PageTitle>
       <div
         className="tabs housekeeping-tabs"
         role="group"
         aria-label="Trạng thái bảo trì"
       >
-        {tabs.map(([key, name]) => (
-          <button
-            key={key}
-            aria-pressed={queue === key}
-            onClick={() => setQueue(key)}
-          >
-            {name}{" "}
-            <b>
-              {query.data?.counts
-                ?.filter((c: Row) =>
-                  key === "all" ? c.queue !== "done" : c.queue === key,
-                )
-                .reduce((n: number, c: Row) => n + c.count, 0) ?? "—"}
-            </b>
-          </button>
-        ))}
+        {tabs.map(([key, name]) => {
+          const count = query.data?.counts
+            ?.filter((c: Row) => key === "all" ? c.queue !== "done" : c.queue === key)
+            .reduce((n: number, c: Row) => n + c.count, 0);
+          return (
+            <button
+              key={key}
+              aria-pressed={queue === key}
+              onClick={() => setQueue(key)}
+            >
+              {name} {count != null && <b>{count}</b>}
+            </button>
+          );
+        })}
       </div>
       <div className="housekeeping-filter-panel">
         <label>
@@ -118,11 +113,13 @@ export default function MaintenanceWorkspace() {
                     {(r.priority || r.severity) && <small>Ưu tiên {r.priority || r.severity}</small>}
                     {r.dueAt && <small>Hạn {timestamp(r.dueAt)}</small>}
                   </td>
-                  <td data-label="Phòng">{r.room || "—"}</td>
+                  <td data-label="Phòng">{r.room}</td>
                   <td data-label="Trạng thái">
                     <Badge
                       value={
-                        r.queue === "inspection"
+                        r.stage === "ROOM_ISSUE_REPAIR_CREATED" && r.queue === "doing"
+                          ? stageName(r.stage, r.replacementState)
+                          : r.queue === "inspection"
                           ? "PENDING_INSPECTION"
                           : tabs.find((t) => t[0] === r.queue)?.[1] || r.status
                       }
