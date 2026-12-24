@@ -1,6 +1,7 @@
 using System.Data;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text.Json;
 using HotelOps.Api.Compact.Contracts;
 using HotelOps.Api.Compact.Data;
 using HotelOps.Api.Compact.Entities;
@@ -198,13 +199,26 @@ internal sealed class HousekeepingDispatchFixture : IAsyncDisposable
         Db.Rooms.Add(room); await Db.SaveChangesAsync(Ct); return room;
     }
 
-    public CreateWorkRequest Request(Room room, long? user = null, int duration = 30, bool support = false) =>
-        new(Branch, "CLEANING", Tag + " cleaning", null, Department, room.RoomId, null, null, null, null, null, null, null, null,
-            RoomRowVersion: Convert.ToBase64String(room.RowVersion), AssigneeUserId: user ?? Staff, DurationMinutes: duration, IsCrossFloorSupport: support);
-
-    public async Task<WorkItem> Create(Room room, long? user = null, int duration = 30, bool support = false)
+    public async Task SetCleaningMinutes(int cleaningMinutes)
     {
-        var result = (ResourceDto)await Work.Create(Request(room, user, duration, support), Ct);
+        var code = $"ROOM-{Branch}-{RoomType}";
+        var setting = await Db.ReferenceValues.SingleOrDefaultAsync(v => v.Kind == "ROOM_CLEANING" && v.Code == code, Ct);
+        if (setting == null)
+        {
+            setting = new ReferenceValue { Kind = "ROOM_CLEANING", Code = code, Name = code, IsActive = true };
+            Db.ReferenceValues.Add(setting);
+        }
+        setting.SettingsJson = JsonSerializer.Serialize(new { cleaningMinutes });
+        await Db.SaveChangesAsync(Ct);
+    }
+
+    public CreateWorkRequest Request(Room room, long? user = null, int? legacyDuration = null, bool support = false) =>
+        new(Branch, "CLEANING", Tag + " cleaning", null, Department, room.RoomId, null, null, null, null, null, null, null, null,
+            RoomRowVersion: Convert.ToBase64String(room.RowVersion), AssigneeUserId: user ?? Staff, DurationMinutes: legacyDuration, IsCrossFloorSupport: support);
+
+    public async Task<WorkItem> Create(Room room, long? user = null, int? legacyDuration = null, bool support = false)
+    {
+        var result = (ResourceDto)await Work.Create(Request(room, user, legacyDuration, support), Ct);
         var id = Convert.ToInt64(result.Fields["workId"]);
         return await Db.WorkItems.SingleAsync(w => w.WorkId == id, Ct);
     }

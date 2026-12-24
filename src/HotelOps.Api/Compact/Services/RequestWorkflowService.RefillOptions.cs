@@ -1,5 +1,6 @@
 using System.Text.Json;
 using HotelOps.Api.Compact.Contracts;
+using HotelOps.Api.Compact.Data;
 using HotelOps.Api.Compact.Infrastructure;
 using HotelOps.Api.Compact.Security;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,9 @@ public sealed partial class RequestWorkflowService
     }
 
     private IQueryable<PersonalMaterialOption> PersonalMaterialItems(long branch,long? warehouse=null)=>
+        PersonalMaterialItems(db,branch,warehouse);
+
+    internal static IQueryable<PersonalMaterialOption> PersonalMaterialItems(HotelOpsCompactDbContext db,long branch,long? warehouse)=>
         from p in db.InventoryPolicies.AsNoTracking()
         join w in db.Warehouses on p.WarehouseId equals w.WarehouseId
         join i in db.InventoryItems on p.ItemId equals i.ItemId
@@ -54,16 +58,45 @@ public sealed partial class RequestWorkflowService
         await PersonalMaterialAccess(branch,ct);
         var shift=await PersonalMaterialShift(branch,ct);
         var catalog=await ResolveRequestCatalog(branch,initial,ct);
-        var coordination=await MaterialCoordinationOptions(branch,shift.DepartmentId,work,ct);
-        var availableQty=new Dictionary<long,decimal>();
-        if(await access.Allows("INVENTORY_VIEW",branch,ct:ct))
-            foreach(var item in catalog.Items)
-                availableQty[item.ItemId]=await StockBatchAccounting.Available(db,catalog.WarehouseId,item.ItemId,Now,ct);
-        return new{availableQty,assignmentId=shift.AssignmentId,departmentId=shift.DepartmentId,shiftName=shift.Name,
+        var coordination=initial ? null : await MaterialCoordinationOptions(branch,shift.DepartmentId,work,ct);
+        var kit=initial?await InitialKit(branch,shift.AssignmentId,catalog.Items,ct):null;
+        var availableQty = new Dictionary<long,decimal>();
+        var shortages = new List<long>();
+        var canViewStock = await access.Allows("INVENTORY_VIEW", branch, ct:ct);
+        var candidates = initial ? catalog.Items : (await PersonalMaterialItems(branch).ToArrayAsync(ct))
+            .Where(i => MaterialPurpose(i) != null)
+            .GroupBy(i => i.ItemId).Where(g => g.Count() == 1).Select(g => g.Single()).ToArray();
+        foreach (var item in candidates)
+        {
+            var available = await StockBatchAccounting.Available(db,item.WarehouseId,item.ItemId,Now,ct);
+            if (canViewStock) availableQty[item.ItemId] = available;
+            var needed = kit?.Lines.FirstOrDefault(line => line.ItemId == item.ItemId)?.Quantity;
+            if (needed.HasValue ? available < needed.Value : available <= 0)
+                shortages.Add(item.ItemId);
+        }
+        var recipients = initial ? Array.Empty<long>() : await OnDutyMaterialRecipients(branch,ct);
+        var storekeepers = await db.Users.AsNoTracking().Where(u => recipients.Contains(u.UserId))
+            .OrderBy(u => u.FullName).Select(u => new { u.UserId, u.FullName }).ToArrayAsync(ct);
+        return new{availableQty,shortages,storekeepers,assignmentId=shift.AssignmentId,departmentId=shift.DepartmentId,shiftName=shift.Name,
             branchId=branch,warehouseId=catalog.WarehouseId,workDate=shift.WorkDate,startedAt=shift.StartedAt,items=initial?catalog.Items:await AdditionalMaterialOptions(branch,catalog,ct),coordination,
             categories=await db.ReferenceValues.AsNoTracking().Where(c=>c.Kind=="ITEM_CATEGORY"&&c.IsActive)
                 .OrderBy(c=>c.SortOrder).ThenBy(c=>c.ReferenceId).Select(c=>new{id=c.ReferenceId,c.Code,c.Name}).ToArrayAsync(ct),
-            kit=initial?await InitialKit(branch,shift.AssignmentId,catalog.Items,ct):null};
+            kit};
+    }
+
+    private async Task<long[]> OnDutyMaterialRecipients(long branch, CancellationToken ct)
+    {
+        var active = await ActiveQueueHandlers(branch, await Role("STOREKEEPER",ct), ct);
+        if (active.Length == 0) return [];
+        try
+        {
+            var eligible = await documents.RequireMaterialStorekeeperQueue(branch,ct);
+            return active.Intersect(eligible).ToArray();
+        }
+        catch (ApiException error) when (error.Code == "MATERIAL_STOREKEEPER_UNAVAILABLE")
+        {
+            return [];
+        }
     }
 
     public Task<object> RequestPersonalMaterials(PersonalMaterialRequest input,CancellationToken ct,WorkService? work=null)=>atomic.Run<object>(async()=>{
@@ -84,7 +117,7 @@ public sealed partial class RequestWorkflowService
             .Where(i=>MaterialPurpose(i)!=null).GroupBy(i=>i.ItemId).Select(g=>g.First()).ToArray();
         Output.Require(input.Items.All(line=>options.Any(i=>i.ItemId==line.ItemId)),"MATERIAL_ITEM_NOT_ELIGIBLE",400);
         Output.Require(input.Items.All(line=>options.Single(i=>i.ItemId==line.ItemId).Classification!="REUSABLE"||decimal.Truncate(line.Quantity)==line.Quantity),"SUPPLY_WHOLE_QUANTITY_REQUIRED",400);
-        var personal=input.Items.Where(l=>PersonalEligible(options.Single(i=>i.ItemId==l.ItemId))).ToArray();
+        var personal=input.Items.Where(l=>input.Initial || PersonalEligible(options.Single(i=>i.ItemId==l.ItemId))).ToArray();
         if(personal.Length>0)Output.Require(input.WarehouseId==catalog.WarehouseId&&catalog.WarehouseId!=0,"MATERIAL_WAREHOUSE_CHANGED",409);
         Output.Require(personal.All(l=>catalog.Items.Any(i=>i.ItemId==l.ItemId)),"MATERIAL_ITEM_NOT_ELIGIBLE",400);
         if(input.Initial){
@@ -97,22 +130,42 @@ public sealed partial class RequestWorkflowService
         }
         var groups=new List<MaterialRequestGroup>();
         // Validate context before creating any group; outer Atomic owns every nested service transaction.
-        var coordination=await ValidateCoordination(input,options,shift.DepartmentId,work,ct);
+        var coordination=input.Initial ? Array.Empty<CoordinationGroup>() : await ValidateCoordination(input,options,shift.DepartmentId,work,ct);
         var room=input.Initial?null:await ValidateRoomSupply(input,options,ct);
         var keepers=personal.Length>0||room!=null?await documents.RequireMaterialStorekeeperQueue(input.BranchId,ct):Array.Empty<long>();
+        // A personal-only refill can use the same selected keeper for its direct notification.
+        // Approval remains in the branch queue and linen routes retain their own validation.
+        if (!input.Initial && coordination.Length == 0 && personal.Length > 0 && input.LinenRecipientId is long recipientId)
+        {
+            Output.Require(keepers.Contains(recipientId) &&
+                (await ActiveQueueHandlers(input.BranchId,await Role("STOREKEEPER",ct),ct)).Contains(recipientId),
+                "MATERIAL_STOREKEEPER_UNAVAILABLE",409);
+            keepers = [recipientId];
+        }
         Output.Require(coordination.Length==0||work!=null,"MATERIAL_COORDINATION_UNAVAILABLE",409);
         var reason=input.Initial?InitialKitReason:input.Reason;
         if(personal.Length>0){
-        var created=(ResourceDto)await documents.Create(new(input.BranchId,"MATERIAL_REQUEST",shift.DepartmentId,catalog.WarehouseId,null,null,null,null,reason,null),ct);
-        var id=Convert.ToInt64(created.Fields["documentId"]);
-        var document=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,ct);
-        foreach(var line in personal)
-            await documents.Line(id,null,new(Convert.ToBase64String(document.RowVersion),line.ItemId,options.Single(i=>i.ItemId==line.ItemId).UnitId,line.Quantity,null,null),ct);
-        await documents.Act(id,"submit",new(Convert.ToBase64String(document.RowVersion),input.OperationKey),ct);
-        foreach(var recipient in keepers)
-            notifications.Add(input.BranchId,recipient,"DOCUMENT_SUBMIT","Yêu cầu vật tư cá nhân chờ duyệt",null,id,input.OperationKey);
-        groups.Add(new("PERSONAL",id,"document"));
-        audit.Add("PersonalMaterialRequest",id,"REQUESTED",input.BranchId,after:new PersonalRequestContext(shift.AssignmentId,input.Initial),key:Guid.NewGuid());
+            var created=(ResourceDto)await documents.Create(new(input.BranchId,"MATERIAL_REQUEST",shift.DepartmentId,catalog.WarehouseId,null,null,null,null,reason,null),ct);
+            var id=Convert.ToInt64(created.Fields["documentId"]);
+            var document=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,ct);
+            var items=options.ToDictionary(i=>i.ItemId);
+            if(input.Initial)
+            {
+                // Only the verified kit may include linen without a separate coordination request.
+                var lines=personal.Where(l=>items[l.ItemId].CategoryCode=="LINEN").ToArray();
+                if(lines.Length>0)
+                {
+                    var personalLines=personal.Except(lines).ToArray();
+                    audit.Add("LinenSupplyRequest",id,"CREATED",input.BranchId,
+                        after:new{duty=shift.AssignmentId,lines,personalLines},key:Guid.NewGuid());
+                    await db.SaveChangesAsync(ct);
+                }
+            }
+            foreach(var line in personal)
+                await documents.Line(id,null,new(Convert.ToBase64String(document.RowVersion),line.ItemId,items[line.ItemId].UnitId,line.Quantity,null,null),ct);
+            await documents.Act(id,"submit",new(Convert.ToBase64String(document.RowVersion),input.OperationKey),keepers,ct);
+            groups.Add(new("PERSONAL",id,"document"));
+            audit.Add("PersonalMaterialRequest",id,"REQUESTED",input.BranchId,after:new PersonalRequestContext(shift.AssignmentId,input.Initial),key:Guid.NewGuid());
         }
         if(room!=null){var roomId=await documents.RequestAssignedRoomSupply(input.BranchId,room.WorkId,room.WarehouseId,reason,room.Lines,Guid.NewGuid(),ct);groups.Add(new("ROOM",roomId,"document"));}
         foreach(var group in coordination)groups.Add(await CreateCoordination(work!,input,shift.DepartmentId,options,group,ct));

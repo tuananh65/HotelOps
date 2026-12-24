@@ -76,7 +76,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         var requests=new RequestWorkflowService(db,access,actor,atomic,audit,clock,supplies,documents,notify);
         var work=new WorkService(db,access,actor,atomic,audit,clock,notify,documents,new RoomReadinessService(db,actor,clock),supplies,requests,
             new FixtureEnvironment(evidenceRoot),new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{{"Compact:EvidenceDirectory",evidenceRoot}}).Build());
-        return (work,new AssetService(db,access,actor,atomic,audit,clock));
+        return (work,new AssetService(db,access,actor,atomic,audit,clock,work));
     }
     private async Task<long> Photo(HotelOpsCompactDbContext db,WorkItem work,long user,DateTime now,CancellationToken ct)
     {
@@ -175,6 +175,27 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
             &&db.UserRoles.Any(ur=>ur.UserId==n.RecipientUserId&&ur.BranchId==staff.Branch&&db.Roles.Any(r=>r.RoleId==ur.RoleId&&r.Code=="HOUSEKEEPING_SUPERVISOR")),ct));
         Assert.False(await db.WorkAssignments.AnyAsync(a=>a.WorkId==work.WorkId&&a.AssignmentStatus=="ACTIVE",ct));
         await service.Detail(work.WorkId,ct);
+
+        var managerId=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId
+            where r.Code=="OPERATION_MANAGER"&&ur.BranchId==staff.Branch&&ur.RevokedAt==null&&u.AccountStatus=="ACTIVE" select u.UserId).FirstAsync(ct);
+        var manager=(await Services(db,managerId,staff.Now,ct)).Assets;
+        var fault=new AssetActionRequest(Convert.ToBase64String(asset.RowVersion),Guid.NewGuid(),
+            "Thiết bị lại ngừng hoạt động",null,null,null,"FAULTY");
+        await manager.Act(asset.AssetId,"condition",fault,ct);
+        Assert.Equal(incident.WorkId,await db.AssetEvents.Where(e=>e.OperationKey==fault.OperationKey).Select(e=>e.SourceWorkId).SingleAsync(ct));
+        var inspector=await Attendance(db,"HOUSEKEEPING_SUPERVISOR",staff.Branch,ct);
+        var housekeeping=await Service(db,inspector.User,staff.Now,ct);
+        var room=await db.Rooms.SingleAsync(r=>r.RoomId==work.RoomId,ct);
+        RoomIssueActionRequest Request()=>new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),
+            "Thiết bị đã hỏng trở lại",RoomRowVersion:Convert.ToBase64String(room.RowVersion));
+        var error=await Assert.ThrowsAsync<ApiException>(()=>housekeeping.ActRoomIssue(incident.WorkId,"inspection-pass",Request(),ct));
+        Assert.Equal("ROOM_ISSUE_ASSET_STILL_FAULTY",error.Code);
+        Assert.Equal("RESOLVED",incident.Status);
+        Assert.Equal("COMPLETED",work.Status);
+        await housekeeping.ActRoomIssue(incident.WorkId,"inspection-fail",Request(),ct);
+        Assert.Equal("IN_PROGRESS",incident.Status);
+        Assert.Equal("PENDING",work.Status);
+        Assert.Single(await db.RoomBlocks.Where(b=>b.SourceWorkId==incident.WorkId&&b.ReleasedAt==null).ToArrayAsync(ct));
         await tx.RollbackAsync(ct);
     }
     private static async Task AttachIncompleteChecklist(HotelOpsCompactDbContext db,WorkService service,WorkItem work,CancellationToken ct)
@@ -242,9 +263,32 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         Assert.Equal("COMPLETED",work.Status);Assert.Equal("FAIL",work.Result);
         var replacement=new Asset{BranchId=staff.Branch,AssetCode="FIXTURE-"+Guid.NewGuid().ToString("N"),Name="Thiết bị thay thế kiểm thử",
             AssetTypeId=asset.AssetTypeId,ConditionCode="GOOD",IsActive=true,CreatedAt=staff.Now};
+        if(historical){
+            asset.SerialNumber="OLD-"+Guid.NewGuid().ToString("N");
+            asset.WarrantyUntil=(asset.PurchasedOn??DateOnly.FromDateTime(staff.Now)).AddYears(1);
+        }
         db.Assets.Add(replacement);await db.SaveChangesAsync(ct);
+        var previousSerial=asset.SerialNumber;
+        var previousWarranty=asset.WarrantyUntil;
+        var serial="TEST-"+Guid.NewGuid().ToString("N");
+        var warranty=DateOnly.FromDateTime(staff.Now.AddYears(2));
         var install=new ReplacementRequest(Convert.ToBase64String(work.RowVersion),Guid.NewGuid(),
-            ReplacementAssetId:separateAsset?replacement.AssetId:null);
+            ReplacementAssetId:separateAsset?replacement.AssetId:null,
+            SerialNumber:separateAsset||historical?null:serial,WarrantyUntil:separateAsset||historical?null:warranty,
+            AssetRowVersion:separateAsset?null:Convert.ToBase64String(asset.RowVersion),
+            SupplierName:separateAsset?null:"  Điện máy An  ",PurchaseCostVnd:separateAsset?null:5700000,
+            PurchaseDocumentNumber:separateAsset?null:"  HD-104  ");
+        if(!separateAsset){
+            async Task CheckRejected(ReplacementRequest invalid,string code)
+            {
+                var error=await Assert.ThrowsAsync<ApiException>(()=>manager.ReplaceAsset(work.WorkId,"install",invalid,ct));
+                Assert.Equal(code,error.Code);
+            }
+            await CheckRejected(install with{SupplierName=" "},"REPLACEMENT_SUPPLIER_REQUIRED");
+            await CheckRejected(install with{PurchaseDocumentNumber=null},"REPLACEMENT_DOCUMENT_REQUIRED");
+            await CheckRejected(install with{PurchaseCostVnd=0},"INVALID_REPLACEMENT_COST");
+            Assert.False(await db.WorkLinks.AnyAsync(l=>l.TargetWorkId==work.WorkId&&l.Relation=="SOURCE",ct));
+        }
         await manager.ReplaceAsset(work.WorkId,"install",install,ct);
         await manager.ReplaceAsset(work.WorkId,"install",install,ct);
         var link=await db.WorkLinks.SingleAsync(l=>l.TargetWorkId==work.WorkId&&l.Relation=="SOURCE",ct);
@@ -254,6 +298,26 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
             Assert.Equal(work.RoomId,replacement.RoomId);Assert.Equal(replacement.AssetId,followup.AssetId);
         }else{
             Assert.Equal(work.RoomId,asset.RoomId);Assert.Equal("GOOD",asset.ConditionCode);Assert.Null(replacement.RoomId);
+            var saved=await db.Assets.AsNoTracking().SingleAsync(a=>a.AssetId==asset.AssetId,ct);
+            Assert.Equal(historical?previousSerial:serial,saved.SerialNumber);
+            Assert.Equal(historical?previousWarranty:warranty,saved.WarrantyUntil);
+            var details=JsonSerializer.SerializeToElement(await manager.ReplacementDetail(work.WorkId,ct));
+            var json=details.GetProperty("history").EnumerateArray().Last().GetProperty("SnapshotJson").GetString();
+            var recorded=JsonSerializer.Deserialize<ReplacementSnapshot>(json!)!;
+            Assert.Equal(previousSerial,recorded.PreviousSerialNumber);
+            Assert.Equal(previousWarranty,recorded.PreviousWarrantyUntil);
+            Assert.Equal(saved.SerialNumber,recorded.SerialNumber);
+            Assert.Equal(saved.WarrantyUntil,recorded.WarrantyUntil);
+            Assert.Equal("Điện máy An",recorded.SupplierName);
+            Assert.Equal("HD-104",recorded.PurchaseDocumentNumber);
+            Assert.Equal(5700000L,recorded.PurchaseCostVnd);
+            Assert.DoesNotContain("HD-104",JsonSerializer.Serialize(await worker.ReplacementDetail(work.WorkId,ct)));
+            Assert.DoesNotContain("HD-104",JsonSerializer.Serialize(await worker.Detail(work.WorkId,ct)));
+            foreach(var edited in new[]{install with{SerialNumber="different"},install with{PurchaseCostVnd=123},
+                install with{SupplierName="Other"},install with{PurchaseDocumentNumber="HD-105"}}){
+                var mismatch=await Assert.ThrowsAsync<ApiException>(()=>manager.ReplaceAsset(work.WorkId,"install",edited,ct));
+                Assert.Equal("IDEMPOTENCY_KEY_REUSED",mismatch.Code);
+            }
         }
         Assert.Equal(1,await db.RequestWorkflows.CountAsync(f=>f.ParentRequestWorkId==incident.WorkId&&f.RequestType=="ROOM_REINSPECTION"&&f.Status=="PENDING_REINSPECTION",ct));
         Assert.True(await db.Notifications.AnyAsync(n=>n.WorkId==incident.WorkId&&n.BranchId==staff.Branch&&n.Title.Contains("cần kiểm tra lại phòng")

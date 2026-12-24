@@ -222,45 +222,136 @@ public sealed partial class V3IntegrationTests
     [PersonalKitDatabaseFact]
     public Task KeeperApprovalCreditsEveryInitialKitLineInOneIssue() => VerifyInitialKitIssue(true);
 
-    private static async Task VerifyInitialKitIssue(bool issueOnApproval)
+    private static async Task<(InventoryDocument Request, SupplyIssueQuantity[] Items)> InitialApprovalFixture(Fixture f)
     {
-        await using var f=await Open();await PersonalDuty(f);var service=PersonalRequests(f);
+        await PersonalDuty(f);var service=PersonalRequests(f);
         var preview=JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch,Ct,true,f.Work));
         var kit=preview.GetProperty("kit");
         var requested=kit.GetProperty("Lines").EnumerateArray().Where(l=>l.GetProperty("Quantity").GetDecimal()>0)
             .Select(l=>new SupplyIssueQuantity(l.GetProperty("ItemId").GetInt64(),l.GetProperty("Quantity").GetDecimal())).ToArray();
         Assert.Equal(12,requested.Length);
-        var route=LinenFixtureRoute(preview);
         var created=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(new(f.Branch,f.Warehouse,requested,
-            "Initial kit verification",Guid.NewGuid(),true,kit.GetProperty("Version").GetString(),
-            LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type),Ct,f.Work));
-        await AssertLinenSourceLink(f,created);
-        var documents=created.GetProperty("groups").EnumerateArray().Select(g=>g.GetProperty("Resource").GetString()=="document"
-            ?g.GetProperty("Id").GetInt64():g.GetProperty("DocumentId").GetInt64()).ToArray();
-        Assert.Equal(2,documents.Length);
-        var issuedLines=0;
+            "Initial kit verification",Guid.NewGuid(),true,kit.GetProperty("Version").GetString()),Ct));
+        var id=await AssertSingleKit(f,created,requested);
         await f.Login("STOREKEEPER");
-        foreach(var id in documents){
-            var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id);
-            if(issueOnApproval){
-                await f.Work.ActDocument(id,"approve-and-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
-            }else{
-                await f.Documents.Act(id,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
-                await f.Documents.Act(id,"confirm-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
-            }
-            var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.SourceDocumentId==id&&d.Kind=="ISSUE");
-            foreach(var line in await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==issue.DocumentId).ToArrayAsync()){
-                var consumable=await f.Db.StaffSupplyLedgers.Where(l=>l.DocumentLineId==line.LineId&&l.Kind=="ADDITIONAL").SumAsync(l=>(decimal?)l.Quantity)??0;
-                var reusable=await f.Db.ReusableMovements.Where(m=>m.DocumentLineId==line.LineId&&m.Kind=="RECEIPT").SumAsync(m=>(decimal?)m.Quantity)??0;
-                Assert.Equal(line.BaseQty,consumable+reusable);issuedLines++;
-            }
-            Assert.Equal("FULLY_ISSUED",request.Status);
+        var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id);
+        return (request,requested);
+    }
+
+    [PersonalKitDatabaseFact]
+    public async Task InitialIssueWaitAddsOneItemAndKeepsRemainingAvailableForLater()
+    {
+        await using var f = await Open();
+        var (request, items) = await InitialApprovalFixture(f);
+        var id = request.DocumentId;
+        var detail = JsonSerializer.SerializeToElement(await f.Documents.Detail(id,Ct),JsonSerializerOptions.Web);
+        var inventory = detail.GetProperty("inventory");
+        Assert.True(inventory.GetProperty("isInitial").GetBoolean());
+        var option = inventory.GetProperty("extraItems").EnumerateArray().First(x => x.GetProperty("availableQty").GetDecimal() >= 1);
+        var extra = new SupplyIssueQuantity(option.GetProperty("itemId").GetInt64(),1);
+        var wait = new InitialIssueRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),true,[],[extra]);
+        await f.Documents.DecideInitialIssue(id,wait,Ct);
+        await f.Documents.DecideInitialIssue(id,wait,Ct);
+        Assert.Equal("APPROVED",request.Status);
+        Assert.False(await f.Db.InventoryDocuments.AnyAsync(d => d.SourceDocumentId == id,Ct));
+        Assert.Equal(items.Length+1,await f.Db.InventoryDocumentLines.CountAsync(l=>l.DocumentId==id,Ct));
+        var mismatch = await Assert.ThrowsAsync<ApiException>(() => f.Documents.DecideInitialIssue(id,wait with {ExtraItems = []},Ct));
+        Assert.Equal("IDEMPOTENCY_KEY_REUSED",mismatch.Code);
+
+        var first = items.First(l=>l.Quantity>1);
+        var partial = new InitialIssueRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),false,
+            items.Select(l=>l with {Quantity=l==first?1:0}).Append(extra).ToArray(),[]);
+        await f.Documents.DecideInitialIssue(id,partial,Ct);
+        await f.Documents.DecideInitialIssue(id,partial,Ct);
+        Assert.Equal("PARTIALLY_ISSUED",request.Status);
+        Assert.Equal(1,await f.Db.InventoryDocuments.CountAsync(d=>d.SourceDocumentId==id&&d.PostedAt!=null,Ct));
+        var finish = new InitialIssueRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),false,
+            items.Select(l=>l==first?l with {Quantity=l.Quantity-1}:l).Append(extra with {Quantity=0}).ToArray(),[]);
+        await f.Documents.DecideInitialIssue(id,finish,Ct);
+        Assert.Equal("FULLY_ISSUED",request.Status);
+        Assert.Equal(2,await f.Db.InventoryDocuments.CountAsync(d=>d.SourceDocumentId==id&&d.PostedAt!=null,Ct));
+        Assert.False(await f.Db.VMaterialFulfillments.AnyAsync(m=>m.DocumentId==id&&m.MissingBaseQty>0,Ct));
+    }
+
+    [PersonalKitDatabaseFact]
+    public async Task InitialIssueChecksItemEligibilityAndApprovesSelectedQuantitiesOnlyOnce()
+    {
+        await using var f=await Open();
+        var (request, items) = await InitialApprovalFixture(f);
+        var id = request.DocumentId;
+        var input = new InitialIssueRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid(),false,items,[]);
+        var invalid = new SupplyIssueQuantity(long.MaxValue,1);
+        var error = await Assert.ThrowsAsync<ApiException>(() => f.Documents.DecideInitialIssue(id,
+            input with {Lines=[..items,invalid],ExtraItems=[invalid]},Ct));
+        Assert.Equal("MATERIAL_ITEM_NOT_ELIGIBLE",error.Code);
+        Assert.Equal("PENDING_APPROVAL",request.Status);
+        await f.Documents.DecideInitialIssue(id,input,Ct);
+        await f.Documents.DecideInitialIssue(id,input,Ct);
+        Assert.Equal("FULLY_ISSUED",request.Status);
+        Assert.Equal(1,await f.Db.InventoryDocuments.CountAsync(d=>d.SourceDocumentId==id&&d.PostedAt!=null,Ct));
+    }
+
+    private static async Task VerifyInitialKitIssue(bool issueOnApproval)
+    {
+        await using var f=await Open();
+        var (request,requested)=await InitialApprovalFixture(f);
+        var id=request.DocumentId;
+        if(issueOnApproval){
+            await f.Work.ActDocument(id,"approve-and-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
+        }else{
+            await f.Documents.Act(id,"approve",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
+            await f.Documents.Act(id,"confirm-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
         }
-        Assert.Equal(12,issuedLines);
+        Assert.Equal("FULLY_ISSUED",request.Status);
         await f.Login("HK_STAFF");
+        await ReceiveSingleKit(f,id);
+        var covered=JsonSerializer.SerializeToElement(await PersonalRequests(f).RefillOptions(f.Branch,Ct,true)).GetProperty("kit");
+        Assert.Empty(covered.GetProperty("Warnings").EnumerateArray());
+        Assert.Equal(requested.Length,covered.GetProperty("Lines").GetArrayLength());
+        Assert.All(covered.GetProperty("Lines").EnumerateArray(),line=>{
+            Assert.Equal(line.GetProperty("Target").GetDecimal(),line.GetProperty("Held").GetDecimal());
+            Assert.Equal(0,line.GetProperty("Outstanding").GetDecimal());
+            Assert.Equal(0,line.GetProperty("Quantity").GetDecimal());
+        });
         var holdings=await f.Supplies.List(f.Branch,f.Actor.Id,Ct);
         var current=holdings.Single(a=>a.Status!="CLOSED");
+        Assert.NotEmpty(current.Items);
         Assert.All(current.Items,b=>{Assert.True(b.InitialIssued>0);Assert.Equal(0,b.AdditionalIssued);});
+        var gloves=Assert.Single(current.Items,b=>b.Code=="DEMO-ITEM-5");
+        Assert.Equal(4,gloves.InitialIssued);
+        Assert.Equal(4,gloves.Remaining);
+        foreach(var (code,quantity) in new[]{("CL-MOP",1),("CL-CLOTH",3)}){
+            var tool=Assert.Single(current.ReusableItems!,b=>b.Code==code&&b.Status=="STAFF_HOLDING");
+            Assert.Equal(quantity,tool.InitialIssued);
+            Assert.Equal(0,tool.AdditionalIssued);
+            Assert.Equal(0,tool.Used);
+            Assert.Equal(0,tool.Returned);
+            Assert.Equal(quantity,tool.Quantity);
+        }
+        await f.Supplies.RecordPersonalUse(gloves.BalanceId,new(gloves.RowVersion,Guid.NewGuid(),4),Ct);
+        var refreshed=Assert.Single(await f.Supplies.List(f.Branch,f.Actor.Id,Ct,current.AssignmentId));
+        var usedGloves=Assert.Single(refreshed.Items,b=>b.BalanceId==gloves.BalanceId);
+        Assert.Equal(4,usedGloves.InitialIssued);
+        Assert.Equal(4,usedGloves.Used);
+        Assert.Equal(0,usedGloves.Remaining);
+    }
+
+    private static async Task ReceiveSingleKit(Fixture f,long id)
+    {
+        var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.SourceDocumentId==id&&d.Kind=="ISSUE",Ct);
+        var lines=await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==issue.DocumentId).ToArrayAsync(Ct);
+        Assert.Equal(12,lines.Length);
+        var handovers=JsonSerializer.SerializeToElement(await f.Supplies.Handovers(f.Branch,Ct));
+        var handover=Assert.Single(handovers.EnumerateArray(),h=>h.GetProperty("SourceDocumentId").GetInt64()==id);
+        Assert.All(handover.GetProperty("lines").EnumerateArray(),l=>Assert.Equal(0,l.GetProperty("received").GetDecimal()));
+        var receipt=new ConfirmMaterialReceiptRequest(Guid.NewGuid(),lines.Select(l=>new MaterialReceiptLine(l.LineId,l.BaseQty!.Value)).ToArray());
+        await f.Supplies.Receive(issue.DocumentId,receipt,Ct);
+        Assert.True(JsonSerializer.SerializeToElement(await f.Supplies.Receive(issue.DocumentId,receipt,Ct)).GetProperty("alreadyApplied").GetBoolean());
+        foreach(var line in lines){
+            var consumable=await f.Db.StaffSupplyLedgers.Where(l=>l.DocumentLineId==line.LineId&&l.Kind=="ADDITIONAL").SumAsync(l=>(decimal?)l.Quantity)??0;
+            var reusable=await f.Db.ReusableMovements.Where(m=>m.DocumentLineId==line.LineId&&m.Kind=="RECEIPT").SumAsync(m=>(decimal?)m.Quantity)??0;
+            Assert.Equal(line.BaseQty,consumable+reusable);
+        }
     }
 
     [PersonalKitDatabaseFact]

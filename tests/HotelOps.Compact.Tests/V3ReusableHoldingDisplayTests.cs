@@ -8,6 +8,27 @@ namespace HotelOps.Compact.Tests;
 public sealed partial class V3IntegrationTests
 {
     [V3DatabaseFact]
+    public async Task ToolBalanceCountsOnlyConfirmedReturnsAndKeepsTheFinalZero()
+    {
+        await using var f=await Open();
+        var user=await ManualShift(f);
+        var (issue,line)=await ManualIssue(f,1,true);
+        await f.Login("HK_STAFF");
+        await f.Supplies.Receive(issue.DocumentId,new(Guid.NewGuid(),[new(line.LineId,1)]),Ct);
+        var tools=(await f.Supplies.List(f.Branch,user,Ct)).SelectMany(a=>a.ReusableItems!);
+        var mop=Assert.Single(tools,p=>p.ItemId==line.ItemId&&p.Status=="STAFF_HOLDING");
+        var request=await f.Supplies.RequestReturn(new(Guid.NewGuid(),0,1,"GOOD","Trả cây lau nhà",mop.PositionId,f.Warehouse),Ct);
+        var id=JsonSerializer.SerializeToElement(request).GetProperty("returnId").GetInt64();
+        var pending=(await f.Supplies.List(f.Branch,user,Ct)).SelectMany(a=>a.ReusableItems!);
+        Assert.Equal(mop,Assert.Single(pending,p=>p.PositionId==mop.PositionId));
+        await f.Login("STOREKEEPER");
+        await f.Supplies.ConfirmReturn(id,new(Guid.NewGuid(),1,"GOOD"),Ct);
+        await f.Login("HK_STAFF");
+        var confirmed=(await f.Supplies.List(f.Branch,user,Ct)).SelectMany(a=>a.ReusableItems!);
+        Assert.Equal(mop with{Quantity=0,Returned=1},Assert.Single(confirmed,p=>p.PositionId==mop.PositionId));
+    }
+
+    [V3DatabaseFact]
     public async Task ReusableCustodyAppearsOnceAcrossTwoManuallyReceivedShiftAllocations()
     {
         await using var f=await Open();var user=await ManualShift(f);
@@ -32,6 +53,10 @@ public sealed partial class V3IntegrationTests
         var visible=rows.SelectMany(a=>a.ReusableItems!).OrderBy(p=>p.PositionId).ToArray();
         Assert.Equal(positions.Select(p=>p.PositionId),visible.Select(p=>p.PositionId));
         Assert.Equal(positions.Sum(p=>p.Quantity),visible.Sum(p=>p.Quantity));
+        var mop=Assert.Single(visible,p=>p.Code=="CL-MOP"&&p.Status=="STAFF_HOLDING");
+        Assert.Equal(0,mop.InitialIssued);
+        Assert.Equal(3,mop.AdditionalIssued);
+        Assert.Equal(5,mop.Quantity);
         Assert.Equal(positions.Length,rows.Single(a=>a.AllocationId==second).ReusableItems!.Count);
         Assert.Equal(2,await f.Db.StaffSupplyAllocations.CountAsync(a=>a.AllocationId==first||a.AllocationId==second));
         Assert.False(await f.Db.StaffSupplyBalances.AnyAsync(b=>b.AllocationId==first||b.AllocationId==second));

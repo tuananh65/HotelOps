@@ -13,7 +13,7 @@ public sealed partial class InsightService
         var incidentView = await access.Allows("INCIDENT_VIEW", branchId, ct: ct);
         var now = clock.GetUtcNow().UtcDateTime;
         var rooms = from r in db.Rooms.AsNoTracking()
-            join v in db.VRoomReadinesses on r.RoomId equals v.RoomId
+            join v in RoomReadinessService.Effective(db) on r.RoomId equals v.RoomId
             where r.BranchId == branchId && r.IsActive select v;
         var cleaning = db.WorkItems.AsNoTracking().Where(w => w.BranchId == branchId && w.Kind == "CLEANING" && !WorkRules.Terminal.Contains(w.Status));
         var inspections = db.WorkItems.AsNoTracking().Where(w => w.BranchId == branchId && w.Kind == "INSPECTION" && !WorkRules.Terminal.Contains(w.Status));

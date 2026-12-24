@@ -95,6 +95,9 @@ public sealed partial class V3IntegrationTests
         await f.Supplies.Receive(issue.DocumentId,input,Ct);await f.Supplies.Receive(issue.DocumentId,input,Ct);
         Assert.Equal(2,transit.Quantity);Assert.Equal(count,await f.Db.StockMovements.CountAsync());
         Assert.Equal(2,await f.Db.ReusableMovements.Where(m=>m.DocumentLineId==line.LineId&&m.Kind=="RECEIPT").SumAsync(m=>m.Quantity));
+        var mop=Assert.Single((await f.Supplies.List(f.Branch,user,Ct)).SelectMany(a=>a.ReusableItems!),p=>p.ItemId==line.ItemId&&p.Status=="STAFF_HOLDING");
+        Assert.Equal(2,mop.AdditionalIssued);
+        Assert.Equal(0,mop.InitialIssued);
     }
 
     [V3DatabaseFact]
@@ -117,5 +120,11 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(ready,await f.Db.ReusablePositions.Where(p=>p.WarehouseId==f.Warehouse&&p.ItemId==line.ItemId&&p.Status=="READY").SumAsync(p=>p.Quantity));
         await f.Supplies.ConfirmReturn(id,new(Guid.NewGuid(),1,"DIRTY"),Ct);Assert.Equal(1,holding.Quantity);
         Assert.Equal("RETURN_EXCEEDS_REQUEST",(await Assert.ThrowsAsync<ApiException>(()=>f.Supplies.ConfirmReturn(id,new(Guid.NewGuid(),1,"DIRTY"),Ct))).Code);
+        await f.Login("HK_STAFF");
+        var mop=Assert.Single((await f.Supplies.List(f.Branch,user,Ct)).SelectMany(a=>a.ReusableItems!),p=>p.PositionId==holding.PositionId);
+        Assert.Equal(4,mop.AdditionalIssued);
+        Assert.Equal(3,mop.Returned);
+        Assert.Equal(0,mop.Used);
+        Assert.Equal(1,mop.Quantity);
     }
 }

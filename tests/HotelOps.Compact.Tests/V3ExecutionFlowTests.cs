@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
+using System.Text.Json;
 using Xunit;
 
 namespace HotelOps.Compact.Tests;
@@ -123,6 +124,88 @@ public sealed partial class V3IntegrationTests
     [V3DatabaseFact]
     public Task ExecutionMaintenanceReceivedMaterialsUsedOnceAndRemainderReturned()=>ExecutionMaintenance(true);
 
+    private static Task<long> StockedMaintenanceItem(Fixture f) =>
+        (from batch in f.Db.StockBatches
+         join profile in f.Db.ItemLifecycleProfiles on new { batch.BranchId, batch.ItemId } equals new { profile.BranchId, profile.ItemId }
+         join item in f.Db.InventoryItems on batch.ItemId equals item.ItemId
+         join category in f.Db.ReferenceValues on item.CategoryId equals category.ReferenceId
+         where batch.WarehouseId == f.Warehouse && batch.Status == "READY" && batch.WarehouseQuantity >= 5
+             && profile.Classification == "CONSUMABLE" && profile.ExpiryPolicy == "NONE"
+             && item.IsActive && category.Code == "MAINTENANCE" && category.IsActive
+         orderby batch.ItemId
+         select batch.ItemId).FirstAsync();
+
+    [V3DatabaseFact]
+    public async Task MaintenanceMaterialsSubmitOneRequestForIndependentStorekeeperApproval()
+    {
+        await using var f = await Open();
+        var technician = await ExecutionMaintenanceShift(f);
+        var work = new WorkItem
+        {
+            BranchId = f.Branch, DepartmentId = await f.Department(), Kind = "MAINTENANCE",
+            Status = "PENDING", WorkNo = "V3EXEC-" + Guid.NewGuid().ToString("N"),
+            Title = "Repair requiring multiple materials", CreatedBy = technician,
+            CreatedAt = f.Clock.GetUtcNow().UtcDateTime,
+            AssetId = await f.Db.Assets.Where(a => a.BranchId == f.Branch && a.IsActive).Select(a => a.AssetId).FirstAsync()
+        };
+        f.Db.WorkItems.Add(work);
+        await f.Db.SaveChangesAsync();
+        await f.Login("MAINTENANCE_SUPERVISOR");
+        await f.Work.Act(work.WorkId, "assign", new(Convert.ToBase64String(work.RowVersion), Guid.NewGuid(), UserId: technician), Ct);
+        await f.Login("MAINTENANCE_STAFF");
+        await f.Work.Act(work.WorkId, "accept", ExecutionAction(work), Ct);
+        var catalog = JsonSerializer.SerializeToElement(await f.Supplies.WorkMaterials(work.WorkId, Ct), JsonSerializerOptions.Web);
+        var items = catalog.GetProperty("items").EnumerateArray().ToArray();
+        Assert.All(items, row =>
+        {
+            Assert.Equal("MAINTENANCE", row.GetProperty("categoryCode").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(row.GetProperty("unit").GetString()));
+        });
+        var ids = items.Select(row => row.GetProperty("itemId").GetInt64()).ToArray();
+        var consumable = await StockedMaintenanceItem(f);
+        Assert.Contains(consumable, ids);
+        var reusable = await f.Db.ItemLifecycleProfiles.Where(p => p.BranchId == f.Branch &&
+            p.Classification == "REUSABLE" && ids.Contains(p.ItemId)).Select(p => p.ItemId).FirstAsync();
+        var other = await (from item in f.Db.InventoryItems
+                           join category in f.Db.ReferenceValues on item.CategoryId equals category.ReferenceId
+                           where item.IsActive && category.Code != "MAINTENANCE"
+                           select item.ItemId).FirstAsync();
+        Assert.DoesNotContain(other, ids);
+        async Task Reject(string code, params SupplyIssueQuantity[] lines)
+        {
+            var error = await Assert.ThrowsAsync<ApiException>(() =>
+                f.Supplies.RequestWorkMaterials(work.WorkId, new(Guid.NewGuid(), Lines: lines), Ct));
+            Assert.Equal(code, error.Code);
+        }
+        await Reject("INVALID_QUANTITY");
+        await Reject("INVALID_QUANTITY", new SupplyIssueQuantity(consumable, 0));
+        await Reject("INVALID_QUANTITY", new(consumable, 1), new(consumable, 2));
+        await Reject("INTEGER_QUANTITY_REQUIRED", new SupplyIssueQuantity(reusable, 0.5m));
+        await Reject("MATERIAL_ITEM_NOT_ELIGIBLE", new(consumable, 1), new(other, 1));
+        var stock = await f.Db.StockMovements.CountAsync();
+        var input = new WorkMaterialRequest(Guid.NewGuid(), Lines: [new(consumable, 2), new(reusable, 1)]);
+        await f.Supplies.RequestWorkMaterials(work.WorkId, input, Ct);
+        await f.Supplies.RequestWorkMaterials(work.WorkId, input, Ct);
+        var request = await f.Db.InventoryDocuments.SingleAsync(d => d.SourceWorkId == work.WorkId);
+        Assert.Equal("PENDING_APPROVAL", request.Status);
+        Assert.Null(request.ApprovedBy);
+        Assert.Equal(f.Warehouse, request.SourceWarehouseId);
+        Assert.Equal(work.DepartmentId, request.DepartmentId);
+        var saved = await f.Db.InventoryDocumentLines.Where(l => l.DocumentId == request.DocumentId).ToArrayAsync();
+        Assert.Equal(2, saved.Length);
+        Assert.Equal(2m, saved.Single(l => l.ItemId == consumable).RequestedQty);
+        Assert.Equal(1m, saved.Single(l => l.ItemId == reusable).RequestedQty);
+        var version = Convert.ToBase64String(request.RowVersion);
+        var denied = await Assert.ThrowsAsync<ApiException>(() => f.Documents.Act(request.DocumentId, "approve", new(version, Guid.NewGuid()), Ct));
+        Assert.Equal(403, denied.Status);
+        var keeper = await f.Login("STOREKEEPER");
+        Assert.True(await f.Db.Notifications.AnyAsync(n => n.DocumentId == request.DocumentId && n.RecipientUserId == keeper));
+        await f.Documents.Act(request.DocumentId, "approve", new(version, Guid.NewGuid()), Ct);
+        Assert.Equal("APPROVED", request.Status);
+        Assert.Equal(keeper, request.ApprovedBy);
+        Assert.Equal(stock, await f.Db.StockMovements.CountAsync());
+    }
+
     private static async Task ExecutionMaintenance(bool materials)
     {
         await using var f=await Open();using var storage=new ExecutionEvidence();var user=await ExecutionMaintenanceShift(f);
@@ -136,9 +219,7 @@ public sealed partial class V3IntegrationTests
         StaffSupplyBalance? balance=null;
         if(materials)
         {
-            var item=await (from b in f.Db.StockBatches join p in f.Db.ItemLifecycleProfiles on new{b.BranchId,b.ItemId} equals new{p.BranchId,p.ItemId}
-                where b.WarehouseId==f.Warehouse&&b.Status=="READY"&&b.WarehouseQuantity>=5&&p.Classification=="CONSUMABLE"&&p.ExpiryPolicy=="NONE" orderby b.ItemId select b.ItemId).FirstAsync();
-            var unit=await f.Db.InventoryItems.Where(i=>i.ItemId==item).Select(i=>i.BaseUnitId).SingleAsync();
+            var item=await StockedMaintenanceItem(f);
             await Assert.ThrowsAsync<ApiException>(()=>f.Documents.Create(new(f.Branch,"MATERIAL_REQUEST",work.DepartmentId,f.Warehouse,null,null,null,null,"Unscoped request",null),Ct));
             var materialRequest=new WorkMaterialRequest(Guid.NewGuid(),f.Warehouse,await f.Department(),item,5,"Materials for repair");
             var created=System.Text.Json.JsonSerializer.SerializeToElement(await f.Supplies.RequestWorkMaterials(work.WorkId,materialRequest,Ct));

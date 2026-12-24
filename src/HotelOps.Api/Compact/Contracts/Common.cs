@@ -40,10 +40,10 @@ public sealed record CreateDocumentRequest(long BranchId, [Required] string Kind
     long? SourceWorkId, string? SupplierName, string? Reason, DateOnly? ExpectedOn, Guid? OperationKey = null,
     long? DestinationBranchId = null, long? ReceivingRoomId = null);
 public sealed record DocumentLineRequest(string RowVersion, long ItemId, long UnitId,
-    decimal Quantity, decimal? UnitCost, long? SourceLineId, decimal? CountedQty = null);
+    decimal Quantity, decimal? UnitCost, long? SourceLineId, decimal? CountedQty = null, DateOnly? ExpiresOn = null);
 public sealed record DeriveDocumentRequest(string RowVersion, Guid OperationKey, string Kind,
     long? WarehouseId, string? Reason, IReadOnlyList<DerivedLineRequest> Lines);
-public sealed record DerivedLineRequest(long LineId, decimal Quantity);
+public sealed record DerivedLineRequest(long LineId, decimal Quantity, DateOnly? ExpiresOn = null);
 public sealed record MaintenanceFromIncidentRequest(string RowVersion,Guid OperationKey,[Required,StringLength(250)]string Title,DateTime? DueAt,string? Reason);
 public sealed record AssetActionRequest(string RowVersion, Guid OperationKey,
     [Required] string Reason, long? RoomId, long? LocationId, long? UserId, string? Condition);

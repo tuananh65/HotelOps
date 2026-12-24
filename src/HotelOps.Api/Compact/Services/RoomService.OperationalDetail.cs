@@ -37,7 +37,7 @@ public sealed partial class RoomService
             join b in db.Branches on r.BranchId equals b.BranchId
             join t in db.RoomTypes on r.RoomTypeId equals t.RoomTypeId
             join l in db.Locations on r.LocationId equals l.LocationId
-            join v in db.VRoomReadinesses on r.RoomId equals v.RoomId
+            join v in RoomReadinessService.Effective(db) on r.RoomId equals v.RoomId
             where r.RoomId==id&&r.BranchId==room.BranchId
             select new{r.RoomId,r.Code,r.BranchId,branch=b.Name,floor=l.Name,roomType=t.Name,t.Capacity,
                 r.OperationalStatus,r.TurnoverNo,r.IsActive,v.Readiness,v.IsOccupied,

@@ -17,7 +17,25 @@ public sealed partial class StaffSupplyService
                 && (keeper || row.ActorUserId==actor.Id)
             let closed=db.AuditLogs.Any(a=>a.EntityType=="MaterialReturn" && a.EntityKey==row.AuditId.ToString() && a.Action=="SHIFT_CLOSED")
             orderby row.AuditId descending
-            select new {row.AuditId,row.AfterJson,row.ActorUserId,user.FullName,closed}).ToArrayAsync(ct);
+            select new {row.AuditId,row.AfterJson,row.ActorUserId,row.OperationKey,user.FullName,closed}).ToArrayAsync(ct);
+        // Only the end-of-shift audit binds requests (including reusable items) to a duty.
+        var shifts = new Dictionary<(long UserId, Guid OperationKey), long>();
+        if (keeper)
+        {
+            var pending = await (from allocation in db.StaffSupplyAllocations.AsNoTracking()
+                join log in db.AuditLogs on allocation.AllocationId.ToString() equals log.EntityKey
+                where allocation.BranchId == branchId && allocation.Status != "CLOSED"
+                    && log.EntityType == "StaffSupplyAllocation" && log.Action == "SHIFT_RETURN_REQUESTED"
+                    && log.BranchId == branchId && log.ActorUserId == allocation.UserId
+                select new { allocation.AssignmentId, allocation.UserId, log.AfterJson }).ToArrayAsync(ct);
+            foreach (var shift in pending)
+            {
+                using var payload = JsonDocument.Parse(shift.AfterJson!);
+                if (!payload.RootElement.TryGetProperty("requests", out var keys)) continue;
+                foreach (var key in keys.EnumerateArray())
+                    shifts[(shift.UserId, key.GetGuid())] = shift.AssignmentId;
+            }
+        }
         var counts=await db.AuditLogs.AsNoTracking().Where(a=>a.BranchId==branchId && a.EntityType=="MaterialReturn"
             && a.Action=="CONFIRMED" && (keeper || db.AuditLogs.Any(r=>r.AuditId.ToString()==a.EntityKey && r.ActorUserId==actor.Id)))
             .Select(a=>new{a.EntityKey,a.AfterJson}).ToArrayAsync(ct);
@@ -32,7 +50,9 @@ public sealed partial class StaffSupplyService
             var itemName=request.PositionId!=null
                 ?await (from p in db.ReusablePositions join i in db.InventoryItems on p.ItemId equals i.ItemId where p.PositionId==request.PositionId select i.Name).SingleAsync(ct)
                 :await (from b in db.StaffSupplyBalances join i in db.InventoryItems on b.ItemId equals i.ItemId where b.BalanceId==request.BalanceId select i.Name).SingleAsync(ct);
-            result.Add(new{returnId=row.AuditId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,
+            long? assignmentId = row.ActorUserId is long userId && shifts.TryGetValue((userId, row.OperationKey), out var shiftId)
+                ? shiftId : null;
+            result.Add(new{returnId=row.AuditId,assignmentId,request.PositionId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,
                 userId=row.ActorUserId,employee=row.FullName,itemName,shiftClosed=row.closed,canConfirm=keeper&&!row.closed&&confirmed<request.Quantity});
         }
         return result;

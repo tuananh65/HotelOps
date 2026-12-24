@@ -40,11 +40,16 @@ public sealed partial class CatalogService(HotelOpsCompactDbContext db,Access ac
         if(!await access.Allows(spec.Read,branchId,ct:ct))await access.Require(spec.Write,spec.Scoped?branchId:null,ct:ct);
         page=Math.Max(1,page);size=Math.Clamp(size,1,100);
         var query=db.Set<T>().AsNoTracking();if(spec.Scoped)query=query.Where(x=>EF.Property<long>(x,"BranchId")==branchId);
-        if(typeof(T)==typeof(ReferenceValue))query=query.Where(x=>EF.Property<string>(x,"Kind")!="BRANCH_CONTACT");
+        if(typeof(T)==typeof(ReferenceValue))query=query.Where(x=>EF.Property<string>(x,"Kind")!="BRANCH_CONTACT"
+            && EF.Property<string>(x,"Kind")!=RoomCleaningTime.Kind);
         if(typeof(T)==typeof(Branch)&&!await access.Allows("MASTER_DATA_MANAGE",ct:ct))query=query.Where(x=>EF.Property<long>(x,"BranchId")==branchId);
         var key=db.Model.FindEntityType(typeof(T))!.FindPrimaryKey()!.Properties.Single().Name;
         var total=await query.CountAsync(ct);var rows=await query.OrderBy(x=>EF.Property<long>(x,key)).Skip((page-1)*size).Take(size).ToArrayAsync(ct);
         var records=rows.Select(Output.Record).ToArray();
+        if(rows is RoomType[] types){
+            var minutes=await RoomCleaningTime.ForTypes(db,branchId!.Value,types.Select(t=>t.RoomTypeId),ct);
+            records=types.Select(t=>RoomCleaningTime.Record(t,minutes[t.RoomTypeId])).ToArray();
+        }
         if(typeof(T)==typeof(Branch)){
             var codes=rows.Cast<Branch>().Select(b=>$"BRANCH-{b.BranchId}").ToArray();
             var contacts=await db.ReferenceValues.AsNoTracking().Where(v=>v.Kind=="BRANCH_CONTACT"&&codes.Contains(v.Code)).ToDictionaryAsync(v=>v.Code,ct);
@@ -66,6 +71,7 @@ public sealed partial class CatalogService(HotelOpsCompactDbContext db,Access ac
             if(typeof(T)==typeof(ReferenceValue)) await LockAssetTypes(ct);
             var row=id==null?new T():await db.Set<T>().FindAsync([id.Value],ct)??throw new ApiException(404,"NOT_FOUND");
             Output.Require(row is not ReferenceValue contactRow||contactRow.Kind!="BRANCH_CONTACT","USE_BRANCH_CONTACT_FORM",405);
+            Output.Require(row is not ReferenceValue setting || setting.Kind!=RoomCleaningTime.Kind,"FIELD_NOT_WRITABLE",400);
             // Operational levels are seeded in SQL and cannot be edited through catalog APIs.
             Output.Require(row is not ReferenceValue fixedRow || !FixedLevel(fixedRow.Kind),"FIXED_OPERATIONAL_REFERENCE",405);
             if(id==null)typeof(T).GetProperty("IsActive")?.SetValue(row,true);
@@ -75,7 +81,19 @@ public sealed partial class CatalogService(HotelOpsCompactDbContext db,Access ac
                 else branch.SetValue(row,branchId);}
             if(id!=null)Output.Version((byte[])typeof(T).GetProperty("RowVersion")!.GetValue(row)!,request.RowVersion??"");
             var entry=db.Entry(row);
+            int? cleaningMinutes=null;
+            if(row is RoomType currentType && id!=null){
+                cleaningMinutes=await RoomCleaningTime.ForType(db,currentType.BranchId,currentType.RoomTypeId,ct);
+                before=RoomCleaningTime.Record(currentType,cleaningMinutes.Value);
+            }
             foreach(var field in request.Fields.EnumerateObject()){
+                if(row is RoomType && field.Name.Equals(RoomCleaningTime.Field,StringComparison.OrdinalIgnoreCase)){
+                    var minutes=RoomCleaningTime.Validate(field.Value);
+                    // A duration-only edit must advance the room type's concurrency token.
+                    if(id!=null && minutes!=cleaningMinutes)entry.Property(nameof(RoomType.Name)).IsModified=true;
+                    cleaningMinutes=minutes;
+                    continue;
+                }
                 if(typeof(T)==typeof(Branch)&&field.Name.Equals("representativeName",StringComparison.OrdinalIgnoreCase))continue;
                 var property=typeof(T).GetProperties().SingleOrDefault(p=>string.Equals(p.Name,field.Name,StringComparison.OrdinalIgnoreCase));
                 Output.Require(property!=null && spec.Fields.Contains(property.Name),"FIELD_NOT_WRITABLE",400);
@@ -141,6 +159,7 @@ public sealed partial class CatalogService(HotelOpsCompactDbContext db,Access ac
             }
             Output.Require(row is not ReferenceValue requestedRow || !FixedLevel(requestedRow.Kind),"FIXED_OPERATIONAL_REFERENCE",405);
             Output.Require(row is not ReferenceValue reservedRow||reservedRow.Kind!="BRANCH_CONTACT","USE_BRANCH_CONTACT_FORM",405);
+            Output.Require(row is not ReferenceValue valueRow || !string.Equals(valueRow.Kind?.Trim(),RoomCleaningTime.Kind,StringComparison.OrdinalIgnoreCase),"FIELD_NOT_WRITABLE",400);
             if(row is Branch hotel){
                 Output.Require(!string.IsNullOrWhiteSpace(hotel.Code)&&!string.IsNullOrWhiteSpace(hotel.Name),"BRANCH_CODE_AND_NAME_REQUIRED",400);
                 hotel.Phone=hotel.Phone?.Trim();
@@ -182,8 +201,15 @@ public sealed partial class CatalogService(HotelOpsCompactDbContext db,Access ac
                 audit.Add("Branch",contactBranch.BranchId,"UPDATE_CONTACT",after:new{representativeName=name});
             }
             var key=Convert.ToInt64(entry.Property(entry.Metadata.FindPrimaryKey()!.Properties.Single().Name).CurrentValue);
-            audit.Add(typeof(T).Name,key,id==null?"CREATE":"UPDATE",spec.Scoped?branchId:null,before,Output.Record(row));
-            return (object)Output.Record(row);
+            var result=Output.Record(row);
+            if(row is RoomType savedType){
+                var minutes=cleaningMinutes??HousekeepingDispatchEvaluator.DefaultDurationMinutes;
+                if(before?.Fields[RoomCleaningTime.Field] is not int previous || previous!=minutes)
+                    await RoomCleaningTime.Save(db,savedType,minutes,ct);
+                result=RoomCleaningTime.Record(savedType,minutes);
+            }
+            audit.Add(typeof(T).Name,key,id==null?"CREATE":"UPDATE",spec.Scoped?branchId:null,before,result);
+            return (object)result;
         },ct);
     private static ResourceDto BranchOutput(Branch branch,ReferenceValue? contact){
         var fields=new Dictionary<string,object?>(Output.Record(branch).Fields);

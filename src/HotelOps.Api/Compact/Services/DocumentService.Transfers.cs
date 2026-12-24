@@ -65,6 +65,33 @@ public sealed partial class DocumentService
         return new{warehouses,items,units,balances};
     }
 
+    public async Task<object> TransferDestinations(long branchId, CancellationToken ct)
+    {
+        await access.RequireRolePermission("STOREKEEPER", "STOCK_TRANSFER_POST", branchId, ct);
+        await access.Require("INVENTORY_VIEW", branchId, ct: ct);
+        // Only expose destination names. Source stock and permissions stay local.
+        var destinations = from w in db.Warehouses.AsNoTracking()
+                           join b in db.Branches on w.BranchId equals b.BranchId
+                           where w.IsActive && b.IsActive && w.BranchId != branchId
+                           select new { w.WarehouseId, w.BranchId, w.Name };
+        var warehouses = await destinations.OrderBy(w => w.Name).ToArrayAsync(ct);
+        var dispatched = TransferMovements();
+        var requests = await (
+            from d in db.InventoryDocuments.AsNoTracking()
+            join source in db.Warehouses on d.SourceWarehouseId equals source.WarehouseId
+            join destination in destinations on d.DestinationWarehouseId equals destination.WarehouseId
+            where d.Kind == "TRANSFER_REQUEST" && d.BranchId == branchId && d.DestinationBranchId == destination.BranchId
+                && source.BranchId == branchId && source.IsActive
+                && d.Status == "APPROVED" && d.ApprovedBy != null && d.ClosedAt == null
+                && db.InventoryDocumentLines.Any(line => line.DocumentId == d.DocumentId && line.ApprovedQty > 0
+                    && line.ApprovedQty * line.ConversionFactor >
+                       -(dispatched.Where(m => m.SourceLineId == line.LineId).Sum(m => (decimal?)m.SignedBaseQty) ?? 0))
+            orderby d.DocumentId descending
+            select new { d.DocumentId, d.SourceWarehouseId, d.DestinationWarehouseId, d.DestinationBranchId, d.Reason }
+        ).ToArrayAsync(ct);
+        return new { warehouses, requests };
+    }
+
     private async Task ValidateTransferCreate(CreateDocumentRequest r,CancellationToken ct)
     {
         var destination=r.DestinationBranchId??r.BranchId;
@@ -74,6 +101,8 @@ public sealed partial class DocumentService
             Output.Require(r.DepartmentId==null&&r.SourceWorkId==null&&r.SourceDocumentId==null,"TRANSFER_REQUEST_LINKS_INVALID",400);
         }else{
             await access.RequireRolePermission("STOREKEEPER","STOCK_TRANSFER_POST",r.BranchId,ct);
+            if(r.Kind=="TRANSFER")
+                Output.Require(r.SourceWarehouseId!=null&&r.DestinationWarehouseId!=null&&r.SourceWarehouseId!=r.DestinationWarehouseId,"WAREHOUSE_UNAVAILABLE",400);
             if(r.Kind=="TRANSFER"&&destination!=r.BranchId){
                 var source=await db.InventoryDocuments.SingleOrDefaultAsync(x=>x.DocumentId==r.SourceDocumentId,ct);
                 Output.Require(source!=null&&source.Kind=="TRANSFER_REQUEST"&&source.Status=="APPROVED"&&source.ApprovedBy!=null&&source.ClosedAt==null
@@ -119,11 +148,23 @@ public sealed partial class DocumentService
             &&line.ConversionFactor==(unit.ReferenceId==item!.BaseUnitId?1:unit.ConversionFactor)&&line.ConversionFactor>0,"UNIT_MISMATCH");
     }
 
+    private sealed class TransferMovement
+    {
+        public long? SourceLineId { get; init; }
+        public decimal SignedBaseQty { get; init; }
+    }
+
+    private IQueryable<TransferMovement> TransferMovements() =>
+        from m in db.StockMovements.AsNoTracking()
+        join l in db.InventoryDocumentLines on m.LineId equals l.LineId
+        join d in db.InventoryDocuments on l.DocumentId equals d.DocumentId
+        where d.Kind == "TRANSFER"
+        select new TransferMovement { SourceLineId = l.SourceLineId, SignedBaseQty = m.SignedBaseQty };
+
     private async Task<decimal> TransferRemaining(InventoryDocumentLine line,CancellationToken ct)
     {
-        var dispatched=await (from m in db.StockMovements join l in db.InventoryDocumentLines on m.LineId equals l.LineId
-            join d in db.InventoryDocuments on l.DocumentId equals d.DocumentId
-            where l.SourceLineId==line.LineId&&d.Kind=="TRANSFER" select (decimal?)m.SignedBaseQty).SumAsync(ct)??0;
+        var dispatched = await TransferMovements().Where(m => m.SourceLineId == line.LineId)
+            .SumAsync(m => (decimal?)m.SignedBaseQty, ct) ?? 0;
         return Math.Max(0,(line.ApprovedQty??0)+dispatched/line.ConversionFactor);
     }
 

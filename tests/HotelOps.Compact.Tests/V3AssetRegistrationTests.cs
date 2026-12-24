@@ -14,7 +14,7 @@ namespace HotelOps.Compact.Tests;
 
 public sealed partial class V3IntegrationTests
 {
-    private static AssetService AssetServiceFor(Fixture f)=>new(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock);
+    private static AssetService AssetServiceFor(Fixture f)=>new(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,f.Work);
     private static CatalogService AssetCatalogFor(Fixture f)=>new(f.Db,f.Access,f.Atomic,f.Audit,new LowStockService(f.Db,f.Notifications,f.Clock));
     private static async Task<AssetRegistrationPlan> AssetPlan(Fixture f,int quantity=1,bool target=false)=>new(f.Branch,
         await f.Db.ReferenceValues.Where(t=>t.Kind=="ASSET_TYPE"&&t.IsActive).Select(t=>t.ReferenceId).FirstAsync(),[await f.Room()],quantity,target);

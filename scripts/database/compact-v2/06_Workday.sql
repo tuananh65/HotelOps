@@ -69,7 +69,7 @@ INSERT workday_shifts(branch_id,department_id,role_id,name,start_minute,end_minu
  ('HK','DEMO_HOUSEKEEPER',N'Buồng phòng • đêm',0,480,4),('HK','DEMO_HOUSEKEEPER',N'Buồng phòng • sáng',480,960,4),('HK','DEMO_HOUSEKEEPER',N'Buồng phòng • chiều',960,1440,4),
  ('ENG','DEMO_MANAGER',N'Trưởng kỹ thuật • sáng',480,690,1),('ENG','DEMO_MANAGER',N'Trưởng kỹ thuật • chiều',780,1020,1),
  ('ENG','DEMO_TECHNICIAN',N'Kỹ thuật • sáng',480,690,3),('ENG','DEMO_TECHNICIAN',N'Kỹ thuật • chiều',780,1020,3),
- ('STORE','STOREKEEPER',N'Kho • sáng',480,690,1),('STORE','STOREKEEPER',N'Kho • chiều',780,1020,1),
+ ('STORE','STOREKEEPER',N'Kho • sáng',480,690,1),
  ('FO','RECEPTION',N'Lễ tân • đêm',0,480,1),('FO','RECEPTION',N'Lễ tân • sáng',480,960,1),('FO','RECEPTION',N'Lễ tân • chiều',960,1440,1)
  )v(department,role,name,start_minute,end_minute,capacity)
  JOIN departments d ON d.code=v.department JOIN branches b ON b.branch_id=d.branch_id AND b.code IN ('DEMO-SG','DEMO-DN')

@@ -29,14 +29,14 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
     {
         var manages=await ReadScope(branch,ct);
         Output.Require(date.Year is >=2000 and <=2100,"INVALID_WORKDAY_DATE",400);
-        await expiry.Synchronize(ct);
+        var sync = await expiry.SynchronizeSchedule(ct);
         var start=date.AddDays(-(((int)date.DayOfWeek+6)%7));var end=start.AddDays(7);var carryDate=start.AddDays(-1);
         var shifts=await (from s in db.WorkdayShifts.AsNoTracking() join d in db.Departments on s.DepartmentId equals d.DepartmentId
             join r in db.Roles on s.RoleId equals r.RoleId where s.BranchId==branch
             orderby d.Name,s.RoleId,s.StartMinute select new {s.ShiftId,s.DepartmentId,department=d.Name,s.RoleId,role=r.Name,roleCode=r.Code,requiresFloorPair=r.Code=="HK_STAFF",s.Name,s.StartMinute,s.EndMinute,s.Capacity,s.IsActive,s.RowVersion}).ToArrayAsync(ct);
         var assignments=await (from a in db.WorkdayAssignments.AsNoTracking() join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
             join u in db.Users on a.UserId equals u.UserId where s.BranchId==branch && (a.WorkDate>=start || (a.WorkDate==carryDate && s.EndMinute>1440)) && a.WorkDate<end && (manages||a.UserId==actor.Id)
-            orderby a.WorkDate,s.StartMinute,u.FullName select new {a.AssignmentId,a.ShiftId,a.UserId,u.FullName,a.WorkDate,a.Status,a.StartedAt,a.EndedAt,a.RowVersion,
+            orderby a.WorkDate,s.StartMinute,u.FullName select new {a.AssignmentId,a.ShiftId,a.UserId,u.FullName,u.EmployeeCode,a.WorkDate,a.Status,a.StartedAt,a.EndedAt,a.RowVersion,
                 a.FirstFloorLocationId,a.SecondFloorLocationId,
                 floorPairLabel=a.FirstFloorLocationId==null ? "Chưa ghi nhận tầng phụ trách" :
                     db.Locations.Where(l=>l.LocationId==a.FirstFloorLocationId).Select(l=>l.Name).FirstOrDefault()
@@ -65,7 +65,9 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         }
         var zone=await db.Branches.Where(b=>b.BranchId==branch).Select(b=>b.Timezone).SingleAsync(ct);
         var local=TimeZoneInfo.ConvertTime(clock.GetUtcNow(),TimeZoneInfo.FindSystemTimeZoneById(zone));
-        return new {weekStart=start,today=DateOnly.FromDateTime(local.DateTime),currentMinute=local.Hour*60+local.Minute,timezone=zone,canManage=manages,shifts,assignments,active,pendingReconciliations};
+        var startBlocks = assignments.Where(a => a.Status == "PLANNED" && sync.Blocks.ContainsKey(a.AssignmentId))
+            .ToDictionary(a => a.AssignmentId, a => sync.Blocks[a.AssignmentId]);
+        return new {weekStart=start,today=DateOnly.FromDateTime(local.DateTime),currentMinute=local.Hour*60+local.Minute,timezone=zone,canManage=manages,shifts,assignments,startBlocks,active,pendingReconciliations};
     }
     public async Task<object> Candidates(long shiftId,DateOnly date,CancellationToken ct)
     {
@@ -140,12 +142,13 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
             await supplies.End(id,request.OperationKey,ct);
             row.Status="ENDED";row.EndedAt=Now;
         }else if(command=="cancel"){
-            Output.Require(row.Status=="PLANNED","ONLY_PLANNED_SHIFT_CAN_CANCEL");Output.Reason(request.Reason);row.Status="CANCELLED";
+            RequireCancellable(row);Output.Reason(request.Reason);row.Status="CANCELLED";
         }else throw new ApiException(400,"UNKNOWN_SHIFT_ACTION");
         Event(row,command.ToUpperInvariant(),request.OperationKey,request.Reason);
         audit.Add("Workday",id,command.ToUpperInvariant(),shift.BranchId,before,Output.Record(row),request.OperationKey);
         await db.SaveChangesAsync(ct);return (object)Output.Record(row);
     },ct);
+    private static void RequireCancellable(WorkdayAssignment row) => Output.Require(row.Status=="PLANNED","ONLY_PLANNED_SHIFT_CAN_CANCEL");
     private void Event(WorkdayAssignment row,string action,Guid key,string? reason)=>db.WorkdayEvents.Add(new(){AssignmentId=row.AssignmentId,ActorUserId=actor.Id,Action=action,OperationKey=key,Reason=reason,OccurredAt=Now});
     public async Task<object> History(long id,CancellationToken ct)
     {
@@ -161,7 +164,7 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
                 a.Action==ShiftExpiryService.ExpiredWithoutStartAction
                     ?"Hệ thống đóng ca chưa bắt đầu vì đã quá giờ kết thúc 1 giờ; không ghi nhận thời gian làm việc."
                     :a.Action==ShiftExpiryService.AutomaticStartAction?"Hệ thống tự kích hoạt ca trong giờ được phân; không cần thao tác bắt đầu ca."
-                    :"Hệ thống tự động kết thúc ca khi hết giờ làm việc.","Hệ thống")).ToArrayAsync(ct);
+                    :"Hệ thống tự động đóng ca đã hết giờ. Giờ kết thúc được ghi theo lịch.","Hệ thống")).ToArrayAsync(ct);
         return manual.Concat(automatic).OrderBy(h=>h.OccurredAt).ToArray();
     }
     private sealed record ShiftHistory(long EventId,string Action,DateTime OccurredAt,string? Reason,string Actor);

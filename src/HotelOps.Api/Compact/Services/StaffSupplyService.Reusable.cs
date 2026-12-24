@@ -1,3 +1,5 @@
+using System.Text.Json;
+using HotelOps.Api.Compact.Contracts;
 using HotelOps.Api.Compact.Entities;
 using HotelOps.Api.Compact.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +7,66 @@ using Microsoft.EntityFrameworkCore;
 namespace HotelOps.Api.Compact.Services;
 public sealed partial class StaffSupplyService
 {
+    private async Task<StaffReusableBalanceDto[]> ReusableBalances(StaffSupplyAllocation allocation,CancellationToken ct)
+    {
+        var positions=db.ReusablePositions.AsNoTracking().Where(p=>p.BranchId==allocation.BranchId
+            &&p.UserId==allocation.UserId&&(p.Status=="STAFF_HOLDING"||p.Status=="DIRTY"||p.Status=="DAMAGED"));
+        var balances=await (from p in positions
+            join i in db.InventoryItems on p.ItemId equals i.ItemId
+            orderby i.Name,p.Status
+            select new StaffReusableBalanceDto(p.PositionId,p.ItemId,i.Code,i.Name,p.Status,p.Quantity)).ToArrayAsync(ct);
+        if(balances.Length==0)return [];
+
+        // Positions persist across shifts. Only movements in this assignment contribute to the counters.
+        var shift=await db.WorkdayAssignments.AsNoTracking()
+            .Where(a=>a.AssignmentId==allocation.AssignmentId&&a.UserId==allocation.UserId)
+            .Select(a=>new{a.StartedAt,a.EndedAt}).SingleAsync(ct);
+        var start=shift.StartedAt??allocation.CreatedAt;
+        var movements=db.ReusableMovements.AsNoTracking().Where(m=>m.BranchId==allocation.BranchId
+            &&m.OccurredAt>=start&&(shift.EndedAt==null||m.OccurredAt<=shift.EndedAt));
+        var audits=db.AuditLogs.AsNoTracking().Where(a=>a.BranchId==allocation.BranchId);
+        // A warehouse handover to IN_TRANSIT is not a receipt. Older shifts handed tools directly to staff.
+        var incoming=await (from m in movements
+            join target in positions on m.DestinationPositionId equals target.PositionId
+            join source in db.ReusablePositions on m.SourcePositionId equals source.PositionId
+            where target.Status=="STAFF_HOLDING"&&(m.Kind=="RECEIPT"||source.WarehouseId!=null&&source.Status=="READY")
+            select new{
+                target.PositionId,m.Quantity,
+                Receipt=audits.Where(a=>a.EntityType=="MaterialReceipt"&&a.Action=="RECEIVED"
+                    &&a.ActorUserId==allocation.UserId&&a.OperationKey==m.OperationKey).Select(a=>a.AfterJson).FirstOrDefault(),
+                InitialHandover=m.Kind=="HANDOVER"&&audits.Any(a=>a.EntityType=="StaffSupplyAllocation"
+                    &&a.EntityKey==allocation.AllocationId.ToString()&&a.Action=="REUSABLE_INITIAL_HANDOVER"&&a.OperationKey==m.OperationKey),
+                Request=(from line in db.InventoryDocumentLines
+                    join issue in db.InventoryDocuments on line.DocumentId equals issue.DocumentId
+                    join a in audits on issue.SourceDocumentId.ToString() equals a.EntityKey
+                    where line.LineId==m.DocumentLineId&&issue.BranchId==allocation.BranchId&&issue.Kind=="ISSUE"
+                        &&a.EntityType=="PersonalMaterialRequest"&&a.Action=="REQUESTED"&&a.ActorUserId==allocation.UserId
+                    select a.AfterJson).FirstOrDefault()
+            }).ToArrayAsync(ct);
+        var received=incoming.Where(m=>m.Receipt==null||JsonSerializer.Deserialize<ReceiptSnapshot>(m.Receipt)?.AllocationId==allocation.AllocationId)
+            .ToLookup(m=>m.PositionId,m=>new{m.Quantity,Initial=m.InitialHandover||m.Request!=null&&IsInitialPersonalReceipt(m.Request)});
+        var outflows=await (from m in movements
+            join source in positions on m.SourcePositionId equals source.PositionId
+            join target in db.ReusablePositions on m.DestinationPositionId equals target.PositionId
+            where target.Status!="WRITTEN_OFF"&&(target.WarehouseId!=null||target.RoomId!=null&&target.Status=="IN_USE")
+            group new{m.Quantity,target.WarehouseId} by source.PositionId into g
+            select new{
+                PositionId=g.Key,
+                Used=g.Sum(m=>m.WarehouseId==null?m.Quantity:0),
+                Returned=g.Sum(m=>m.WarehouseId!=null?m.Quantity:0)
+            }).ToDictionaryAsync(m=>m.PositionId,ct);
+        return balances.Select(p=>{
+            var entries=received[p.PositionId];
+            var totals=outflows.GetValueOrDefault(p.PositionId);
+            return p with{
+                InitialIssued=entries.Where(m=>m.Initial).Sum(m=>m.Quantity),
+                AdditionalIssued=entries.Where(m=>!m.Initial).Sum(m=>m.Quantity),
+                Used=totals?.Used??0,
+                Returned=totals?.Returned??0
+            };
+        }).Where(p=>p.Quantity>0||p.Used>0||p.Returned>0).ToArray();
+    }
+
     private async Task AllocateReusableForTask(StaffSupplyAllocation allocation,long workId,int capacity,Guid key,CancellationToken ct)
     {
         // Work identity, not the caller's retry key, owns the one placement.

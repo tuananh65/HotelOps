@@ -66,10 +66,9 @@ public sealed partial class V3IntegrationTests
         Assert.False(await f.Db.StaffSupplyAllocations.AnyAsync(a=>a.AssignmentId==day.AssignmentId,Ct));
         var preview=JsonSerializer.SerializeToElement(await PersonalRequests(f).RefillOptions(f.Branch,Ct,true,f.Work));
         var kit=preview.GetProperty("kit");Assert.Equal(12,kit.GetProperty("Lines").GetArrayLength());
-        var route=LinenFixtureRoute(preview);
         var submitted=JsonSerializer.SerializeToElement(await PersonalRequests(f).RequestPersonalMaterials(new(f.Branch,f.Warehouse,
             kit.GetProperty("Lines").EnumerateArray().Select(l=>new SupplyIssueQuantity(l.GetProperty("ItemId").GetInt64(),l.GetProperty("Quantity").GetDecimal())).ToArray(),
-            "Initial request with no physical stock",Guid.NewGuid(),true,kit.GetProperty("Version").GetString(),LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type),Ct,f.Work));
+            "Initial request with no physical stock",Guid.NewGuid(),true,kit.GetProperty("Version").GetString()),Ct,f.Work));
         var doc=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==submitted.GetProperty("documentId").GetInt64(),Ct);
         await f.Login("STOREKEEPER");await f.Documents.Act(doc.DocumentId,"approve",new(Convert.ToBase64String(doc.RowVersion),Guid.NewGuid()),Ct);
         var stock=await f.Db.StockMovements.CountAsync(Ct);

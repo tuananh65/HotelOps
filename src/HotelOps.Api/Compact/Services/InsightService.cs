@@ -28,7 +28,7 @@ public sealed partial class InsightService(HotelOpsCompactDbContext db,Access ac
         TaskWindow? taskWindow=null;
         // A dashboard grant does not grant access to the underlying operational domains.
         object? rooms=null,work=null,stock=null;
-        if(await access.Allows("ROOM_VIEW",branchId,ct:ct))rooms=await db.VRoomReadinesses.Where(x=>x.BranchId==branchId).GroupBy(x=>new{Readiness=x.OperationalStatus=="RESERVED"?"RESERVED":x.Readiness,x.IsOccupied}).Select(g=>new{g.Key.Readiness,g.Key.IsOccupied,Count=g.Count()}).ToArrayAsync(ct);
+        if(await access.Allows("ROOM_VIEW",branchId,ct:ct))rooms=await RoomReadinessService.Effective(db).Where(x=>x.BranchId==branchId).GroupBy(x=>new{Readiness=x.OperationalStatus=="RESERVED"?"RESERVED":x.Readiness,x.IsOccupied}).Select(g=>new{g.Key.Readiness,g.Key.IsOccupied,Count=g.Count()}).ToArrayAsync(ct);
         var operationalTasks= !await access.HasRole("OPERATION_MANAGER",branchId,ct)&&await access.Allows("TASK_VIEW",branchId,ct:ct);
         if(operationalTasks){
             var query=db.WorkItems.AsNoTracking().Where(x=>x.BranchId==branchId&&x.Kind=="OPERATIONAL");
@@ -63,15 +63,20 @@ public sealed partial class InsightService(HotelOpsCompactDbContext db,Access ac
         foreach(var kind in new[]{"CLEANING","INSPECTION","REWORK","MAINTENANCE","INCIDENT","INTERNAL_REQUEST"}){
             if(!await access.Allows(WorkRules.Permission(kind,"read"),branchId,ct:ct))continue;
             var domain=active.Where(w=>w.Kind==kind);
-            monitoring.Add(new{kind,active=await domain.CountAsync(ct),overdue=await domain.CountAsync(w=>w.DueAt<now,ct)});
-            attention.AddRange(await domain.Where(w=>w.DueAt<now).OrderBy(w=>w.DueAt).ThenBy(w=>w.WorkId).Take(5)
+            var overdue=WorkRules.Overdue(domain,now);
+            monitoring.Add(new{kind,active=await domain.CountAsync(ct),overdue=await overdue.CountAsync(ct)});
+            attention.AddRange(await overdue.OrderBy(w=>w.DueAt).ThenBy(w=>w.WorkId).Take(5)
                 .Select(w=>new{w.WorkId,w.WorkNo,w.Kind,w.Title,w.Status,w.DueAt}).ToArrayAsync(ct));
         }
         object? assets=null;
         if(await access.Allows("ASSET_VIEW",branchId,ct:ct))assets=await db.Assets.AsNoTracking().Where(a=>a.BranchId==branchId&&a.IsActive)
             .GroupBy(a=>a.ConditionCode).Select(g=>new{condition=g.Key,count=g.Count()}).ToArrayAsync(ct);
+        var overdueMaterials = materials && await access.HasRole("OPERATION_MANAGER",branchId,ct)
+            ? await MaterialApprovalDeadline.Overdue(db, now).Where(d => d.BranchId == branchId)
+                .OrderBy(d => d.DueAt).ThenBy(d => d.DocumentId).Take(5).ToArrayAsync(ct)
+            : null;
         var actionCenter=await ActionCenter(branchId,now,ct);
-        return new{branchId,rooms,work,taskWindow,stock,scheduling,monitoring,attention,assets,actionCenter,operations=new{
+        return new{branchId,rooms,work,taskWindow,stock,scheduling,monitoring,attention,overdueMaterials,assets,actionCenter,operations=new{
             activeTasks=tasks?(int?)await active.CountAsync(w=>w.Kind=="OPERATIONAL",ct):null,
             overdueTasks=tasks?(int?)await active.CountAsync(w=>w.Kind=="OPERATIONAL"&&w.DueAt<now,ct):null,
             pendingRequests=requests?(int?)await active.CountAsync(w=>w.Kind=="INTERNAL_REQUEST"&&(w.Status=="SUBMITTED"||w.Status=="PENDING_ACCEPTANCE"),ct):null,
@@ -99,7 +104,7 @@ public sealed partial class InsightService(HotelOpsCompactDbContext db,Access ac
         }
         if(report=="rooms"){
             await access.Require("ROOM_VIEW",branchId,ct:ct);
-            return await (from r in db.Rooms.AsNoTracking() join v in db.VRoomReadinesses on r.RoomId equals v.RoomId
+            return await (from r in db.Rooms.AsNoTracking() join v in RoomReadinessService.Effective(db) on r.RoomId equals v.RoomId
                 where r.BranchId==branchId orderby r.Code
                 select new{r.Code,r.OperationalStatus,v.Readiness,v.IsOccupied}).Take(10000).ToArrayAsync(ct);
         }

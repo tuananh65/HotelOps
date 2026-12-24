@@ -6,6 +6,25 @@ public static partial class NotificationText
 {
     [GeneratedRegex(@"\b(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})\b")]
     private static partial Regex Identifiers();
+    public static string RoomIssue(string stage, string actor, string title)
+    {
+        var action = stage switch
+        {
+            "ROOM_ISSUE_REPORTED" or "PENDING_SUPERVISOR" => "đã gửi báo cáo cho giám sát",
+            "ROOM_ISSUE_APPROVED" => "đã xác nhận sự cố",
+            "ROOM_ISSUE_REJECTED" or "REJECTED" => "đã từ chối báo cáo",
+            "ROOM_ISSUE_REPAIR_REQUESTED" or "PENDING_MAINTENANCE_SUPERVISOR" => "đã chuyển cho bộ phận bảo trì",
+            "ROOM_ISSUE_REPAIR_CREATED" or "IN_PROGRESS" => "đã cập nhật công việc sửa chữa",
+            "ROOM_ISSUE_MATERIAL_REQUESTED" or "PENDING_STOREKEEPER" => "đã chuyển yêu cầu cho thủ kho",
+            "ROOM_ISSUE_INSPECTION_REQUESTED" or "PENDING_REINSPECTION" => "đã xử lý sự cố, cần kiểm tra lại phòng",
+            "ROOM_ISSUE_INSPECTION_PASSED" or "COMPLETED" => "đã xác nhận kiểm tra đạt",
+            "ROOM_ISSUE_INSPECTION_FAILED" or "REWORK_REQUIRED" => "đã yêu cầu khắc phục lại",
+            "ACCEPTED" => "đã tiếp nhận sự cố",
+            _ => "đã cập nhật sự cố"
+        };
+        return $"{actor} {action} · {title}";
+    }
+
     public static string Title(string type,string title)
     {
         var subject=Identifiers().Replace(title,"").Trim(' ','·','-');

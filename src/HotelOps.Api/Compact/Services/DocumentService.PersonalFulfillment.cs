@@ -45,7 +45,8 @@ public sealed partial class DocumentService
         db.AuditLogs.AnyAsync(a=>a.EntityType=="PersonalMaterialRequest"&&a.Action=="REQUESTED"
             &&a.EntityKey==request.DocumentId.ToString()&&a.ActorUserId==request.CreatedBy&&a.BranchId==request.BranchId,ct);
 
-    private async Task<object> ConfirmPersonalIssue(long id,ActionRequest input,CancellationToken ct)
+    private async Task<object> ConfirmPersonalIssue(long id,ActionRequest input,CancellationToken ct,
+        IReadOnlyDictionary<long,decimal>? quantities=null)
     {
         Output.Key(input.OperationKey);await StaffSupplyService.Lock(db,ct);
         var source=await Load(id,"confirm-issue",ct);
@@ -57,7 +58,9 @@ public sealed partial class DocumentService
         Output.Require(source.ApprovedBy!=null&&source.Status is "APPROVED" or "PARTIALLY_ISSUED"&&source.ClosedAt==null,"APPROVED_REQUEST_REQUIRED");
         var selected=new List<InventoryDocumentLine>();
         foreach(var line in await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct)){
-            var quantity=await Remaining(source,line,"ISSUE",ct);
+            var remaining=await Remaining(source,line,"ISSUE",ct);
+            var quantity=quantities==null?remaining:quantities[line.ItemId];
+            Output.Require(quantity<=remaining,"SOURCE_QUANTITY_EXCEEDED");
             if(quantity>0)selected.Add(new InventoryDocumentLine{BranchId=source.BranchId,LineNo=selected.Count+1,
                 ItemId=line.ItemId,UnitId=line.UnitId,UnitKind=line.UnitKind,ConversionFactor=line.ConversionFactor,ActualQty=quantity,UnitCost=line.UnitCost,SourceLineId=line.LineId});
         }
@@ -70,6 +73,8 @@ public sealed partial class DocumentService
         await db.SaveChangesAsync(ct);
         await Event(issue,"CREATED",Guid.NewGuid(),issue.Reason,ct);
         await Post(issue,selected.ToArray(),input,ct);
+        // Two successive partial issues may leave the same status. Invalidate older quantity previews.
+        if(quantities!=null)db.Entry(source).Property(d=>d.Status).IsModified=true;
         await db.SaveChangesAsync(ct);
         await Event(issue,"POST",input.OperationKey,null,ct);
         await Event(source,"ISSUE_CONFIRMED",input.OperationKey,null,ct);

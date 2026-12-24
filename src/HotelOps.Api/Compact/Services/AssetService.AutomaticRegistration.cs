@@ -70,6 +70,7 @@ public sealed partial class AssetService
     public Task<object> RegisterAutomatic(ConfirmAssetRegistration input,CatalogService catalogs,CancellationToken ct)=>atomic.Run(async()=>{
         await access.Require("ASSET_MANAGE",input.Plan.BranchId,ct:ct);Output.Key(input.OperationKey);
         if(input.Plan.RoomIds.Count>0)await access.Require("ROOM_VIEW",input.Plan.BranchId,ct:ct);
+        if(input.Plan.RoomIds.Count>0&&input.Plan.Condition=="FAULTY")await StaffSupplyService.Lock(db,ct);
         await AssetIdentity.Lock(db,ct);
         var hash=PlanHash(input);
         var previous=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="AutomaticAssetRegistration"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
@@ -84,8 +85,7 @@ public sealed partial class AssetService
                 departmentId=row.DepartmentId,conditionCode=p.Condition,serialNumber=string.IsNullOrWhiteSpace(p.SerialNumber)?null:p.SerialNumber.Trim(),p.PurchasedOn,p.WarrantyUntil});
             var saved=(ResourceDto)await catalogs.Save("assets",null,p.BranchId,new(fields),ct);var id=Convert.ToInt64(saved.Fields["assetId"]);
             ids.Add(id);codes.Add(code);
-            db.AssetEvents.Add(new AssetEvent{AssetId=id,BranchId=p.BranchId,EventType="REGISTER",ToRoomId=row.RoomId,ToLocationId=p.LocationId,
-                NewCondition=p.Condition,ActorUserId=actor.Id,OperationKey=input.OperationKey,OccurredAt=clock.GetUtcNow().UtcDateTime,Note="Registered existing or installed physical asset"});
+            await RecordRegistration(id,input.OperationKey,ct);
         }
         audit.Add("AutomaticAssetRegistration",p.BranchId,"REGISTER",p.BranchId,after:new AutomaticAssetReceipt(hash,ids.ToArray(),codes.ToArray()),key:input.OperationKey);
         await db.SaveChangesAsync(ct);return (object)new{assetIds=ids,assetCodes=codes,alreadyApplied=false};

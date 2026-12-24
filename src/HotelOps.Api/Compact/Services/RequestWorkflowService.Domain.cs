@@ -55,7 +55,16 @@ public sealed partial class RequestWorkflowService
             &&await db.WorkEvents.AnyAsync(e=>e.BranchId==root.BranchId&&e.ActorUserId==actor.Id&&e.EventType=="REPLACEMENT_INSTALLED"
                 &&db.WorkItems.Any(w=>w.WorkId==e.WorkId&&w.Kind=="MAINTENANCE"&&w.Result=="PASS"&&w.Status=="COMPLETED"
                     &&(w.WorkId==root.WorkId||w.ParentWorkId==(parentRequestId??root.WorkId))),ct);
-        Output.Require(!await access.HasRole("OPERATION_MANAGER",root.BranchId,ct)||installedByManager,"OM_REQUEST_READ_ONLY",403);
+        var reportedByAssetChange = actorRole == "OPERATION_MANAGER" && action == "report"
+            && root.Kind == "INCIDENT" && root.CreatedBy == actor.Id && root.RoomId != null && root.AssetId != null
+            && type == "ROOM_EQUIPMENT_DAMAGE" && status == "PENDING_SUPERVISOR" && queueRole == "HOUSEKEEPING_SUPERVISOR"
+            && await access.Allows("ASSET_MANAGE", root.BranchId, ct: ct)
+            && await db.Assets.AnyAsync(a => a.AssetId == root.AssetId && a.BranchId == root.BranchId && a.RoomId == root.RoomId
+                && a.IsActive && a.ConditionCode == "FAULTY", ct)
+            && await db.WorkEvents.AnyAsync(e => e.WorkId == root.WorkId && e.ActorUserId == actor.Id
+                && e.EventType == "ROOM_ISSUE_REPORTED" && e.OperationKey == key, ct)
+            && await db.RoomBlocks.AnyAsync(b => b.SourceWorkId == root.WorkId && b.RoomId == root.RoomId && b.ReleasedAt == null, ct);
+        Output.Require(!await access.HasRole("OPERATION_MANAGER",root.BranchId,ct)||installedByManager||reportedByAssetChange,"OM_REQUEST_READ_ONLY",403);
         Output.Require(await access.HasRole(actorRole,root.BranchId,ct),"REQUEST_ACTOR_ROLE_REQUIRED",403);
         if(action is "reject" or "rework" or "fail")Output.Reason(reason);
         var hash=Hash(new{root.WorkId,type,status,queueRole,action,actorRole,reason,parentRequestId,documentId});

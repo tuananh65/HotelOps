@@ -89,8 +89,14 @@ public sealed partial class DocumentService
             .Select(g => new StaffIssueGroup { DocumentId = g.Key.DocumentId, DocumentNo = g.Key.DocumentNo,
                 OperationKey = g.Key.OperationKey, RecipientId = g.Key.RecipientId, Recipient = g.Key.Recipient,
                 WarehouseId = g.Key.WarehouseId, Warehouse = g.Key.Warehouse, CreatedAt = g.Min(x => x.OccurredAt),
-                ItemCount = g.Count(), Matches = g.Max(x => x.Recipient.Contains(term) || x.Item.Contains(term)
-                    || x.Warehouse.Contains(term) || (x.DocumentNo != null && x.DocumentNo.Contains(term)) ? 1 : 0) });
+                ItemCount = g.Count(), Matches = g.Max(x =>
+                    EF.Functions.Collate(x.Recipient, InventorySearch.Collation).Contains(term)
+                    || EF.Functions.Collate(x.Item, InventorySearch.Collation).Contains(term)
+                    || EF.Functions.Collate(x.Warehouse, InventorySearch.Collation).Contains(term)
+                    || x.DocumentId.ToString() == term
+                    || x.DocumentNo == term
+                    || (x.DocumentNo != null && (x.DocumentNo.Length != 32 || EF.Functions.Like(x.DocumentNo, "%[^0-9a-fA-F]%"))
+                        && x.DocumentNo.Contains(term)) ? 1 : 0) });
     }
 
     public async Task<object> StaffIssueDocuments(long branchId, int page, int pageSize, string? search,
@@ -100,7 +106,7 @@ public sealed partial class DocumentService
         Output.Require(from == null || to == null || from <= to, "INVALID_DATE_RANGE", 400);
         Output.Require(sort is "latest" or "oldest" or "number", "INVALID_SORT", 400);
         page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
-        var term = search?.Trim() ?? "";
+        var term = search?.Trim().Normalize() ?? "";
         var query = StaffIssueGroups(branchId, term);
         if (term.Length > 0) query = query.Where(x => x.Matches == 1);
         if (from != null) query = query.Where(x => x.CreatedAt >= from);
@@ -170,8 +176,10 @@ public sealed partial class DocumentService
                 Recipient = user.FullName, Item = item.Name, Unit = unit.Name, Warehouse = warehouse.Name, entry.Quantity };
         var query = supplies.Concat(reusable);
         if (!string.IsNullOrWhiteSpace(search)) {
-            var term = search.Trim();
-            query = query.Where(x => x.Recipient.Contains(term) || x.Item.Contains(term) || x.Warehouse.Contains(term));
+            var term = search.Trim().Normalize();
+            query = query.Where(x => EF.Functions.Collate(x.Recipient, InventorySearch.Collation).Contains(term)
+                || EF.Functions.Collate(x.Item, InventorySearch.Collation).Contains(term)
+                || EF.Functions.Collate(x.Warehouse, InventorySearch.Collation).Contains(term));
         }
         if (from != null) query = query.Where(x => x.OccurredAt >= from);
         if (to != null) query = query.Where(x => x.OccurredAt <= to);

@@ -7,6 +7,52 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class StaffSupplyService
 {
+    // Called under the workday and supply locks. No actor or stock movement is
+    // involved: only an already empty allocation can be closed automatically.
+    internal async Task<bool> CheckRolloverSupplies(WorkdayAssignment duty, long branch,
+        bool closeIfEmpty, Guid key, CancellationToken ct)
+    {
+        if (await PendingCount(duty.UserId, branch, ct) ||
+            await db.ReusablePositions.AnyAsync(p => p.BranchId == branch && p.UserId == duty.UserId &&
+                p.Quantity > 0 && (p.Status == "STAFF_HOLDING" || p.Status == "DIRTY" || p.Status == "DAMAGED"), ct))
+            return true;
+
+        if (await HasUnconfirmedReturns(duty.UserId, branch, ct)) return true;
+        var allocation = await db.StaffSupplyAllocations.SingleOrDefaultAsync(a =>
+            a.AssignmentId == duty.AssignmentId && a.Status != "CLOSED", ct);
+        if (allocation == null) return false;
+        if (allocation.UserId != duty.UserId || allocation.BranchId != branch) return true;
+        var balances = await db.StaffSupplyBalances.AsNoTracking()
+            .Where(b => b.AllocationId == allocation.AllocationId).ToArrayAsync(ct);
+        if (balances.Any(b => b.Reserved != 0 || SupplyMath.Remaining(b) != 0)) return true;
+        if (await db.RequestWorkflows.AnyAsync(r => r.AllocationId == allocation.AllocationId &&
+            r.RequestType == RequestWorkflowService.RefillType && r.Status != "FULFILLED" &&
+            r.Status != "COMPLETED" && r.Status != "REJECTED" && r.Status != "CANCELLED", ct)) return true;
+
+        if (closeIfEmpty) CloseCountedAllocation(allocation, key);
+        return false;
+    }
+
+    private async Task<bool> HasUnconfirmedReturns(long userId, long branch, CancellationToken ct)
+    {
+        // A reusable position can be credited again on the next shift. An
+        // outstanding request still matters even when its current balance is zero.
+        var requests = await db.AuditLogs.AsNoTracking().Where(r => r.BranchId == branch &&
+            r.ActorUserId == userId && r.EntityType == "MaterialReturn" && r.Action == "REQUESTED" &&
+            !db.AuditLogs.Any(c => c.BranchId == branch && c.EntityType == "MaterialReturn" &&
+                c.EntityKey == r.AuditId.ToString() && c.Action == "SHIFT_CLOSED"))
+            .Select(r => new { r.AuditId, r.AfterJson }).ToArrayAsync(ct);
+        if (requests.Length == 0) return false;
+        var keys = requests.Select(r => r.AuditId.ToString()).ToArray();
+        var counts = await db.AuditLogs.AsNoTracking().Where(c => c.BranchId == branch &&
+            c.EntityType == "MaterialReturn" && c.Action == "CONFIRMED" && keys.Contains(c.EntityKey))
+            .Select(c => new { c.EntityKey, c.AfterJson }).ToArrayAsync(ct);
+        var confirmed = counts.GroupBy(c => c.EntityKey).ToDictionary(g => g.Key,
+            g => g.Sum(c => JsonSerializer.Deserialize<JsonElement>(c.AfterJson!).GetProperty("quantity").GetDecimal()));
+        return requests.Any(r => confirmed.GetValueOrDefault(r.AuditId.ToString()) <
+            JsonSerializer.Deserialize<Contracts.RequestMaterialReturnRequest>(r.AfterJson!)!.Quantity);
+    }
+
     private Task<bool> PendingCount(long userId,long branchId,CancellationToken ct)=>
         db.StaffSupplyAllocations.AnyAsync(a=>a.UserId==userId && a.BranchId==branchId
             && a.Status!="CLOSED" && db.AuditLogs.Any(l=>l.EntityType=="StaffSupplyAllocation"

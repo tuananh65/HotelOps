@@ -35,6 +35,10 @@ public sealed partial class WorkService
                 status=db.WorkEvents.Where(e=>e.WorkId==w.WorkId&&e.EventType.StartsWith("REPLACEMENT_")).OrderByDescending(e=>e.WorkEventId).Select(e=>e.EventType).FirstOrDefault()}).ToArrayAsync(ct);
     }
 
+    private IQueryable<AuditLog> InstallationAudits(WorkItem work)=>db.AuditLogs.AsNoTracking()
+        .Where(a=>a.BranchId==work.BranchId&&a.EntityType=="WorkItem"&&a.EntityKey==work.WorkId.ToString()
+            &&a.Action=="REPLACEMENT_INSTALLED");
+
     public async Task<object> ReplacementDetail(long id,CancellationToken ct)
     {
         var work=await db.WorkItems.SingleOrDefaultAsync(w=>w.WorkId==id,ct)??throw new ApiException(404,"WORK_NOT_FOUND");
@@ -60,9 +64,16 @@ public sealed partial class WorkService
                 &&(a.MimeType=="image/jpeg"||a.MimeType=="image/png")).Select(a=>a.AttachmentId).ToArrayAsync(ct);
             photos=available.Where(photo=>EvidenceService.ReportContainsPhoto(report.SnapshotJson,photo)).ToArray();
         }
-        return new{workId=id,work.Title,assetId=work.AssetId,technicianReason=report?.Reason,technician=report?.actor,reportedAt=report?.OccurredAt,photos,rowVersion=Convert.ToBase64String(work.RowVersion),state,
+        var assetRowVersion=manager&&state=="REPLACEMENT_APPROVED"
+            ?await db.Assets.AsNoTracking().Where(a=>a.AssetId==work.AssetId&&a.BranchId==work.BranchId).Select(a=>a.RowVersion).SingleAsync(ct)
+            :null;
+        var installs=InstallationAudits(work);
+        return new{workId=id,work.Title,assetId=work.AssetId,assetRowVersion,technicianReason=report?.Reason,technician=report?.actor,reportedAt=report?.OccurredAt,photos,rowVersion=Convert.ToBase64String(work.RowVersion),state,
             history=await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&e.EventType.StartsWith("REPLACEMENT_"))
-                .OrderBy(e=>e.WorkEventId).Select(e=>new{e.EventType,e.Reason,e.SnapshotJson,e.OccurredAt,
+                .OrderBy(e=>e.WorkEventId).Select(e=>new{e.EventType,e.Reason,e.OccurredAt,
+                    SnapshotJson=manager&&e.EventType=="REPLACEMENT_INSTALLED"
+                        ?installs.Where(a=>a.OperationKey==e.OperationKey&&a.ActorUserId==e.ActorUserId).Select(a=>a.AfterJson).FirstOrDefault()??e.SnapshotJson
+                        :e.SnapshotJson,
                     actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault()}).ToArrayAsync(ct),
             canPropose=supervisor&&unrepairable&&(state is "NONE" or "REPLACEMENT_REJECTED"),
             canConfirm=!terminal&&supervisor&&state=="REPLACEMENT_PROPOSED"&&last!.ActorUserId!=actor.Id,
@@ -78,10 +89,29 @@ public sealed partial class WorkService
         await StaffSupplyService.Lock(db,ct);
         var work=await db.WorkItems.SingleOrDefaultAsync(w=>w.WorkId==id,ct)??throw new ApiException(404,"WORK_NOT_FOUND");
         await ReplacementRead(work,ct);Output.Key(request.OperationKey);
-        if(command=="install"&&await ReplacementManager(work.BranchId,ct)){
+        var managerInstall=command=="install"&&await ReplacementManager(work.BranchId,ct);
+        if(request.SupplierName!=null||request.PurchaseCostVnd!=null||request.PurchaseDocumentNumber!=null){
+            Output.Require(managerInstall,"REPLACEMENT_PURCHASE_NOT_ALLOWED",403);
+            Output.Require(request.ReplacementAssetId==null,"REPLACEMENT_PURCHASE_NOT_ALLOWED",400);
+        }
+        if(managerInstall){
             var prior=await db.WorkEvents.AsNoTracking().SingleOrDefaultAsync(e=>e.WorkId==id&&e.ActorUserId==actor.Id&&e.OperationKey==request.OperationKey,ct);
             if(prior!=null){
-                Output.Require(prior.EventType=="REPLACEMENT_INSTALLED"&&(request.Reason==null||prior.Reason==request.Reason.Trim())&&JsonSerializer.Deserialize<ReplacementSnapshot>(prior.SnapshotJson!)?.ReplacementAssetId==request.ReplacementAssetId,"IDEMPOTENCY_KEY_REUSED");
+                Output.Require(prior.EventType=="REPLACEMENT_INSTALLED","IDEMPOTENCY_KEY_REUSED");
+                var auditJson=await InstallationAudits(work).Where(a=>a.OperationKey==request.OperationKey&&a.ActorUserId==actor.Id)
+                    .Select(a=>a.AfterJson).SingleOrDefaultAsync(ct);
+                var recorded=JsonSerializer.Deserialize<ReplacementSnapshot>(auditJson??prior.SnapshotJson!)!;
+                var serial=request.SerialNumber?.Trim();
+                var warranty=request.WarrantyUntil;
+                if(recorded.PurchaseCostVnd!=null){
+                    if(string.IsNullOrEmpty(serial))serial=recorded.PreviousSerialNumber;
+                    warranty??=recorded.PreviousWarrantyUntil;
+                }
+                Output.Require(prior.Reason==(request.Reason?.Trim()??DefaultInstallationNote)&&recorded.ReplacementAssetId==request.ReplacementAssetId
+                    &&recorded.SupplierName==request.SupplierName?.Trim()&&recorded.PurchaseCostVnd==request.PurchaseCostVnd
+                    &&recorded.PurchaseDocumentNumber==request.PurchaseDocumentNumber?.Trim()
+                    &&recorded.SerialNumber==serial&&recorded.WarrantyUntil==warranty
+                    &&recorded.AssetRowVersion==request.AssetRowVersion,"IDEMPOTENCY_KEY_REUSED");
                 return (object)new{workId=id,state="REPLACEMENT_INSTALLED",rowVersion=Convert.ToBase64String(work.RowVersion)};
             }
         }
@@ -93,7 +123,7 @@ public sealed partial class WorkService
         Output.Require(!await db.WorkEvents.AnyAsync(e=>e.WorkId==id&&e.ActorUserId==actor.Id&&e.OperationKey==request.OperationKey,ct),"OPERATION_ALREADY_APPLIED");
         var last=await LastReplacement(id,ct);var state=last?.EventType??"NONE";
         var snapshot=last==null?null:JsonSerializer.Deserialize<ReplacementSnapshot>(last.SnapshotJson!);
-        if(command=="install"&&await ReplacementManager(work.BranchId,ct))
+        if(managerInstall)
             return await InstallReplacementByManager(work,snapshot,state,request,ct);
         var assigned=await db.WorkAssignments.AnyAsync(a=>a.WorkId==id&&a.AssignmentStatus=="ACTIVE"&&a.AssigneeUserId==actor.Id,ct);
         var next="";var recipient="";

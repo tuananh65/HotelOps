@@ -212,6 +212,10 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
         foreach(var user in await db.RequestWorkflowEvents.Where(e=>e.WorkId==flow.WorkId).Select(e=>e.ActorUserId).Distinct().ToArrayAsync(ct))recipients.Add(user);
         var notificationTitle=flow.Status=="PENDING_REINSPECTION"
             ?$"Sự cố đã được xử lý — cần kiểm tra lại phòng: {work.Title}":work.Title;
+        if(flow.RequestType is "ROOM_EQUIPMENT_DAMAGE" or "ROOM_DURABLE_ITEM_MISSING"){
+            var name=await db.Users.AsNoTracking().Where(u=>u.UserId==actor.Id).Select(u=>u.FullName).SingleAsync(ct);
+            notificationTitle=NotificationText.RoomIssue(flow.Status,name,work.Title);
+        }
         foreach(var user in recipients)notifications.Add(flow.BranchId,user,"REQUEST_WORKFLOW",notificationTitle,flow.WorkId,null,key);
         await db.SaveChangesAsync(ct);
     }

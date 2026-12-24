@@ -47,15 +47,18 @@ public sealed class HousekeepingDispatchDatabaseTests
         await f.Start(work);
         f.Clock.Now = f.Clock.Now.AddMinutes(20);
         var waiting = await f.NewRoom();
-        var thirty = await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, 30, Ct);
+        var thirty = await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, 20, Ct);
+        Assert.Equal(30, thirty.DurationMinutes);
         Assert.Equal(f.Clock.Now, thirty.ServerNow);
         Assert.DoesNotContain(thirty.Candidates, c => c.UserId == f.Staff);
         Assert.Contains(thirty.Candidates, c => c.UserId == second && c.ExpectedStartAt == f.Clock.Now);
-        var twenty = await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, 20, Ct);
+        await f.SetCleaningMinutes(20);
+        var twenty = await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, null, Ct);
+        Assert.Equal(20, twenty.DurationMinutes);
         var candidate = Assert.Single(twenty.Candidates, c => c.UserId == f.Staff);
         Assert.Equal(f.Clock.Now.AddMinutes(10), candidate.ExpectedStartAt);
         Assert.Equal(f.Clock.Now.AddMinutes(30), candidate.ExpectedEndAt);
-        var assigned = await f.Create(waiting, f.Staff, 20);
+        var assigned = await f.Create(waiting, f.Staff);
         Assert.Equal(candidate.ExpectedStartAt, assigned.PlannedStartAt);
         Assert.Equal(candidate.ExpectedEndAt, assigned.DueAt);
     }
@@ -70,9 +73,10 @@ public sealed class HousekeepingDispatchDatabaseTests
         f.Clock.Now = cutoff.AddMinutes(-70);
         var current = await f.Create(await f.NewRoom());
         var waiting = await f.NewRoom();
-        var target = await f.Create(waiting, duration: 20);
-        await f.Create(await f.NewRoom(), duration: 20);
-        await f.Create(await f.NewRoom(1), helper, 20);
+        await f.SetCleaningMinutes(20);
+        var target = await f.Create(waiting);
+        await f.Create(await f.NewRoom());
+        await f.Create(await f.NewRoom(1), helper);
 
         async Task<CleaningWorkloadDto> LoadRoom(string roomCode)
         {
@@ -92,10 +96,10 @@ public sealed class HousekeepingDispatchDatabaseTests
         Assert.Equal(f.Staff, alert.GetProperty("workload").Deserialize<CleaningWorkloadDto>()!.AssigneeUserId);
         Assert.Equal(new CleaningWorkloadDto(f.Staff, 2, 60, 55, cutoff.AddMinutes(5), cutoff, true, true), load);
         var transfer = new ActionRequest(Convert.ToBase64String(current.RowVersion), Guid.NewGuid(),
-            UserId: helper, DurationMinutes: 20, IsCrossFloorSupport: true);
+            UserId: helper, IsCrossFloorSupport: true);
         var denied = await Assert.ThrowsAsync<ApiException>(() => f.Work.Act(current.WorkId, "assign", transfer, Ct));
         Assert.Equal("ASSIGNMENT_NOT_ALLOWED", denied.Code);
-        var candidate = Assert.Single((await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, 20, Ct, target.WorkId, support: true)).Candidates);
+        var candidate = Assert.Single((await f.Work.CleaningDispatch(f.Branch, waiting.RoomId, null, Ct, target.WorkId, support: true)).Candidates);
         Assert.Equal(f.Clock.Now.AddMinutes(20), candidate.ExpectedStartAt);
         await f.Work.Act(target.WorkId, "assign", transfer with
             { RowVersion = Convert.ToBase64String(target.RowVersion), OperationKey = Guid.NewGuid() }, Ct);
@@ -134,12 +138,19 @@ public sealed class HousekeepingDispatchDatabaseTests
     {
         await using var f = await Open();
         var room = await f.NewRoom();
-        var before = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 25, Ct);
+        await f.SetCleaningMinutes(25);
+        var board = await f.Work.CleaningDispatchBoard(f.Branch, false, Ct);
+        var waiting = Assert.Single(board.Groups.SelectMany(g => g.WaitingRooms));
+        Assert.Equal(25, waiting.DurationMinutes);
+        Assert.False(waiting.EstimatedDuration);
+        var before = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 20, Ct);
+        Assert.Equal(25, before.DurationMinutes);
         var candidate = Assert.Single(before.Candidates);
         Assert.Equal(f.Staff, candidate.UserId);
         Assert.Equal(f.Clock.Now, candidate.ExpectedStartAt);
         Assert.Equal(f.Clock.Now.AddMinutes(25), candidate.ExpectedEndAt);
-        var work = await f.Create(room, duration: 25);
+        Assert.Equal(waiting.ExpectedEndAt, candidate.ExpectedEndAt);
+        var work = await f.Create(room, legacyDuration: 20);
         Assert.Equal(candidate.ExpectedStartAt, work.PlannedStartAt);
         Assert.Equal(candidate.ExpectedEndAt, work.DueAt);
         var assignment = await f.Db.WorkAssignments.SingleAsync(a => a.WorkId == work.WorkId, Ct);
@@ -157,14 +168,16 @@ public sealed class HousekeepingDispatchDatabaseTests
         await using var f = await Open();
         var current = await f.Create(await f.NewRoom());
         await f.Start(current);
-        var next = await f.Create(await f.NewRoom(), duration: 20);
+        await f.SetCleaningMinutes(20);
+        var next = await f.Create(await f.NewRoom());
         Assert.Equal(current.DueAt, next.PlannedStartAt);
         Assert.Equal(current.DueAt!.Value.AddMinutes(20), next.DueAt);
         await f.Login(f.Staff);
         await f.Work.Act(next.WorkId, "accept", Action(next), Ct);
         await f.Login(f.Supervisor);
+        await f.SetCleaningMinutes(30);
         var room = await f.NewRoom();
-        var candidates = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 30, Ct);
+        var candidates = await f.Work.CleaningDispatch(f.Branch, room.RoomId, null, Ct);
         var available = Assert.Single(candidates.Candidates);
         Assert.Equal(next.DueAt, available.ExpectedStartAt);
         Assert.Equal(1, available.QueuedCount);
@@ -191,12 +204,13 @@ public sealed class HousekeepingDispatchDatabaseTests
         // Seed a persisted completion snapshot; the material/photo completion workflow has its own V3 tests.
         work.Status = "PENDING_INSPECTION"; work.CompletedAt = f.Clock.Now;
         await f.Db.SaveChangesAsync(Ct);
+        await f.SetCleaningMinutes(20);
         var room = await f.NewRoom();
-        var result = await f.Work.CleaningDispatch(f.Branch, room.RoomId, 20, Ct);
+        var result = await f.Work.CleaningDispatch(f.Branch, room.RoomId, null, Ct);
         var candidate = Assert.Single(result.Candidates);
         Assert.Null(candidate.CurrentWorkId); Assert.Null(candidate.NextWorkId);
         Assert.Equal(f.Clock.Now, candidate.ExpectedStartAt);
-        await f.Create(room, duration: 20);
+        await f.Create(room);
         Assert.Equal(deadline, (await f.Db.WorkItems.AsNoTracking().SingleAsync(w => w.WorkId == work.WorkId, Ct)).DueAt);
     }
 

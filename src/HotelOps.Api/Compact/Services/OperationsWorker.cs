@@ -40,12 +40,47 @@ public sealed class OperationsWorker(IServiceScopeFactory scopes,ILogger<Operati
             }
             t.NextDueAt=t.Frequency switch{"DAILY"=>due.AddDays(t.FrequencyInterval??1),"WEEKLY"=>due.AddDays(7*(t.FrequencyInterval??1)),"MONTHLY"=>due.AddMonths(t.FrequencyInterval??1),_=>throw new InvalidOperationException("Unsupported recurrence")};
         }
-        foreach(var w in await db.WorkItems.Where(w=>w.Kind!="OPERATIONAL"&&w.DueAt<now&&!WorkRules.Terminal.Contains(w.Status)).OrderBy(w=>w.DueAt).Take(500).ToArrayAsync(ct)){
+        foreach(var w in await WorkRules.Overdue(db.WorkItems,now).Where(w=>w.Kind!="OPERATIONAL").OrderBy(w=>w.DueAt).Take(500).ToArrayAsync(ct)){
             var key=Key($"overdue:{w.WorkId}:{w.DueAt:O}");
             if(!await db.Notifications.AnyAsync(n=>n.EventKey==key,ct))await notifications.ForPermission(w.BranchId,WorkRules.Permission(w.Kind,"assign"),"WORK_OVERDUE",w.Title,w.WorkId,null,key,ct);
         }
+        await RemindManagers(db,notifications,now,ct);
         await scope.ServiceProvider.GetRequiredService<LowStockService>().Reconcile(ct);
         await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
     }
+    private static async Task RemindManagers(HotelOpsCompactDbContext db, NotificationService notifications, DateTime now, CancellationToken ct)
+    {
+        foreach (var row in await PendingReminders(db, now).ToArrayAsync(ct))
+        {
+            notifications.Add(row.BranchId, row.UserId, MaterialApprovalDeadline.Reminder,
+                $"Phiếu vật tư #{row.DocumentId} đã chờ duyệt từ {MaterialApprovalDeadline.Hours} giờ.",
+                null, row.DocumentId, Key($"material-overdue:{row.DocumentId}:{row.DueAt.Ticks}"));
+        }
+    }
+
+    private sealed record Reminder(long BranchId, long DocumentId, DateTime DueAt, long UserId);
+
+    private static IQueryable<Reminder> PendingReminders(HotelOpsCompactDbContext db, DateTime now)
+    {
+        // Filter sent reminders before paging. A new submission starts its own waiting period.
+        var reminders = from d in MaterialApprovalDeadline.Overdue(db, now)
+                        join ur in db.UserRoles on (long?)d.BranchId equals ur.BranchId
+                        join r in db.Roles on ur.RoleId equals r.RoleId
+                        join u in db.Users on ur.UserId equals u.UserId
+                        join grant in db.RolePermissions on r.RoleId equals grant.RoleId
+                        join p in db.Permissions on grant.PermissionId equals p.PermissionId
+                        where r.IsActive && r.Code == "OPERATION_MANAGER" && p.IsActive && p.Code == "MR_VIEW"
+                            && (grant.DataScope == "BRANCH" || grant.DataScope == "ALL")
+                            && ur.RevokedAt == null && ur.AssignedAt <= now && (ur.ExpiresAt == null || ur.ExpiresAt > now)
+                            && u.DeletedAt == null && u.AccountStatus == "ACTIVE" && u.EmploymentStatus == "ACTIVE"
+                            && db.Memberships.Any(m => m.UserId == u.UserId && m.BranchId == d.BranchId
+                                && m.Kind == "BRANCH_ACCESS" && m.ValidFrom <= now && (m.ValidTo == null || m.ValidTo > now))
+                            && !db.Notifications.Any(n => n.DocumentId == d.DocumentId && n.RecipientUserId == u.UserId
+                                && n.NotificationType == MaterialApprovalDeadline.Reminder && n.AvailableAt >= d.DueAt)
+                        select new { d.BranchId, d.DocumentId, d.DueAt, u.UserId };
+        return reminders.Distinct().OrderBy(x => x.DueAt).ThenBy(x => x.DocumentId)
+            .ThenBy(x => x.UserId).Take(500).Select(x => new Reminder(x.BranchId, x.DocumentId, x.DueAt, x.UserId));
+    }
+
     private static Guid Key(string value)=>new(SHA256.HashData(Encoding.UTF8.GetBytes(value)).AsSpan(0,16));
 }

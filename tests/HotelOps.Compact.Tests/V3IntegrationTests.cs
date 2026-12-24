@@ -82,6 +82,63 @@ public sealed partial class V3IntegrationTests
         fixture.Warehouse=await db.Warehouses.Where(w=>w.BranchId==fixture.Branch&&w.IsActive).Select(w=>w.WarehouseId).SingleAsync();return fixture;
     }
     [V3DatabaseFact]
+    public Task RoomTypeDurationControlsCheckoutFromReception() => CheckDepartureAssignment(fromPms: false);
+
+    [V3DatabaseFact]
+    public Task RoomTypeDurationControlsCheckoutFromPms() => CheckDepartureAssignment(fromPms: true);
+
+    private static async Task CheckDepartureAssignment(bool fromPms)
+    {
+        await using var f = await Open();
+        await PersonalDuty(f, withReception: !fromPms);
+        var employee = f.Actor.Id;
+        var firstRoom = await f.Room();
+        var floor = await f.Db.Rooms.Where(r => r.RoomId == firstRoom).Select(r => r.LocationId).SingleAsync(Ct);
+        var room = await f.Db.Rooms.FirstAsync(r => r.BranchId == f.Branch && r.LocationId == floor
+            && r.IsActive && r.OperationalStatus == "READY", Ct);
+        var type = await f.Db.RoomTypes.SingleAsync(t => t.RoomTypeId == room.RoomTypeId, Ct);
+        await GlobalCatalogLogin(f);
+        var catalog = AssetCatalogFor(f);
+        var version = Convert.ToBase64String(type.RowVersion);
+        Task<object> Configure(int minutes, string token) => catalog.Save("room-types", type.RoomTypeId, f.Branch,
+            new(JsonSerializer.SerializeToElement(new { cleaningMinutes = minutes }), token), Ct);
+        Assert.Equal("CLEANING_DURATION_REQUIRED",
+            (await Assert.ThrowsAsync<ApiException>(() => Configure(21, version))).Code);
+        await Configure(25, version);
+        Assert.NotEqual(version, Convert.ToBase64String(type.RowVersion));
+        Assert.Equal("STALE_ROW_VERSION",
+            (await Assert.ThrowsAsync<ApiException>(() => Configure(20, version))).Code);
+        var types = (PageDto<ResourceDto>)await catalog.List("room-types", f.Branch, 1, 100, Ct);
+        var configured = Assert.Single(types.Items, t => (long)t.Fields["roomTypeId"]! == room.RoomTypeId);
+        Assert.Equal(25, configured.Fields["cleaningMinutes"]);
+
+        if (!fromPms) await f.Login("RECEPTION");
+        var rooms = new RoomService(f.Db, f.Access, f.Actor, f.Atomic, f.Audit, f.Clock, new(f.Db, f.Actor, f.Clock), f.Work);
+        RoomActionRequest Command() => new(Convert.ToBase64String(room.RowVersion), Guid.NewGuid(), null);
+        await rooms.ActFromPms(room.RoomId, "reserve", Command(), Ct);
+        await rooms.ActFromPms(room.RoomId, "check-in", Command(), Ct);
+        var checkout = Command();
+        Task<object> Checkout() => fromPms ? rooms.ActFromPms(room.RoomId, "check-out", checkout, Ct)
+            : rooms.Act(room.RoomId, "check-out", checkout, Ct);
+        await Checkout();
+        await f.Db.SaveChangesAsync(Ct);
+        Assert.Equal("STALE_ROW_VERSION", (await Assert.ThrowsAsync<ApiException>(Checkout)).Code);
+        var work = await f.Db.WorkItems.SingleAsync(w => w.RoomId == room.RoomId && w.TurnoverNo == room.TurnoverNo
+            && w.Kind == "CLEANING", Ct);
+        Assert.Equal("ASSIGNED", work.Status);
+        Assert.Equal(work.PlannedStartAt!.Value.AddMinutes(25), work.DueAt);
+        var notice = await f.Db.Notifications.SingleAsync(n => n.WorkId == work.WorkId, Ct);
+        Assert.Equal(employee, notice.RecipientUserId);
+        Assert.Equal("WORK_ASSIGNED", notice.NotificationType);
+        Assert.Contains(room.Code, notice.Title);
+        await f.Login("HK_STAFF");
+        var pending = (PageDto<ResourceDto>)await f.Work.List(f.Branch, "CLEANING", "ASSIGNED", 1, 25, Ct, assignedToMe: true);
+        Assert.Contains(pending.Items, item => (long)item.Fields["workId"]! == work.WorkId);
+        var inbox = await f.Notifications.RealtimeSnapshot(f.Branch, Ct);
+        Assert.Contains(notice.NotificationId, inbox.NotificationIds);
+    }
+
+    [V3DatabaseFact]
     public async Task WorkdayStartsWithoutAllocationAndRepeatedSynchronizationNeverMovesStock(){
         await using var f=await Open();var user=await f.Login("HK_STAFF");
         var shift=await (from s in f.Db.WorkdayShifts join role in f.Db.Roles on s.RoleId equals role.RoleId
@@ -189,13 +246,39 @@ public sealed partial class V3IntegrationTests
         await using var f=await Open();await f.Login("OPERATION_MANAGER");var room=await f.Room();var before=await f.Db.StockMovements.CountAsync();
         var type=await f.Db.ReferenceValues.Where(r=>r.Kind=="ASSET_TYPE"&&r.IsActive).Select(r=>r.ReferenceId).FirstAsync();
         var catalogs=new CatalogService(f.Db,f.Access,f.Atomic,f.Audit,new LowStockService(f.Db,f.Notifications,f.Clock));
-        var assets=new AssetService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock);
+        var assets=new AssetService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,f.Work);
         var input=new BulkAssetRegistrationRequest(f.Branch,type,"Physical V3 test asset",Guid.NewGuid(),[new(room,[new("V3-"+Guid.NewGuid().ToString("N"),null,"GOOD"),new("V3-"+Guid.NewGuid().ToString("N"),null,"GOOD")])]);
         var first=JsonSerializer.SerializeToElement(await assets.RegisterBulk(input,catalogs,Ct));var second=JsonSerializer.SerializeToElement(await assets.RegisterBulk(input,catalogs,Ct));
         Assert.Equal(2,first.GetProperty("assetIds").GetArrayLength());Assert.True(second.GetProperty("alreadyApplied").GetBoolean());Assert.Equal(before,await f.Db.StockMovements.CountAsync());
         Assert.Equal("DUPLICATE_ASSET_IDENTITY",(await Assert.ThrowsAsync<ApiException>(()=>assets.RegisterBulk(input with{OperationKey=Guid.NewGuid()},catalogs,Ct))).Code);
         Assert.Equal("IDEMPOTENCY_KEY_REUSED",(await Assert.ThrowsAsync<ApiException>(()=>assets.RegisterBulk(input with{Name="Changed name"},catalogs,Ct))).Code);
     }
+    [V3DatabaseFact]
+    public async Task ManagerFaultCreatesOneBlockedIncidentAndRoutesItToHousekeeping()
+    {
+        await using var f = await Open();
+        await f.Login("OPERATION_MANAGER");
+        var room = await f.Room();
+        var type = await f.Db.ReferenceValues.FirstAsync(r => r.Kind == "ASSET_TYPE" && r.IsActive);
+        var catalogs = new CatalogService(f.Db, f.Access, f.Atomic, f.Audit, new LowStockService(f.Db, f.Notifications, f.Clock));
+        var created = (ResourceDto)await catalogs.Save("assets", null, f.Branch, new(JsonSerializer.SerializeToElement(new {
+            assetCode = "V3-" + Guid.NewGuid().ToString("N"), name = "Room TV", assetTypeId = type.ReferenceId, roomId = room, conditionCode = "GOOD"
+        })), Ct);
+        var assetId = Convert.ToInt64(created.Fields["assetId"]);
+        var asset = await f.Db.Assets.SingleAsync(a => a.AssetId == assetId);
+        var service = new AssetService(f.Db, f.Access, f.Actor, f.Atomic, f.Audit, f.Clock, f.Work);
+        for (var i = 0; i < 2; i++)
+            await service.Act(assetId, "condition", new(Convert.ToBase64String(asset.RowVersion), Guid.NewGuid(),
+                "TV mất tín hiệu", null, null, null, "FAULTY"), Ct);
+        var incident = await f.Db.WorkItems.SingleAsync(w => w.AssetId == assetId && w.Kind == "INCIDENT");
+        Assert.Equal("FAULTY", asset.ConditionCode);
+        Assert.Single(await f.Db.RoomBlocks.Where(b => b.SourceWorkId == incident.WorkId && b.RoomId == room && b.ReleasedAt == null).ToArrayAsync());
+        var flow = await f.Db.RequestWorkflows.SingleAsync(w => w.WorkId == incident.WorkId);
+        Assert.Equal("PENDING_SUPERVISOR", flow.Status);
+        Assert.True(await f.Db.Roles.AnyAsync(r => r.RoleId == flow.QueueRoleId && r.Code == "HOUSEKEEPING_SUPERVISOR"));
+        Assert.Equal(2, await f.Db.AssetEvents.CountAsync(e => e.AssetId == assetId && e.SourceWorkId == incident.WorkId));
+    }
+
     [V3DatabaseFact]
     public async Task RoomReportsUseActualAssetsWithoutSupplyConfigurationAndReusableRoomPositions(){
         await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var request=await f.Request(2);
@@ -222,6 +305,89 @@ public sealed partial class V3IntegrationTests
         var id=Convert.ToInt64(result.Fields["workId"]);var report=await f.Db.WorkEvents.SingleAsync(e=>e.WorkId==id&&e.EventType=="ROOM_ISSUE_REPORTED");
         Assert.True(JsonDocument.Parse(report.SnapshotJson!).RootElement.GetProperty("Reusable").GetBoolean());Assert.Equal(before,await f.Db.StockMovements.CountAsync());
     }
+    [V3DatabaseFact]
+    public async Task SupervisorRoomSparesGoToVerificationWithoutPostingInventory()
+    {
+        await using var f = await Open();
+        var user = await ManualShift(f);
+        var work = await ManualCleaning(f, user);
+        var room = await f.Db.Rooms.SingleAsync(r => r.RoomId == work.RoomId, Ct);
+        var broken = await f.Db.ReferenceValues.SingleAsync(r => r.Kind == "WORK_CATEGORY"
+            && r.Code == "ROOM_ISSUE_" + f.Branch + "_BROKEN" && r.IsActive, Ct);
+        var missing = await f.Db.ReferenceValues.SingleAsync(r => r.Kind == "WORK_CATEGORY"
+            && r.Code == "ROOM_ISSUE_" + f.Branch + "_MISSING" && r.IsActive, Ct);
+        async Task<JsonElement[]> Spares()
+        {
+            var objects = await f.Work.RoomIssueObjects(f.Branch, room.RoomId, Ct, work.WorkId);
+            return JsonSerializer.SerializeToElement(objects, JsonSerializerOptions.Web)
+                .GetProperty("roomSpareItems").EnumerateArray().ToArray();
+        }
+
+        Assert.Empty(await Spares());
+        var candidates = await (from p in f.Db.InventoryPolicies
+            join item in f.Db.InventoryItems on p.ItemId equals item.ItemId
+            join category in f.Db.ReferenceValues on item.CategoryId equals category.ReferenceId
+            join profile in f.Db.ItemLifecycleProfiles on new { p.BranchId, p.ItemId } equals new { profile.BranchId, profile.ItemId }
+            where p.WarehouseId == f.Warehouse && category.Code == "ROOM_SPARE" && item.IsActive
+                && !f.Db.ReusablePositions.Any(r => r.RoomId == room.RoomId && r.ItemId == item.ItemId && r.Quantity > 0)
+            select new { item.ItemId, item.Name, profile.Classification }).ToArrayAsync(Ct);
+        var reusable = candidates.First(i => i.Classification == "REUSABLE");
+        var disposable = candidates.First(i => i.Classification == "CONSUMABLE");
+        var request = new RoomIssueCreateRequest(f.Branch, room.RoomId, missing.ReferenceId, null, disposable.ItemId,
+            Convert.ToBase64String(room.RowVersion), Guid.NewGuid(), "Kiểm tra lại", 3, CleaningWorkId: work.WorkId, GeneralIssue: true);
+        var denied = await Assert.ThrowsAsync<ApiException>(() => f.Work.CreateRoomIssue(request, Ct));
+        Assert.Equal("ROOM_REPORTER_REQUIRED", denied.Code);
+
+        work.Status = "PENDING_INSPECTION";
+        work.CompletedAt = f.Clock.GetUtcNow().UtcDateTime;
+        await f.Db.SaveChangesAsync(Ct);
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
+        var options = await Spares();
+        foreach (var item in candidates)
+        {
+            var option = Assert.Single(options, i => i.GetProperty("itemId").GetInt64() == item.ItemId);
+            Assert.Equal(item.Name, option.GetProperty("name").GetString());
+            Assert.False(option.TryGetProperty("code", out _));
+        }
+        var unavailable = await Assert.ThrowsAsync<ApiException>(() => f.Work.CreateRoomIssue(request with { ItemId = long.MaxValue }, Ct));
+        Assert.Equal("ROOM_SPARE_UNAVAILABLE", unavailable.Code);
+        var stock = await f.Db.StockMovements.CountAsync(Ct);
+        var custody = await f.Db.ReusableMovements.CountAsync(Ct);
+        broken.IsActive = false;
+        await f.Db.SaveChangesAsync(Ct);
+        var single = (ResourceDto)await f.Work.CreateRoomIssue(request, Ct);
+        broken.IsActive = true;
+        await f.Db.SaveChangesAsync(Ct);
+        var id = Convert.ToInt64(single.Fields["workId"]);
+        var incident = await f.Db.WorkItems.SingleAsync(w => w.WorkId == id, Ct);
+        Assert.Equal(missing.ReferenceId, incident.CategoryId);
+        Assert.Contains(missing.Name, incident.Title);
+        Assert.Contains(disposable.Name + " × 3", incident.Description);
+        Assert.Contains("Kiểm tra lại", incident.Description);
+        var batch = new RoomIssueBatchRequest(f.Branch, room.RoomId, broken.ReferenceId,
+            Convert.ToBase64String(room.RowVersion), Guid.NewGuid(),
+            [new(reusable.ItemId, null, 2, true), new(disposable.ItemId, null, 1, true)], CleaningWorkId: work.WorkId);
+        var result = JsonSerializer.SerializeToElement(await f.Work.CreateRoomIssueBatch(batch, Ct));
+        Assert.Equal(result.GetRawText(), JsonSerializer.SerializeToElement(await f.Work.CreateRoomIssueBatch(batch, Ct)).GetRawText());
+        var ids = result.GetProperty("WorkIds").EnumerateArray().Select(x => x.GetInt64()).Append(id).ToArray();
+        Assert.Equal(3, ids.Distinct().Count());
+        Assert.Contains(reusable.Name + " × 2", (await f.Db.WorkItems.SingleAsync(w => w.WorkId == ids[0], Ct)).Title);
+        Assert.Equal(3, await f.Db.RequestWorkflows.CountAsync(w => ids.Contains(w.WorkId) && w.Status == "PENDING_SUPERVISOR", Ct));
+        var snapshots = await f.Db.WorkEvents.Where(e => ids.Contains(e.WorkId) && e.EventType == "ROOM_ISSUE_REPORTED")
+            .Select(e => e.SnapshotJson).ToArrayAsync(Ct);
+        Assert.Equal(3, snapshots.Length);
+        Assert.Contains(snapshots, json => json!.Contains("\"Quantity\":3"));
+        foreach (var snapshot in snapshots)
+        {
+            using var data = JsonDocument.Parse(snapshot!);
+            Assert.True(data.RootElement.GetProperty("GeneralIssue").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, data.RootElement.GetProperty("ItemId").ValueKind);
+            Assert.False(data.RootElement.GetProperty("Reusable").GetBoolean());
+        }
+        Assert.Equal(stock, await f.Db.StockMovements.CountAsync(Ct));
+        Assert.Equal(custody, await f.Db.ReusableMovements.CountAsync(Ct));
+    }
+
     [V3DatabaseFact]
     public async Task IssueCannotExceedWarehouseStock(){
         await using var f=await Open();await f.Login("HOUSEKEEPING_SUPERVISOR");var (item,_)=await f.Reusable();

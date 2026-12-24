@@ -51,6 +51,22 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(workId,link.RootElement.GetProperty("workId").GetInt64());
     }
 
+    private static async Task<long> AssertSingleKit(Fixture f,JsonElement result,SupplyIssueQuantity[] expected)
+    {
+        var id=result.GetProperty("documentId").GetInt64();
+        var group=Assert.Single(result.GetProperty("groups").EnumerateArray());
+        Assert.Equal("PERSONAL",group.GetProperty("Purpose").GetString());
+        Assert.Equal("document",group.GetProperty("Resource").GetString());
+        Assert.Equal(id,group.GetProperty("Id").GetInt64());
+        var receipt=Assert.Single(result.GetProperty("receipts").EnumerateArray());
+        Assert.Equal(id,receipt.GetProperty("DocumentId").GetInt64());
+        Assert.Equal("PENDING_APPROVAL",receipt.GetProperty("Status").GetString());
+        var lines=await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==id).OrderBy(l=>l.ItemId).ToArrayAsync(Ct);
+        Assert.Equal(expected.OrderBy(l=>l.ItemId),lines.Select(l=>new SupplyIssueQuantity(l.ItemId,l.RequestedQty!.Value)));
+        Assert.Single(await f.Db.AuditLogs.Where(a=>a.EntityKey==id.ToString() && a.EntityType=="PersonalMaterialRequest").ToArrayAsync(Ct));
+        return id;
+    }
+
     [PersonalKitDatabaseFact]
     public async Task PersonalKitFixedTwelveTargetsWithoutNormsOrAssignmentsValidateAndReplay()
     {
@@ -74,13 +90,18 @@ public sealed partial class V3IntegrationTests
             var id=l.GetProperty("ItemId").GetInt64();Assert.Equal(expected[catalog[id]],l.GetProperty("Target").GetDecimal());
             return new SupplyIssueQuantity(id,l.GetProperty("Quantity").GetDecimal());}).ToArray();
         Assert.Equal(12,lines.Length);
-        var route=LinenFixtureRoute(preview);
-        var input=new PersonalMaterialRequest(f.Branch,preview.GetProperty("warehouseId").GetInt64(),lines,"Client reason ignored",Guid.NewGuid(),true,kit.GetProperty("Version").GetString(),LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type);
+        var input=new PersonalMaterialRequest(f.Branch,preview.GetProperty("warehouseId").GetInt64(),lines,"Client reason ignored",Guid.NewGuid(),true,kit.GetProperty("Version").GetString());
         Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{KitVersion="old"},Ct,f.Work))).Code);
         Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Items=lines.Select((l,n)=>n==0?l with{Quantity=l.Quantity+1}:l).ToArray()},Ct,f.Work))).Code);
-        var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work));
-        await AssertLinenSourceLink(f,result);
-        Assert.True(JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work)).GetProperty("alreadyApplied").GetBoolean());
+        var count=await f.Db.InventoryDocuments.CountAsync();
+        var workCount=await f.Db.WorkItems.CountAsync();
+        var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct));
+        var id=await AssertSingleKit(f,result,lines);
+        var replay=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct));
+        Assert.True(replay.GetProperty("alreadyApplied").GetBoolean());
+        Assert.Equal(id,await AssertSingleKit(f,replay,lines));
+        Assert.Equal(count+1,await f.Db.InventoryDocuments.CountAsync());
+        Assert.Equal(workCount,await f.Db.WorkItems.CountAsync());
         Assert.Equal("INITIAL_MATERIAL_REQUEST_PENDING",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{OperationKey=Guid.NewGuid()},Ct,f.Work))).Code);
         Assert.Equal("IDEMPOTENCY_KEY_REUSED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Reason="Different payload"},Ct,f.Work))).Code);
         var doc=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==result.GetProperty("documentId").GetInt64());
@@ -178,15 +199,13 @@ public sealed partial class V3IntegrationTests
         var lines=kit.GetProperty("Lines").EnumerateArray().Where(l=>l.GetProperty("Quantity").GetDecimal()>0)
             .Select(l=>new SupplyIssueQuantity(l.GetProperty("ItemId").GetInt64(),l.GetProperty("Quantity").GetDecimal())).ToArray();
         Assert.Equal(12,lines.Length);
-        var route=LinenFixtureRoute(options);
-        var input=new PersonalMaterialRequest(f.Branch,options.GetProperty("warehouseId").GetInt64(),lines,"Client reason is not authoritative",Guid.NewGuid(),true,kit.GetProperty("Version").GetString(),LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type);
+        var input=new PersonalMaterialRequest(f.Branch,options.GetProperty("warehouseId").GetInt64(),lines,"Client reason is not authoritative",Guid.NewGuid(),true,kit.GetProperty("Version").GetString());
         var stock=await f.Db.StockMovements.CountAsync();var allocations=await f.Db.StaffSupplyAllocations.CountAsync();
         Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{KitVersion="stale"},Ct,f.Work))).Code);
         var tampered=lines.Select((l,index)=>index==0?l with{Quantity=l.Quantity+1}:l).ToArray();
         Assert.Equal("INITIAL_KIT_CHANGED",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{Items=tampered},Ct,f.Work))).Code);
         var result=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work));
-        await AssertLinenSourceLink(f,result);
-        var id=result.GetProperty("documentId").GetInt64();
+        var id=await AssertSingleKit(f,result,lines);
         Assert.Equal("Yêu cầu cấp vật tư phục vụ công việc buồng phòng đầu ca.",(await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id)).Reason);
         Assert.True(JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work)).GetProperty("alreadyApplied").GetBoolean());
         Assert.Equal("INITIAL_MATERIAL_REQUEST_PENDING",(await Assert.ThrowsAsync<ApiException>(()=>service.RequestPersonalMaterials(input with{OperationKey=Guid.NewGuid()},Ct,f.Work))).Code);
@@ -230,7 +249,7 @@ public sealed partial class V3IntegrationTests
 
     // Construct explicit synthetic duties in the rollback transaction. A sanitized
     // export is not required to contain a currently working employee or keeper.
-    private static async Task PersonalDuty(Fixture f)
+    private static async Task PersonalDuty(Fixture f, bool withReception = false)
     {
         if(f.PersonalDutyPrepared){await f.Login("HK_STAFF");return;}
         var user=await f.Login("HK_STAFF");
@@ -261,6 +280,15 @@ public sealed partial class V3IntegrationTests
             await f.Db.SaveChangesAsync(Ct);
         }
         await AddDuty(user,shift);
+        if (withReception)
+        {
+            var receptionist = await f.Login("RECEPTION");
+            var receptionShift = await (from s in f.Db.WorkdayShifts join role in f.Db.Roles on s.RoleId equals role.RoleId
+                where s.BranchId == f.Branch && s.IsActive && role.Code == "RECEPTION"
+                    && s.StartMinute <= shift.StartMinute && s.EndMinute > shift.StartMinute
+                select s).FirstAsync(Ct);
+            await AddDuty(receptionist, receptionShift);
+        }
         var keeper=await f.Login("STOREKEEPER");
         var keeperShifts=await (from s in f.Db.WorkdayShifts join role in f.Db.Roles on s.RoleId equals role.RoleId
             where s.BranchId==f.Branch&&s.IsActive&&role.Code=="STOREKEEPER"&&role.IsActive

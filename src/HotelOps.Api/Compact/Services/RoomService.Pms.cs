@@ -32,7 +32,7 @@ public sealed partial class RoomService
     public async Task<object> PmsRooms(CancellationToken ct)=>await (
         from r in db.Rooms.AsNoTracking()
         join b in db.Branches on r.BranchId equals b.BranchId
-        join v in db.VRoomReadinesses on r.RoomId equals v.RoomId
+        join v in RoomReadinessService.Effective(db) on r.RoomId equals v.RoomId
         where b.IsActive orderby b.Code,r.Code
         select new{r.RoomId,r.BranchId,r.Code,r.OperationalStatus,r.TurnoverNo,r.RowVersion,v.Readiness,isBlocked=v.Readiness=="BLOCKED",
             floor=db.Locations.Where(l=>l.LocationId==r.LocationId).Select(l=>l.Name).FirstOrDefault(),

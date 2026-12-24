@@ -87,9 +87,17 @@ public sealed partial class WorkService
                 Output.Require(!request.ExternalRepair,"MAINTENANCE_STAFF_EXECUTION_REQUIRED",400);
                 Output.Require(stage=="ROOM_ISSUE_REPAIR_REQUESTED","ROOM_ISSUE_WRONG_STAGE");
                 Output.Require(!await db.WorkItems.AnyAsync(w=>w.ParentWorkId==id&&w.Kind=="MAINTENANCE"&&w.Status!="CLOSED"&&w.Status!="CANCELLED",ct),"MAINTENANCE_ALREADY_ACTIVE");
+                if(request.PriorityId!=null||request.DueAt!=null){
+                    Output.Require(request.DueAt?.UtcDateTime>Now&&request.PriorityId!=null,
+                        "PRIORITY_AND_FUTURE_DEADLINE_REQUIRED",400);
+                    Output.Require(await db.ReferenceValues.AsNoTracking().AnyAsync(v=>v.ReferenceId==request.PriorityId&&v.Kind=="PRIORITY"&&v.IsActive,ct),
+                        "INVALID_PRIORITY",400);
+                    work.PriorityId=request.PriorityId;
+                    work.DueAt=request.DueAt!.Value.UtcDateTime;
+                }
                 var title=$"Khắc phục · {work.Title}";
                 var repair=new WorkItem{BranchId=work.BranchId,Kind="MAINTENANCE",Status="PENDING",WorkNo=Guid.NewGuid().ToString("N"),
-                    PriorityId=work.PriorityId,DueAt=work.DueAt,
+                    PriorityId=work.PriorityId,SeverityId=work.SeverityId,DueAt=work.DueAt,Description=request.Note,
                     Title=title[..Math.Min(250,title.Length)],RoomId=work.RoomId,TurnoverNo=work.TurnoverNo,AssetId=work.AssetId,ParentWorkId=id,CreatedBy=actor.Id,CreatedAt=Now};
                 db.WorkItems.Add(repair);await db.SaveChangesAsync(ct);
                 var technician=request.ExternalRepair?actor.Id:request.UserId;
@@ -173,6 +181,11 @@ public sealed partial class WorkService
                     else{
                         var verified=await CurrentRepair(work,ct);Output.Require(verified.Status=="COMPLETED","REPAIR_COMPLETION_REQUIRED");
                         Output.Require(await db.WorkEvents.AnyAsync(e=>e.WorkId==verified.WorkId&&e.EventType=="TECHNICAL_REVIEW_PASSED"&&e.OccurredAt>=verified.CompletedAt,ct),"TECHNICAL_REVIEW_REQUIRED");
+                        var installedAssetId=verified.AssetId??work.AssetId;
+                        if(installedAssetId!=null)
+                            Output.Require(!await db.Assets.AnyAsync(a=>a.AssetId==installedAssetId&&a.BranchId==work.BranchId
+                                &&a.RoomId==room.RoomId&&a.IsActive&&a.RetiredAt==null&&a.ConditionCode=="FAULTY",ct),
+                                "ROOM_ISSUE_ASSET_STILL_FAULTY");
                         await EndAssignments(verified,Now,ct);verified.Status="CLOSED";verified.VerifiedBy=actor.Id;verified.VerifiedAt=Now;verified.ClosedAt=Now;
                         Event(verified,"VERIFY",request.OperationKey,request.Note,"COMPLETED");
                         if(verified.Result=="PASS"){
@@ -188,8 +201,8 @@ public sealed partial class WorkService
         Event(work,"ROOM_ISSUE_"+next,request.OperationKey,request.Note,before);
         db.ChangeTracker.Entries<WorkEvent>().Single(e=>e.State==EntityState.Added&&e.Entity.WorkId==id&&e.Entity.EventType=="ROOM_ISSUE_"+next).Entity.SnapshotJson=System.Text.Json.JsonSerializer.Serialize(new{DocumentId=materialId,PayloadHash=payloadHash});
         db.Entry(work).Property(w=>w.Title).IsModified=true;
-        await NotifyIssueRole(work,recipient,"ROOM_ISSUE_"+next,request.OperationKey,ct);
-        notifications.Add(work.BranchId,work.CreatedBy,"ROOM_ISSUE_"+next,work.Title,id,null,request.OperationKey);
+        var updateTitle=await NotifyIssueRole(work,recipient,"ROOM_ISSUE_"+next,request.OperationKey,ct);
+        notifications.Add(work.BranchId,work.CreatedBy,"ROOM_ISSUE_"+next,updateTitle,id,null,request.OperationKey);
         audit.Add("WorkItem",id,"ROOM_ISSUE_"+next,work.BranchId,new{status=before,stage},new{work.Status,stage=next},request.OperationKey);
         await db.SaveChangesAsync(ct);
         var flowStatus=next switch{"REJECTED"=>"REJECTED","INSPECTION_PASSED"=>"COMPLETED","INSPECTION_REQUESTED"=>"PENDING_REINSPECTION","MATERIAL_REQUESTED"=>"PENDING_STOREKEEPER","REPAIR_REQUESTED"=>"PENDING_MAINTENANCE_SUPERVISOR","REPAIR_CREATED"=>command is "create-repair" or "start-repair"?"IN_PROGRESS":"ACCEPTED","INSPECTION_FAILED"=>"REWORK_REQUIRED",_=>"PENDING_SUPERVISOR"};

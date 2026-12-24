@@ -10,6 +10,22 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class AssetService
 {
+    private async Task RecordRegistration(long assetId,Guid batchKey,CancellationToken ct)
+    {
+        var asset=await db.Assets.FindAsync([assetId],ct)??throw new ApiException(404,"ASSET_NOT_FOUND");
+        long? reportId=null;
+        if(asset.ConditionCode=="FAULTY"&&asset.RoomId!=null){
+            // The batch receipt handles retries. Each child report needs its own operation key.
+            reportId=await workService.ReportAssetDamage(asset,"Tài sản được ghi nhận hỏng khi đăng ký.",Guid.NewGuid(),ct);
+        }
+        db.AssetEvents.Add(new AssetEvent{
+            AssetId=assetId,BranchId=asset.BranchId,EventType="REGISTER",SourceWorkId=reportId,
+            ToRoomId=asset.RoomId,ToLocationId=asset.LocationId,NewCondition=asset.ConditionCode,
+            ActorUserId=actor.Id,OperationKey=batchKey,OccurredAt=clock.GetUtcNow().UtcDateTime,
+            Note="Registered existing or installed physical asset"
+        });
+    }
+
     // One atomic batch of identified, physically present assets; no stock ledger involvement.
     public Task<object> RegisterBulk(BulkAssetRegistrationRequest input,CatalogService catalogs,CancellationToken ct)=>atomic.Run(async()=>{
         await access.Require("ASSET_MANAGE",input.BranchId,ct:ct);
@@ -25,6 +41,7 @@ public sealed partial class AssetService
         Output.Require(codes.Distinct(StringComparer.OrdinalIgnoreCase).Count()==codes.Length,"DUPLICATE_ASSET_IDENTITY",400);
         var hash=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(input))));
         // Serialize retries, target counting and identity checks before any registration.
+        if(supplied.Any(a=>a.Condition=="FAULTY"))await StaffSupplyService.Lock(db,ct);
         await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'HotelOps.AssetRegistration',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51500,'Asset registration lock unavailable.',1;",ct);
         var old=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="AssetRegistration"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(old!=null){
@@ -49,9 +66,7 @@ public sealed partial class AssetService
                     roomId=room.RoomId,serialNumber=string.IsNullOrWhiteSpace(asset.SerialNumber)?null:asset.SerialNumber.Trim(),conditionCode=asset.Condition});
                 var saved=(ResourceDto)await catalogs.Save("assets",null,input.BranchId,new(fields),ct);
                 var id=Convert.ToInt64(saved.Fields["assetId"]);ids.Add(id);
-                db.AssetEvents.Add(new AssetEvent{AssetId=id,BranchId=input.BranchId,EventType="REGISTER",ToRoomId=room.RoomId,
-                    NewCondition=asset.Condition,ActorUserId=actor.Id,OperationKey=input.OperationKey,OccurredAt=clock.GetUtcNow().UtcDateTime,
-                    Note="Registered existing or installed physical asset"});
+                await RecordRegistration(id,input.OperationKey,ct);
             }
         }
         audit.Add("AssetRegistration",input.BranchId,"REGISTER_BULK",input.BranchId,after:new RegistrationReceipt(hash,ids.ToArray()),key:input.OperationKey);

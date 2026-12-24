@@ -49,18 +49,52 @@ public sealed partial class DocumentService
         if(!await access.Allows("INVENTORY_VIEW",d.BranchId,ct:ct)&&!(TransferKind(d.Kind)&&await CanReadTransfer(db,access,d,ct)))return null;
         var derivations=await Derivations(d,ct);
         var lines=await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==d.DocumentId).OrderBy(l=>l.LineNo).ToArrayAsync(ct);
+        var itemIds=lines.Select(l=>l.ItemId).Distinct().ToArray();
+        var isInitial = await IsInitialRequest(d,ct) && await access.HasRole("STOREKEEPER",d.BranchId,ct);
+        var extraItems = isInitial && d.Status=="PENDING_APPROVAL" && d.CreatedBy!=actor.Id
+            ? await InitialOptions(d,itemIds,ct) : [];
+        var classifications = isInitial ? await db.ItemLifecycleProfiles.AsNoTracking()
+            .Where(p => p.BranchId == d.BranchId && itemIds.Contains(p.ItemId))
+            .ToDictionaryAsync(p => p.ItemId,p => p.Classification,ct) : [];
+        var items=await (from item in db.InventoryItems.AsNoTracking()
+            join category in db.ReferenceValues on item.CategoryId equals (long?)category.ReferenceId into categories
+            from category in categories.DefaultIfEmpty()
+            where itemIds.Contains(item.ItemId)
+            select new {item.ItemId,item.Name,item.Code,categoryName=category==null?null:category.Name})
+            .ToDictionaryAsync(item=>item.ItemId,ct);
+        var unitIds=lines.Select(l=>l.UnitId).Distinct().ToArray();
+        var units=await db.ReferenceValues.AsNoTracking().Where(u=>unitIds.Contains(u.ReferenceId))
+            .ToDictionaryAsync(u=>u.ReferenceId,u=>u.Name,ct);
         var rows=new List<object>();
         foreach(var line in lines){
-            var item=await db.InventoryItems.AsNoTracking().SingleAsync(i=>i.ItemId==line.ItemId,ct);
-            var unit=await db.ReferenceValues.AsNoTracking().Where(u=>u.ReferenceId==line.UnitId).Select(u=>u.Name).SingleAsync(ct);
+            var item=items[line.ItemId];
+            var unit=units[line.UnitId];
             var warehouse=d.SourceWarehouseId??d.DestinationWarehouseId;
             var balance=warehouse==null?(decimal?)null:await db.StockMovements.Where(m=>m.WarehouseId==warehouse&&m.ItemId==line.ItemId).SumAsync(m=>(decimal?)m.SignedBaseQty,ct)??0;
             var remaining=new Dictionary<string,decimal>();
             foreach(var kind in derivations)remaining[kind]=await Remaining(d,line,kind,ct);
             decimal? availableQty=null;
-            if(d.Kind=="MATERIAL_REQUEST"&&d.Status=="PENDING_APPROVAL"&&warehouse is long source)
+            if(d.Kind=="MATERIAL_REQUEST" && warehouse is long source &&
+                (d.Status=="PENDING_APPROVAL" || (isInitial && d.Status is "APPROVED" or "PARTIALLY_ISSUED")))
                 availableQty=await StockBatchAccounting.Available(db,source,line.ItemId,clock.GetUtcNow().UtcDateTime,ct)/line.ConversionFactor;
-            rows.Add(new{line.LineId,item.Name,item.Code,unit,balance,availableQty,remaining});
+            decimal? beforeIssue = null;
+            if(isInitial && warehouse is long origin)
+            {
+                beforeIssue = balance / line.ConversionFactor;
+                if(d.Status == "FULLY_ISSUED")
+                {
+                    var firstMovement = await (from movement in db.StockMovements
+                        join child in db.InventoryDocumentLines on movement.LineId equals child.LineId
+                        where child.SourceLineId == line.LineId && movement.WarehouseId == origin
+                        select (long?)movement.MovementId).MinAsync(ct);
+                    if(firstMovement != null)
+                        beforeIssue = await db.StockMovements.Where(m => m.WarehouseId == origin &&
+                            m.ItemId == line.ItemId && m.MovementId < firstMovement)
+                            .SumAsync(m => m.SignedBaseQty,ct) / line.ConversionFactor;
+                }
+            }
+            rows.Add(new{line.LineId,item.Name,item.Code,item.categoryName,unit,balance,availableQty,remaining,
+                beforeIssue,classification=classifications.GetValueOrDefault(line.ItemId)});
         }
         var workflowLinked=await db.RequestWorkflows.AnyAsync(r=>r.RequestType==RequestWorkflowService.ReplenishmentType&&(r.DocumentId==d.DocumentId||r.DocumentId==d.SourceDocumentId),ct);
         var write=!workflowLinked&&d.Kind is not ("REUSABLE_ISSUE" or "REUSABLE_RETURN")&&await access.Allows(Permission(d.Kind,"create"),d.Kind=="TRANSFER_REQUEST"?d.DestinationBranchId:d.BranchId,d.CreatedBy==actor.Id,ct:ct);
@@ -88,8 +122,8 @@ public sealed partial class DocumentService
         var canConfirmIssue=d.Kind=="MATERIAL_REQUEST"&&d.Status is "APPROVED" or "PARTIALLY_ISSUED"&&d.ClosedAt==null
             &&derivations.Contains("ISSUE")&&await IsPersonalRequest(d,ct)
             &&await db.VMaterialFulfillments.AnyAsync(f=>f.DocumentId==d.DocumentId&&f.MissingBaseQty>0,ct);
-        var isLinenSupply=await db.AuditLogs.AnyAsync(a=>a.EntityType=="LinenSupplyRequest"&&a.EntityKey==d.DocumentId.ToString()&&a.BranchId==d.BranchId&&a.ActorUserId==d.CreatedBy&&a.Action=="CREATED",ct);
-        return new{lines=rows,derivations,workflowLinked,canPost,canConfirmIssue,isLinenSupply,adjustmentBatches=await AdjustmentBatches(d,ct),
+        var isLinenSupply=d.Kind=="MATERIAL_REQUEST" && (await LinenSource(d,ct)) is { PersonalLines: null or { Length: 0 } };
+        return new{lines=rows,derivations,workflowLinked,canPost,canConfirmIssue,isLinenSupply,isInitial,extraItems,adjustmentBatches=await AdjustmentBatches(d,ct),
             receivingRoom=await (from room in db.Rooms.AsNoTracking() join location in db.Locations on room.LocationId equals location.LocationId join branch in db.Branches on room.BranchId equals branch.BranchId where room.RoomId==d.ReceivingRoomId select branch.Name+" · "+location.Name+" · Phòng "+room.Code).SingleOrDefaultAsync(ct),
             canApprove,canReject=canApprove&&consumableReduction,
             canEdit=write&&d.ApprovedBy==null&&d.PostedAt==null&&d.Status is "DRAFT" or "IN_PROGRESS" or "REQUESTED",
@@ -131,7 +165,8 @@ public sealed partial class DocumentService
             Output.Require(selected.Quantity>0&&selected.Quantity<=remaining,"SOURCE_QUANTITY_EXCEEDED");
             if(r.Kind is "ADJUSTMENT" or "REVERSAL")Output.Require(selected.Quantity==remaining,"EXACT_QUANTITY_REQUIRED");
             var document=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==childId,ct);
-            await Line(childId,null,new DocumentLineRequest(Convert.ToBase64String(document.RowVersion),line.ItemId,line.UnitId,selected.Quantity,line.UnitCost,line.LineId),ct);
+            await Line(childId,null,new DocumentLineRequest(Convert.ToBase64String(document.RowVersion),line.ItemId,line.UnitId,
+                selected.Quantity,line.UnitCost,line.LineId,ExpiresOn:selected.ExpiresOn),ct);
         }
         // Posted headers are immutable. Event keys and remaining-quantity checks protect linked drafts.
         if(source.PostedAt==null){db.Entry(source).Property(d=>d.Reason).IsModified=true;await db.SaveChangesAsync(ct);}

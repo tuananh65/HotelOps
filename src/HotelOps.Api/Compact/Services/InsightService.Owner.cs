@@ -48,7 +48,7 @@ public sealed partial class InsightService
             var period=ReadPeriod(first,last,b.Timezone);
             var m=new Dictionary<string,int?>();
             if(roomsAllowed){
-                var rooms=await (from r in db.Rooms.AsNoTracking() join v in db.VRoomReadinesses on r.RoomId equals v.RoomId
+                var rooms=await (from r in db.Rooms.AsNoTracking() join v in RoomReadinessService.Effective(db) on r.RoomId equals v.RoomId
                     where r.BranchId==b.BranchId&&r.IsActive select new{v.Readiness,v.IsOccupied,r.OperationalStatus,
                         cleaning=db.WorkItems.Where(w=>w.WorkId==r.CurrentCleaningWorkId&&w.RoomId==r.RoomId&&w.TurnoverNo==r.TurnoverNo&&w.Kind=="CLEANING").Select(w=>w.Status).FirstOrDefault(),
                         blocked=v.Readiness=="BLOCKED"}).ToArrayAsync(ct);
@@ -96,7 +96,7 @@ public sealed partial class InsightService
     public async Task<object> OwnerRooms(long? branchId,CancellationToken ct)
     {
         var ids=await ReadBranches("ROOM_VIEW",branchId,ct);
-        return await (from r in db.Rooms.AsNoTracking() join v in db.VRoomReadinesses on r.RoomId equals v.RoomId
+        return await (from r in db.Rooms.AsNoTracking() join v in RoomReadinessService.Effective(db) on r.RoomId equals v.RoomId
             join t in db.RoomTypes on r.RoomTypeId equals t.RoomTypeId join b in db.Branches on r.BranchId equals b.BranchId
             where ids.Contains(r.BranchId)&&r.IsActive orderby b.Name,r.Code
             select new{r.RoomId,r.BranchId,branchName=b.Name,r.Code,r.RoomTypeId,r.LocationId,r.OperationalStatus,v.Readiness,v.IsOccupied,

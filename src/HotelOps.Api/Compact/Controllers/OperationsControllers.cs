@@ -8,7 +8,7 @@ namespace HotelOps.Api.Compact.Controllers;
 public sealed class WorkController(WorkService service):ControllerBase
 {
     [HttpGet("{id:long}/material-checklist")]public Task<CleaningMaterialPreview> MaterialChecklist(long id,CancellationToken ct)=>service.CleaningMaterialChecklist(id,ct);
-    [HttpGet("cleaning-dispatch")]public Task<CleaningDispatchDto> CleaningDispatch(long branchId,long roomId,int durationMinutes,CancellationToken ct,long? workId=null,long? parentWorkId=null,bool support=false)=>service.CleaningDispatch(branchId,roomId,durationMinutes,ct,workId,parentWorkId,support);
+    [HttpGet("cleaning-dispatch")]public Task<CleaningDispatchDto> CleaningDispatch(long branchId,long roomId,int? durationMinutes,CancellationToken ct,long? workId=null,long? parentWorkId=null,bool support=false)=>service.CleaningDispatch(branchId,roomId,durationMinutes,ct,workId,parentWorkId,support);
     [HttpGet("cleaning-dispatch-board")]public Task<CleaningDispatchBoardDto> CleaningDispatchBoard(long branchId,CancellationToken ct,bool personal=false)=>service.CleaningDispatchBoard(branchId,personal,ct);
     [HttpGet("replacements")]public Task<object> Replacements(long branchId,CancellationToken ct)=>service.ReplacementQueue(branchId,ct);
     [HttpGet("{id:long}/replacement")]public Task<object> Replacement(long id,CancellationToken ct)=>service.ReplacementDetail(id,ct);
@@ -63,11 +63,15 @@ public sealed class RoomsController(RoomService service):ControllerBase
 [ApiController,Authorize,Route("api/v2/documents")]
 public sealed class DocumentsController(DocumentService service,WorkService work):ControllerBase
 {
+    [HttpPost("receipts")]public Task<ResourceDto> CreateReceipt(CreateReceiptRequest request,CancellationToken ct)=>service.CreateReceipt(request,ct);
+    [HttpPost("{id:long}/initial-issue")]public Task<ResourceDto> InitialIssue(long id,InitialIssueRequest request,CancellationToken ct)=>service.DecideInitialIssue(id,request,ct);
     [HttpGet("room-allocation/options")]public Task<object> RoomAllocationOptions(long branchId,CancellationToken ct)=>service.RoomSupplyOptions(branchId,ct);
     [HttpGet("material-history")]public Task<object> MaterialHistory(long branchId,CancellationToken ct,int page=1)=>service.MaterialHistory(branchId,page,ct);
     [HttpGet("material-counts")]public Task<object> MaterialCounts(long branchId,CancellationToken ct)=>service.MaterialCounts(branchId,ct);
     [HttpPost("room-allocation")]public Task<object> RoomAllocation(RoomAllocationRequest request,CancellationToken ct)=>service.RequestRoomAllocation(request,ct);
     [HttpGet("transfer-catalog")]public Task<object> TransferCatalog(long branchId,CancellationToken ct)=>service.TransferCatalog(branchId,ct);
+    [HttpGet("transfer-destinations")]
+    public Task<object> TransferDestinations(long branchId,CancellationToken ct) => service.TransferDestinations(branchId,ct);
     [HttpGet]public Task<object> List(long? branchId,string kind,CancellationToken ct,int page=1,int pageSize=50,string? status=null,string? search=null,string sort="latest",DateTime? from=null,DateTime? to=null)=>service.List(branchId,kind,page,pageSize,ct,status,search,sort,from,to);
     [HttpGet("{id:long}")]public Task<object> Detail(long id,CancellationToken ct)=>service.Detail(id,ct);
     [HttpPost]public Task<object> Create(CreateDocumentRequest request,CancellationToken ct)=>service.Create(request,ct);

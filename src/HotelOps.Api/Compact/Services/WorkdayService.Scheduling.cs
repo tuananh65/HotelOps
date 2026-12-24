@@ -62,12 +62,23 @@ public sealed partial class WorkdayService
     {
         WorkdayCandidateDto[]? users = null;
         var slots = new List<WorkdaySlotDto>();
+        var conflicts = new List<WorkdayConflictDto>();
         var bookedByDate = bookings.ToLookup(b => b.WorkDate);
         foreach (var date in workDates)
         {
-            var busy = await BusyUsers(shift, date, ct);
-            var eligible = await (await EligibleQuery(shift, date, ct)).Where(u => !busy.Contains(u.UserId))
+            var busy = (await OverlappingAssignments(shift, date, ct)).ToLookup(a => a.UserId);
+            var staff = await (await EligibleQuery(shift, date, ct))
                 .OrderBy(u => u.FullName).Select(u => new WorkdayCandidateDto(u.UserId, u.EmployeeCode, u.FullName)).ToArrayAsync(ct);
+            foreach (var candidate in staff)
+            {
+                foreach (var assignment in busy[candidate.UserId])
+                {
+                    conflicts.Add(assignment.BranchId == shift.BranchId
+                        ? new(candidate.FullName, date, assignment.WorkDate, assignment.Name, assignment.StartMinute, assignment.EndMinute)
+                        : new(candidate.FullName, date, null, null, null, null));
+                }
+            }
+            var eligible = staff.Where(u => !busy.Contains(u.UserId)).ToArray();
             users = users == null ? eligible : users.Where(u => eligible.Any(e => e.UserId == u.UserId)).ToArray();
             slots.Add(new(date, Math.Max(0, shift.Capacity - bookedByDate[date].Count())));
         }
@@ -78,7 +89,7 @@ public sealed partial class WorkdayService
             catch (ApiException e) when (e.Code is "ASSIGNEE_EXECUTION_PERMISSION_REQUIRED" or "ASSIGNEE_NOT_ACTIVE_IN_BRANCH") { }
         }
         var reviews = await HoursReviews(shift, workDates, allowed.Select(u => u.UserId).ToArray(), ct);
-        return new(allowed.Select(u => u with { HourWarnings = reviews[u.UserId].Warnings, HoursToken = reviews[u.UserId].Token }).ToArray(), slots.ToArray());
+        return new(allowed.Select(u => u with { HourWarnings = reviews[u.UserId].Warnings, HoursToken = reviews[u.UserId].Token }).ToArray(), slots.ToArray(), Conflicts: conflicts.ToArray());
     }
 
     public Task<object> AssignBatch(AssignShiftsRequest request, CancellationToken ct) => atomic.Run(async () =>
@@ -197,7 +208,14 @@ public sealed partial class WorkdayService
         Output.Require(!await db.WorkdayShifts.AnyAsync(s => s.ShiftId != id && s.BranchId == request.BranchId
             && s.DepartmentId == request.DepartmentId && s.RoleId == request.RoleId
             && s.StartMinute == request.StartMinute && s.EndMinute == request.EndMinute, ct), "SHIFT_DEFINITION_EXISTS");
-        row.DepartmentId = request.DepartmentId; row.RoleId = request.RoleId; row.Name = request.Name.Trim();
+        var name = request.Name.Trim();
+        if (request.IsActive && (id == null || !row.IsActive || row.Name != name
+            || row.RoleId != request.RoleId || row.DepartmentId != request.DepartmentId))
+        {
+            Output.Require(!await db.WorkdayShifts.AnyAsync(s => s.ShiftId != id && s.IsActive
+                && s.BranchId == request.BranchId && s.Name.Trim().ToUpper() == name.ToUpper(), ct), "SHIFT_NAME_EXISTS");
+        }
+        row.DepartmentId = request.DepartmentId; row.RoleId = request.RoleId; row.Name = name;
         row.StartMinute = request.StartMinute; row.EndMinute = request.EndMinute;
         row.Capacity = request.Capacity; row.IsActive = request.IsActive;
         if (id == null) db.WorkdayShifts.Add(row);

@@ -26,17 +26,18 @@ public sealed partial class V3IntegrationTests
         await ManualCleaning(f,user,"ASSIGNED");
         var type=await f.Db.RoomTypes.FirstAsync(t=>t.BranchId==f.Branch,Ct);type.Capacity+=1;await f.Db.SaveChangesAsync(Ct);
         Assert.Equal(version,(await Options()).GetProperty("kit").GetProperty("version").GetString());
-        var route=LinenFixtureRoute(JsonSerializer.SerializeToElement(await PersonalRequests(f).RefillOptions(f.Branch,Ct,true,f.Work)));
         var result=ABJson(await PersonalRequests(f).RequestPersonalMaterials(new(f.Branch,f.Warehouse,
             kit.GetProperty("lines").EnumerateArray().Select(l=>new SupplyIssueQuantity(l.GetProperty("itemId").GetInt64(),l.GetProperty("quantity").GetDecimal())).ToArray(),
-            "Initial covered custody test",Guid.NewGuid(),true,version,LinenRecipientId:route.Recipient,LinenRequestTypeId:route.Type),Ct,f.Work));
+            "Initial covered custody test",Guid.NewGuid(),true,version),Ct,f.Work));
+        Assert.Single(result.GetProperty("groups").EnumerateArray());
+        var id=result.GetProperty("documentId").GetInt64();
         await f.Login("STOREKEEPER");
-        foreach(var group in result.GetProperty("groups").EnumerateArray()){
-            var id=group.GetProperty("documentId").ValueKind==JsonValueKind.Number?group.GetProperty("documentId").GetInt64():group.GetProperty("id").GetInt64();var document=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,Ct);
-            await f.Documents.Act(id,"approve",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct);
-            await f.Documents.Act(id,"confirm-issue",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct);
-        }
-        await f.Login("HK_STAFF");var covered=(await Options()).GetProperty("kit");
+        var document=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,Ct);
+        await f.Documents.Act(id,"approve",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct);
+        await f.Documents.Act(id,"confirm-issue",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct);
+        await f.Login("HK_STAFF");
+        await ReceiveSingleKit(f,id);
+        var covered=(await Options()).GetProperty("kit");
         Assert.All(covered.GetProperty("lines").EnumerateArray(),l=>{
             Assert.Equal(l.GetProperty("target").GetDecimal(),l.GetProperty("held").GetDecimal());
             Assert.Equal(0,l.GetProperty("outstanding").GetDecimal());Assert.Equal(0,l.GetProperty("quantity").GetDecimal());});

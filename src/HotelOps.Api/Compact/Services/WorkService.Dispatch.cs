@@ -128,6 +128,8 @@ public sealed partial class WorkService
                 && db.Memberships.Any(m => m.UserId == u.UserId && m.BranchId == branchId && m.Kind == "EMPLOYMENT"
                     && m.DepartmentId == s.DepartmentId && m.ValidFrom <= now && (m.ValidTo == null || m.ValidTo > now))
                 && db.RolePermissions.Any(g => g.RoleId == role.RoleId && (g.DataScope == "ALL" || g.DataScope == "BRANCH" || g.DataScope == "OWN")
+                    && db.Permissions.Any(p => p.PermissionId == g.PermissionId && p.Code == "CLEANING_VIEW" && p.IsActive))
+                && db.RolePermissions.Any(g => g.RoleId == role.RoleId && (g.DataScope == "ALL" || g.DataScope == "BRANCH" || g.DataScope == "OWN")
                     && db.Permissions.Any(p => p.PermissionId == g.PermissionId && p.Code == "CLEANING_EXECUTE" && p.IsActive))
                 && !db.UserRoles.Any(ur => ur.UserId == u.UserId && (ur.BranchId == null || ur.BranchId == branchId)
                     && ur.AssignedAt <= now && ur.RevokedAt == null && (ur.ExpiresAt == null || ur.ExpiresAt > now)
@@ -161,6 +163,7 @@ public sealed partial class WorkService
     private async Task<DispatchQueueRoom[]> DispatchQueue(long branchId, CancellationToken ct, long? reassignedWorkId = null)
     {
         var rooms = await db.Rooms.AsNoTracking().Where(r => r.BranchId == branchId && r.IsActive).ToArrayAsync(ct);
+        var cleaningTimes = await RoomCleaningTime.ForTypes(db, branchId, rooms.Select(r => r.RoomTypeId), ct);
         var locations = await db.Locations.AsNoTracking().Where(l => l.BranchId == branchId).ToArrayAsync(ct);
         var needing = await RoomsNeedingCleaning(branchId).Select(r => r.RoomId).ToArrayAsync(ct);
         var works = await db.WorkItems.AsNoTracking().Where(w => w.BranchId == branchId
@@ -196,7 +199,7 @@ public sealed partial class WorkService
                 ?? room.CreatedAt;
             var floor = HousekeepingFloorPairs.ResolveFloor(locations, room.LocationId);
             result.Add(new(new(room.RoomId, room.Code, room.Code, work?.WorkId, work?.Kind ?? (parent == null ? "CLEANING" : "REWORK"),
-                arrival, minutes ?? HousekeepingDispatchEvaluator.DefaultDurationMinutes, minutes == null, false, false, null, null, null, work?.ParentWorkId ?? parent?.WorkId), floor,
+                arrival, minutes ?? cleaningTimes[room.RoomTypeId], false, false, false, null, null, null, work?.ParentWorkId ?? parent?.WorkId), floor,
                 (work?.PriorityId ?? parent?.PriorityId) is long priority && priorities.TryGetValue(priority, out var order) ? order : int.MaxValue));
         }
         return result.OrderBy(r => r.Priority).ThenBy(r => r.Room.QueueEnteredAt).ThenBy(r => r.Room.RoomId).ToArray();
@@ -318,18 +321,36 @@ public sealed partial class WorkService
         else Output.Require(await RoomsNeedingCleaning(branchId).AnyAsync(r => r.RoomId == roomId, ct), "ROOM_NO_LONGER_NEEDS_CLEANING");
     }
 
-    public async Task<CleaningDispatchDto> CleaningDispatch(long branchId, long roomId, int durationMinutes,
+    public async Task<CleaningDispatchDto> CleaningDispatch(long branchId, long roomId, int? durationMinutes,
         CancellationToken ct, long? workId = null, long? parentWorkId = null, bool support = false)
     {
         await RequireDispatchAuthority(branchId, ct);
-        Output.Require(durationMinutes is 20 or 25 or 30, "CLEANING_DURATION_REQUIRED", 400);
         await ValidateDispatchContext(branchId, roomId, workId, parentWorkId, ct);
-        return await EvaluateDispatch(branchId, roomId, durationMinutes, workId, support, ct);
+        // Older clients send durationMinutes. Only the saved schedule or room type determines the projection.
+        return await EvaluateDispatch(branchId, roomId, workId, support, ct);
     }
 
-    private async Task<CleaningDispatchDto> EvaluateDispatch(long branchId, long roomId, int durationMinutes,
+    private async Task<int> DispatchMinutes(long branchId, long roomId, long? workId, CancellationToken ct)
+    {
+        if (workId != null)
+        {
+            var work = await db.WorkItems.AsNoTracking()
+                .Where(w => w.BranchId == branchId && w.RoomId == roomId && w.WorkId == workId)
+                .Select(w => new { w.PlannedStartAt, w.DueAt }).SingleAsync(ct);
+            if (HousekeepingDispatchEvaluator.Duration(work.PlannedStartAt, work.DueAt) is int saved)
+                return saved;
+        }
+        var type = await db.Rooms.AsNoTracking()
+            .Where(r => r.RoomId == roomId && r.BranchId == branchId && r.IsActive)
+            .Select(r => (long?)r.RoomTypeId).SingleOrDefaultAsync(ct)
+            ?? throw new ApiException(409, "ROOM_UNAVAILABLE");
+        return await RoomCleaningTime.ForType(db, branchId, type, ct);
+    }
+
+    private async Task<CleaningDispatchDto> EvaluateDispatch(long branchId, long roomId,
         long? workId, bool support, CancellationToken ct, long? selectedUserId = null)
     {
+        var durationMinutes = await DispatchMinutes(branchId, roomId, workId, ct);
         if (workId != null)
         {
             var started = await db.WorkAssignments.AsNoTracking().AnyAsync(a => a.WorkId == workId
@@ -373,16 +394,15 @@ public sealed partial class WorkService
         return new(candidates.OrderBy(c => c.ExpectedEndAt).ThenBy(c => targetNumber == null ? int.MaxValue :
                 c.FloorPair.Floors.Min(f => f.FloorNumber == null ? int.MaxValue : Math.Abs(f.FloorNumber.Value - targetNumber.Value)))
             .ThenBy(c => c.UserId).ToArray(), reasons.Select(r => new CleaningDispatchRejectionDto(r.Key, DispatchReason(r.Key), r.Value)).ToArray(),
-            snapshot.Now, snapshot.Zone, false, canSupport, excluded.ToArray());
+            snapshot.Now, snapshot.Zone, false, canSupport, excluded.ToArray(), DurationMinutes: durationMinutes);
     }
 
     private async Task<CleaningDispatchCandidateDto> RequireDispatchAssignee(long userId, long branchId, long? roomId,
-        int? durationMinutes, long? workId, bool support, CancellationToken ct)
+        long? workId, bool support, CancellationToken ct)
     {
         await RequireDispatchAuthority(branchId, ct);
         Output.Require(roomId != null, "CLEANING_ROOM_REQUIRED", 400);
-        Output.Require(durationMinutes is 20 or 25 or 30, "CLEANING_DURATION_REQUIRED", 400);
-        var result = await EvaluateDispatch(branchId, roomId!.Value, durationMinutes!.Value, workId, support, ct, userId);
+        var result = await EvaluateDispatch(branchId, roomId!.Value, workId, support, ct, userId);
         return result.Candidates.SingleOrDefault(c => c.UserId == userId)
             ?? throw new ApiException(409, result.RejectionReasons.FirstOrDefault()?.Code ?? "CLEANING_ASSIGNEE_UNAVAILABLE");
     }

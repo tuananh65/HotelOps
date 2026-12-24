@@ -14,9 +14,15 @@ public sealed class ShiftExpiryService(HotelOpsCompactDbContext db, Atomic atomi
 
     // Run before request transactions: never acquire the workday lock while holding
     // the supply lock. Expire all branches first because a user has one active shift.
-    public Task<int> Synchronize(CancellationToken ct) => atomic.Run(async () =>
+    public async Task<int> Synchronize(CancellationToken ct) => (await SynchronizeSchedule(ct)).Count;
+
+    internal sealed record StartBlock(string Code, DateOnly? WorkDate = null);
+    private sealed record OpenShift(WorkdayAssignment Assignment, long BranchId, int EndMinute, string Timezone, string Role);
+
+    internal Task<(int Count, Dictionary<long, StartBlock> Blocks)> SynchronizeSchedule(CancellationToken ct) => atomic.Run(async () =>
     {
         var count = await CloseExpired(null, ct);
+        var blocks = new Dictionary<long, StartBlock>();
         var now = clock.GetUtcNow().UtcDateTime;
         var earliest = DateOnly.FromDateTime(now.AddDays(-1));
         var latest = DateOnly.FromDateTime(now.AddDays(1));
@@ -40,17 +46,38 @@ public sealed class ShiftExpiryService(HotelOpsCompactDbContext db, Atomic atomi
                     && (g.DataScope == "OWN" || g.DataScope == "BRANCH" || g.DataScope == "ALL")
                     && db.Permissions.Any(p => p.PermissionId == g.PermissionId && p.IsActive && p.Code == "ATTENDANCE_RECORD"))
             orderby a.WorkDate, s.StartMinute, a.AssignmentId
-            select new { Assignment = a, s.BranchId, s.StartMinute, s.EndMinute, b.Timezone }).ToArrayAsync(ct);
-        var working = (await db.WorkdayAssignments.Where(a => a.Status == "WORKING")
-            .Select(a => a.UserId).ToArrayAsync(ct)).ToHashSet();
-        foreach (var item in candidates)
+            select new { Assignment = a, s.BranchId, s.StartMinute, s.EndMinute, b.Timezone,
+                Role = db.Roles.Where(r => r.RoleId == s.RoleId).Select(r => r.Code).First() }).ToArrayAsync(ct);
+        var due = candidates.Where(c => CanStart(c.Assignment, c.StartMinute, c.EndMinute, c.Timezone, now)).ToArray();
+        var users = due.Select(c => c.Assignment.UserId).Distinct().ToArray();
+        var working = await (from a in db.WorkdayAssignments
+            join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
+            join b in db.Branches on s.BranchId equals b.BranchId
+            join r in db.Roles on s.RoleId equals r.RoleId
+            where a.Status == "WORKING" && users.Contains(a.UserId)
+            select new OpenShift(a, s.BranchId, s.EndMinute, b.Timezone, r.Code))
+            .ToDictionaryAsync(x => x.Assignment.UserId, ct);
+        foreach (var item in due)
         {
             var row = item.Assignment;
-            if (working.Contains(row.UserId)) continue;
-            if (supplies != null && await supplies.HasPendingMissingCustody(row.UserId, ct)) continue;
+            if (supplies != null && await supplies.HasPendingMissingCustody(row.UserId, ct))
+            {
+                blocks[row.AssignmentId] = new("SUPPLY_VERIFICATION_PENDING");
+                continue;
+            }
+            if (working.TryGetValue(row.UserId, out var previous))
+            {
+                var block = await CloseForNextShift(previous, item.BranchId, item.Role, now, ct);
+                if (block != null)
+                {
+                    blocks[row.AssignmentId] = block;
+                    continue;
+                }
+                count++;
+            }
             var before = JsonSerializer.Serialize(Output.Record(row));
-            if (!TryStart(row, item.StartMinute, item.EndMinute, item.Timezone, now)) continue;
-            working.Add(row.UserId);
+            Start(row, now);
+            working[row.UserId] = new(row, item.BranchId, item.EndMinute, item.Timezone, item.Role);
             // Attendance does not allocate or return warehouse materials.
             db.AuditLogs.Add(new AuditLog
             {
@@ -64,18 +91,55 @@ public sealed class ShiftExpiryService(HotelOpsCompactDbContext db, Atomic atomi
         }
         if(supplies!=null)await supplies.RoutePendingRefillsToStore(ct);
         await db.SaveChangesAsync(ct);
-        return count;
+        return (count, blocks);
     }, ct);
+
+    private async Task<StartBlock?> CloseForNextShift(OpenShift previous, long branch, string role, DateTime now, CancellationToken ct)
+    {
+        if (previous.BranchId != branch) return new("OTHER_BRANCH_SHIFT");
+        var row = previous.Assignment;
+        var end = Boundary(row.WorkDate, previous.EndMinute, previous.Timezone);
+        if (previous.Role != "HK_STAFF" || role != "HK_STAFF" || supplies == null ||
+            end > now || row.StartedAt == null || row.StartedAt > end || row.EndedAt != null)
+            return new("PREVIOUS_SHIFT_OPEN", row.WorkDate);
+
+        var workOpen = await supplies.BlockingWork(row.UserId, branch).AnyAsync(ct);
+        var key = Guid.NewGuid();
+        var suppliesOpen = await supplies.CheckRolloverSupplies(row, branch, !workOpen, key, ct);
+        if (workOpen || suppliesOpen)
+            return new(workOpen && suppliesOpen ? "WORK_AND_SUPPLIES" : workOpen ? "WORK_OPEN" : "SUPPLIES_OPEN", row.WorkDate);
+
+        var before = JsonSerializer.Serialize(Output.Record(row));
+        row.Status = "ENDED";
+        row.EndedAt = end;
+        db.AuditLogs.Add(new AuditLog
+        {
+            BranchId = branch, ActorUserId = null, EntityType = "Workday",
+            EntityKey = row.AssignmentId.ToString(), Action = "AUTO_END", OperationKey = key,
+            BeforeJson = before, AfterJson = JsonSerializer.Serialize(Output.Record(row)), OccurredAt = now
+        });
+        // Release the unique WORKING slot before starting the next duty in this transaction.
+        await db.SaveChangesAsync(ct);
+        return null;
+    }
+
+    private static bool CanStart(WorkdayAssignment row, int startMinute, int endMinute, string timezone, DateTime now) =>
+        row.Status == "PLANNED" && row.StartedAt == null && row.EndedAt == null && row.CreatedAt <= now
+        && now >= Boundary(row.WorkDate, startMinute, timezone)
+        && now < Boundary(row.WorkDate, endMinute, timezone);
 
     public static bool TryStart(WorkdayAssignment row, int startMinute, int endMinute, string timezone, DateTime now)
     {
-        if (row.Status != "PLANNED" || row.StartedAt != null || row.EndedAt != null || row.CreatedAt > now
-            || now < Boundary(row.WorkDate, startMinute, timezone)
-            || now >= Boundary(row.WorkDate, endMinute, timezone)) return false;
+        if (!CanStart(row, startMinute, endMinute, timezone, now)) return false;
+        Start(row, now);
+        return true;
+    }
+
+    private static void Start(WorkdayAssignment row, DateTime now)
+    {
         row.Status = "WORKING";
         // Do not backdate attendance across downtime or a mid-shift eligibility change.
         row.StartedAt = now;
-        return true;
     }
 
     public static DateTime Boundary(DateOnly day, int minute, string timezone) =>
@@ -92,7 +156,7 @@ public sealed class ShiftExpiryService(HotelOpsCompactDbContext db, Atomic atomi
         var active = await (from a in db.WorkdayAssignments
             join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
             join b in db.Branches on s.BranchId equals b.BranchId
-            // Housekeeping attendance remains open until explicit manual closure.
+            // Expiry alone never ends housekeeping. A valid next duty may close a settled shift.
             where (a.Status == "PLANNED" || (a.Status == "WORKING" && a.StartedAt <= now))
                 && (branchId == null || s.BranchId == branchId)
             select new { Assignment = a, s.BranchId, s.EndMinute, b.Timezone, RoleCode = db.Roles.Where(r => r.RoleId == s.RoleId).Select(r => r.Code).First() }).ToArrayAsync(ct);

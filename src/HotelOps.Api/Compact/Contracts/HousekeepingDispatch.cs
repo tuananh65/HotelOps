@@ -13,7 +13,8 @@ public sealed record ExcludedDispatchCandidateDto(long UserId, string EmployeeCo
 public sealed record CleaningDispatchDto(CleaningDispatchCandidateDto[] Candidates,
     CleaningDispatchRejectionDto[] RejectionReasons, DateTime ServerNow, string TimeZone,
     bool OverlapActive, bool CanRequestAssistance, ExcludedDispatchCandidateDto[] ExcludedCandidates,
-    int ReturnBufferMinutes = Services.HousekeepingDispatchEvaluator.ReturnBufferMinutes);
+    int ReturnBufferMinutes = Services.HousekeepingDispatchEvaluator.ReturnBufferMinutes,
+    int DurationMinutes = Services.HousekeepingDispatchEvaluator.DefaultDurationMinutes);
 public sealed record CleaningDispatchRoomDto(long RoomId, string Code, string Name, long? WorkId,
     string Kind, DateTime QueueEnteredAt, int DurationMinutes, bool EstimatedDuration,
     bool OverCapacity, bool CanRequestAssistance, string? Reason, DateTime? ExpectedStartAt, DateTime? ExpectedEndAt,

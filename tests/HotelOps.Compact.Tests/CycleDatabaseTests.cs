@@ -356,10 +356,11 @@ public sealed class CycleDatabaseTests
         await f.AddDuty(f.Supervisor, supervisorShift, null);
         await f.Login(f.Supervisor);
         var room = await f.NewRoom();
-        var candidate = Assert.Single((await f.Work.CleaningDispatch(f.Branch, room.RoomId, 20, Ct)).Candidates);
+        await f.SetCleaningMinutes(20);
+        var candidate = Assert.Single((await f.Work.CleaningDispatch(f.Branch, room.RoomId, null, Ct)).Candidates);
         Assert.Equal(staff, candidate.UserId);
         Assert.Equal(f.Clock.Now.AddMinutes(20), candidate.ExpectedEndAt);
-        var work = await f.Create(room, staff, 20);
+        var work = await f.Create(room, staff);
         Assert.Equal(duty.AssignmentId, (await f.Db.WorkAssignments.SingleAsync(a => a.WorkId == work.WorkId, Ct)).WorkdayAssignmentId);
         await f.Login(staff);
         await f.Work.Act(work.WorkId, "accept", HousekeepingDispatchFixture.Action(work), Ct);

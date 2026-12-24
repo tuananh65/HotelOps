@@ -41,6 +41,34 @@ public sealed partial class StaffSupplyService
         return work;
     }
 
+    private IQueryable<Department> WorkDepartments(long branchId)
+    {
+        var now = Now;
+        return from department in db.Departments.AsNoTracking()
+               where department.BranchId == branchId && department.IsActive &&
+                   db.Memberships.Any(m => m.UserId == actor.Id && m.BranchId == branchId &&
+                       m.DepartmentId == department.DepartmentId && m.Kind == "EMPLOYMENT" &&
+                       m.ValidFrom <= now && (m.ValidTo == null || m.ValidTo > now))
+               select department;
+    }
+
+    private sealed record MaintenanceMaterial(long ItemId, string Name, long BaseUnitId, string Unit, string CategoryCode);
+
+    private IQueryable<MaintenanceMaterial> MaintenanceMaterials(long branchId, long[]? ids = null)
+    {
+        var items = db.InventoryItems.AsNoTracking().Where(i => i.IsActive);
+        if (ids != null) items = items.Where(i => ids.Contains(i.ItemId));
+        return from item in items
+               join category in db.ReferenceValues on item.CategoryId equals category.ReferenceId
+               join unit in db.ReferenceValues on item.BaseUnitId equals unit.ReferenceId
+               join profile in db.ItemLifecycleProfiles on item.ItemId equals profile.ItemId
+               where category.Kind == "ITEM_CATEGORY" && category.Code == "MAINTENANCE" && category.IsActive
+                   && unit.Kind == "UOM" && unit.IsActive && profile.BranchId == branchId
+                   && (profile.Classification == "CONSUMABLE" || profile.Classification == "REUSABLE")
+               orderby item.Name, item.ItemId
+               select new MaintenanceMaterial(item.ItemId, item.Name, item.BaseUnitId, unit.Name, category.Code);
+    }
+
     public async Task<object> WorkMaterials(long workId,CancellationToken ct)
     {
         var work=await MaterialWork(workId,ct);
@@ -49,12 +77,11 @@ public sealed partial class StaffSupplyService
             where a.UserId==actor.Id&&a.BranchId==work.BranchId&&a.Status!="CLOSED" select new{balance=b,i.Name}).ToArrayAsync(ct);
         var holdings=new List<object>();
         foreach(var row in balances)holdings.Add(new{row.balance.BalanceId,row.balance.ItemId,itemName=row.Name,available=await StockBatchAccounting.StaffAvailable(db,row.balance,Now,ct)});
-        var now=Now;
         var warehouses=await db.Warehouses.AsNoTracking().Where(w=>w.BranchId==work.BranchId&&w.IsActive).Select(w=>new{w.WarehouseId,w.Name}).ToArrayAsync(ct);
-        var items=await db.InventoryItems.AsNoTracking().Where(i=>i.IsActive&&db.ItemLifecycleProfiles.Any(p=>p.BranchId==work.BranchId&&p.ItemId==i.ItemId&&p.Classification=="CONSUMABLE")).Select(i=>new{i.ItemId,i.Name}).ToArrayAsync(ct);
-        var departments=await (from m in db.Memberships.AsNoTracking() join d in db.Departments on m.DepartmentId equals d.DepartmentId
-            where m.UserId==actor.Id&&m.BranchId==work.BranchId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=now&&(m.ValidTo==null||m.ValidTo>now)&&d.IsActive
-            select new{d.DepartmentId,d.Name}).Distinct().ToArrayAsync(ct);
+        object items = work.Kind == "MAINTENANCE"
+            ? await MaintenanceMaterials(work.BranchId).ToArrayAsync(ct)
+            : await db.InventoryItems.AsNoTracking().Where(i=>i.IsActive&&db.ItemLifecycleProfiles.Any(p=>p.BranchId==work.BranchId&&p.ItemId==i.ItemId&&p.Classification=="CONSUMABLE")).Select(i=>new{i.ItemId,i.Name}).ToArrayAsync(ct);
+        var departments = await WorkDepartments(work.BranchId).Select(d => new { d.DepartmentId, d.Name }).ToArrayAsync(ct);
         var requests=await db.InventoryDocuments.AsNoTracking().Where(d=>d.SourceWorkId==workId&&d.Kind=="MATERIAL_REQUEST"&&d.CreatedBy==actor.Id).OrderByDescending(d=>d.DocumentId).Take(100).Select(d=>new{d.DocumentId,d.DocumentNo,d.Status}).ToArrayAsync(ct);
         return new{work.BranchId,warehouses,items,departments,requests,holdings,requirements=await OperationalRequirements(work,ct),
             confirmed=await db.AuditLogs.AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED",ct)};
@@ -66,13 +93,49 @@ public sealed partial class StaffSupplyService
         var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="WorkMaterialRequest"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(prior!=null){Output.Require(prior.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{documentId=long.Parse(prior.EntityKey),alreadyApplied=true};}
         Output.Require(!WorkRules.Terminal.Contains(work.Status),"WORK_EXECUTION_REQUIRED");
-        Output.Require(input.Quantity>0&&SupplyMath.ValidQuantity(input.Quantity),"INVALID_QUANTITY",400);Output.Reason(input.Reason);
-        Output.Require(await db.ItemLifecycleProfiles.AnyAsync(p=>p.BranchId==work.BranchId&&p.ItemId==input.ItemId&&p.Classification=="CONSUMABLE",ct),"CONSUMABLE_CLASSIFICATION_REQUIRED");
-        var item=await db.InventoryItems.SingleOrDefaultAsync(i=>i.ItemId==input.ItemId&&i.IsActive,ct)??throw new ApiException(409,"ITEM_UNAVAILABLE");
-        var created=(ResourceDto)await documents.Create(new(work.BranchId,"MATERIAL_REQUEST",input.DepartmentId,input.WarehouseId,null,null,workId,null,input.Reason,null),ct);
+        var warehouseId = input.WarehouseId;
+        var departmentId = input.DepartmentId;
+        var reason = input.Reason;
+        var lines = input.Lines ?? [new SupplyIssueQuantity(input.ItemId, input.Quantity)];
+        Output.Require(lines.Count is > 0 and <= 100 &&
+            lines.All(l => l != null && l.ItemId > 0 && l.Quantity > 0 && SupplyMath.ValidQuantity(l.Quantity)) &&
+            lines.Select(l => l.ItemId).Distinct().Count() == lines.Count, "INVALID_QUANTITY", 400);
+        if (input.Lines != null)
+        {
+            Output.Require(work.Kind == "MAINTENANCE" && input.ItemId == 0 && input.Quantity == 0,
+                "MATERIAL_WORK_REQUIRED", 400);
+            var warehouses = await db.Warehouses.AsNoTracking().Where(w => w.BranchId == work.BranchId && w.IsActive)
+                .Select(w => w.WarehouseId).Take(2).ToArrayAsync(ct);
+            Output.Require(warehouses.Length == 1, "BRANCH_REQUIRES_ONE_ACTIVE_WAREHOUSE");
+            warehouseId = warehouses[0];
+            var departments = await WorkDepartments(work.BranchId).Select(d => d.DepartmentId).ToArrayAsync(ct);
+            departmentId = departments.Length == 1 ? departments[0] : work.DepartmentId ?? 0;
+            Output.Require(departments.Contains(departmentId), "REQUESTER_DEPARTMENT_MEMBERSHIP_REQUIRED", 403);
+            reason = $"Yêu cầu vật tư bảo trì cho công việc {work.Title}";
+        }
+        Output.Reason(reason);
+        long[]? recipients = null;
+        Dictionary<long, long> units;
+        if (work.Kind == "MAINTENANCE")
+        {
+            Output.Require(lines.All(l => decimal.Truncate(l.Quantity) == l.Quantity), "INTEGER_QUANTITY_REQUIRED", 400);
+            var ids = lines.Select(l => l.ItemId).ToArray();
+            units = await MaintenanceMaterials(work.BranchId, ids).ToDictionaryAsync(i => i.ItemId, i => i.BaseUnitId, ct);
+            Output.Require(units.Count == lines.Count, "MATERIAL_ITEM_NOT_ELIGIBLE", 400);
+            recipients = await documents.RequireMaterialStorekeeperQueue(work.BranchId, ct);
+        }
+        else
+        {
+            Output.Require(await db.ItemLifecycleProfiles.AnyAsync(p=>p.BranchId==work.BranchId&&p.ItemId==input.ItemId&&p.Classification=="CONSUMABLE",ct),"CONSUMABLE_CLASSIFICATION_REQUIRED");
+            var item=await db.InventoryItems.SingleOrDefaultAsync(i=>i.ItemId==input.ItemId&&i.IsActive,ct)??throw new ApiException(409,"ITEM_UNAVAILABLE");
+            units = new() { [item.ItemId] = item.BaseUnitId };
+        }
+        var created=(ResourceDto)await documents.Create(new(work.BranchId,"MATERIAL_REQUEST",departmentId,warehouseId,null,null,workId,null,reason,null),ct);
         var id=Convert.ToInt64(created.Fields["documentId"]);var request=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,ct);
-        await documents.Line(id,null,new(Convert.ToBase64String(request.RowVersion),item.ItemId,item.BaseUnitId,input.Quantity,null,null),ct);
-        await documents.Act(id,"submit",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),ct);
+        foreach (var line in lines)
+            await documents.Line(id, null, new(Convert.ToBase64String(request.RowVersion), line.ItemId,
+                units[line.ItemId], line.Quantity, null, null), ct);
+        await documents.Act(id,"submit",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),recipients,ct);
         audit.Add("WorkMaterialRequest",id,"REQUESTED",work.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),key:input.OperationKey);
         await db.SaveChangesAsync(ct);return new{documentId=id,alreadyApplied=false};
     },ct);

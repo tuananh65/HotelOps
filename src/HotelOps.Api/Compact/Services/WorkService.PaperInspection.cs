@@ -124,16 +124,14 @@ public sealed partial class WorkService
             || !await (await CurrentCleaningShift(parent.BranchId, ct)).AnyAsync(a => a.UserId == actor.Id, ct))
             return;
 
-        var duration = HousekeepingDispatchEvaluator.Duration(submitted.PlannedStartAt, submitted.DueAt)
-            ?? HousekeepingDispatchEvaluator.DefaultDurationMinutes;
-        var dispatch = await CleaningDispatch(parent.BranchId, room.RoomId, duration, ct, parentWorkId: parent.WorkId);
+        var dispatch = await CleaningDispatch(parent.BranchId, room.RoomId, null, ct, parentWorkId: parent.WorkId);
         if (dispatch.Candidates.Length == 0) return;
         var previous = await db.WorkAssignments.AsNoTracking().Where(a => a.WorkId == submitted.WorkId)
             .OrderByDescending(a => a.AssignmentId).Select(a => (long?)a.AssigneeUserId).FirstOrDefaultAsync(ct);
         var assignee = dispatch.Candidates.FirstOrDefault(c => c.UserId == previous) ?? dispatch.Candidates[0];
         await Create(new CreateWorkRequest(parent.BranchId, "REWORK", $"Dọn lại phòng {room.Code}", note,
             parent.DepartmentId, room.RoomId, null, null, parent.WorkId, null, parent.PriorityId, null, null, null,
-            AssigneeUserId: assignee.UserId, DurationMinutes: duration), ct);
+            AssigneeUserId: assignee.UserId), ct);
     }
 
     private static void RequireInspectionNote(string? note) =>

@@ -198,10 +198,7 @@ public sealed partial class StaffSupplyService(HotelOpsCompactDbContext db,Acces
         // once on the latest open allocation; older allocations retain their own ledger.
         var showReusable=a.Status!="CLOSED"&&!await db.StaffSupplyAllocations.AsNoTracking().AnyAsync(x=>
             x.BranchId==a.BranchId&&x.UserId==a.UserId&&x.Status!="CLOSED"&&x.AllocationId>a.AllocationId,ct);
-        var reusable=!showReusable?Array.Empty<StaffReusableBalanceDto>():await (from p in db.ReusablePositions.AsNoTracking()
-            join i in db.InventoryItems on p.ItemId equals i.ItemId
-            where p.BranchId==a.BranchId&&p.UserId==a.UserId&&p.Quantity>0&&(p.Status=="STAFF_HOLDING"||p.Status=="DIRTY"||p.Status=="DAMAGED")
-            orderby i.Name,p.Status select new StaffReusableBalanceDto(p.PositionId,p.ItemId,i.Code,i.Name,p.Status,p.Quantity)).ToArrayAsync(ct);
+        var reusable=showReusable?await ReusableBalances(a,ct):Array.Empty<StaffReusableBalanceDto>();
         return new(a.AllocationId,a.BranchId,a.UserId,a.AssignmentId,a.Status,a.ShortageReason,a.CreatedAt,a.ClosedAt,Convert.ToBase64String(a.RowVersion),lines,null,reusable);
     }
     private static bool IsInitialPersonalReceipt(string json)

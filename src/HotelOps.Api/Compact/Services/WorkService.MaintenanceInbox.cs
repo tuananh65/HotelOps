@@ -21,11 +21,15 @@ public sealed partial class WorkService
             priorityOrder = db.ReferenceValues.Where(v => v.ReferenceId == w.PriorityId).Select(v => (int?)v.SortOrder).FirstOrDefault(),
             severity = db.ReferenceValues.Where(v => v.ReferenceId == w.SeverityId).Select(v => v.Name).FirstOrDefault(),
             room = db.Rooms.Where(r => r.RoomId == w.RoomId).Select(r => r.Code).FirstOrDefault(),
+            replacementState = db.WorkItems.Where(m => m.ParentWorkId == w.WorkId && m.Kind == "MAINTENANCE" && m.Status != "CANCELLED")
+                .OrderByDescending(m => m.WorkId)
+                .Select(m => db.WorkEvents.Where(e => e.WorkId == m.WorkId && e.EventType.StartsWith("REPLACEMENT_"))
+                    .OrderByDescending(e => e.WorkEventId).Select(e => e.EventType).FirstOrDefault()).FirstOrDefault(),
             stage = db.WorkEvents.Where(e => e.WorkId == w.WorkId && e.EventType.StartsWith("ROOM_ISSUE_"))
                 .OrderByDescending(e => e.WorkEventId).Select(e => e.EventType).FirstOrDefault(),
             updatedAt = db.WorkEvents.Where(e => e.WorkId == w.WorkId).Max(e => (DateTime?)e.OccurredAt) ?? w.CreatedAt
         }).Select(w => new {
-            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.room, w.stage, w.updatedAt, w.DueAt, w.priority, w.priorityOrder, w.severity,
+            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.room, w.stage, w.replacementState, w.updatedAt, w.DueAt, w.priority, w.priorityOrder, w.severity,
             queue = w.Status == "CLOSED" || w.Status == "CANCELLED" || w.Status == "REJECTED" || w.stage == "ROOM_ISSUE_INSPECTION_PASSED" ? "done" :
                 w.stage == "ROOM_ISSUE_REMEDY_REPORTED" || w.stage == "ROOM_ISSUE_INSPECTION_REQUESTED" || (w.Kind == "MAINTENANCE" && w.Status == "COMPLETED") ? "inspection" :
                 w.stage == "ROOM_ISSUE_REPAIR_CREATED" || (w.Kind == "MAINTENANCE" && (w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD")) ? "doing" : "waiting"

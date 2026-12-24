@@ -23,7 +23,9 @@ public sealed partial class WorkService
             Output.Require(receipt.PayloadHash==hash,"IDEMPOTENCY_KEY_REUSED");return (object)receipt.Result;
         }
         Output.Require(request.Lines is {Length:>=1 and <=50},"ROOM_ISSUE_BATCH_SIZE_INVALID",400);
-        Output.Require(request.Lines.All(l=>l!=null&&(l.GeneralIssue?l.ItemId==null&&l.AssetId==null&&l.Quantity==1:(l.ItemId!=null)!=(l.AssetId!=null))&&l.Quantity>0&&SupplyMath.ValidQuantity(l.Quantity)),"ROOM_ISSUE_OBJECT_REQUIRED",400);
+        Output.Require(request.Lines.All(l => l != null && l.Quantity > 0 && SupplyMath.ValidQuantity(l.Quantity)
+            && (l.GeneralIssue ? l.AssetId == null && (l.ItemId != null || l.Quantity == 1)
+                               : (l.ItemId != null) != (l.AssetId != null))), "ROOM_ISSUE_OBJECT_REQUIRED", 400);
         Output.Require(request.Lines.Select(l=>(l.ItemId,l.AssetId)).Distinct().Count()==request.Lines.Length,"ROOM_ISSUE_DUPLICATE_OBJECT",400);
         var room=await db.Rooms.SingleOrDefaultAsync(r=>r.RoomId==request.RoomId&&r.BranchId==request.BranchId&&r.IsActive,ct)??throw new ApiException(404,"ROOM_NOT_FOUND");
         Output.Version(room.RowVersion,request.RoomRowVersion);

@@ -44,8 +44,8 @@ public sealed partial class WorkService
             where day.AssignmentId == owner.AssignmentId && shift.BranchId == room.BranchId
             select new { day.CreatedBy, shift.DepartmentId }).SingleAsync(ct);
         var load = HousekeepingDispatchEvaluator.EvaluateLoad(snapshot.Now, owner.Jobs);
-        const int defaultMinutes = HousekeepingDispatchEvaluator.DefaultDurationMinutes;
-        var start = load.AvailableAt ?? snapshot.Now.AddMinutes(defaultMinutes * owner.Jobs.Length);
+        var duration = await RoomCleaningTime.ForType(db, room.BranchId, room.RoomTypeId, ct);
+        var start = load.AvailableAt ?? snapshot.Now.AddMinutes(HousekeepingDispatchEvaluator.DefaultDurationMinutes * owner.Jobs.Length);
         // As with scheduled work, the duty creator supplies required user FKs for a system source.
         // PMS audits retain a null actor, independently of the signed-in HTTP principal.
         var creator = receptionist ?? duty.CreatedBy;
@@ -54,7 +54,7 @@ public sealed partial class WorkService
             BranchId = room.BranchId, RoomId = room.RoomId, TurnoverNo = room.TurnoverNo,
             DepartmentId = duty.DepartmentId, WorkNo = Guid.NewGuid().ToString("N"),
             Kind = "CLEANING", Status = WorkRules.Initial("CLEANING"), Title = $"Dọn phòng {room.Code}",
-            CreatedBy = creator, CreatedAt = snapshot.Now, PlannedStartAt = start, DueAt = start.AddMinutes(defaultMinutes)
+            CreatedBy = creator, CreatedAt = snapshot.Now, PlannedStartAt = start, DueAt = start.AddMinutes(duration)
         };
         db.WorkItems.Add(work);
         await db.SaveChangesAsync(ct);
@@ -79,7 +79,8 @@ public sealed partial class WorkService
         });
         RecordAudit("CLEANING_DISPATCH", assignmentKey, dispatch);
         RecordEvent("ASSIGN", assignmentKey, initial);
-        notifications.Add(room.BranchId, owner.UserId, "WORK_ASSIGNED", work.Title, work.WorkId, null, assignmentKey, true);
+        notifications.Add(room.BranchId, owner.UserId, "WORK_ASSIGNED",
+            $"{work.Title} sau khi khách rời phòng", work.WorkId, null, assignmentKey, ack: true);
 
         void RecordEvent(string type, Guid key, string? from)
         {

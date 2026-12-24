@@ -29,6 +29,7 @@ public sealed class HousekeepingDispatchSupportTests
     {
         await using var f = await Open();
         var local = await f.Create(await f.NewRoom());
+        await f.SetCleaningMinutes(25);
         var target = await f.NewRoom(1);
         foreach (var accepted in new[] { false, true })
         {
@@ -38,19 +39,19 @@ public sealed class HousekeepingDispatchSupportTests
                 await f.Work.Act(local.WorkId, "accept", Action(local), Ct);
                 await f.Login(f.Supervisor);
             }
-            var queued = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 25, Ct, support: true)).Candidates);
+            var queued = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, null, Ct, support: true)).Candidates);
             Assert.Equal(1, queued.QueuedCount);
             Assert.Equal(local.DueAt, queued.ExpectedStartAt);
         }
         await f.Login(f.Staff);
         await f.Work.Act(local.WorkId, "start", Action(local), Ct);
         await f.Login(f.Supervisor);
-        var candidate = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 25, Ct, support: true)).Candidates);
+        var candidate = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, null, Ct, support: true)).Candidates);
         Assert.True(candidate.IsBusy); Assert.True(candidate.IsSupport);
         Assert.Equal(local.WorkId, candidate.CurrentWorkId); Assert.Null(candidate.NextWorkId);
         Assert.Equal(local.DueAt, candidate.ExpectedStartAt);
         Assert.Equal(local.DueAt!.Value.AddMinutes(25), candidate.ExpectedEndAt);
-        var support = await f.Create(target, duration: 25, support: true);
+        var support = await f.Create(target, support: true);
         var nextRoom = await f.NewRoom(1);
         Assert.Equal("CLEANING_SUPPORT_ALREADY_ASSIGNED", (await Assert.ThrowsAsync<ApiException>(() => f.Create(nextRoom, support: true))).Code);
         Assert.Equal(candidate.ExpectedEndAt, support.DueAt);
@@ -61,6 +62,7 @@ public sealed class HousekeepingDispatchSupportTests
     {
         await using var f = await Open();
         var support = await f.Create(await f.NewRoom(1), support: true);
+        await f.SetCleaningMinutes(20);
         var target = await f.NewRoom(1);
         foreach (var step in new[] { (Action: "", Status: "ASSIGNED"), (Action: "accept", Status: "ASSIGNED"),
             (Action: "start", Status: "IN_PROGRESS"), (Action: "pause", Status: "ON_HOLD") })
@@ -121,7 +123,7 @@ public sealed class HousekeepingDispatchSupportTests
         await f.Login(f.Supervisor);
         var released = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 20, Ct, support: true)).Candidates);
         Assert.False(released.IsBusy); Assert.Null(released.CurrentWorkId); Assert.Null(released.NextWorkId);
-        await f.Create(target, duration: 20, support: true);
+        await f.Create(target, support: true);
     }
 
     [HousekeepingDispatchDatabaseFact]
@@ -135,9 +137,10 @@ public sealed class HousekeepingDispatchSupportTests
             UserId: other, DurationMinutes: 20, IsCrossFloorSupport: true), Ct);
         var second = await f.Create(await f.NewRoom(1), support: true);
         await f.Work.Act(second.WorkId, "cancel", new(Convert.ToBase64String(second.RowVersion), Guid.NewGuid(), Reason: "Hủy"), Ct);
+        await f.SetCleaningMinutes(20);
         var target = await f.NewRoom(1);
         Assert.Equal(f.Staff, Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 20, Ct, support: true)).Candidates).UserId);
-        await f.Create(target, duration: 20, support: true);
+        await f.Create(target, support: true);
     }
 
     [HousekeepingDispatchDatabaseFact]
@@ -213,11 +216,13 @@ public sealed class HousekeepingDispatchSupportTests
         var parent = await f.Create(room, support: true);
         parent.Status = "REWORK_REQUIRED"; parent.CompletedAt = f.Clock.Now;
         await f.Db.SaveChangesAsync(Ct);
+        await f.SetCleaningMinutes(25);
         var result = (ResourceDto)await f.Work.Create(f.Request(room, support: true) with
             { Kind = "REWORK", ParentWorkId = parent.WorkId, RoomRowVersion = null }, Ct);
         var reworkId = Convert.ToInt64(result.Fields["workId"]);
         var rework = await f.Db.WorkItems.SingleAsync(w => w.WorkId == reworkId, Ct);
         Assert.Equal("PENDING_ACCEPTANCE", rework.Status);
+        Assert.Equal(f.Clock.Now.AddMinutes(25), rework.DueAt);
         var target = await f.NewRoom(1);
         Assert.Equal("CLEANING_SUPPORT_ALREADY_ASSIGNED", (await Assert.ThrowsAsync<ApiException>(() => f.Create(target, support: true))).Code);
         await f.Work.Act(rework.WorkId, "cancel", new(Convert.ToBase64String(rework.RowVersion), Guid.NewGuid(), Reason: "Hủy"), Ct);
@@ -230,12 +235,13 @@ public sealed class HousekeepingDispatchSupportTests
             { Kind = "REWORK", ParentWorkId = localParent.WorkId, RoomRowVersion = null }, Ct);
         var localReworkId = Convert.ToInt64(localResult.Fields["workId"]);
         var localRework = await f.Db.WorkItems.SingleAsync(w => w.WorkId == localReworkId, Ct);
+        await f.SetCleaningMinutes(20);
         var queued = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 20, Ct, support: true)).Candidates);
         Assert.Equal(localRework.DueAt, queued.ExpectedStartAt);
         await f.Start(localRework);
         var eligible = Assert.Single((await f.Work.CleaningDispatch(f.Branch, target.RoomId, 20, Ct, support: true)).Candidates);
         Assert.Equal(localRework.WorkId, eligible.CurrentWorkId);
         Assert.Equal(localRework.DueAt, eligible.ExpectedStartAt);
-        await f.Create(target, duration: 20, support: true);
+        await f.Create(target, support: true);
     }
 }

@@ -64,20 +64,29 @@ public sealed partial class V3IntegrationTests
         foreach(var old in await f.Db.WorkdayAssignments.Where(a=>a.UserId==keeper&&a.Status=="WORKING").ToArrayAsync()){old.Status="ENDED";old.EndedAt=old.StartedAt;}
         await f.Db.SaveChangesAsync();
         f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=keeper,WorkDate=date,Status="WORKING",StartedAt=now,CreatedBy=keeper,CreatedAt=now});await f.Db.SaveChangesAsync();
-        async Task<StockBatch> Receipt(decimal quantity,int year){
+        async Task<StockBatch> Receipt(decimal quantity,int year,DateOnly? expiresOn){
             var created=(ResourceDto)await f.Documents.Create(new(f.Branch,"RECEIPT",null,null,f.Warehouse,null,null,"Two-origin test supplier","Actual physical batch receipt",null),Ct);
             var document=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(created.Fields["documentId"]));
             document.CreatedAt=f.Clock.GetUtcNow().UtcDateTime;await f.Db.SaveChangesAsync();
-            await f.Documents.Line(document.DocumentId,null,new(Convert.ToBase64String(document.RowVersion),item,unit,quantity,null,null),Ct);
+            var initialExpiry=DateOnly.FromDateTime(now).AddYears(1);
+            await f.Documents.Line(document.DocumentId,null,new(Convert.ToBase64String(document.RowVersion),item,unit,quantity,null,null,ExpiresOn:initialExpiry),Ct);
+            var lineId=await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==document.DocumentId).Select(l=>l.LineId).SingleAsync(Ct);
+            await f.Documents.Line(document.DocumentId,lineId,new(Convert.ToBase64String(document.RowVersion),item,unit,quantity,null,null,ExpiresOn:expiresOn),Ct);
+            var detail=JsonSerializer.SerializeToElement(await f.Documents.Detail(document.DocumentId,Ct));
+            var saved=detail.GetProperty("lines")[0].GetProperty("Fields").GetProperty("expiresOn");
+            Assert.Equal(expiresOn,saved.Deserialize<DateOnly?>());
             await f.Documents.Act(document.DocumentId,"post",new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid()),Ct);
             var batch=await f.Db.StockBatches.SingleAsync(b=>f.Db.InventoryDocumentLines.Any(l=>l.DocumentId==document.DocumentId&&l.LineId==b.ReceiptLineId));
+            Assert.Equal(expiresOn,batch.ExpiresOn);
+            Assert.Equal("QUARANTINED",batch.Status);
             var lifecycle=new InventoryLifecycleService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,new LowStockService(f.Db,f.Notifications,f.Clock));
             // Verified supplier dates deliberately precede baseline FIFO origins. These
             // are genuine receipt documents; no direct quantities or holdings are seeded.
             await lifecycle.VerifyBatch(batch.BatchId,new(Convert.ToBase64String(batch.RowVersion),"V3-ORIGIN-"+year,new DateTime(year,1,1),null,"READY","Verified supplier metadata for FIFO origin test"),Ct);
             return batch;
         }
-        var first=await Receipt(2,2001);var second=await Receipt(3,2002);
+        var first=await Receipt(2,2001,DateOnly.FromDateTime(now).AddYears(2));
+        var second=await Receipt(3,2002,null);
         await f.Login("HK_STAFF");var(issue,line)=await ManualIssue(f,5);Assert.Equal(item,line.ItemId);
         await f.Login("HK_STAFF");var accepted=JsonSerializer.SerializeToElement(await f.Supplies.Receive(issue.DocumentId,new(Guid.NewGuid(),[new(line.LineId,5)]),Ct));
         var allocation=accepted.GetProperty("allocationId").GetInt64();var balance=await f.Db.StaffSupplyBalances.SingleAsync(b=>b.AllocationId==allocation&&b.ItemId==item);

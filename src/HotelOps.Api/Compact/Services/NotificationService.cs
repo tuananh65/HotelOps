@@ -65,10 +65,20 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
         return new ResourceDto(nameof(Notification),fields);
     }
     // Collapse ordinary updates for one document before pagination and badge counts.
-    // Work-linked messages have separate visibility rules. Required acknowledgments stay independent.
+    // One room incident can publish both work and workflow updates. Preserve every required acknowledgment.
+    private IQueryable<Notification> RoomUpdates() => db.Notifications.Where(n => n.WorkId != null && !n.RequiresAcknowledgment
+        && (n.NotificationType.StartsWith("ROOM_ISSUE_") || (n.NotificationType == "REQUEST_WORKFLOW"
+            && db.RequestWorkflows.Any(r => r.WorkId == n.WorkId && r.BranchId == n.BranchId
+                && (r.RequestType == "ROOM_EQUIPMENT_DAMAGE" || r.RequestType == "ROOM_DURABLE_ITEM_MISSING")))));
+
     private IQueryable<Notification> LatestInBranch(long? branchId,DateTime now)
     {
         var rows=InBranch(branchId);
+        var updates = RoomUpdates();
+        rows = rows.Where(n => !updates.Any(u => u.NotificationId == n.NotificationId)
+            || !updates.Any(next => next.RecipientUserId == n.RecipientUserId && next.BranchId == n.BranchId
+                && next.WorkId == n.WorkId
+                && next.NotificationId > n.NotificationId && next.AvailableAt <= now && (next.ExpiresAt == null || next.ExpiresAt > now)));
         return rows.Where(n=>n.DocumentId==null || n.WorkId!=null || n.RequiresAcknowledgment ||
             !db.Notifications.Any(next=>next.RecipientUserId==n.RecipientUserId && next.BranchId==n.BranchId
                 && next.DocumentId==n.DocumentId && next.WorkId==null && !next.RequiresAcknowledgment
@@ -82,6 +92,11 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
     private async Task<bool> Visible(Notification n,CancellationToken ct,VisibilityChecks? snapshot=null)
     {
         var checks=snapshot??new VisibilityChecks(db,access);
+        if(n.NotificationType==MaterialApprovalDeadline.Reminder)
+            return await checks.HasRole("OPERATION_MANAGER",n.BranchId,ct)
+                && await checks.Allows("MR_VIEW",n.BranchId,ct:ct)
+                && await MaterialApprovalDeadline.Overdue(db,clock.GetUtcNow().UtcDateTime)
+                    .AnyAsync(d=>d.BranchId==n.BranchId&&d.DocumentId==n.DocumentId&&d.DueAt<=n.AvailableAt,ct);
         if(n.NotificationType==ShiftExpiryService.UnfinishedAtExpiryAction)
             return await checks.HasRole("OPERATION_MANAGER",n.BranchId,ct)||await checks.HasRole("HOUSEKEEPING_SUPERVISOR",n.BranchId,ct);
         if(n.NotificationType.StartsWith("REPLACEMENT_")&&await checks.HasRole("OPERATION_MANAGER",n.BranchId,ct))
@@ -154,6 +169,12 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
         if(n.DocumentId!=null && n.WorkId==null && !n.RequiresAcknowledgment){
             await db.Notifications.Where(p=>p.RecipientUserId==actor.Id && p.BranchId==n.BranchId
                 && p.DocumentId==n.DocumentId && p.WorkId==null && !p.RequiresAcknowledgment
+                && p.NotificationId<n.NotificationId && p.ReadAt==null && p.AvailableAt<=now)
+                .ExecuteUpdateAsync(set=>set.SetProperty(p=>p.DeliveredAt,p=>p.DeliveredAt??now).SetProperty(p=>p.ReadAt,now),ct);
+        }
+        if(n.WorkId!=null && await RoomUpdates().AnyAsync(p=>p.NotificationId==id,ct)){
+            await RoomUpdates().Where(p=>p.RecipientUserId==actor.Id && p.BranchId==n.BranchId
+                && p.WorkId==n.WorkId
                 && p.NotificationId<n.NotificationId && p.ReadAt==null && p.AvailableAt<=now)
                 .ExecuteUpdateAsync(set=>set.SetProperty(p=>p.DeliveredAt,p=>p.DeliveredAt??now).SetProperty(p=>p.ReadAt,now),ct);
         }

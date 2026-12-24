@@ -48,6 +48,34 @@ public sealed partial class WorkService
         await db.SaveChangesAsync(ct);audit.Add("RoomIssueType",row.ReferenceId,"CONFIGURE",branch,after:new{request.Kind,row.Name,row.IsActive,request.Description});
         return (object)new{row.ReferenceId,row.Name,row.IsActive,rowVersion=Convert.ToBase64String(row.RowVersion)};
     },ct);
+    private IQueryable<InventoryItem> RoomSpareItems(long branch)
+    {
+        // Use the same branch membership as the stock list, without exposing warehouse balances.
+        var stock = db.VStockBalances.Where(b => b.BranchId == branch).Select(b => new { b.WarehouseId, b.ItemId })
+            .Union(db.InventoryPolicies.Where(p => p.BranchId == branch).Select(p => new { p.WarehouseId, p.ItemId }));
+        var items = from pair in stock
+                    join warehouse in db.Warehouses on pair.WarehouseId equals warehouse.WarehouseId
+                    where warehouse.BranchId == branch && warehouse.IsActive
+                    select pair.ItemId;
+        return from item in db.InventoryItems.AsNoTracking()
+               join category in db.ReferenceValues on item.CategoryId equals category.ReferenceId
+               where item.IsActive && category.IsActive && category.Kind == "ITEM_CATEGORY"
+                   && category.Code == "ROOM_SPARE" && items.Contains(item.ItemId)
+               select item;
+    }
+
+    private IQueryable<InventoryItem> ReusableItemsInRoom(long branch, long room) =>
+        db.InventoryItems.AsNoTracking().Where(i => i.IsActive
+            && db.ReusablePositions.Any(p => p.BranchId == branch && p.RoomId == room
+                && p.ItemId == i.ItemId && p.Status == "IN_USE" && p.Quantity > 0)
+            && db.ItemLifecycleProfiles.Any(l => l.BranchId == branch && l.ItemId == i.ItemId
+                && l.Classification == "REUSABLE"));
+
+    private IQueryable<InventoryItem> ReplacedItems(long branch, long work) =>
+        db.InventoryItems.AsNoTracking().Where(i => i.IsActive
+            && db.ReusableMovements.Any(m => m.BranchId == branch && m.WorkId == work
+                && m.ItemId == i.ItemId && m.Kind == "REPLACEMENT"));
+
     public async Task<object> RoomIssueObjects(long branch,long roomId,CancellationToken ct,long? workId=null)
     {
         await access.Require("IR_CREATE",branch,true,ct);
@@ -68,10 +96,12 @@ public sealed partial class WorkService
         var items=assignedItems.Where(i=>durableIds.Contains(i.ItemId)).ToArray();
         var assessed=await AssessedConsumableItems(branch,roomId,workId,ct);
         items=items.Concat(assessed).DistinctBy(i=>i.ItemId).ToArray();
-        var reusableItems=await (from p in db.ReusablePositions.AsNoTracking() join i in db.InventoryItems on p.ItemId equals i.ItemId
-            where p.BranchId==branch&&p.RoomId==roomId&&p.Status=="IN_USE"&&p.Quantity>0&&i.IsActive
-                &&db.ItemLifecycleProfiles.Any(l=>l.BranchId==branch&&l.ItemId==p.ItemId&&l.Classification=="REUSABLE")
-            select new RoomIssuedItem(i.ItemId,i.Name)).Distinct().ToArrayAsync(ct);
+        var roomSpareItems = await access.HasRole("HOUSEKEEPING_SUPERVISOR", branch, ct)
+            ? await RoomSpareItems(branch).OrderBy(i => i.Name).ThenBy(i => i.ItemId)
+                .Select(i => new RoomIssuedItem(i.ItemId, i.Name)).ToArrayAsync(ct)
+            : [];
+        var reusableItems = await ReusableItemsInRoom(branch, roomId).OrderBy(i => i.Name)
+            .Select(i => new RoomIssuedItem(i.ItemId, i.Name)).ToArrayAsync(ct);
         var missingAssets=await db.Assets.AsNoTracking().Where(a=>a.RoomId==roomId&&a.BranchId==branch&&a.IsActive&&a.RetiredAt==null
             &&!db.WorkItems.Any(w=>w.AssetId==a.AssetId&&w.BranchId==branch&&w.Kind=="INCIDENT"&&w.Status!="CANCELLED"
                 &&db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="ROOM_ISSUE_REPORTED"&&e.SnapshotJson!=null&&e.SnapshotJson.Contains("\"Kind\":\"MISSING\""))))
@@ -79,9 +109,8 @@ public sealed partial class WorkService
         var missingReusableItems=new List<object>();
         if(workId!=null){
             var sourceWork=await MissingSourceCleaning(branch,roomId,workId,ct);
-            var candidates=await (from m in db.ReusableMovements.AsNoTracking() join i in db.InventoryItems on m.ItemId equals i.ItemId
-                where m.BranchId==branch&&m.WorkId==sourceWork&&m.Kind=="REPLACEMENT"&&i.IsActive
-                select new{i.ItemId,i.Name}).Distinct().ToArrayAsync(ct);
+            var candidates = await ReplacedItems(branch, sourceWork).OrderBy(i => i.Name)
+                .Select(i => new RoomIssuedItem(i.ItemId, i.Name)).ToArrayAsync(ct);
             foreach(var item in candidates){
                 var available=await ReusableMissingCustody.Available(db,branch,roomId,sourceWork,item.ItemId,ct);
                 missingReusableItems.Add(new{item.ItemId,item.Name,maxReportableQuantity=available.Sum(s=>s.Quantity)});
@@ -89,7 +118,7 @@ public sealed partial class WorkService
         }
         var severities=await db.ReferenceValues.AsNoTracking().Where(v=>v.Kind=="SEVERITY"&&v.IsActive)
             .OrderBy(v=>v.SortOrder).Select(v=>new{v.ReferenceId,v.Name}).ToArrayAsync(ct);
-        return new{room.RoomId,room.Code,isOccupied=room.OperationalStatus=="OCCUPIED",severities,rowVersion=Convert.ToBase64String(room.RowVersion),assets,missingAssets,items,reusableItems,missingReusableItems,people=await IncidentPeople(branch,ct)};
+        return new{room.RoomId,room.Code,isOccupied=room.OperationalStatus=="OCCUPIED",severities,rowVersion=Convert.ToBase64String(room.RowVersion),assets,missingAssets,items,reusableItems,missingReusableItems,roomSpareItems,people=await IncidentPeople(branch,ct)};
     }
     private sealed record ReplacementAssetOption(long AssetId,string Name);
     private async Task<ReplacementAssetOption[]> MissingReplacementOptions(WorkItem work,CancellationToken ct)

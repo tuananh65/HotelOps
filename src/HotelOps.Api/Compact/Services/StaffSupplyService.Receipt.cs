@@ -96,7 +96,8 @@ public sealed partial class StaffSupplyService
                 &&assignment.StartedAt!=null&&assignment.StartedAt<=Now&&assignment.EndedAt==null&&shift.BranchId==issue.BranchId
                 &&shift.IsActive&&role.IsActive&&role.Code=="HK_STAFF" select assignment.AssignmentId).AnyAsync(ct),"ACTIVE_SHIFT_REQUIRED",403);
         await HotelOps.Api.Compact.Security.ShiftCommandAccess.Require(db,request.CreatedBy,issue.BranchId,Now,ct,"MR_CREATE",true);
-        // Only the employee's receipt credits their custody.
+        // The issue settles coordination only. Receipt still requires the employee's count.
+        await documents.CompleteLinkedLinenWork(request, issue.PostedAt!.Value, ct);
     }
 
     private async Task CreditReceiptLine(InventoryDocument issue,InventoryDocumentLine line,StaffSupplyAllocation allocation,

@@ -44,7 +44,8 @@ internal sealed class StockBatchAccounting(HotelOpsCompactDbContext db,TimeProvi
     private static IEnumerable<StockBatch> Ordered(IEnumerable<StockBatch> batches,ItemLifecycleProfile profile)=>profile.ExpiryPolicy=="REQUIRED"
         ?batches.OrderBy(x=>x.ExpiresOn).ThenBy(x=>x.ReceivedAt).ThenBy(x=>x.BatchId)
         :batches.OrderBy(x=>x.ReceivedAt).ThenBy(x=>x.BatchId);
-    internal async Task Post(InventoryDocument document,StockMovement movement,CancellationToken ct,long? staffBalanceId=null,string returnCondition="GOOD")
+    internal async Task Post(InventoryDocument document,StockMovement movement,CancellationToken ct,long? staffBalanceId=null,
+        string returnCondition="GOOD",DateOnly? receiptExpiresOn=null)
     {
         Output.Require(db.Database.CurrentTransaction!=null,"INVENTORY_TRANSACTION_REQUIRED");await StaffSupplyService.Lock(db,ct);
         var profile=await db.ItemLifecycleProfiles.SingleOrDefaultAsync(p=>p.BranchId==movement.BranchId&&p.ItemId==movement.ItemId,ct);
@@ -125,9 +126,11 @@ internal sealed class StockBatchAccounting(HotelOpsCompactDbContext db,TimeProvi
             }
             Output.Require(amount==0,"BATCH_SOURCE_QUANTITY_EXCEEDED");
         }else{
-            // A posted receipt establishes quantity, not an invented supplier lot or expiry.
+            // A supplier date can be entered on a draft. Verification still gates availability.
+            Output.Require(receiptExpiresOn==null||receiptExpiresOn>=Today,"EXPIRY_BEFORE_RECEIPT",400);
             var batch=new StockBatch{BranchId=movement.BranchId,WarehouseId=movement.WarehouseId,ItemId=movement.ItemId,LotNumber=$"RECEIPT-{movement.LineId}",
-                ReceivedAt=movement.OccurredAt,ReceivedQuantity=amount,WarehouseQuantity=amount,ReceiptLineId=movement.LineId,Status="QUARANTINED",CreatedAt=Now};
+                ReceivedAt=movement.OccurredAt,ExpiresOn=receiptExpiresOn,ReceivedQuantity=amount,WarehouseQuantity=amount,
+                ReceiptLineId=movement.LineId,Status="QUARANTINED",CreatedAt=Now};
             db.StockBatches.Add(batch);await db.SaveChangesAsync(ct);AddEntry(batch,movement,amount);
         }
         await db.SaveChangesAsync(ct);

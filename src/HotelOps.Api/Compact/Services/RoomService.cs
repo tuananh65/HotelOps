@@ -9,7 +9,7 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
 {
     public async Task<object> List(long branchId,CancellationToken ct){await access.Require("ROOM_VIEW",branchId,ct:ct);
         var canOperate=await access.HasRole("RECEPTION",branchId,ct)&&await CurrentReceptionShift(branchId,ct);
-        return await (from r in db.Rooms.AsNoTracking() join v in db.VRoomReadinesses on r.RoomId equals v.RoomId where r.BranchId==branchId orderby r.Code
+        return await (from r in db.Rooms.AsNoTracking() join v in RoomReadinessService.Effective(db) on r.RoomId equals v.RoomId where r.BranchId==branchId orderby r.Code
             select new{r.RoomId,r.BranchId,r.Code,r.RoomTypeId,r.LocationId,r.OperationalStatus,r.TurnoverNo,r.RowVersion,v.IsOccupied,v.Readiness,canOperate,isReserved=r.OperationalStatus=="RESERVED",
                 floor=db.Locations.Where(l=>l.LocationId==r.LocationId).Select(l=>l.Name).FirstOrDefault(),
                 roomTypeName=db.RoomTypes.Where(t=>t.RoomTypeId==r.RoomTypeId).Select(t=>t.Name).FirstOrDefault(),
@@ -76,7 +76,7 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
             await work.QueueDepartureCleaning(room, operationKey, receptionist, ct);
             await db.SaveChangesAsync(ct);
         }
-        var state = await db.VRoomReadinesses.SingleAsync(x => x.RoomId == room.RoomId, ct);
+        var state = await RoomReadinessService.Effective(db).SingleAsync(x => x.RoomId == room.RoomId, ct);
         return new { room = Output.Record(room), readiness = Output.Record(state) };
     }
 
@@ -111,10 +111,10 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
     }
     private static string StayEventType(string action,string before)=>action=="move"&&before=="RESERVED"?"RESERVATION_MOVE_OUT":action.ToUpperInvariant();
     private async Task Available(Room room,CancellationToken ct){
-        var ready=await db.VRoomReadinesses.SingleAsync(x=>x.RoomId==room.RoomId,ct);
-        Output.Require(room.IsActive&&room.OperationalStatus is "READY" or "AVAILABLE"&&ready.Readiness=="READY","ROOM_NOT_READY");
+        Output.Require(room.IsActive&&room.OperationalStatus is "READY" or "AVAILABLE","ROOM_NOT_READY");
+        await ReservationReady(room,ct);
     }
     private async Task ReservationReady(Room room,CancellationToken ct)=>Output.Require(
-        await db.VRoomReadinesses.AnyAsync(v=>v.RoomId==room.RoomId&&v.Readiness=="READY",ct),"ROOM_NOT_READY");
+        await RoomReadinessService.Effective(db).AnyAsync(v=>v.RoomId==room.RoomId&&v.Readiness=="READY",ct),"ROOM_NOT_READY");
     private void History(Room room,string type,string previous,RoomActionRequest r)=>db.RoomEvents.Add(new RoomEvent{RoomId=room.RoomId,BranchId=room.BranchId,TurnoverNo=room.TurnoverNo,EventType=type,FromStatus=previous,ToStatus=room.OperationalStatus,ActorUserId=actor.Id,OperationKey=r.OperationKey,Reason=r.Reason,SourceWorkId=r.SourceWorkId,OccurredAt=clock.GetUtcNow().UtcDateTime});
 }

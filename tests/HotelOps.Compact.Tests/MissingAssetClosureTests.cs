@@ -60,7 +60,8 @@ public sealed class MissingAssetClosureTests
             var actor=new Actor(new Accessor{HttpContext=new DefaultHttpContext{User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,id.ToString()),new Claim("session_id",session.SessionId.ToString())],"fixture"))}});
             var access=new Access(db,actor,clock);var atomic=new Atomic(db);var audit=new Audit(db,actor,clock);var notifications=new NotificationService(db,actor,access,atomic,clock);
             var documents=new DocumentService(db,access,actor,atomic,audit,clock,notifications);var supplies=new StaffSupplyService(db,access,actor,atomic,audit,clock,documents);
-            return(new(db,access,actor,atomic,audit,clock,notifications,documents,new(db,actor,clock),supplies,new(db,access,actor,atomic,audit,clock,supplies,documents,notifications)),new(db,access,actor,atomic,audit,clock));
+            var work = new WorkService(db,access,actor,atomic,audit,clock,notifications,documents,new(db,actor,clock),supplies,new(db,access,actor,atomic,audit,clock,supplies,documents,notifications));
+            return (work, new(db,access,actor,atomic,audit,clock,work));
         }
         var staff=await Services(day.UserId);
         var supervisorId=(await Attendance("HOUSEKEEPING_SUPERVISOR",branch)).Day.UserId;

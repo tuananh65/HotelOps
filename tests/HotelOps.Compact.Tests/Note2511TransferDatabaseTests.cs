@@ -61,13 +61,29 @@ public sealed class Note2511TransferDatabaseTests
         var item=await db.InventoryItems.SingleAsync(i=>i.ItemId==batch.ItemId,ct);
         async Task<decimal> Stock(long warehouse)=>await db.StockMovements.Where(m=>m.WarehouseId==warehouse&&m.ItemId==item.ItemId).SumAsync(m=>m.SignedBaseQty,ct);
         var sourceBefore=await Stock(source.WarehouseId);var destinationBefore=await Stock(target.WarehouseId);
-        var resource=(ResourceDto)await destinationManager.Create(new(source.BranchId,"TRANSFER_REQUEST",null,source.WarehouseId,target.WarehouseId,null,null,null,"Isolated transfer verification",null,DestinationBranchId:target.BranchId),ct);
+        var resource=(ResourceDto)await destinationManager.Create(new(source.BranchId,"TRANSFER_REQUEST",null,source.WarehouseId,target.WarehouseId,null,null,null,"Đèn ngủ bổ sung",null,DestinationBranchId:target.BranchId),ct);
         var root=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==Convert.ToInt64(resource.Fields["documentId"]),ct);
+        foreach(var search in new[]{"den ngu"," Đèn ngủ ","DEn NGU","đèn ngủ".Normalize(System.Text.NormalizationForm.FormD)}){
+            var matches=(PageDto<ResourceDto>)await sender.List(source.BranchId,"TRANSFER_REQUEST",1,1,ct,search:search);
+            Assert.Equal(root.DocumentId,Convert.ToInt64(matches.Items.Single().Fields["documentId"]));
+        }
+        async Task<JsonElement> Choices(DocumentService keeper, long branchId) =>
+            JsonSerializer.SerializeToElement(await keeper.TransferDestinations(branchId,ct), JsonSerializerOptions.Web);
+        bool Offered(JsonElement choices) => choices.GetProperty("requests").EnumerateArray()
+            .Any(r=>r.GetProperty("documentId").GetInt64()==root.DocumentId);
         await destinationManager.Line(root.DocumentId,null,new(Convert.ToBase64String(root.RowVersion),item.ItemId,item.BaseUnitId,4,null,null),ct);
         ActionRequest Action(InventoryDocument document)=>new(Convert.ToBase64String(document.RowVersion),Guid.NewGuid(),"Isolated transfer verification");
         await destinationManager.Act(root.DocumentId,"submit",Action(root),ct);
+        var pending=await Choices(sender,source.BranchId);
+        var remote=pending.GetProperty("warehouses").EnumerateArray().Single(w=>w.GetProperty("warehouseId").GetInt64()==target.WarehouseId);
+        Assert.Equal(target.Name,remote.GetProperty("name").GetString());
+        Assert.Equal(3,remote.EnumerateObject().Count());
+        Assert.False(Offered(pending));
+        Assert.Equal(403,(await Assert.ThrowsAsync<ApiException>(()=>sender.TransferDestinations(target.BranchId,ct))).Status);
         Assert.Equal(403,(await Assert.ThrowsAsync<ApiException>(()=>destinationManager.Act(root.DocumentId,"approve",Action(root),ct))).Status);
         await sourceManager.Act(root.DocumentId,"approve",Action(root),ct);
+        Assert.True(Offered(await Choices(sender,source.BranchId)));
+        Assert.False(Offered(await Choices(receiver,target.BranchId)));
         async Task<InventoryDocument> Derive(DocumentService service,InventoryDocument parent,string kind,decimal quantity){
             var line=await db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==parent.DocumentId,ct);
             var result=(ResourceDto)await service.Derive(parent.DocumentId,new(Convert.ToBase64String(parent.RowVersion),Guid.NewGuid(),kind,null,"Isolated transfer verification",[new(line.LineId,quantity)]),ct);
@@ -76,6 +92,7 @@ public sealed class Note2511TransferDatabaseTests
         var shipment=await Derive(sender,root,"TRANSFER",4);
         Assert.Equal(403,(await Assert.ThrowsAsync<ApiException>(()=>receiver.Act(shipment.DocumentId,"post",Action(shipment),ct))).Status);
         await sender.Act(shipment.DocumentId,"post",Action(shipment),ct);
+        Assert.False(Offered(await Choices(sender,source.BranchId)));
         var receipt=await Derive(receiver,shipment,"TRANSFER_RECEIPT",2);var post=Action(receipt);
         await receiver.Act(receipt.DocumentId,"post",post,ct);
         Assert.Equal(sourceBefore-4,await Stock(source.WarehouseId));Assert.Equal(destinationBefore+2,await Stock(target.WarehouseId));

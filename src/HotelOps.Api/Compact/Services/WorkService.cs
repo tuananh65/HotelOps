@@ -73,7 +73,7 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         }
         if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();query=query.Where(w=>w.Title.Contains(term)||w.WorkNo.Contains(term)||db.Rooms.Any(r=>r.RoomId==w.RoomId&&r.Code.Contains(term)));}
         if(departmentId!=null)query=query.Where(w=>w.DepartmentId==departmentId);
-        if(overdue)query=query.Where(w=>w.DueAt<Now&&!WorkRules.Terminal.Contains(w.Status));
+        if(overdue)query=WorkRules.Overdue(query,Now);
         if(from!=null)query=query.Where(w=>w.CreatedAt>=from);
         if(to!=null)query=query.Where(w=>w.CreatedAt<to);
         Output.Require(from==null||to==null||from<to,"INVALID_DATE_RANGE",400);
@@ -297,10 +297,9 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
         if(r.Kind is "CLEANING" or "REWORK"){
             Output.Require(await (await CurrentCleaningShift(r.BranchId,ct)).AnyAsync(a=>a.UserId==actor.Id,ct),"CLEANING_CREATOR_NOT_ON_SHIFT",403);
             Output.Require(r.AssigneeUserId!=null,"CLEANING_ASSIGNEE_REQUIRED",400);
-            Output.Require(r.DurationMinutes is 20 or 25 or 30,"CLEANING_DURATION_REQUIRED",400);
             Output.Require(r.RoomId!=null,"CLEANING_ROOM_REQUIRED",400);
             await ValidateDispatchContext(r.BranchId,r.RoomId!.Value,null,r.ParentWorkId,ct);
-            await RequireDispatchAssignee(r.AssigneeUserId!.Value,r.BranchId,r.RoomId,r.DurationMinutes,null,r.IsCrossFloorSupport,ct);
+            await RequireDispatchAssignee(r.AssigneeUserId!.Value,r.BranchId,r.RoomId,null,r.IsCrossFloorSupport,ct);
         }
         Output.Require(r.Kind!="INSPECTION"||r.ChecklistTemplateId!=null,"INSPECTION_CHECKLIST_REQUIRED",400);
         var w=new WorkItem{BranchId=r.BranchId,Kind=r.Kind,Status=WorkRules.Initial(r.Kind),WorkNo=Guid.NewGuid().ToString("N"),Title=r.Title.Trim(),Description=r.Description,
@@ -371,7 +370,7 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             db.WorkAssignments.Add(new WorkAssignment{WorkId=w.WorkId,BranchId=w.BranchId,AssigneeUserId=r.AssigneeUserId.Value,AssignedBy=actor.Id,AssignedAt=Now,AssignmentStatus="ACTIVE"});
         }
         Event(w,"CREATED",Guid.NewGuid(),null,null);await db.SaveChangesAsync(ct);
-        if(w.Kind is "CLEANING" or "REWORK")return await Act(w.WorkId,"assign",new ActionRequest(Convert.ToBase64String(w.RowVersion),Guid.NewGuid(),UserId:r.AssigneeUserId,DurationMinutes:r.DurationMinutes,IsCrossFloorSupport:r.IsCrossFloorSupport),ct);
+        if(w.Kind is "CLEANING" or "REWORK")return await Act(w.WorkId,"assign",new ActionRequest(Convert.ToBase64String(w.RowVersion),Guid.NewGuid(),UserId:r.AssigneeUserId,IsCrossFloorSupport:r.IsCrossFloorSupport),ct);
         return (object)Output.Record(w);
     },ct);
     public async Task<object> Act(long id,string action,ActionRequest r,CancellationToken ct)
@@ -453,9 +452,8 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             if(w.Kind=="INSPECTION")Output.Require(w.Status!="PENDING_CONCLUSION","SUBMITTED_HOUSEKEEPING_IMMUTABLE");
             await access.EligibleFor(r.UserId.Value,w.BranchId,WorkRules.Permission(w.Kind,"execute"),ct);
             CleaningDispatchCandidateDto? dispatch=null;
-            if(w.Kind is "CLEANING" or "REWORK")dispatch=await RequireDispatchAssignee(r.UserId.Value,w.BranchId,w.RoomId,r.DurationMinutes,id,r.IsCrossFloorSupport,ct);
+            if(w.Kind is "CLEANING" or "REWORK")dispatch=await RequireDispatchAssignee(r.UserId.Value,w.BranchId,w.RoomId,id,r.IsCrossFloorSupport,ct);
             if(w.Kind=="INSPECTION")Output.Require(!await db.WorkAssignments.AnyAsync(x=>x.AssigneeUserId==r.UserId&&(x.WorkId==w.ParentWorkId||db.WorkItems.Any(q=>q.WorkId==x.WorkId&&q.ParentWorkId==w.ParentWorkId&&q.Kind=="REWORK")),ct),"INSPECTOR_MUST_BE_INDEPENDENT");
-            if(w.Kind is "CLEANING" or "REWORK")Output.Require(r.DurationMinutes is 20 or 25 or 30,"CLEANING_DURATION_REQUIRED",400);
             if(w.Kind=="CLEANING")await supplies.Release(id,r.OperationKey,ct);
             // Reassignment releases old holds; posted consumption remains immutable.
             if(a!=null){if(w.Kind is not ("CLEANING" or "REWORK"))Output.Reason(r.Reason);await CloseTime(w,"REASSIGN",ct);now=Now;a.AssignmentStatus="REASSIGNED";a.EndedAt=now;await db.SaveChangesAsync(ct);}

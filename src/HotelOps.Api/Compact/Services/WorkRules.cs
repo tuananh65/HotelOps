@@ -1,7 +1,14 @@
+using HotelOps.Api.Compact.Entities;
 using HotelOps.Api.Compact.Infrastructure;
 namespace HotelOps.Api.Compact.Services;
 public static class WorkRules
 {
+    public static IQueryable<WorkItem> Overdue(
+        IQueryable<WorkItem> work, DateTime now) =>
+        work.Where(w => w.DueAt < now && !Terminal.Contains(w.Status) && w.CompletedAt == null
+            && w.Status != "PENDING_INSPECTION" && w.Status != "PENDING_REINSPECTION"
+            && !(w.Kind == "INCIDENT" && w.Status == "RESOLVED"));
+
     public static readonly string[] Terminal=["CLOSED","COMPLETED","CANCELLED","PASSED","FAILED","REJECTED"];
     public static string Initial(string kind)=>kind switch {
         "CLEANING" or "OPERATIONAL"=>"PENDING_ASSIGNMENT","REWORK"=>"PENDING_ACCEPTANCE","INSPECTION"=>"ASSIGNED",

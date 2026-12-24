@@ -24,7 +24,7 @@ public sealed partial class WorkService
         var followup=new WorkItem{BranchId=failed.BranchId,Kind="MAINTENANCE",Status="PENDING",WorkNo=Guid.NewGuid().ToString("N"),
             Title=title.Length>250?title[..250]:title,Description=snapshot.Plan,ParentWorkId=failed.ParentWorkId,
             DepartmentId=failed.DepartmentId,RoomId=failed.RoomId,LocationId=failed.LocationId,AssetId=failed.AssetId,TurnoverNo=failed.TurnoverNo,
-            CategoryId=failed.CategoryId,PriorityId=failed.PriorityId,SeverityId=failed.SeverityId,ChecklistTemplateId=failed.ChecklistTemplateId,
+            CategoryId=failed.CategoryId,PriorityId=failed.PriorityId,SeverityId=failed.SeverityId,DueAt=failed.DueAt,ChecklistTemplateId=failed.ChecklistTemplateId,
             CreatedBy=actor.Id,CreatedAt=Now};
         db.WorkItems.Add(followup);await db.SaveChangesAsync(ct);
         db.WorkLinks.Add(new WorkLink{BranchId=failed.BranchId,SourceWorkId=followup.WorkId,TargetWorkId=failed.WorkId,Relation="SOURCE",CreatedBy=actor.Id,CreatedAt=Now});

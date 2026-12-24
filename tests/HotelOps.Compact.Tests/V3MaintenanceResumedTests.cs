@@ -46,17 +46,32 @@ public sealed partial class V3IntegrationTests
         await f.Login("RECEPTION");
         var room=await f.Db.Rooms.SingleAsync(r=>r.RoomId==asset.RoomId);
         var type=await f.Db.ReferenceValues.SingleAsync(r=>r.Kind=="WORK_CATEGORY"&&r.Code=="ROOM_ISSUE_"+f.Branch+"_BROKEN"&&r.IsActive);
-        var created=(ResourceDto)await f.Work.CreateRoomIssue(new(f.Branch,room.RoomId,type.ReferenceId,asset.AssetId,null,Convert.ToBase64String(room.RowVersion),Guid.NewGuid(),"Equipment fails operational check"),Ct);
+        var severity=await f.Db.ReferenceValues.Where(v=>v.Kind=="SEVERITY"&&v.IsActive).Select(v=>v.ReferenceId).FirstAsync(Ct);
+        var reporter=storage.Services(f);
+        var photo=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAQSURBVChTY/jPwPCfYRQAAAobAf8DJmCxAAAAAElFTkSuQmCC");
+        var report=new RoomIssueCreateRequest(f.Branch,room.RoomId,type.ReferenceId,asset.AssetId,null,Convert.ToBase64String(room.RowVersion),
+            Guid.NewGuid(),"Equipment fails operational check",SeverityId:severity,Title:"Equipment fault",Photo:photo);
+        var created=(ResourceDto)await reporter.Work.CreateRoomIssue(report,Ct);
+        await reporter.Work.CreateRoomIssue(report,Ct);
         var incident=await f.Db.WorkItems.SingleAsync(w=>w.WorkId==Convert.ToInt64(created.Fields["workId"]));
+        Assert.Equal("Equipment fault · Phòng "+room.Code,incident.Title);
+        var evidence=await f.Db.Attachments.SingleAsync(a=>a.WorkId==incident.WorkId,Ct);
+        Assert.Equal(photo,(await reporter.Evidence.Download(evidence.AttachmentId,Ct)).Data);
         await f.Login("HOUSEKEEPING_SUPERVISOR");
         await f.Work.ActRoomIssue(incident.WorkId,"approve",new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),"Fault confirmed independently"),Ct);
         await f.Login("MAINTENANCE_SUPERVISOR");
-        await f.Work.ActRoomIssue(incident.WorkId,"create-repair",new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),"Assign physical repair",UserId:worker),Ct);
+        var priority=await f.Db.ReferenceValues.Where(v=>v.Kind=="PRIORITY"&&v.IsActive).Select(v=>v.ReferenceId).FirstAsync(Ct);
+        var due=f.Clock.GetUtcNow().AddHours(2);
+        await f.Work.ActRoomIssue(incident.WorkId,"create-repair",new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),
+            "Assign physical repair",UserId:worker,PriorityId:priority,DueAt:due),Ct);
         var repair=await f.Db.WorkItems.SingleAsync(w=>w.ParentWorkId==incident.WorkId&&w.Kind=="MAINTENANCE");
+        Assert.Equal(priority,repair.PriorityId);
+        Assert.Equal(severity,repair.SeverityId);
+        Assert.Equal(due.UtcDateTime,repair.DueAt);
+        Assert.Equal(incident.DueAt,repair.DueAt);
         await f.Login("MAINTENANCE_STAFF");var services=storage.Services(f);
         await services.Work.Act(repair.WorkId,"accept",ExecutionAction(repair),Ct);
-        var item=await (from b in f.Db.StockBatches join p in f.Db.ItemLifecycleProfiles on new{b.BranchId,b.ItemId} equals new{p.BranchId,p.ItemId}
-            where b.WarehouseId==f.Warehouse&&b.Status=="READY"&&b.WarehouseQuantity>=5&&p.Classification=="CONSUMABLE"&&p.ExpiryPolicy=="NONE" orderby b.ItemId select b.ItemId).FirstAsync();
+        var item=await StockedMaintenanceItem(f);
         var requestJson=JsonSerializer.SerializeToElement(await f.Supplies.RequestWorkMaterials(repair.WorkId,new(Guid.NewGuid(),f.Warehouse,await f.Department(),item,5,"Materials for initial and remedial repair"),Ct));
         var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==requestJson.GetProperty("documentId").GetInt64());
         var requested=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);

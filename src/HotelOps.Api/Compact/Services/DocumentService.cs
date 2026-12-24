@@ -1,3 +1,4 @@
+using System.Text.Json;
 using HotelOps.Api.Compact.Contracts;
 using HotelOps.Api.Compact.Data;
 using HotelOps.Api.Compact.Entities;
@@ -64,7 +65,17 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             :query.Where(d=>branchId==null?db.Branches.Any(b=>b.BranchId==d.BranchId&&b.IsActive):d.BranchId==branchId);
         page=Math.Max(page,1);pageSize=Math.Clamp(pageSize,1,100);
         if(!string.IsNullOrWhiteSpace(status)&&!(kind=="TRANSFER"&&status is "IN_TRANSIT" or "PARTIALLY_RECEIVED" or "RECEIVED"))query=query.Where(d=>d.Status==status);
-        if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();query=query.Where(d=>d.DocumentId.ToString()==term||d.DocumentNo.Contains(term)||(d.Reason!=null&&d.Reason.Contains(term)));}
+        if(!string.IsNullOrWhiteSpace(search)){
+            var term=search.Trim().Normalize();
+            var number=term.TrimStart('#');
+            // Generated 32-digit hex identifiers are hidden behind the human-readable document ID.
+            query=query.Where(d=>d.DocumentId.ToString()==number || d.DocumentNo==term
+                || ((d.DocumentNo.Length!=32 || EF.Functions.Like(d.DocumentNo,"%[^0-9a-fA-F]%")) && d.DocumentNo.Contains(term))
+                || (d.Reason!=null && EF.Functions.Collate(d.Reason,InventorySearch.Collation).Contains(term))
+                || (d.SupplierName!=null && EF.Functions.Collate(d.SupplierName,InventorySearch.Collation).Contains(term))
+                || (d.Kind=="MATERIAL_REQUEST" && db.Users.Any(u=>u.UserId==d.CreatedBy
+                    && EF.Functions.Collate(u.FullName,InventorySearch.Collation).Contains(term))));
+        }
         Output.Require(sort is "latest" or "oldest" or "number" || kind=="MATERIAL_REQUEST" && sort is "waiting" or "status","INVALID_SORT",400);
         Output.Require(from==null||to==null||from<=to,"INVALID_DATE_RANGE",400);
         if(from!=null)query=query.Where(d=>d.CreatedAt>=from);if(to!=null)query=query.Where(d=>d.CreatedAt<=to);
@@ -98,8 +109,10 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             }
             catch(ApiException e) when(e.Status is 403 || e.Code is "REQUESTER_DEPARTMENT_REQUIRED" or "ROOM_ISSUE_MATERIAL_NOT_FULFILLABLE"){ }
         }
+        var expiries=await ReceiptExpiries(d,ct);
         return new{history=d.Kind=="MATERIAL_REQUEST"?await MaterialHistoryRecord(d,ct):null,document=TransferStatusProjection.Record(d,id,statuses),canApprove,canApproveAndIssue,transfer=TransferKind(d.Kind)?await TransferContext(d,ct):null,inventory=await InventoryContext(d,ct),
-        lines=(await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct)).Select(Output.Record),
+        lines=(await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct))
+            .Select(line=>LineRecord(d,line,expiries.GetValueOrDefault(line.LineId))),
         fulfillment=(await db.VMaterialFulfillments.AsNoTracking().Where(f=>f.DocumentId==id).ToArrayAsync(ct)).Select(Output.Record),
         events=(await db.DocumentEvents.AsNoTracking().Where(e=>e.DocumentId==id).OrderByDescending(e=>e.DocumentEventId).Take(200)
             .Select(e=>new { Event=e, Actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault() })
@@ -167,11 +180,37 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             where i.ItemId==itemId&&p.BranchId==document.BranchId select new{i.Code,Category=c.Code,p.Classification}).SingleOrDefaultAsync(ct);
         Output.Require(item!=null&&RequestWorkflowService.PersonalStockRequestEligible(item.Code,item.Category,item.Classification),"MATERIAL_ITEM_NOT_ELIGIBLE",400);
     }
+    private static ResourceDto LineRecord(InventoryDocument document,InventoryDocumentLine line,DateOnly? expiresOn)
+    {
+        var record=Output.Record(line);
+        if(document.Kind!="RECEIPT")return record;
+        return record with { Fields=new Dictionary<string,object?>(record.Fields){["expiresOn"]=expiresOn} };
+    }
+
+    private sealed record ReceiptLineSnapshot(DateOnly? ExpiresOn);
+
+    private async Task<Dictionary<long,DateOnly?>> ReceiptExpiries(InventoryDocument document,CancellationToken ct)
+    {
+        if(document.Kind!="RECEIPT")return [];
+        // Read the latest save per line independently of the paged event history. A cleared date wins too.
+        var latest=await db.DocumentEvents.AsNoTracking()
+            .Where(e=>e.DocumentId==document.DocumentId&&e.EventType=="LINE_SAVED"&&e.LineId!=null)
+            .GroupBy(e=>e.LineId)
+            .Select(group=>new { LineId=group.Key, Snapshot=group.OrderByDescending(e=>e.DocumentEventId).Select(e=>e.SnapshotJson).First() })
+            .ToArrayAsync(ct);
+        return latest.ToDictionary(row=>row.LineId!.Value,
+            row=>row.Snapshot==null?null:JsonSerializer.Deserialize<ReceiptLineSnapshot>(row.Snapshot)?.ExpiresOn);
+    }
+
     public Task<object> Line(long id,long? lineId,DocumentLineRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         var d=await Load(id,"create",ct);Output.Version(d.RowVersion,r.RowVersion);
         Output.Require(d.Status is "DRAFT" or "NEEDS_INFORMATION" or "REQUESTED" or "IN_PROGRESS","DOCUMENT_NOT_EDITABLE");
         Output.Require(d.ApprovedBy==null,"DOCUMENT_APPROVED_IMMUTABLE");
         Output.Require(r.Quantity>0&&r.UnitCost is null or >=0&&r.CountedQty is null or >=0,"INVALID_QUANTITY",400);
+        if(r.ExpiresOn is DateOnly expiry){
+            Output.Require(d.Kind=="RECEIPT","INVALID_DOCUMENT_KIND",400);
+            Output.Require(expiry>=DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime.AddHours(7)),"EXPIRY_BEFORE_RECEIPT",400);
+        }
         var item=await db.InventoryItems.SingleOrDefaultAsync(x=>x.ItemId==r.ItemId&&x.IsActive,ct)??throw new ApiException(409,"ITEM_UNAVAILABLE");
         await RequireHousekeepingPersonalLine(d,item.ItemId,ct);
         await ValidateLinenRequestLines(d,item.ItemId,r.Quantity,r.UnitId,ct);
@@ -196,9 +235,14 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         }
         if(r.SourceLineId!=null)Output.Require(await db.InventoryDocumentLines.AnyAsync(l=>l.LineId==r.SourceLineId&&l.DocumentId==d.SourceDocumentId&&l.ItemId==r.ItemId,ct),"SOURCE_LINE_MISMATCH");
         if(lineId==null)db.InventoryDocumentLines.Add(line);db.Entry(d).Property(x=>x.Reason).IsModified=true;
-        await db.SaveChangesAsync(ct);await Event(d,"LINE_SAVED",Guid.NewGuid(),null,ct);return (object)new{document=Output.Record(d),line=Output.Record(line)};
+        await db.SaveChangesAsync(ct);
+        await Event(d,"LINE_SAVED",Guid.NewGuid(),null,ct,d.Kind=="RECEIPT"?line.LineId:null,r.ExpiresOn);
+        return (object)new{document=Output.Record(d),line=LineRecord(d,line,r.ExpiresOn)};
     },ct);
-    public Task<object> Act(long id,string action,ActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+    public Task<object> Act(long id,string action,ActionRequest r,CancellationToken ct)
+        =>Act(id,action,r,null,ct);
+
+    internal Task<object> Act(long id,string action,ActionRequest r,IReadOnlyList<long>? personalRecipients,CancellationToken ct)=>atomic.Run(async()=>{
         if(action=="confirm-issue")return await ConfirmPersonalIssue(id,r,ct);
         await StaffSupplyService.Lock(db,ct);
         var issueOnApproval=action=="approve-and-issue";
@@ -230,6 +274,9 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
                 if(d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null){
                     foreach(var recipient in await RequireMaterialStorekeeperQueue(d.BranchId,ct))
                         notifications.Add(d.BranchId,recipient,"PENDING_APPROVAL",$"Phiếu #{id}",null,id,r.OperationKey);
+                }else if(d.Kind=="MATERIAL_REQUEST"&&personalRecipients!=null){
+                    foreach(var recipient in personalRecipients)
+                        notifications.Add(d.BranchId,recipient,"DOCUMENT_SUBMIT","Yêu cầu vật tư cá nhân chờ duyệt",null,id,r.OperationKey);
                 }else if(d.Kind!="TRANSFER_REQUEST")await notifications.ForPermission(d.BranchId,"MR_APPROVE_L1","PENDING_APPROVAL",$"Phiếu #{id}",null,id,r.OperationKey,ct);
                 break;
             case "approve-and-issue":
@@ -385,7 +432,13 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         }
         d.PostedBy=actor.Id;d.PostedAt=clock.GetUtcNow().UtcDateTime;d.Status=d.Kind=="TRANSFER"?"IN_TRANSIT":"POSTED";
         await db.SaveChangesAsync(ct);
-        foreach(var movement in pending){db.StockMovements.Add(movement);await db.SaveChangesAsync(ct);await new StockBatchAccounting(db,clock).Post(d,movement,ct);}
+        var expiries=await ReceiptExpiries(d,ct);
+        var batches=new StockBatchAccounting(db,clock);
+        foreach(var movement in pending){
+            db.StockMovements.Add(movement);
+            await db.SaveChangesAsync(ct);
+            await batches.Post(d,movement,ct,receiptExpiresOn:expiries.GetValueOrDefault(movement.LineId));
+        }
         if(d.Kind=="ISSUE"&&source!=null&&await IsPersonalRequest(source,ct)){
             await new StaffSupplyService(db,access,actor,atomic,audit,clock,this).ValidatePersonalIssue(d,source,ct);
             notifications.Add(source.BranchId,source.CreatedBy,"DOCUMENT_POST",$"Phiếu #{source.DocumentId} · Kho đã xuất hàng. Mở Vật tư của tôi để xác nhận số lượng thực nhận.",null,source.DocumentId,r.OperationKey);
@@ -423,9 +476,14 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         await access.RequireRolePermission("STOREKEEPER","MR_APPROVE_L1",d.BranchId,ct);
         Output.Require(d.DestinationBranchId==null||d.DestinationBranchId==d.BranchId,"USE_TRANSFER_REQUEST_FOR_OTHER_BRANCH",400);
     }
-    private async Task Event(InventoryDocument d,string action,Guid key,string? reason,CancellationToken ct){
+    private async Task Event(InventoryDocument d,string action,Guid key,string? reason,CancellationToken ct,
+        long? lineId=null,DateOnly? expiresOn=null){
         var revision=(await db.DocumentEvents.Where(e=>e.DocumentId==d.DocumentId).MaxAsync(e=>(int?)e.RevisionNo,ct)??0)+1;
-        db.DocumentEvents.Add(new DocumentEvent{BranchId=d.BranchId,DocumentId=d.DocumentId,EventType=action,RevisionNo=revision,ActorUserId=actor.Id,OperationKey=key,Reason=reason,SnapshotJson=System.Text.Json.JsonSerializer.Serialize(Output.Record(d))});
+        var document=Output.Record(d);
+        var snapshot=lineId==null?JsonSerializer.Serialize(document)
+            :JsonSerializer.Serialize(new { document.Type, document.Fields, LineId=lineId, ExpiresOn=expiresOn });
+        db.DocumentEvents.Add(new DocumentEvent{BranchId=d.BranchId,DocumentId=d.DocumentId,LineId=lineId,EventType=action,
+            RevisionNo=revision,ActorUserId=actor.Id,OperationKey=key,Reason=reason,SnapshotJson=snapshot});
         audit.Add("InventoryDocument",d.DocumentId,action,d.BranchId,key:key);await db.SaveChangesAsync(ct);
     }
 }

@@ -5,7 +5,7 @@ using HotelOps.Api.Compact.Infrastructure;
 using HotelOps.Api.Compact.Security;
 using Microsoft.EntityFrameworkCore;
 namespace HotelOps.Api.Compact.Services;
-public sealed partial class AssetService(HotelOpsCompactDbContext db,Access access,Actor actor,Atomic atomic,Audit audit,TimeProvider clock)
+public sealed partial class AssetService(HotelOpsCompactDbContext db,Access access,Actor actor,Atomic atomic,Audit audit,TimeProvider clock,WorkService workService)
 {
     public async Task<object> List(long branchId,CancellationToken ct)
     {
@@ -50,7 +50,8 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
             ["roles"]=roles.Where(r=>r.UserId==e.ActorUserId&&r.AssignedAt<=e.OccurredAt
                 &&(r.RevokedAt==null||r.RevokedAt>e.OccurredAt)&&(r.ExpiresAt==null||r.ExpiresAt>e.OccurredAt))
                 .Select(r=>r.Name).Distinct().ToArray()}));
-        return new{asset=Output.Record(a),
+        var report=a.RoomId!=null?await workService.ActiveDamageReportId(a,ct):null;
+        return new{asset=Output.Record(a),hasDamageReport=report!=null,damageReportId=incidents?report:null,
             location=await db.Locations.AsNoTracking().Where(l=>l.LocationId==a.LocationId&&l.BranchId==a.BranchId).Select(l=>l.Name).SingleOrDefaultAsync(ct),
             room=await db.Rooms.AsNoTracking().Where(r=>r.RoomId==a.RoomId&&r.BranchId==a.BranchId).Select(r=>r.Code).SingleOrDefaultAsync(ct),
             work=await db.WorkItems.AsNoTracking().Where(w=>(w.AssetId==id||db.AssetEvents.Any(e=>e.AssetId==id&&e.SourceWorkId==w.WorkId&&e.EventType=="REPLACEMENT_OUT"))&&w.BranchId==a.BranchId&&((maintenance&&w.Kind=="MAINTENANCE")||(incidents&&w.Kind=="INCIDENT"))).OrderByDescending(w=>w.WorkId).Take(100)
@@ -60,6 +61,7 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
             plans=await db.WorkTemplates.AsNoTracking().Where(t=>pm&&t.AssetId==id&&t.BranchId==a.BranchId&&t.Kind=="MAINTENANCE").Select(t=>new{t.WorkTemplateId,t.Title,t.NextDueAt,t.IsActive}).ToArrayAsync(ct),
             history};}
     public Task<object> Act(long id,string action,AssetActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
+        if(action=="condition"&&r.Condition=="FAULTY")await StaffSupplyService.Lock(db,ct);
         var a=await db.Assets.SingleOrDefaultAsync(x=>x.AssetId==id,ct)??throw new ApiException(404,"ASSET_NOT_FOUND");
         await access.Require(action is "accept" or "reject"?"ASSET_VIEW":action=="retire"?"ASSET_RETIRE":action=="move"?"ASSET_TRANSFER":"ASSET_MANAGE",a.BranchId,ct:ct);
         if(action is "accept" or "reject"){
@@ -83,6 +85,10 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
             a.RoomId=r.RoomId;a.LocationId=r.LocationId;
         }else if(action=="condition"){
             Output.Require(r.Condition is "GOOD" or "FAIR" or "POOR" or "FAULTY" or "UNDER_REPAIR" or "LOST","INVALID_CONDITION",400);
+            if(r.Condition=="FAULTY"&&a.RoomId!=null){
+                a.ConditionCode="FAULTY";
+                e.SourceWorkId=await workService.ReportAssetDamage(a,r.Reason!,r.OperationKey,ct);
+            }
             if(a.ConditionCode is "FAULTY" or "UNDER_REPAIR" && r.Condition is "GOOD" or "FAIR" or "POOR"){
                 // Older verified repairs have no result. Replacement inspection also closes failed attempts.
                 Output.Require(await db.WorkItems.AnyAsync(w=>w.AssetId==id&&w.BranchId==a.BranchId&&w.Kind=="MAINTENANCE"

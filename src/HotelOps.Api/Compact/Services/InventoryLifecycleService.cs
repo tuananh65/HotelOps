@@ -40,11 +40,15 @@ public sealed class InventoryLifecycleService(HotelOpsCompactDbContext db,Access
     public async Task<object> Batches(long branch,long? item,CancellationToken ct,int? page=null,int pageSize=25,string? search=null){
         await access.Require("INVENTORY_VIEW",branch,ct:ct);var today=DateOnly.FromDateTime(Now.AddHours(7));
         if(page!=null)Output.Require(page>0&&pageSize is >=1 and <=100&&page<=(int.MaxValue/pageSize),"INVALID_PAGE",400);
-        search=search?.Trim();
+        search=search?.Trim().Normalize();
         var warningDays=ExpiryWarningPolicy.Days(configuration,branch);
         var query=from b in db.StockBatches.AsNoTracking() join p in db.ItemLifecycleProfiles on new{b.BranchId,b.ItemId} equals new{p.BranchId,p.ItemId}
             join i in db.InventoryItems on b.ItemId equals i.ItemId join w in db.Warehouses on b.WarehouseId equals w.WarehouseId
-            where b.BranchId==branch&&(item==null||b.ItemId==item)&&(search==null||search==""||i.Name.Contains(search)||b.LotNumber.Contains(search)||w.Name.Contains(search)) orderby b.ExpiresOn,b.ReceivedAt,b.BatchId
+            where b.BranchId==branch&&(item==null||b.ItemId==item)&&(search==null||search==""
+                || EF.Functions.Collate(i.Name,InventorySearch.Collation).Contains(search)
+                || b.LotNumber.Contains(search)
+                || EF.Functions.Collate(w.Name,InventorySearch.Collation).Contains(search))
+            orderby b.ExpiresOn,b.ReceivedAt,b.BatchId
             select new{b.BatchId,b.BranchId,b.WarehouseId,b.ItemId,item=i.Name,warehouse=w.Name,b.LotNumber,b.ReceivedAt,b.ExpiresOn,b.ReceivedQuantity,b.WarehouseQuantity,b.ReservedQuantity,
                 b.Status,b.IsLegacy,b.ReceiptLineId,b.OriginBatchId,p.ExpiryPolicy,
                 staffQuantity=db.StaffBatchBalances.Where(h=>h.BatchId==b.BatchId).Sum(h=>(decimal?)h.Quantity)??0,
