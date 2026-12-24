@@ -1,0 +1,7 @@
+node_modules/
+.work/
+output/
+*.log
+.env*
+demo/bin/
+demo/obj/

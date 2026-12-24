@@ -1,0 +1,17 @@
+{
+  "name": "hotelops-tutorial-generator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "list": "node main.mjs list",
+    "record": "node main.mjs record",
+    "render": "node main.mjs render",
+    "verify": "node main.mjs verify"
+  },
+  "dependencies": {
+    "@ffmpeg-installer/win32-x64": "4.1.0",
+    "@ffprobe-installer/win32-x64": "5.1.0",
+    "@napi-rs/canvas": "1.2.1",
+    "playwright": "1.63.0"
+  }
+}
