@@ -38,7 +38,7 @@ after(async () => browser?.close());
 const supervisor = ["CLEANING_VIEW", "CLEANING_ASSIGN", "INSPECTION_VIEW", "INSPECTION_PERFORM"];
 const resource = (fields) => ({ fields });
 const list = (rows = []) => ({ items: rows.map(resource), total: rows.length, page: 1, pageSize: 100 });
-async function render(t, component, { props = {}, role = "HOUSEKEEPING_SUPERVISOR", grants = supervisor, hash = "", respond, setup } = {}) {
+async function render(t, component, { props = {}, role = "HOUSEKEEPING_SUPERVISOR", grants = supervisor, hash = "", respond, setup, timezoneId } = {}) {
   const bundle = await build({
     write: false, bundle: true, format: "iife", platform: "browser", jsx: "automatic",
     outdir: "out",
@@ -65,7 +65,7 @@ async function render(t, component, { props = {}, role = "HOUSEKEEPING_SUPERVISO
       },
     }],
   });
-  const page = await browser.newPage();
+  const page = await browser.newPage({ timezoneId });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
@@ -578,6 +578,7 @@ function cleaningApi(path) {
 for (const role of ["HOUSEKEEPING_SUPERVISOR", "OPERATION_MANAGER"]) {
   test(`${role} sees the completed cleaning assignment and inspection guidance`, async t => {
     const page = await render(t, "app", {
+      timezoneId: "Asia/Ho_Chi_Minh",
       role, hash: "#work?kind=CLEANING&id=71",
       grants: role === "HOUSEKEEPING_SUPERVISOR" ? supervisor : ["CLEANING_VIEW", "INSPECTION_VIEW"],
       respond(path) {

@@ -1292,6 +1292,13 @@ dialog :is(.toolbar, .actions):has(> button, > .button-link):not(:has(> :not(but
     white-space: nowrap;
     margin: 0;
   }
+  @media (max-width: 360px) {
+    &.work-status > .badge {
+      flex-shrink: 1;
+      white-space: normal;
+      text-align: center;
+    }
+  }
 }
 dialog :is(.confirmation-actions, .personal-material-actions, .asset-registration-actions) {
   justify-content: safe flex-end;
