@@ -42,7 +42,7 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
             Output.Require(await access.HasRole("RECEPTION",room.BranchId,ct),"RECEPTION_REQUIRED",403);
             await access.RequireRolePermission("RECEPTION",permission,room.BranchId,ct);
             Output.Require(await CurrentReceptionShift(room.BranchId,ct),"RECEPTION_NOT_ON_SHIFT",403);
-            var moved=await ApplyStay(room,action,r,ct);
+            var moved=await ApplyStay(room,action,r,ct,allowWalkIn:true);
             if(moved is { } move)History(move.Target,move.EventType,move.Before,r);
         }else{
             Output.Reason(r.Reason);
@@ -81,15 +81,20 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
     }
 
     // Room-state rules of a stay command, shared by the receptionist and PMS paths.
-    private async Task<(Room Target,string EventType,string Before)?> ApplyStay(Room room,string action,RoomActionRequest r,CancellationToken ct){
+    private async Task<(Room Target,string EventType,string Before)?> ApplyStay(Room room,string action,RoomActionRequest r,CancellationToken ct,bool allowWalkIn=false){
         if(action=="reserve"){
             await Available(room,ct);room.OperationalStatus="RESERVED";
         }else if(action=="cancel-reservation"){
             Output.Require(room.OperationalStatus=="RESERVED","ROOM_NOT_RESERVED");
             await ReservationReady(room,ct);room.OperationalStatus="READY";
         }else if(action=="check-in"){
-            Output.Require(room.OperationalStatus=="RESERVED","ROOM_NOT_RESERVED");
-            await ReservationReady(room,ct);room.OperationalStatus="OCCUPIED";
+            if (allowWalkIn && room.OperationalStatus != "RESERVED")
+                await Available(room,ct);
+            else {
+                Output.Require(room.OperationalStatus=="RESERVED","ROOM_NOT_RESERVED");
+                await ReservationReady(room,ct);
+            }
+            room.OperationalStatus="OCCUPIED";
         }else{
             (Room Target,string EventType,string Before)? moved=null;
             var reserved=room.OperationalStatus=="RESERVED";

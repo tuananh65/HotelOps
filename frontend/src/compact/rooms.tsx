@@ -23,7 +23,6 @@ import {
   label,
 } from "./ui";
 import { useCatalogRows } from "./use-catalog-rows";
-import { pmsIntegrated } from "./pms-mode";
 import { SlidersHorizontal } from "lucide-react";
 import "./room-actions.css";
 import RoomOperationalDetail from "./room-operational-detail";
@@ -78,18 +77,6 @@ export default function Rooms({
   // Stays change outside this app (PMS), so room statuses are re-read often and
   // as soon as the tab is shown again.
   const [live, tick] = useState(0);
-  useEffect(() => {
-    if (command || pending || stayRequest) return;
-    const refresh = () => {
-      if (!document.hidden) tick((x) => x + 1);
-    };
-    const timer = window.setInterval(refresh, 5000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [command, pending, stayRequest]);
   const [table, setTable] = useState(false),
     [cleanliness, setCleanliness] = useState(""),
     [occupancy, setOccupancy] = useState(""),
@@ -113,6 +100,20 @@ export default function Rooms({
     branch,
     revision,
   );
+  // Wait for the previous read to settle before scheduling the next one.
+  useEffect(() => {
+    if (command || pending || stayRequest || query.loading) return;
+    const refresh = () => tick((x) => x + 1);
+    const onVisibility = () => {
+      if (!document.hidden) refresh();
+    };
+    const timer = window.setTimeout(onVisibility, 1000);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [command, pending, stayRequest, query]);
   const catalog = new Map(roomTypes.data?.map((t) => [t.roomTypeId, t]));
   const roomType = (r: Row) => ({
     name: r.roomTypeName || catalog.get(r.roomTypeId)?.name,
@@ -168,10 +169,15 @@ export default function Rooms({
     (r) =>
       r.code === "RECEPTION" && (r.branchId === branch || r.branchId === null),
   );
-  const stayDesk = reception && !pmsIntegrated;
+  const canReport = (r: Row) =>
+    can("IR_CREATE") && (!reception || r.canOperate === true) &&
+    !profile.roles.some(
+      (role) => role.code === "OPERATION_MANAGER" &&
+        (role.branchId === branch || role.branchId === null),
+    );
   const receptionBoard = reception && readScope === undefined && !housekeeping;
   const branchName = profile.branches.find((b) => b.branchId === branch)?.name;
-  const allowed = room && stayDesk ? stayActions(room, can) : null;
+  const allowed = room && reception ? stayActions(room, can) : null;
   const staff =
     profile.roles.length > 0 &&
     profile.roles
@@ -237,7 +243,7 @@ export default function Rooms({
     }
   }
   if (operationsManager && selected && !roomActions) return <RoomOperationalDetail key={`${branch}:${selected}`} roomId={selected} close={() => setSelected(null)}
-    actions={(can("ROOM_BLOCK_MANAGE") || can("CLEANING_ASSIGN") || stayDesk) ? <button onClick={() => setRoomActions(true)}>Thao tác phòng</button> : undefined} />;
+    actions={(can("ROOM_BLOCK_MANAGE") || can("CLEANING_ASSIGN") || reception) ? <button onClick={() => setRoomActions(true)}>Thao tác phòng</button> : undefined} />;
   function resetFilters() {
     setSearch("");
     setFloor("");
@@ -457,6 +463,7 @@ export default function Rooms({
         {receptionBoard ? (
           <ReceptionRoomBoard
             key={JSON.stringify([branch, search, floor, capacity, typeFilter, group, cleanliness, occupancy, blocked])}
+            canReport={canReport}
             rooms={filteredRooms}
             pageRooms={pageRooms}
             total={rooms.length}
@@ -600,35 +607,11 @@ export default function Rooms({
                 Việc dọn phòng & checklist của tôi
               </a>
             )}
-            {allowed?.reserve && (
-                <button
-                  className="primary"
-                  onClick={() => setCommand("reserve")}
-                >
-                  Đặt phòng
-                </button>
-              )}
-            {stayDesk &&
-              room.canOperate === true &&
-              reserved(room) &&
-              can("ROOM_CHECKIN") && (
-                <>
-                  <button
-                    className="primary"
-                    disabled={!allowed?.["check-in"]}
-                    onClick={() => setCommand("check-in")}
-                  >
-                    Khách đến nhận phòng
-                  </button>
-                  <button
-                    className="room-action-cancel"
-                    disabled={!allowed?.["cancel-reservation"]}
-                    onClick={() => setCommand("cancel-reservation")}
-                  >
-                    Hủy đặt phòng
-                  </button>
-                </>
-              )}
+            {allowed?.["check-in"] && (
+              <button className="primary" onClick={() => setCommand("check-in")}>
+                Khách đến nhận phòng
+              </button>
+            )}
             {allowed?.["check-out"] && (
                 <button
                   className="primary"
@@ -637,7 +620,7 @@ export default function Rooms({
                   Trả phòng
                 </button>
               )}
-            {stayDesk &&
+            {reception &&
               room.canOperate === true &&
               (room.isOccupied || reserved(room)) &&
               can("ROOM_OCCUPANCY_MOVE") && (
@@ -674,13 +657,7 @@ export default function Rooms({
                   Tạo việc dọn phòng
                 </a>
               )}
-            {can("IR_CREATE") &&
-              (!reception || room.canOperate === true) &&
-              !profile.roles.some(
-                (r) =>
-                  r.code === "OPERATION_MANAGER" &&
-                  (r.branchId === branch || r.branchId === null),
-              ) && (
+            {canReport(room) && (
                 <a
                   className="button-link"
                   href={`#room-issues?room=${room.roomId}&create=1`}
@@ -779,11 +756,7 @@ export default function Rooms({
                 }}
               >
                 <h3>
-                  {command === "reserve"
-                    ? "Xác nhận đặt phòng"
-                    : command === "cancel-reservation"
-                      ? "Xác nhận hủy đặt phòng"
-                      : command === "check-in"
+                  {command === "check-in"
                         ? "Xác nhận nhận phòng"
                         : command === "check-out"
                           ? "Xác nhận trả phòng"
@@ -833,11 +806,7 @@ export default function Rooms({
                       ? reserved(room)
                         ? "Khách chưa vào ở: phòng nguồn trở về sẵn sàng, phòng đích chuyển sang đã đặt."
                         : "Khách đã sử dụng: phòng nguồn chuyển sang cần dọn, phòng đích chuyển sang có khách."
-                      : command === "reserve"
-                        ? "Phòng được giữ cho khách, chưa ghi nhận khách đã vào ở."
-                        : command === "cancel-reservation"
-                          ? "Khách chưa sử dụng phòng. Hủy đặt sẽ đưa phòng về sẵn sàng."
-                          : "Thao tác sẽ được ghi vào lịch sử phòng."}
+                      : "Thao tác sẽ được ghi vào lịch sử phòng."}
                 </p>
                 <ConfirmationActions
                   pending={pending}

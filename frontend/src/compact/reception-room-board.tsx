@@ -3,12 +3,9 @@ import { LogIn, LogOut } from "lucide-react";
 import { action, api, message, type Row } from "./api";
 import { Badge, ConfirmationActions, Dialog } from "./ui";
 import { useAuth } from "./auth";
-import { pmsIntegrated } from "./pms-mode";
 import "./reception-room-board.css";
 
 const titles = {
-  reserve: "Đặt phòng",
-  "cancel-reservation": "Hủy đặt phòng",
   "check-in": "Check in",
   "check-out": "Check out",
 };
@@ -19,14 +16,19 @@ export const reserved = (room: Row) =>
   room.isReserved || room.operationalStatus === "RESERVED";
 
 export function stayActions(room: Row, can: (permission: string) => boolean) {
-  const onDuty = !pmsIntegrated && room.canOperate === true;
+  const onDuty = room.canOperate === true;
   const ready = onDuty && can("ROOM_CHECKIN") && room.readiness === "READY";
   return {
-    reserve: ready && !room.isOccupied && !reserved(room),
-    "cancel-reservation": ready && reserved(room),
-    "check-in": ready && reserved(room),
+    "check-in": ready && !room.isOccupied &&
+      (reserved(room) || ["READY", "AVAILABLE"].includes(room.operationalStatus)),
     "check-out": onDuty && can("ROOM_CHECKOUT") && room.isOccupied,
   };
+}
+
+function bulkAction(room: Row, allowed: ReturnType<typeof stayActions>) {
+  if (allowed["check-out"]) return "check-out";
+  if (allowed["check-in"] && reserved(room)) return "check-in";
+  return null;
 }
 
 export function applyRoomAction(room: Row, command: string, extra: Row = {}) {
@@ -154,6 +156,7 @@ export default function ReceptionRoomBoard({
   category,
   open,
   startRequest,
+  canReport,
 }: {
   rooms: Row[];
   pageRooms: Row[];
@@ -163,6 +166,7 @@ export default function ReceptionRoomBoard({
   status: (room: Row) => string;
   category: (room: Row) => string;
   open: (room: Row) => void;
+  canReport: (room: Row) => boolean;
   startRequest: (request: StayRequest) => void;
 }) {
   const { can } = useAuth();
@@ -175,8 +179,7 @@ export default function ReceptionRoomBoard({
           item.rowVersion === room.rowVersion &&
           item.isOccupied === room.isOccupied,
       ) &&
-      (stayActions(room, can)["check-in"] ||
-        stayActions(room, can)["check-out"]),
+      bulkAction(room, stayActions(room, can)) !== null,
   );
   useEffect(() => {
     if (selected.length !== selection.length) setSelection(selected);
@@ -187,7 +190,7 @@ export default function ReceptionRoomBoard({
       : "check-in"
     : null;
   const eligible = mode
-    ? rooms.filter((room) => stayActions(room, can)[mode])
+    ? rooms.filter((room) => bulkAction(room, stayActions(room, can)) === mode)
     : [];
   return (
     <>
@@ -207,7 +210,7 @@ export default function ReceptionRoomBoard({
             <button onClick={() => setSelection([])}>Bỏ chọn tất cả</button>
           </>
         )}
-        {!pmsIntegrated && can("ROOM_CHECKIN") && (
+        {can("ROOM_CHECKIN") && (
           <button
             disabled={mode !== "check-in"}
             onClick={() =>
@@ -217,7 +220,7 @@ export default function ReceptionRoomBoard({
             <LogIn aria-hidden="true" /> Check in các phòng đã chọn
           </button>
         )}
-        {!pmsIntegrated && can("ROOM_CHECKOUT") && (
+        {can("ROOM_CHECKOUT") && (
           <button
             disabled={mode !== "check-out"}
             onClick={() =>
@@ -236,7 +239,7 @@ export default function ReceptionRoomBoard({
         {pageRooms.map((room) => {
           const allowed = stayActions(room, can);
           const checked = selected.some((item) => item.roomId === room.roomId);
-          const book = reserved(room) ? "cancel-reservation" : "reserve";
+          const selectable = bulkAction(room, allowed);
           const start = (command: StayAction) =>
             startRequest({ command, rooms: [room], bulk: false });
           return (
@@ -248,12 +251,12 @@ export default function ReceptionRoomBoard({
               aria-label={`Phòng ${room.code}`}
             >
               <div className="reception-card-main">
-                {(allowed["check-in"] || allowed["check-out"]) && (
+                {selectable && (
                   <label className="stay-select">
                     <input
                       type="checkbox"
                       aria-label={`Chọn phòng ${room.code}`}
-                      disabled={mode !== null && !allowed[mode]}
+                      disabled={mode !== null && mode !== selectable}
                       checked={checked}
                       onChange={(event) =>
                         setSelection(
@@ -287,29 +290,30 @@ export default function ReceptionRoomBoard({
                       )}
                   </span>
                 </button>
-                {allowed[book] && (
-                  <button className="room-booking" onClick={() => start(book)}>
-                    {titles[book]}
-                  </button>
+                {canReport(room) && (
+                  <a
+                    className="button-link room-booking"
+                    href={`#room-issues?room=${room.roomId}&create=1`}
+                  >
+                    Báo sự cố
+                  </a>
                 )}
               </div>
-              {!pmsIntegrated && (
-                <div className="stay-actions">
-                  <button
-                    className="primary"
-                    disabled={!allowed["check-in"]}
-                    onClick={() => start("check-in")}
-                  >
-                    <LogIn aria-hidden="true" /> Check in
-                  </button>
-                  <button
-                    disabled={!allowed["check-out"]}
-                    onClick={() => start("check-out")}
-                  >
-                    <LogOut aria-hidden="true" /> Check out
-                  </button>
-                </div>
-              )}
+              <div className="stay-actions">
+                <button
+                  className="primary"
+                  disabled={!allowed["check-in"]}
+                  onClick={() => start("check-in")}
+                >
+                  <LogIn aria-hidden="true" /> Check in
+                </button>
+                <button
+                  disabled={!allowed["check-out"]}
+                  onClick={() => start("check-out")}
+                >
+                  <LogOut aria-hidden="true" /> Check out
+                </button>
+              </div>
             </article>
           );
         })}

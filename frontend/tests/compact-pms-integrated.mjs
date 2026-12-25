@@ -1,4 +1,3 @@
-// Chạy với Vite đã bật cờ: VITE_PMS_INTEGRATED=true, cổng 5186 (hoặc đặt BASE_URL).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -70,7 +69,7 @@ try {
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`${process.env.BASE_URL || "http://127.0.0.1:5186"}/#rooms`);
+  await page.goto(`${process.env.BASE_URL || "http://127.0.0.1:5173"}/#rooms`);
   await expect(page.locator(".room-tile")).toHaveCount(4, { timeout: 30000 });
 
   for (const [code, badge] of [
@@ -85,14 +84,11 @@ try {
     await expect(tile.locator(".badge").first()).toHaveText(badge);
     await tile.click();
     const drawer = page.getByRole("dialog", { name: `Phòng ${code}` });
-    await expect(drawer).toContainText("thực hiện trên Booking Simulator");
-    for (const name of [
-      "Đặt phòng",
-      "Hủy đặt phòng",
-      "Khách đến nhận phòng",
-      "Trả phòng",
-      "Chuyển phòng",
-    ])
+    await expect(drawer.getByRole("button", { name: "Khách đến nhận phòng" }))
+      .toHaveCount(["101", "102"].includes(code) ? 1 : 0);
+    await expect(drawer.getByRole("button", { name: "Trả phòng", exact: true }))
+      .toHaveCount(code === "103" ? 1 : 0);
+    for (const name of ["Đặt phòng", "Hủy đặt phòng"])
       await expect(
         drawer.getByRole("button", { name, exact: true }),
       ).toHaveCount(0);
@@ -122,7 +118,7 @@ try {
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS PMS Integrated mode hides stay operations and keeps room status (mocked APIs)",
+    "PASS PMS Integrated mode keeps reception stay operations and keeps room status (mocked APIs)",
   );
 } finally {
   await browser.close();

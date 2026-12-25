@@ -29,6 +29,7 @@ const profile = {
     "ROOM_CHECKOUT",
     "ROOM_OCCUPANCY_MOVE",
     "INCIDENT_CREATE",
+    "IR_CREATE",
     "DASHBOARD_VIEW",
   ].map((code) => ({ code, branchId: 1, dataScope: "BRANCH" })),
 };
@@ -67,13 +68,6 @@ try {
       const room = rooms.find((r) => r.roomId === Number(path.split("/")[1]));
       if (room.roomId === conflictRoom)
         return route.fulfill({ status: 409, json: { title: "VERSION_CONFLICT" } });
-      if (path.endsWith("reserve"))
-        Object.assign(room, {
-          operationalStatus: "RESERVED",
-          isOccupied: false,
-        });
-      if (path.endsWith("cancel-reservation"))
-        Object.assign(room, { operationalStatus: "READY", isOccupied: false });
       if (path.endsWith("check-out"))
         Object.assign(room, {
           isOccupied: false,
@@ -164,7 +158,9 @@ try {
   const quick = (code, name) => card(code).getByRole("button", { name, exact: true });
   await expect(page.getByRole("button", { name: "Check in", exact: true })).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(4);
-  await expect(quick(101, "Check in")).toBeDisabled();
+  await expect(quick(101, "Check in")).toBeEnabled();
+  await expect(card(101).getByRole("checkbox")).toHaveCount(0);
+  await expect(card(101).getByRole("link", { name: "Báo sự cố" })).toHaveAttribute("href", "#room-issues?room=1&create=1");
   await expect(quick(102, "Check out")).toBeEnabled();
   await expect(quick(103, "Check out")).toBeDisabled();
   await expect(quick(104, "Check in")).toBeDisabled();
@@ -219,27 +215,7 @@ try {
     .filter({ has: page.locator("strong", { hasText: /^101$/ }) });
   await ready.click();
   const readyDrawer = page.getByRole("dialog", { name: "Phòng 101" });
-  await readyDrawer
-    .getByRole("button", { name: "Đặt phòng", exact: true })
-    .click();
-  await readyDrawer
-    .getByRole("button", { name: "Xác nhận", exact: true })
-    .click();
-  await expect(readyDrawer.locator(".badge")).toHaveText("Đã đặt");
-  await readyDrawer
-    .getByRole("button", { name: "Hủy đặt phòng", exact: true })
-    .click();
-  await readyDrawer
-    .getByRole("button", { name: "Xác nhận", exact: true })
-    .click();
-  await expect(readyDrawer.locator(".badge")).toHaveText("Sẵn sàng");
-  await readyDrawer
-    .getByRole("button", { name: "Đặt phòng", exact: true })
-    .click();
-  await readyDrawer
-    .getByRole("button", { name: "Xác nhận", exact: true })
-    .click();
-  await expect(readyDrawer.locator(".badge")).toHaveText("Đã đặt");
+  await expect(readyDrawer.getByRole("button", { name: /đặt phòng/i })).toHaveCount(0);
   await readyDrawer
     .getByRole("button", { name: "Khách đến nhận phòng", exact: true })
     .click();
@@ -469,8 +445,6 @@ try {
   await batch.getByText("Quay lại bảng phòng").click();
   await expect(card(101)).toContainText("Cần dọn dẹp");
   await clear.click();
-  await quick(104, "Đặt phòng").click();
-  await confirm.click();
   await expect(quick(104, "Check in")).toBeEnabled();
   await quick(104, "Check in").click();
   await confirm.click();
@@ -485,15 +459,11 @@ try {
     writes.map((w) => w.path),
     [
       "rooms/2/actions/check-out",
-      "rooms/1/actions/reserve",
-      "rooms/1/actions/cancel-reservation",
-      "rooms/1/actions/reserve",
       "rooms/1/actions/check-in",
       "rooms/1/actions/check-in",
       "rooms/17/actions/check-in",
       "rooms/1/actions/check-out",
       "rooms/17/actions/check-out",
-      "rooms/4/actions/reserve",
       "rooms/4/actions/check-in",
       "rooms/4/actions/check-out",
     ],
