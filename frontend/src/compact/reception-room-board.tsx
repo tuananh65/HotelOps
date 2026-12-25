@@ -167,8 +167,6 @@ export default function ReceptionRoomBoard({
 }) {
   const { can } = useAuth();
   const [selection, setSelection] = useState<Row[]>([]);
-  const showSelection =
-    !pmsIntegrated && (can("ROOM_CHECKIN") || can("ROOM_CHECKOUT"));
   const selected = rooms.filter(
     (room) =>
       selection.some(
@@ -197,11 +195,6 @@ export default function ReceptionRoomBoard({
         <span>
           {rooms.length} / {total} phòng
         </span>
-        {showSelection && !mode && (
-          <small>
-            Check in: phòng đã đặt và sẵn sàng. Check out: phòng có khách.
-          </small>
-        )}
         {mode && (
           <>
             <strong aria-live="polite">Đã chọn {selected.length} phòng</strong>
@@ -242,9 +235,6 @@ export default function ReceptionRoomBoard({
       <div className="reception-grid">
         {pageRooms.map((room) => {
           const allowed = stayActions(room, can);
-          const selectable = mode
-            ? allowed[mode]
-            : allowed["check-in"] || allowed["check-out"];
           const checked = selected.some((item) => item.roomId === room.roomId);
           const book = reserved(room) ? "cancel-reservation" : "reserve";
           const start = (command: StayAction) =>
@@ -258,12 +248,12 @@ export default function ReceptionRoomBoard({
               aria-label={`Phòng ${room.code}`}
             >
               <div className="reception-card-main">
-                {showSelection && (
+                {(allowed["check-in"] || allowed["check-out"]) && (
                   <label className="stay-select">
                     <input
                       type="checkbox"
                       aria-label={`Chọn phòng ${room.code}`}
-                      disabled={!selectable}
+                      disabled={mode !== null && !allowed[mode]}
                       checked={checked}
                       onChange={(event) =>
                         setSelection(

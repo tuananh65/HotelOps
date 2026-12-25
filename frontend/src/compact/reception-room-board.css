@@ -178,17 +178,6 @@
   height: 48px;
   cursor: pointer;
 }
-.stay-select:has(:disabled) {
-  cursor: not-allowed;
-}
-.stay-select input[type="checkbox"]:disabled {
-  appearance: none;
-  border: 2px solid #869a96;
-  border-radius: 4px;
-  background: #edf2f1;
-  opacity: 1;
-  cursor: not-allowed;
-}
 .stay-select + .room-tile > strong {
   padding-left: 28px;
 }

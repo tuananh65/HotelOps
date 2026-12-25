@@ -408,7 +408,6 @@ try {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(300);
     await expect(tiles).toHaveCount(15);
-    await expect(page.locator(".stay-select input:visible")).toHaveCount(15);
     for (const filter of [floor, capacity, type, clear])
       await expect(filter).toBeInViewport();
     assert.ok(
@@ -425,8 +424,6 @@ try {
   await page.reload();
   await expect(quick(102, "Check in")).toBeDisabled();
   await expect(quick(103, "Check in")).toBeDisabled();
-  await expect(page.getByLabel("Chọn phòng 102", { exact: true })).toBeDisabled();
-  await expect(page.getByLabel("Chọn phòng 103", { exact: true })).toBeDisabled();
   const bulkIn = page.getByRole("button", { name: "Check in các phòng đã chọn" });
   const bulkOut = page.getByRole("button", { name: "Check out các phòng đã chọn" });
   await expect(bulkOut).toBeDisabled();
