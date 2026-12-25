@@ -4,7 +4,7 @@ Hệ thống vận hành khách sạn. API ở `src/HotelOps.Api` (ASP.NET Core,
 
 ## Chạy cùng Booking Simulator trên máy mới
 
-Booking Simulator đóng vai PMS: đặt, nhận, trả và chuyển phòng thực hiện ở đó; HotelOps giữ danh mục và trạng thái phòng. Hai repository và hai database riêng biệt. Script cài đặt nằm trong repository Booking Simulator.
+Booking Simulator gửi yêu cầu đặt và hủy đặt phòng đến HotelOps. Lễ tân nhận khách đã đặt hoặc khách đến trực tiếp, trả phòng và báo sự cố trên HotelOps. Cả hai bảng phòng đọc trạng thái từ HotelOps. Script cài đặt nằm trong repository Booking Simulator.
 
 Cần cài trước (Windows): PowerShell 7.2+, .NET SDK 10 (10.0.402 trở lên), Node.js 22.12+ hoặc 20.19+, SQL Server 2022+ (Developer hoặc Express) cho phép tài khoản Windows của bạn tạo database.
 

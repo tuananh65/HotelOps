@@ -132,11 +132,11 @@ Theo cập nhật ngày 19/12, mỗi nhân viên có một ô chọn cặp tần
 
 Bỏ nút **Thiết lập 3 ca buồng phòng** khỏi Cấu hình ca. Giữ tạo/sửa/ngừng từng ca và điều kiện hợp lệ của bộ ca hiện hành. Quyết định này thay thế hướng dẫn sử dụng nút thiết lập trong ghi chú ngày 07/12 bên dưới.
 
-## Quyết định 07/12/2026 — chế độ PMS Integrated (tùy chọn, mặc định tắt)
+## Booking Simulator và HotelOps
 
-Khi HotelOps chạy cùng PMS bên ngoài (Booking Simulator), đặt `VITE_PMS_INTEGRATED=true` trong `frontend/.env.local` (hoặc biến môi trường lúc `npm run dev` / `npm run build`; Vite đọc lúc khởi động nên phải chạy lại). Khi đó màn Tình trạng phòng ẩn **Đặt phòng, Hủy đặt phòng, Khách đến nhận phòng, Trả phòng, Chuyển phòng** và nói rõ các thao tác này làm trên Booking Simulator. Trạng thái Đã đặt/Có khách/vệ sinh/bảo trì, lịch sử, chặn phòng, tạo việc dọn, báo sự cố giữ nguyên. Không đặt biến thì giao diện như hoạt động độc lập; các quyết định lễ tân bên dưới vẫn áp dụng.
+Booking Simulator chỉ cho đặt và hủy đặt. Hai bảng phòng đọc trạng thái từ HotelOps sau khoảng một giây khi đang hiển thị và khi quay lại tab. HotelOps tạm dừng làm mới trong lúc xác nhận và kiểm tra phiên bản phòng khi gửi.
 
-Cờ chỉ đổi giao diện: API `rooms/{id}/actions/*`, quyền và điều kiện ca lễ tân không đổi vì PMS vẫn gọi chúng bằng tài khoản lễ tân, nên lễ tân vẫn cần được phân ca. Phòng đang Đã đặt/Có khách mà PMS không có booking tương ứng sẽ không trả/hủy được trên giao diện khi cờ bật: hoàn tất chúng trước khi bật, hoặc tắt cờ tạm thời. Kiểm tra giao diện: chạy Vite có cờ tại cổng 5186 rồi `node tests/compact-pms-integrated.mjs` (API giả lập).
+Lễ tân nhận khách trực tiếp bằng nút Check in trên từng phòng sẵn sàng. Chỉ phòng đã đặt và sẵn sàng được chọn để nhận khách hàng loạt. Chỉ phòng có khách được chọn để trả phòng. Kiểm tra bằng `node tests/compact-pms-integrated.mjs` từ frontend khi Vite chạy ở cổng 5173.
 
 ## Quyết định 19/12/2026 — ba ca buồng phòng liên tiếp
 
@@ -259,7 +259,7 @@ Admin tạo tài khoản không nhập mã nhân viên, chọn chi nhánh ngay t
 - Trang **Nhân sự** của Quản lý vận hành lọc theo tên hoặc mã nhân viên, bộ phận, chức vụ và ca làm việc. **Chức vụ** lấy từ các vai trò đang có trong danh sách nhân sự của chi nhánh. Nhân viên có nhiều chức vụ chỉ xuất hiện một lần khi chọn một trong các chức vụ đó.
 - Phòng: 15 ô/trang, desktop 5 cột × tối đa 3 hàng; tablet/mobile giảm số cột. Phòng có khách phải có nhãn Có khách, vẫn giữ cảnh báo vệ sinh/chặn khi cần. Lễ tân không có dashboard.
 - Trên **Tình trạng phòng**, lễ tân có thể kết hợp số phòng, tầng, sức chứa chính xác và hạng phòng. Các tab trạng thái đếm phòng khớp các điều kiện này trước phân trang. **Xóa bộ lọc** đưa danh sách về tất cả phòng ở trang đầu.
-- Bảng phòng lễ tân hiển thị 4 cột trên màn hình rộng, 15 phòng mỗi trang. Mỗi thẻ có vạch màu trạng thái và mở được chi tiết. Ở chế độ độc lập, lễ tân trong ca có quyền phù hợp có thể đặt hoặc hủy đặt, **Check in** phòng đã đặt và sẵn sàng, **Check out** phòng có khách ngay trên thẻ.
+- Bảng phòng lễ tân hiển thị 4 cột trên màn hình rộng, 15 phòng mỗi trang. Mỗi thẻ có vạch màu trạng thái và mở được chi tiết. Lễ tân trong ca có quyền tương ứng có thể **Check in**, **Check out** và **Báo sự cố** ngay trên thẻ.
 - Lễ tân tích trực tiếp trên thẻ phòng. Phòng đầu tiên xác định thao tác check in hoặc check out. Có thể chọn thêm từng phòng hoặc chọn tất cả phòng đủ điều kiện theo bộ lọc trên mọi trang. Đổi bộ lọc sẽ xóa lựa chọn. Bấm **Check in các phòng đã chọn** hoặc **Check out các phòng đã chọn** để xem số lượng và danh sách phòng. **Hủy** để sửa lựa chọn hoặc **Xác nhận** để gửi. Hệ thống liệt kê kết quả từng phòng nếu có lỗi.
 - Lịch quản lý chỉ xem từng đối tượng; không có Tất cả đối tượng/Lịch toàn chi nhánh. Mặc định chọn nhóm đầu tiên có dữ liệu, giữ lựa chọn khi chuyển tuần; danh sách rỗng hiển thị Chưa có đối tượng. Lịch cá nhân giữ nguyên phạm vi của người dùng.
 - Dùng `Dialog` chung; click khoảng trắng bên trong không đóng form. Chỉ click ngoài, Escape hoặc nút Đóng mới yêu cầu đóng; callback vẫn kiểm tra thao tác đang chờ. Khóa cuộn nền khi dialog mở, trả focus về nút mở khi đóng.
