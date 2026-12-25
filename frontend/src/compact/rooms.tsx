@@ -456,7 +456,7 @@ export default function Rooms({
       <State {...query} retry={() => bump((x) => x + 1)}>
         {receptionBoard ? (
           <ReceptionRoomBoard
-            key={branch}
+            key={JSON.stringify([branch, search, floor, capacity, typeFilter, group, cleanliness, occupancy, blocked])}
             rooms={filteredRooms}
             pageRooms={pageRooms}
             total={rooms.length}
