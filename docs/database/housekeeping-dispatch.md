@@ -1,5 +1,11 @@
 # Phân ca và điều phối buồng phòng — nâng cấp FinalDB
 
+## Cập nhật 26/12/2026 cho ca bảo trì
+
+Sau bản vá ca 8 giờ ngày 19/12, thử trên bản sao độc lập. Sao lưu DB đích bằng `COPY_ONLY, CHECKSUM`, kiểm tra bằng `RESTORE VERIFYONLY` rồi chạy [bản vá cặp tầng bảo trì](../../database/patches/20261226_maintenance_floor_pairs.sql) bằng SQLCMD với `-b -d` và tên DB đích. Kiểm tra trigger `TR_workday_floor_scope` đang bật và có quy tắc `MAINTENANCE_STAFF`. Có thể chạy lại bản vá.
+
+Trigger dùng hai cột tầng hiện có cho lịch bảo trì mới và kiểm tra trùng trong cùng ca, cùng ngày. Chu kỳ ca 8 giờ chỉ áp dụng cho buồng phòng. Lịch bảo trì cũ thiếu tầng vẫn dùng được, trưởng đội giao việc thủ công khi thiếu người phụ trách. Để tự giao theo tầng cho lịch chưa bắt đầu, hủy lịch đó rồi lập lại với cặp tầng tương ứng.
+
 ## Cập nhật 19/12/2026 cho DB đã có chu kỳ buồng phòng
 
 Với bản FinalDB_1 đã có marker `HotelOpsHousekeepingCycle=1.0.0`, sao lưu bằng `COPY_ONLY, CHECKSUM`, kiểm tra `RESTORE VERIFYONLY`, rồi chạy riêng [bản vá ca 8 giờ](../../database/patches/20261219_housekeeping_eight_hour_shifts.sql) bằng SQLCMD với `-b -d` và tên DB đích. Thử trên bản sao trước khi cập nhật DB local. Các bước cài đặt bên dưới mô tả nền lịch sử có 44 trigger. Bản FinalDB_1 có 45 trigger nên dùng trực tiếp bản vá mới.
