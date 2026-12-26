@@ -2,15 +2,7 @@ import { useState } from "react";
 import { api, ApiError, message, timestamp, type Row } from "./api";
 import { EvidencePhoto } from "./cleaning-completion-report";
 import { AlertPopup } from "./alert-popup";
-import { Badge, State, useQuery, Empty, Dialog } from "./ui";
-const labels: Record<string, string> = {
-  NONE: "Chưa có đề xuất",
-  REPLACEMENT_PROPOSED: "Chờ giám sát xác nhận",
-  REPLACEMENT_CONFIRMED: "Chờ OM xử lý",
-  REPLACEMENT_APPROVED: "Đã đồng ý thay mới",
-  REPLACEMENT_REJECTED: "Đề xuất bị từ chối",
-  REPLACEMENT_INSTALLED: "Đã thay mới — chờ giám sát buồng phòng kiểm tra",
-};
+import { Badge, State, useQuery, Empty, Dialog, label } from "./ui";
 
 export function ReplacementPanel({
   id,
@@ -38,7 +30,7 @@ export function ReplacementPanel({
       <State {...q}>
         {d && (
           <>
-            <p><Badge value={d.state} text={labels[d.state]} /></p>
+            <p><Badge value={d.state} text={d.state === "NONE" ? "Chưa có đề xuất" : undefined} /></p>
             {d.technicianReason && (
               <section>
                 <strong>Không sửa được — đề xuất thay</strong>
@@ -51,8 +43,8 @@ export function ReplacementPanel({
                 </div>
               </section>
             )}
-            {!showHistory && d.state === "REPLACEMENT_REJECTED" && d.history.at(-1)?.reason && (
-              <p>Lý do từ chối: {d.history.at(-1).reason}</p>
+            {!showHistory && d.state === "REPLACEMENT_REJECTED" && (d.rejectionReason ?? d.history.at(-1)?.reason) && (
+              <p>Lý do từ chối: {d.rejectionReason ?? d.history.at(-1)?.reason}</p>
             )}
             {showHistory && d.history.map((h: Row, index: number) => {
               let snapshot: Row = {};
@@ -63,7 +55,7 @@ export function ReplacementPanel({
               }
               return (
                 <div key={index}>
-                  <strong>{labels[h.eventType] || h.eventType}</strong>
+                  <strong>{label(h.eventType)}</strong>
                   <small>{[h.actor, timestamp(h.occurredAt)].filter(Boolean).join(" · ")}</small>
                   {h.reason && <p>{h.reason}</p>}
                   {snapshot.Plan && <p>Phương án: {snapshot.Plan}</p>}
@@ -312,7 +304,7 @@ export default function ReplacementQueue({ branch }: { branch: number }) {
         {q.data?.length ? (
           q.data.map((w) => (
             <button key={w.workId} onClick={() => setId(w.workId)}>
-              {w.title} · <Badge value={w.status} text={labels[w.status]} />
+              {w.title} · <Badge value={w.status} />
             </button>
           ))
         ) : (

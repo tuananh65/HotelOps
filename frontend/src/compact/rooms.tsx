@@ -11,6 +11,7 @@ import ReceptionRoomBoard, {
 } from "./reception-room-board";
 import { useAuth } from "./auth";
 import { canViewDetailHistory } from "./detail-history";
+import { statusColors } from "./status-colors";
 import {
   Badge,
   ConfirmationActions,
@@ -371,15 +372,16 @@ export default function Rooms({
         <div className="tabs" aria-label="Lọc phòng">
           {[
             ["ALL", "Tất cả"],
-            ["READY", "Sẵn sàng"],
-            ["RESERVED", "Đã đặt"],
-            ["OCCUPIED", "Có khách"],
+            ["READY", label("READY")],
+            ["RESERVED", label("RESERVED")],
+            ["OCCUPIED", label("OCCUPIED")],
             ["TO_SERVICE", reception ? "Cần dọn dẹp" : "Cần phục vụ"],
-            ["BLOCKED", "Bảo trì"],
+            ["BLOCKED", label("BLOCKED")],
           ].map(([v, n]) => (
             <button
               key={v}
               data-state={v}
+              style={reception && v !== "ALL" ? statusColors(v === "TO_SERVICE" ? "NEEDS_CLEANING" : v) : undefined}
               aria-pressed={group === v}
               onClick={() => {
                 setGroup(v);

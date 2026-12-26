@@ -60,6 +60,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
     revision + refresh,
   );
   const active = activeHousekeepingShift(workday.data);
+  const pending = workday.data?.pendingReconciliations ?? [];
   const query = useQuery<SupplyAllocation[]>(
     active
       ? `supplies/allocations?branchId=${branch}&userId=${userId}&assignmentId=${active.assignmentId}`
@@ -95,8 +96,18 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
         />
       )}
       <State {...workday} retry={() => setRefresh((value) => value + 1)}>
+        {pending.map((shift) => (
+          <PendingShiftBalances
+            key={shift.assignmentId}
+            branch={branch}
+            userId={userId}
+            shift={shift}
+            revision={revision + refresh}
+            reload={() => setRefresh((value) => value + 1)}
+          />
+        ))}
         {!active ? (
-          <Empty>
+          !pending.length && <Empty>
             Chưa có ca buồng phòng đang làm. Danh sách vật tư của tôi đang
             trống.
           </Empty>
@@ -174,6 +185,56 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
         />
       )}
     </section>
+  );
+}
+
+function PendingShiftBalances({ branch, userId, shift, revision, reload }: {
+  branch: number;
+  userId: number;
+  shift: { assignmentId: number; name: string };
+  revision: number;
+  reload: () => void;
+}) {
+  const query = useQuery<SupplyAllocation[]>(
+    `supplies/allocations?branchId=${branch}&userId=${userId}&assignmentId=${shift.assignmentId}`,
+    revision,
+  );
+  const items = (query.data ?? [])
+    .filter((row) => row.branchId === branch && row.userId === userId &&
+      row.assignmentId === shift.assignmentId && row.status !== "CLOSED")
+    .flatMap((row) => [
+      ...row.items.map((item) => ({
+        id: `balance-${item.balanceId}`,
+        name: item.name,
+        quantity: item.remaining,
+      })),
+      ...(row.reusableItems ?? []).map((item) => ({
+        id: `position-${item.positionId}`,
+        name: item.name + (item.status === "DIRTY" ? " (bẩn)" : item.status === "DAMAGED" ? " (hỏng)" : ""),
+        quantity: item.quantity,
+      })),
+    ])
+    .filter((item) => item.quantity > 0);
+  return (
+    <State {...query} retry={reload}>
+      {items.length > 0 ? (
+        <>
+          <h3>{shift.name} · Vật tư chờ thủ kho kiểm đếm</h3>
+          <table className="request-stock" aria-label={`Vật tư chờ trả · ${shift.name}`}>
+            <thead><tr><th>Vật tư</th><th>Còn phải trả</th></tr></thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.name}</td>
+                  <td data-label="Còn phải trả">{supplyQuantity(item.quantity)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : <Empty>Không còn vật tư chờ trả trong {shift.name}.</Empty>}
+      <button type="button" onClick={reload}>Tải lại số dư</button>
+    </State>
   );
 }
 

@@ -1,4 +1,4 @@
-import { ClipboardCheck, FilePlus2, Inbox } from "lucide-react";
+import { ClipboardCheck, FilePlus2, Inbox, LockKeyhole } from "lucide-react";
 import { matchesDocumentNumber, searchText } from "./inventory-search";
 import RequestCatalog, { type RequestForm } from "./request-catalog";
 import RoomAllocation from "./room-allocation";
@@ -10,13 +10,13 @@ import { useAuth } from "./auth";
 import { Badge, ConfirmationActions, Dialog, Empty, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import PageTitle, { PageTitleTarget } from "./page-title";
-import Work from "./work";
+import Work, { OrdinaryRequestContent } from "./work";
 import Documents from "./documents";
 import InventoryDocuments from "./inventory-documents";
 import RoomIssues from "./room-issues";
 import ReusableInventory from "./reusable-inventory";
 import ReplacementQueue, { ReplacementPanel } from "./asset-replacement";
-import { useDomainRequests } from "./use-domain-requests";
+import { useDomainRequests, useTransferReviewAccess } from "./use-domain-requests";
 import { groupMaterialSubmissions, materialRequestRepresented } from "./material-request-inbox";
 import { documentItemName, documentNumber } from "./inventory-document-model";
 import MaterialRequestSummary, { MaterialStatuses, waitStart } from "./material-request-summary";
@@ -24,25 +24,11 @@ import "./requests.css";
 
 const types: Record<string, string> = {
   MATERIAL_REQUEST: "Yêu cầu vật tư",
+  TRANSFER_REQUEST: "Đề nghị điều chuyển",
   CONSUMABLE_REFILL_REQUEST: "Bổ sung vật tư giữa ca",
   WAREHOUSE_REPLENISHMENT_REQUEST: "Bổ sung hàng cho kho",
   GENERAL_INTERNAL_REQUEST: "Yêu cầu nội bộ",
   INCIDENT: "Sự cố phòng",
-};
-const statuses: Record<string, string> = {
-  PENDING_ACCEPTANCE: "Chờ nhận",
-  ACCEPTED: "Đã nhận",
-  SUBMITTED: "Đã gửi",
-  DRAFT: "Bản nháp",
-  ASSIGNED: "Đã giao",
-  PENDING_SUPERVISOR: "Chờ giám sát xác nhận",
-  PENDING_STOREKEEPER: "Chờ kho cấp phát",
-  PENDING_OPERATIONS_MANAGER: "Chờ quản lý vận hành xác nhận",
-  PENDING_RECEIPT: "Chờ nhận hàng thực tế",
-  FULFILLED: "Đã cấp phát",
-  COMPLETED: "Đã hoàn thành",
-  REJECTED: "Đã từ chối",
-  CANCELLED: "Đã hủy",
 };
 const actions: Record<string, string> = {
   claim: "Nhận xử lý",
@@ -84,69 +70,56 @@ Object.assign(types, {
 Object.assign(types, {
   MISSING_ASSET_PURCHASE: "Mua bổ sung tài sản bị thiếu",
 });
-Object.assign(statuses, {
-  ROOM_ISSUE_ASSET_PURCHASE_REQUESTED: "Chờ OM mua bổ sung",
-  ROOM_ISSUE_ASSET_PURCHASE_APPROVED: "Đã duyệt mua bổ sung",
-  ROOM_ISSUE_ASSET_PURCHASE_REJECTED: "OM từ chối mua bổ sung",
-});
-Object.assign(statuses, {
-  ROOM_ISSUE_ASSET_DELIVERED: "Đã bổ sung — chờ kiểm tra",
-  ROOM_ISSUE_ASSET_DELIVERY_REJECTED: "Cần bổ sung lại tài sản",
-  ROOM_ISSUE_INSPECTION_PASSED: "Đã kiểm tra đạt",
-  ROOM_ISSUE_REJECTED: "Báo cáo đã bị từ chối",
-});
-Object.assign(statuses, {
-  APPROVED: "Đã duyệt · Chờ thủ kho xử lý",
-  REPLACEMENT_CONFIRMED: "Chờ OM xử lý",
-  REPLACEMENT_APPROVED: "Đã đồng ý thay mới",
-  REPLACEMENT_REJECTED: "Đã từ chối",
-  REPLACEMENT_INSTALLED: "Đã thay thực tế",
-  REPLACEMENT_PROPOSED: "Chờ giám sát xác nhận",
-});
-Object.assign(statuses, {
-  ACCEPTED: "Đã tiếp nhận",
-  PENDING_MAINTENANCE_SUPERVISOR: "Chờ trưởng đội bảo trì",
-  PENDING_REINSPECTION: "Chờ kiểm tra lại",
-  REWORK_REQUIRED: "Cần khắc phục lại",
-});
-const textStatus = (value: string, type?: string) =>
-  (type === "WAREHOUSE_REPLENISHMENT_REQUEST" ? ({ PENDING_STOREKEEPER: "Chờ lập kế hoạch giao", PENDING_RECEIPT: "Chờ giao hàng", FULFILLED: "Đã nhận đủ" } as Record<string, string>)[value] : null) ||
-  statuses[value] ||
-  (
-    {
-      OPEN: "Mới",
-      IN_PROGRESS: "Đang xử lý",
-      CLOSED: "Đã đóng",
-      PENDING: "Chờ xử lý",
-    } as Record<string, string>
-  )[value] ||
-  value;
+const replenishmentStatuses: Record<string, string> = {
+  PENDING_STOREKEEPER: "Chờ lập kế hoạch giao",
+  PENDING_RECEIPT: "Chờ giao hàng",
+  FULFILLED: "FULLY_RECEIVED",
+};
+const incidentStatuses: Record<string, string> = {
+  COMPLETED: "ROOM_ISSUE_INSPECTION_PASSED",
+  REJECTED: "ROOM_ISSUE_REJECTED",
+  IN_PROGRESS: "ROOM_ISSUE_REPAIR_CREATED",
+  REWORK_REQUIRED: "ROOM_ISSUE_INSPECTION_FAILED",
+};
+function repairStage(row: Row) {
+  return ["ROOM_ISSUE_REPAIR_CREATED", "ROOM_ISSUE_REPAIR_REVIEW", "ROOM_ISSUE_REPAIR_APPROVED"].includes(row.roomIssueStage)
+    ? row.roomIssueStage
+    : undefined;
+}
 function RequestStatus({ row, member = false }: { row: Row; member?: boolean }) {
-  const text = row.statusLabel || textStatus(row.status, row.requestType);
   let value = row.status;
-  if (row.requestType === "WAREHOUSE_REPLENISHMENT_REQUEST") {
-    if (value === "FULFILLED") value = "FULLY_RECEIVED";
-    else if (value === "PENDING_STOREKEEPER" || value === "PENDING_RECEIPT")
-      value = text;
+  const stage = repairStage(row);
+  if (stage) {
+    value = stage;
+  } else if (row.requestType === "WAREHOUSE_REPLENISHMENT_REQUEST") {
+    value = replenishmentStatuses[value] ?? value;
+  } else if (row.requestType === "ROOM_EQUIPMENT_DAMAGE" || row.requestType === "ROOM_DURABLE_ITEM_MISSING") {
+    value = incidentStatuses[value] ?? value;
   }
   if (row.domain === "write-offs" && row.completed) value = "WRITTEN_OFF";
   return (
     <Badge
       className={member ? "" : "request-status"}
       value={value}
-      text={text}
+      text={stage ? undefined : row.statusLabel}
     />
   );
+}
+const completedRequestStatuses = ["FULFILLED", "COMPLETED", "CLOSED"];
+function requestHandlerText(row: Row) {
+  return [
+    row.queueLabel || roles[row.queueRole],
+    row.handlerName || (row.handlerUserId ? "Nhân viên " + row.handlerUserId : ""),
+  ].filter(Boolean).join(" · ");
 }
 function requestTone(status: string, completed = false) {
   if (status === "APPROVED") return completed ? "done" : "progress";
   if (
     [
-      "FULFILLED",
-      "COMPLETED",
-      "CLOSED",
+      ...completedRequestStatuses,
       "REPLACEMENT_INSTALLED",
       "ROOM_ISSUE_INSPECTION_PASSED",
+      "ROOM_ISSUE_REPAIR_APPROVED",
       "FULLY_ISSUED",
       "REMAINDER_CLOSED",
     ].includes(status)
@@ -165,6 +138,7 @@ function requestTone(status: string, completed = false) {
   if (
     [
       "IN_PROGRESS",
+      "ROOM_ISSUE_REPAIR_CREATED",
       "ACCEPTED",
       "REPLACEMENT_APPROVED",
       "ROOM_ISSUE_ASSET_PURCHASE_APPROVED",
@@ -220,6 +194,8 @@ export default function Requests() {
   const hasRole = (code: string) => branchRoles.some((role) => role.code === code);
   const owner = hasRole("OWNER");
   const canCreateOrdinary = requestAccess && can("IR_CREATE") && !owner && !manager;
+  const canCreateMaterialRequest = (!hasRole("HK_STAFF") || manager) &&
+    !storekeeper && !owner && can("MR_VIEW") && can("MR_CREATE");
   const canAllocate = profile.roles.some((role) => role.branchId === branch && (
     (role.code === "OPERATION_MANAGER" && can("MR_VIEW", false)) ||
     (role.code === "HOUSEKEEPING_SUPERVISOR" && can("CLEANING_ASSIGN", false))
@@ -227,10 +203,13 @@ export default function Requests() {
   const canReviewMaterials = can("MR_VIEW") && hasRole("STOREKEEPER") && can("MR_APPROVE_L1", false);
   const canReviewSupply = requestAccess && manager && can("REPLENISHMENT_APPROVE", false);
   const canReviewRooms = requestAccess && !manager && hasRole("HOUSEKEEPING_SUPERVISOR") && can("IR_PROCESS", false);
-  const canReviewRepairs = requestAccess && !manager && hasRole("MAINTENANCE_SUPERVISOR") && can("MAINTENANCE_EXECUTE", false);
+  const repairLead = requestAccess && !manager && hasRole("MAINTENANCE_SUPERVISOR");
+  const canReviewRepairs = repairLead && can("MAINTENANCE_EXECUTE", false);
+  const canConfirmRepair = repairLead && can("MAINTENANCE_REVIEW", false);
   const canReviewWriteOffs = profile.roles.some((role) => role.code === "OPERATION_MANAGER" && role.branchId === branch);
-  const canReview = !owner && (requestAccess || materialAccess) &&
-    (canReviewMaterials || canReviewSupply || canReviewRooms || canReviewRepairs || canReviewWriteOffs);
+  const canReviewTransfers = useTransferReviewAccess();
+  const canReview = canReviewTransfers || (!owner && (requestAccess || materialAccess) &&
+    (canReviewMaterials || canReviewSupply || canReviewRooms || canReviewRepairs || canConfirmRepair || canReviewWriteOffs));
   const params = new URLSearchParams(location.hash.split("?")[1]);
   const defaultQueue = profile.roles.some(
     (r) =>
@@ -250,7 +229,7 @@ export default function Requests() {
     [filters, setFilters] = useState(false),
     [page, setPage] = useState(1),
     [revision, bump] = useState(0);
-  const reviewing = tab === "review" && canReview;
+  const reviewing = canReview && (tab === "review" || (!inboxAccess && !materialAccess));
   const queue = reviewing ? "action" : selectedQueue;
   const [id, setId] = useState(
       !["replacement", "missing-assets"].includes(params.get("domain") || "") &&
@@ -298,7 +277,7 @@ export default function Requests() {
   const representedRequests = needsWorkflowIndex
     ? workflowIndex.data || []
     : list.data || [];
-  const domains = useDomainRequests(revision, queue, querySearch);
+  const domains = useDomainRequests(revision, queue, querySearch, reviewing && canReviewTransfers);
   const [replacement, setReplacement] = useState<number | null>(
     params.get("domain") === "replacement"
       ? Number(params.get("id")) || null
@@ -327,10 +306,12 @@ export default function Requests() {
   };
   // The action queue also contains draft corrections and fulfilment tasks.
   function needsReview(row: Row) {
+    if (row.domain === "transfers") return canReviewTransfers && row.actionable;
     if (row.domain === "materials") return canReviewMaterials && row.status === "PENDING_APPROVAL" && row.actionable;
     if (row.domain === "write-offs") return canReviewWriteOffs && row.status === "PENDING" && row.actionable;
     if (row.domain === "replacement") return row.canDecide === true;
     if (row.domain === "missing-assets") return row.canDecide !== false && row.status === "ROOM_ISSUE_ASSET_PURCHASE_REQUESTED";
+    if (row.roomIssueStage === "ROOM_ISSUE_REPAIR_REVIEW") return canConfirmRepair;
     if (!row.structured) return false;
     if (row.queueRole === "HOUSEKEEPING_SUPERVISOR") return canReviewRooms && row.status === "PENDING_SUPERVISOR";
     if (row.queueRole === "MAINTENANCE_SUPERVISOR") return canReviewRepairs && row.status === "PENDING_MAINTENANCE_SUPERVISOR";
@@ -342,10 +323,11 @@ export default function Requests() {
   const materialWorkIds = new Set((list.data || [])
     .filter(row => !visibleType(row.requestType))
     .map(row => row.workId));
+  const isLinenCoordination = (row: Row) =>
+    row.requestType === "GENERAL_INTERNAL_REQUEST" && !!domains.isLinenCoordination?.(row);
   const ordered = groupMaterialSubmissions([
     ...(list.data || []).filter((row) =>
-      visibleType(row.requestType) && (row.requestType !== "GENERAL_INTERNAL_REQUEST" ||
-        row.structured || !domains.isLinenCoordination?.(row)),
+      visibleType(row.requestType) && !isLinenCoordination(row),
     ),
     ...domains.data.filter(
       (row) =>
@@ -383,7 +365,7 @@ export default function Requests() {
     description: "Đề nghị hỗ trợ hoặc phối hợp với người nhận tại chi nhánh.",
     open: () => navigate("ordinary", "&create=1"),
   });
-  if ((!hasRole("HK_STAFF") || manager) && !storekeeper && !owner && can("MR_VIEW") && can("MR_CREATE")) forms.push({
+  if (canCreateMaterialRequest) forms.push({
     name: types.MATERIAL_REQUEST,
     description: "Lập phiếu đề nghị kho cấp vật tư cho bộ phận.",
     open: () => navigate("materials", "&kind=MATERIAL_REQUEST&create=1"),
@@ -408,6 +390,9 @@ export default function Requests() {
   ];
   const group = groups.find(([key]) => key === tab)?.[0] || groups[0]?.[0];
   const catalog = tab === "create" && forms.length > 0;
+  const shiftTabs = [forms.length > 0 && "Tạo đơn", canReview && "Duyệt đơn"]
+    .filter(Boolean)
+    .join(" và ");
   const viewing = !reviewing && !catalog;
   const showList = reviewing || (viewing && group === "inbox");
   const detail = useQuery(
@@ -415,8 +400,14 @@ export default function Requests() {
     revision,
   );
   const [operationKey, setKey] = useState(() => crypto.randomUUID());
-  const data = detail.data;
+  const hiddenRequest = detail.data?.request && isLinenCoordination(detail.data.request);
+  const data = hiddenRequest ? undefined : detail.data;
+  const requestMeta = data?.request && (
+    requestHandlerText(data.request) ||
+    (completedRequestStatuses.includes(data.request.status) ? "Đã kết thúc xử lý" : "")
+  );
   const currentDecision = data?.history?.at(-1);
+  const currentReason = data?.currentReason ?? (currentDecision?.newStatus === data?.request?.status ? currentDecision?.reason : null);
   useEffect(() => {
     if (command && !detail.loading && data && !data.replenishment && !data.actions.includes(command))
       setCommand("");
@@ -479,6 +470,10 @@ export default function Requests() {
     location.hash = `requests?tab=${next}${extra}`;
   }
   function open(row: Row) {
+    if (row.domain === "transfers") {
+      location.hash = `documents?kind=TRANSFER_REQUEST&id=${row.documentId}&transfer=1`;
+      return;
+    }
     if (row.domain === "materials") {
       location.hash = `requests?tab=materials&kind=MATERIAL_REQUEST&id=${row.documentId}`;
       setId(0);
@@ -529,6 +524,12 @@ export default function Requests() {
             </button>
           )}
         </nav>
+        {shiftTabs && (
+          <div className="request-shift-hint" role="note">
+            <LockKeyhole size={16} aria-hidden="true" />
+            <span><strong>{shiftTabs}</strong> chỉ mở trong ca làm việc tại chi nhánh này.</span>
+          </div>
+        )}
         {viewing && groups.length > 1 && (
           <select aria-label="Nhóm đơn" value={group} onChange={(e) => navigate(e.target.value)}>
             {groups.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
@@ -543,6 +544,7 @@ export default function Requests() {
           <Work
             onlyKind="INTERNAL_REQUEST"
             personal={!manager}
+            requestSummaries={representedRequests}
             hideOrdinaryRequest={materialWorkIds.size
               ? row => materialWorkIds.has(row.workId) || !!domains.isLinenCoordination?.(row)
               : domains.isLinenCoordination}
@@ -551,7 +553,7 @@ export default function Requests() {
           storekeeper ? (
             <InventoryDocuments key={branch} group="fulfillment" />
           ) : (
-            <Documents materialOnly />
+            <Documents materialOnly allowMaterialRequest={canCreateMaterialRequest} />
           )
         ) : !reviewing && group === "rooms" ? (
           <RoomIssues requestView />
@@ -602,7 +604,7 @@ export default function Requests() {
             </nav>}
             {filters && (
               <div className="toolbar request-filters">
-                <label>
+                {!domains.transferOnly && <label>
                   Loại yêu cầu
                   <select
                     value={requestType}
@@ -617,7 +619,8 @@ export default function Requests() {
                     {Object.entries(types)
                       .filter(
                         ([code]) =>
-                          visibleType(code) && (code !== "MATERIAL_REQUEST" || domains.materialAccess),
+                          visibleType(code) && (code !== "MATERIAL_REQUEST" || domains.materialAccess) &&
+                          (code !== "TRANSFER_REQUEST" || (reviewing && canReviewTransfers)),
                       )
                       .map(([code, name]) => (
                         <option key={code} value={code}>
@@ -625,7 +628,7 @@ export default function Requests() {
                         </option>
                       ))}
                   </select>
-                </label>
+                </label>}
                 {requestType === "MATERIAL_REQUEST" && (
                   <label>Trạng thái phiếu
                     <select value={materialStatus} onChange={e => { setMaterialStatus(e.target.value); setPage(1); }}>
@@ -684,7 +687,7 @@ export default function Requests() {
                   <tbody>
                     {pageRows.map((r: Row) => (
                       <tr
-                        className={`request-row request-row-${requestTone(r.status, r.completed)}`}
+                        className={`request-row request-row-${requestTone(repairStage(r) || r.status, r.completed)}`}
                         key={r.requestKey || `request:${r.workId}`}
                       >
                         <td data-label="Yêu cầu">
@@ -695,6 +698,7 @@ export default function Requests() {
                             {r.title}
                           </button>
                           {r.createdByName && r.domain !== "materials" && <small>{r.createdByName}</small>}
+                          {r.domain === "transfers" && r.reason && <small>{r.reason}</small>}
                           {r.domain === "materials" && <MaterialRequestSummary row={r} titled={!!r.requester} />}
                           {r.members?.filter((member: Row) => member.requestKey !== r.requestKey).map((member: Row) => (
                             <div className="request-member" key={member.requestKey || `work:${member.workId}`}>
@@ -718,10 +722,7 @@ export default function Requests() {
                           {r.decisionReason && <small>{r.decisionReason}</small>}
                         </td>
                         <td data-label="Xử lý">
-                          {[
-                            r.queueLabel || roles[r.queueRole],
-                            r.handlerUserId && (r.handlerName || "Nhân viên " + r.handlerUserId),
-                          ].filter(Boolean).join(" · ")}
+                          {requestHandlerText(r)}
                         </td>
                         <td data-label="Ngày tạo">{timestamp(r.createdAt)}</td>
                         <td data-label="Cập nhật">{timestamp(r.updatedAt)}</td>
@@ -803,7 +804,7 @@ export default function Requests() {
             />
           </div>
         )}
-        {!!id && showList && !roomDomain && (
+        {!!id && showList && !roomDomain && !hiddenRequest && (
           <Dialog
             title={data?.request?.title || "Chi tiết yêu cầu"}
             className="request-dialog"
@@ -833,15 +834,10 @@ export default function Requests() {
                         </button>
                       ))}
                   </div>
-                  <p className="request-meta">
-                    {roles[data.request.queueRole] || "Đã kết thúc xử lý"}
-                    {data.request.handlerUserId
-                      ? ` · ${data.request.handlerName || "Nhân viên " + data.request.handlerUserId}`
-                      : ""}
-                  </p>
-                  {currentDecision?.newStatus === data.request.status &&
-                    currentDecision?.reason && currentDecision.reason !== data.description && (
-                      <p>Ghi chú xử lý: {currentDecision.reason}</p>
+                  <OrdinaryRequestContent description={data.description} requestType={data.request.requestType} />
+                  {requestMeta && <p className="request-meta">{requestMeta}</p>}
+                  {currentReason && currentReason !== data.description && (
+                      <p>Ghi chú xử lý: {currentReason}</p>
                     )}
                   {data.parentRequestWorkId && (
                     <a href={`#requests?id=${data.parentRequestWorkId}`}>

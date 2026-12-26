@@ -25,32 +25,19 @@ import "./room-issue-detail.css";
 const stages: Record<string, string> = {
   REPLACEMENT_REJECTED: "Kho từ chối — chờ giám sát xác minh",
   REPLACEMENT_REOPENED: "Đã xác minh lại — chờ kho cấp thay thế",
-  REPORTED: "Chờ giám sát buồng phòng xác nhận",
   APPROVED: "Đã xác nhận, chờ yêu cầu kho",
-  REPAIR_REQUESTED: "Chờ trưởng đội bảo trì tiếp nhận",
-  REPAIR_CREATED: "Đang khắc phục",
   MATERIAL_REQUESTED: "Chờ cấp và bổ sung đồ",
   REMEDY_REPORTED: "Chờ giám sát kiểm tra",
-  INSPECTION_REQUESTED: "Giám sát cần kiểm tra lại",
-  INSPECTION_FAILED: "Kiểm tra không đạt, cần khắc phục tiếp",
-  INSPECTION_PASSED: "Đã kiểm tra đạt",
   REPLACEMENT_RECONCILED: "Đã đóng lệnh sửa cũ sau thay thế",
-  REJECTED: "Đã từ chối báo cáo",
-  ASSET_PURCHASE_REQUESTED: "Chờ OM mua bổ sung",
-  ASSET_PURCHASE_APPROVED: "Đã duyệt mua bổ sung",
-  ASSET_PURCHASE_REJECTED: "OM từ chối mua bổ sung",
   MISSING_USED_VERIFIED: "Đã xác minh và ghi giảm đồ cũ bị thiếu",
-  ASSET_DELIVERED: "Đã bổ sung tài sản — chờ giám sát kiểm tra",
-  ASSET_DELIVERY_REJECTED: "Chưa đạt — cần bổ sung lại tài sản",
 };
 export function stageName(value: string, replacement?: string) {
   if (value === "ROOM_ISSUE_REPAIR_CREATED") {
-    if (replacement === "REPLACEMENT_CONFIRMED") return "Chờ OM xử lý";
-    if (replacement === "REPLACEMENT_APPROVED") return "Đã đồng ý thay mới";
+    if (replacement === "REPLACEMENT_CONFIRMED" || replacement === "REPLACEMENT_APPROVED") return label(replacement);
   }
   return value === "LEGACY_ROOM_ISSUE_RECOVERED"
     ? "Xác minh hồ sơ cũ và chuyển sửa chữa"
-    : stages[value?.replace("ROOM_ISSUE_", "")] || value;
+    : stages[value?.replace("ROOM_ISSUE_", "")] || label(value);
 }
 export default function RoomIssues({
   detailOnly = false,
@@ -91,6 +78,14 @@ export default function RoomIssues({
   const inFlight = useRef(false);
   const retries = useRef(new Map<string, Row>());
   const [confirmation, setConfirmation] = useState("");
+  const [repairNote, setRepairNote] = useState("");
+  const reviewVersion = useRef<{rowVersion: string; roomRowVersion: string} | null>(null);
+  function confirmRepair(action: "review-pass" | "review-pass-cleaning" | "review-fail") {
+    reviewVersion.current = {rowVersion: w.rowVersion, roomRowVersion: data.room.rowVersion};
+    setRepairNote("");
+    setError("");
+    setConfirmation(action);
+  }
   const [inspectionOpen, setInspectionOpen] = useState(false),
     [inspectionNote, setInspectionNote] = useState(""),
     [inspectionResult, setInspectionResult] = useState("");
@@ -121,6 +116,8 @@ export default function RoomIssues({
       detail.data &&
       !manager &&
       !detail.data.legacy &&
+      detail.data.canReadWorkflow === true &&
+      !["ROOM_ISSUE_REPAIR_REVIEW", "ROOM_ISSUE_REPAIR_APPROVED"].includes(detail.data.stage) &&
       !detail.data.canRequestInspection &&
       !(isHead && detail.data.canReplaceMaterial)
       ? `requests/${id}`
@@ -158,8 +155,12 @@ export default function RoomIssues({
   const data = detail.data,
     w = data?.work?.fields,
     stage = data?.stage?.replace("ROOM_ISSUE_", "");
+  const reviewingRepair = stage === "REPAIR_REVIEW";
+  const canReviewRepair = reviewingRepair && data?.canReviewRepair === true;
+  const requiresCleaning = confirmation === "review-pass-cleaning";
+  const repairDecision = requiresCleaning || confirmation === "review-pass" || confirmation === "review-fail";
   const reusable = data?.info?.reusable === true;
-  const currentDecision = data?.events?.find((event: Row) => event.eventType === data.stage);
+  const currentReason = data?.currentReason ?? data?.events?.find((event: Row) => event.eventType === data.stage)?.reason;
   const currentRepair = data?.maintenance?.find((repair: Row) => repair.status !== "CANCELLED");
   const replacement = currentRepair?.replacementState;
   const missingReusable =
@@ -208,7 +209,7 @@ export default function RoomIssues({
       roomRowVersion: _roomVersion,
       ...intent
     } = body;
-    const retryKey = JSON.stringify([path, method, intent]);
+    const retryKey = JSON.stringify([path, method, intent, repairDecision ? [_version, _roomVersion] : null]);
     const payload = retries.current.get(retryKey) || {
       ...body,
       operationKey: crypto.randomUUID(),
@@ -235,6 +236,8 @@ export default function RoomIssues({
         CLEANING_IMAGE_PNG_JPEG_ONLY: "Chọn ảnh sự cố định dạng JPEG hoặc PNG.",
         CLEANING_IMAGE_DIMENSIONS: "Ảnh sự cố vượt quá 40 triệu điểm ảnh. Chọn ảnh nhỏ hơn.",
         CLEANING_NOT_READY_FOR_REVIEW: "Nhân viên chưa nộp kết quả dọn phòng. Chờ nộp kết quả rồi xác nhận sự cố.",
+        REPAIR_CLEANING_IN_PROGRESS: "Phòng còn lượt dọn chưa hoàn tất. Chờ nhân viên nộp kết quả trước khi yêu cầu dọn lại.",
+        REPAIR_CLEANING_UNAVAILABLE: "Phòng đang có khách hoặc đã ngừng phục vụ. Chưa thể giao dọn lại.",
         ASSET_DAMAGE_ALREADY_REPORTED: "Tài sản này đã có sự cố đang xử lý. Kiểm tra danh sách vừa cập nhật trước khi chọn tài sản khác.",
         INVALID_SEVERITY: "Mức độ sự cố đã thay đổi. Chọn lại mức độ trong danh sách mới.",
         ROOM_SPARE_UNAVAILABLE: "Đồ dùng dự phòng đã thay đổi. Vui lòng chọn lại trong danh sách.",
@@ -380,7 +383,8 @@ export default function RoomIssues({
             }
           }}
         >
-          <State {...detail}>
+          <State {...detail} error={detail.error instanceof ApiError && detail.error.status === 403
+            ? new ApiError(403, "ROOM_ISSUE_VIEW_DENIED") : detail.error}>
             {data?.legacy && (
               <section className="panel">
                 <p>
@@ -469,6 +473,35 @@ export default function RoomIssues({
                       <EvidencePhoto key={attachmentId} file={{ attachmentId }} />
                     ))}
                   </div>
+                )}
+                {data.repairReport && (
+                  <section className="panel">
+                    <h3>Báo cáo sửa chữa</h3>
+                    <p>Kỹ thuật viên: {data.repairReport.technician}</p>
+                    {detailText(data.repairReport.note) && <p>{data.repairReport.note}</p>}
+                    <div className="cleaning-photo-grid">
+                      {data.repairReport.attachmentIds.map((attachmentId: number) => (
+                        <EvidencePhoto key={attachmentId} file={{ attachmentId }} />
+                      ))}
+                    </div>
+                  </section>
+                )}
+                {canReviewRepair && (
+                  <section>
+                    <button className="primary" disabled={pending} onClick={() => confirmRepair("review-pass")}>
+                      Hoàn thành
+                    </button>
+                    <button
+                      disabled={pending}
+                      style={{ maxWidth: "100%", whiteSpace: "normal" }}
+                      onClick={() => confirmRepair("review-pass-cleaning")}
+                    >
+                      Hoàn thành + Cần dọn lại phòng
+                    </button>
+                    <button className="danger" disabled={pending} onClick={() => confirmRepair("review-fail")}>
+                      Từ chối
+                    </button>
+                  </section>
                 )}
                 {missingReusable && (
                   <section className="panel">
@@ -816,7 +849,9 @@ export default function RoomIssues({
                   </form>
                 )}
                 {workflow.error && (
-                  <State {...workflow} retry={() => bump((n) => n + 1)}>
+                  <State {...workflow} error={workflow.error instanceof ApiError && workflow.error.status === 403
+                    ? new ApiError(403, "ROOM_ISSUE_WORKFLOW_DENIED") : workflow.error}
+                    retry={() => bump((n) => n + 1)}>
                     {null}
                   </State>
                 )}
@@ -1005,7 +1040,9 @@ export default function RoomIssues({
                           ·{" "}
                           <Badge
                             value={
-                              m === currentRepair && stage === "REPAIR_CREATED" &&
+                              m === currentRepair && (reviewingRepair || stage === "REPAIR_APPROVED")
+                                ? data.stage
+                                : m === currentRepair && stage === "REPAIR_CREATED" &&
                               ["REPLACEMENT_CONFIRMED", "REPLACEMENT_APPROVED"].includes(replacement)
                                 ? stageName(data.stage, replacement)
                                 : m.result === "FAIL"
@@ -1169,8 +1206,8 @@ export default function RoomIssues({
                 {!requestView && detailText(w.description) && (
                   <div><strong>Nội dung báo cáo</strong><p>{w.description}</p></div>
                 )}
-                {(!manager || requestView) && detailText(currentDecision?.reason) && currentDecision.reason !== w.description && (
-                  <div><strong>Ghi chú xử lý</strong><p>{currentDecision.reason}</p></div>
+                {(!manager || requestView) && detailText(currentReason) && currentReason !== w.description && (
+                  <div><strong>Ghi chú xử lý</strong><p>{currentReason}</p></div>
                 )}
                 {manager && !requestView && (
                   <section className="room-issue-history">
@@ -1259,34 +1296,56 @@ export default function RoomIssues({
       {confirmation && (
         <Dialog
           className="confirmation-popup"
-          title="Xác nhận xử lý báo cáo"
+          title={requiresCleaning ? "Hoàn thành + Cần dọn lại phòng"
+            : confirmation === "review-pass" ? "Xác nhận sửa chữa và đóng sự cố"
+            : confirmation === "review-fail" ? "Yêu cầu sửa lại" : "Xác nhận xử lý báo cáo"}
           close={() => !pending && setConfirmation("")}
         >
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (
-                await act(confirmation, {
-                  note: new FormData(e.currentTarget).get("note"),
-                })
-              )
+              if (inFlight.current || (repairDecision && !canReviewRepair)) return;
+              const note = repairDecision ? repairNote.trim() : new FormData(e.currentTarget).get("note");
+              if (confirmation === "review-fail" && !note) return;
+              if (repairDecision) {
+                const version = reviewVersion.current;
+                if (version && version.rowVersion === w.rowVersion && version.roomRowVersion === data.room.rowVersion) {
+                  await act(requiresCleaning ? "review-pass" : confirmation, {
+                    note,
+                    ...version,
+                    ...(requiresCleaning ? { requiresCleaning: true } : {}),
+                  });
+                } else {
+                  setError("Phiếu đã thay đổi. Vui lòng xem lại báo cáo sửa chữa.");
+                }
                 setConfirmation("");
+              } else if (await act(confirmation, { note })) setConfirmation("");
             }}
           >
             <label>
               {confirmation === "approve" && data && (
                 <span>Phòng {data.room.code} · {data.isOccupied ? "Đang có khách" : "Chưa có khách nhận phòng"}{data.severity && " · " + data.severity}{data.isBlocked && " · Đang chặn phòng"}<br /></span>
               )}
-              {confirmation === "reject"
-                ? "Lý do từ chối"
-                : confirmation === "reconcile-repair"
-                  ? "Ghi chú đóng lệnh sửa cũ theo kết quả kiểm tra đã đạt"
-                  : "Kết quả xác minh / ghi chú"}
+              {confirmation === "approve" && data?.info.kind === "BROKEN" && !reusable && (
+                <span>Hệ thống tự giao theo tầng cho kỹ thuật viên phù hợp đang trực. Nếu chưa có người phù hợp, trưởng đội bảo trì sẽ phân công.<br /></span>
+              )}
+              {confirmation === "review-fail"
+                ? "Lý do yêu cầu sửa lại (bắt buộc)"
+                : repairDecision
+                  ? "Ghi chú xác nhận (không bắt buộc)"
+                  : confirmation === "reject"
+                    ? "Lý do từ chối"
+                    : confirmation === "reconcile-repair"
+                      ? "Ghi chú đóng lệnh sửa cũ theo kết quả kiểm tra đã đạt"
+                      : "Kết quả xác minh / ghi chú"}
               <textarea
                 name="note"
+                value={repairDecision ? repairNote : undefined}
+                onChange={repairDecision ? (event) => setRepairNote(event.target.value) : undefined}
                 required={[
                   "approve",
                   "reject",
+                  "review-fail",
                   "reject-replacement",
                   "approve-purchase",
                   "reject-purchase",
@@ -1299,6 +1358,7 @@ export default function RoomIssues({
             <ConfirmationActions
               pending={pending}
               disabled={
+                repairDecision ? !canReviewRepair || (confirmation === "review-fail" && !repairNote.trim()) :
                 !canHandle &&
                 !(
                   confirmation === "reconcile-repair" &&
@@ -1309,7 +1369,7 @@ export default function RoomIssues({
                   data?.canRequestInspection
                 )
               }
-              cancel={() => setConfirmation("")}
+              cancel={() => { setError(""); setConfirmation(""); }}
             />
           </form>
         </Dialog>

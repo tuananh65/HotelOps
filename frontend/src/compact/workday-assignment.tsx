@@ -7,6 +7,8 @@ import {
   monthDates,
   weekDates,
   hoursText,
+  shiftWithHours,
+  type CalendarMarker,
   type HourWarning,
   shiftTime,
   workdayMessage,
@@ -14,7 +16,41 @@ import {
 } from "./workday-scheduling";
 import "./workday.css";
 import type { FloorPair } from "./cleaning-dispatch";
-import { floorAssignments } from "./workday-floor-pairs";
+import { floorAssignments, type EmployeeSchedule } from "./workday-floor-pairs";
+
+type Candidate = EmployeeSchedule & {
+  fullName: string;
+  employeeCode: string;
+  hourWarnings?: HourWarning[];
+  hoursToken?: string;
+};
+
+type SkippedAssignment = {
+  userId: number;
+  workDate: string;
+  reason: "SHIFT_OVERLAP";
+};
+
+// Yearly responses include adjacent months for weeks that span two years.
+function mergeMarkers(primary: CalendarMarker[], extra: CalendarMarker[] = []) {
+  const distinct = new Map<string, CalendarMarker>();
+  for (const marker of [...primary, ...extra])
+    distinct.set(`${marker.date}:${marker.name}`, marker);
+  return [...distinct.values()];
+}
+
+function skippedMessage(skipped: SkippedAssignment[], users: Candidate[]) {
+  if (!skipped.length) return "";
+  const details = users.flatMap((user) => {
+    const dates = skipped
+      .filter((entry) => entry.userId === user.userId)
+      .map((entry) => calendarDate(entry.workDate));
+    return dates.length
+      ? [`${user.fullName} (${user.employeeCode}) – ${dates.join(", ")}`]
+      : [];
+  });
+  return `Các lượt bỏ qua do trùng lịch gồm ${details.join(". ")}.`;
+}
 
 function assignmentMessage(error: unknown, dates: string[]) {
   if (error instanceof ApiError) {
@@ -46,7 +82,7 @@ export default function WorkdayAssignment({
   branch: number;
   close: () => void;
   openSettings: () => void;
-  saved: (count: number) => void;
+  saved: (count: number, skipped: string) => void;
   invalidate: () => void;
 }) {
   const [period, setPeriod] = useState("day");
@@ -55,7 +91,7 @@ export default function WorkdayAssignment({
   const [fullDates, setFullDates] = useState<string[]>([]);
   const [weekdays, setWeekdays] = useState([0, 1, 2, 3, 4, 5, 6]);
   const [users, setUsers] = useState<number[]>([]);
-  const [acknowledged, setAcknowledged] = useState(false);
+  const [confirmedHolidays, setConfirmedHolidays] = useState("");
   const [hoursAcknowledged, setHoursAcknowledged] = useState("");
   const [revision, refresh] = useState(0);
   const [pending, setPending] = useState(false);
@@ -101,15 +137,15 @@ export default function WorkdayAssignment({
       primaryCalendar.data && (!otherYear || extraCalendar.data)
         ? {
             ...primaryCalendar.data,
-            markers: [
-              ...primaryCalendar.data.markers,
-              ...(extraCalendar.data?.markers ?? []),
-            ],
+            markers: mergeMarkers(
+              primaryCalendar.data.markers,
+              extraCalendar.data?.markers,
+            ),
           }
         : undefined,
   };
   const batch = useQuery<{
-    users: Row[];
+    users: Candidate[];
     conflicts?: Row[];
     slots: { workDate: string; remaining: number }[];
     floorPairs?: FloorPair[] | null;
@@ -153,71 +189,101 @@ export default function WorkdayAssignment({
       setUsers([]);
       setFloorSelections({});
     }
-    setAcknowledged(false);
+    setConfirmedHolidays("");
     setHoursAcknowledged("");
   }, [dateList, requiresFloorPair]);
   useEffect(() => {
     if (!requiresFloorPair || !candidates.data) return;
-    const eligible = new Set(candidates.data.users.map((user) => user.userId));
-    const free = new Set(candidates.data.floorPairs?.map((pair) => pair.key));
+    const { users, floorPairs } = candidates.data;
+    const eligible = new Map(
+      users.map((user) => [user.userId, user.floorPairs ?? floorPairs ?? []]),
+    );
     setUsers((old) => old.filter((id) => eligible.has(id)));
     setFloorSelections((old) =>
       Object.fromEntries(
-        Object.entries(old).filter(
-          ([id, key]) => eligible.has(Number(id)) && free.has(key),
+        Object.entries(old).filter(([id, key]) =>
+          eligible.get(Number(id))?.some((pair) => pair.key === key),
         ),
       ),
     );
   }, [candidates.data, requiresFloorPair]);
   const available = candidates.data?.users ?? [];
   const selected = users.filter((id) => available.some((u) => u.userId === id));
+  const selectedUsers = available.filter((u) => selected.includes(u.userId));
+  const hasPartialSchedules = available.some((u) => u.skippedDates?.length);
+  const skippedUsers = selectedUsers.filter((u) => u.skippedDates?.length);
   const floorPairs = candidates.data?.floorPairs ?? [];
-  const chosenPairs = new Set(selected.map((id) => floorSelections[id]));
+  const hasPairs =
+    floorPairs.length > 0 || available.some((u) => u.floorPairs?.length);
   const showPairs = requiresFloorPair && !candidates.loading;
   const selectedFloors = requiresFloorPair
-    ? floorAssignments(selected, dates, floorSelections, floorPairs)
+    ? floorAssignments(
+        selected,
+        dates,
+        floorSelections,
+        floorPairs,
+        selectedUsers,
+      )
     : [];
-  const warnings = available
-    .filter((u) => selected.includes(u.userId))
-    .flatMap((u) =>
-      (u.hourWarnings ?? []).map((w: HourWarning) => ({
-        ...w,
-        userId: u.userId,
-        fullName: u.fullName,
-      })),
-    );
+  const warnings = selectedUsers.flatMap((u) =>
+    (u.hourWarnings ?? []).map((w) => ({
+      ...w,
+      userId: u.userId,
+      fullName: u.fullName,
+    })),
+  );
   const hoursFingerprint = JSON.stringify({
     dates,
-    users: selected.map((id) => ({
-      id,
-      token: available.find((u) => u.userId === id)?.hoursToken,
+    users: selectedUsers.map((u) => ({
+      id: u.userId,
+      token: u.hoursToken,
     })),
   });
   const hoursConfirmed =
     warnings.length === 0 || hoursAcknowledged === hoursFingerprint;
-  const slots = candidates.data?.slots ?? [];
+  const slots = (candidates.data?.slots ?? []).map((slot) => {
+    const worksOnDate = (u: Candidate) =>
+      !u.skippedDates?.includes(slot.workDate);
+    return {
+      ...slot,
+      assigned: selectedUsers.filter(worksOnDate).length,
+      eligible: available.filter(worksOnDate).length,
+    };
+  });
+  const assignmentCount = slots.reduce((sum, s) => sum + s.assigned, 0);
+  const overCapacity = slots.filter((s) => s.assigned > s.remaining);
+  const canSelectAll =
+    available.length <= 100 && slots.every((s) => s.eligible <= s.remaining);
+  const filledSlots = slots.filter((s) => s.assigned >= s.remaining);
   const capacity = slots.length
     ? Math.min(...slots.map((s) => s.remaining))
     : 0;
   const limitingDates = slots
     .filter((s) => s.remaining === capacity)
     .map((s) => calendarDate(s.workDate));
-  const shiftLabel = `${slot.name} (${shiftTime(slot.startMinute)}–${shiftTime(slot.endMinute)})`;
+  const shiftLabel = shiftWithHours(slot);
   const conflicts = candidates.data?.conflicts ?? [];
   const markers = calendar.data?.markers ?? [];
-  const holidayDates = dates.filter((d) => markers.some((m) => m.date === d));
+  const holidayDates = slots
+    .filter(
+      (s) =>
+        (!selected.length || s.assigned) &&
+        markers.some((m) => m.date === s.workDate),
+    )
+    .map((s) => s.workDate);
+  const holidayKey = holidayDates.join(",");
+  const acknowledged = !!holidayKey && confirmedHolidays === holidayKey;
   const canSubmit =
     !pending &&
     !staleShift &&
     selectedFloors !== null &&
-    selected.length > 0 &&
-    dates.length > 0 &&
+    assignmentCount > 0 &&
     !candidates.loading &&
     !candidates.error &&
     !!calendar.data &&
     !calendar.loading &&
     !calendar.error &&
-    selected.length <= capacity &&
+    overCapacity.length === 0 &&
     hoursConfirmed &&
     (holidayDates.length === 0 || acknowledged);
   const selectUsers = (next: number[]) => {
@@ -246,9 +312,6 @@ export default function WorkdayAssignment({
         {shiftLabel}
         {period === "day" && ` · ${calendarDate(slot.date)}`}
       </p>
-      <p className="muted">
-        Ngày phân công là ngày bắt đầu ca, kể cả ca kết thúc vào ngày hôm sau.
-      </p>
       <form
         className="workday-assignment"
         onSubmit={async (e) => {
@@ -257,36 +320,40 @@ export default function WorkdayAssignment({
           setPending(true);
           setError("");
           try {
-            const result = await api(
+            const result = await api<{
+              count: number;
+              skipped?: SkippedAssignment[];
+            }>(
               "workday/assignments/batch",
               action(slot.rowVersion, {
                 operationKey,
                 shiftId: slot.shiftId,
                 userIds: selected,
                 workDates: dates,
+                expectedSkippedDates: Object.fromEntries(
+                  skippedUsers.map((u) => [u.userId, u.skippedDates]),
+                ),
                 floorAssignments: selectedFloors,
                 holidaysAcknowledged: acknowledged,
                 hoursAcknowledgements: hoursConfirmed
                   ? Object.fromEntries(
-                      available
-                        .filter(
-                          (u) =>
-                            selected.includes(u.userId) &&
-                            u.hourWarnings?.length,
-                        )
+                      selectedUsers
+                        .filter((u) => u.hourWarnings?.length)
                         .map((u) => [u.userId, u.hoursToken]),
                     )
                   : {},
               }),
             );
-            saved(result.count);
+            saved(
+              result.count,
+              skippedMessage(result.skipped ?? [], selectedUsers),
+            );
           } catch (err) {
             setHoursAcknowledged("");
             if (err instanceof ApiError && err.code === "STALE_ROW_VERSION") {
               setStaleShift(true);
             } else {
-              const names = available
-                .filter((user) => selected.includes(user.userId))
+              const names = selectedUsers
                 .map((user) => user.fullName)
                 .join(", ");
               const when =
@@ -457,8 +524,9 @@ export default function WorkdayAssignment({
           ) : (
             <State {...candidates}>
               <p>
-                Nhân viên đủ điều kiện trên tất cả {dates.length} ngày · Còn ít
-                nhất {capacity} chỗ mỗi ngày.
+                {hasPartialSchedules
+                  ? `Phân ca trong ${dates.length} ngày · Tự bỏ qua ngày trùng của từng người.`
+                  : `Nhân viên đủ điều kiện trên tất cả ${dates.length} ngày · Còn ít nhất ${capacity} chỗ mỗi ngày.`}
               </p>
               {conflicts.length > 0 && (
                 <details open={!available.length || !!error}>
@@ -473,10 +541,6 @@ export default function WorkdayAssignment({
                       .
                     </p>
                   ))}
-                  <p>
-                    Chọn ngày hoặc nhân viên khác, hoặc kiểm tra lại khung giờ
-                    ca.
-                  </p>
                   <button
                     type="button"
                     disabled={pending}
@@ -492,7 +556,9 @@ export default function WorkdayAssignment({
                     <input
                       type="checkbox"
                       checked={selected.length === available.length}
-                      disabled={available.length > capacity}
+                      disabled={
+                        !canSelectAll && selected.length !== available.length
+                      }
                       onChange={(e) =>
                         selectUsers(
                           e.target.checked
@@ -511,11 +577,24 @@ export default function WorkdayAssignment({
                           checked={selected.includes(u.userId)}
                           disabled={
                             !selected.includes(u.userId) &&
-                            selected.length >= capacity
+                            (selected.length >= 100 ||
+                              filledSlots.some(
+                                (s) => !u.skippedDates?.includes(s.workDate),
+                              ))
                           }
                           onChange={() => toggleUser(u.userId)}
                         />
-                        {u.fullName} · {u.employeeCode}
+                        <span>
+                          {u.fullName} · {u.employeeCode}
+                          {!!u.skippedDates?.length && (
+                            <small>
+                              Phân {dates.length - u.skippedDates.length}/
+                              {dates.length} ngày. Bỏ qua{" "}
+                              {u.skippedDates.map(calendarDate).join(", ")} do
+                              trùng lịch.
+                            </small>
+                          )}
+                        </span>
                       </label>
                     ))}
                   </div>
@@ -524,11 +603,30 @@ export default function WorkdayAssignment({
                 <Empty>
                   Không có nhân viên đủ điều kiện cho {slot.name}
                   {slot.role && ` · ${slot.role}`}
-                  {slot.department && ` · ${slot.department}`} trên tất cả ngày
-                  đã chọn. Hãy đổi ca hoặc bỏ bớt ngày.
+                  {slot.department && ` · ${slot.department}`} trong các ngày đã
+                  chọn. Hãy đổi ca hoặc chọn ngày khác.
                 </Empty>
               )}
-              {available.length > capacity && (
+              {hasPartialSchedules && overCapacity.length > 0 && (
+                <p role="alert">
+                  Không đủ chỗ vào{" "}
+                  {overCapacity.map((s) => calendarDate(s.workDate)).join(", ")}
+                  . Hãy bớt nhân viên hoặc bỏ ngày thiếu chỗ.
+                </p>
+              )}
+              {hasPartialSchedules &&
+                !overCapacity.length &&
+                !canSelectAll &&
+                filledSlots.length > 0 && (
+                  <p role="status">
+                    Đã chọn đủ người vào{" "}
+                    {filledSlots
+                      .map((s) => calendarDate(s.workDate))
+                      .join(", ")}
+                    .
+                  </p>
+                )}
+              {!hasPartialSchedules && available.length > capacity && (
                 <p role={selected.length > capacity ? "alert" : "status"}>
                   {slot.name} chỉ còn {capacity} chỗ vào{" "}
                   {limitingDates.length === dates.length && dates.length > 1
@@ -544,11 +642,12 @@ export default function WorkdayAssignment({
                 <summary>Sức chứa theo ngày</summary>
                 {slots.map((s) => (
                   <p key={s.workDate}>
-                    {calendarDate(s.workDate)}: còn {s.remaining} chỗ
+                    {calendarDate(s.workDate)}: đã chọn {s.assigned}/
+                    {s.remaining} chỗ
                   </p>
                 ))}
               </details>
-              {showPairs && floorPairs.length === 0 && (
+              {showPairs && !hasPairs && (
                 <p role="alert">
                   Không có cặp tầng trống cho tất cả ngày đã chọn. Hãy đổi ca
                   hoặc ngày phân công.
@@ -559,17 +658,32 @@ export default function WorkdayAssignment({
                   <h3>Cặp tầng phụ trách</h3>
                   {dates.length > 1 && (
                     <p>
-                      Mỗi nhân viên phụ trách cùng một cặp tầng trong cả{" "}
-                      {dates.length} ngày đã chọn.
+                      Mỗi nhân viên phụ trách cùng một cặp tầng trong các ngày
+                      được phân ca.
                     </p>
                   )}
                   <div className="workday-floor-assignments">
-                    {selected.map((userId) => {
-                      const user = available.find((u) => u.userId === userId)!;
+                    {selectedUsers.map((user) => {
+                      const userId = user.userId;
                       const chosen = floorSelections[userId];
-                      const availablePairs = floorPairs.filter(
+                      const occupied = new Set(
+                        selectedUsers
+                          .filter(
+                            (other) =>
+                              other.userId !== userId &&
+                              dates.some(
+                                (date) =>
+                                  !user.skippedDates?.includes(date) &&
+                                  !other.skippedDates?.includes(date),
+                              ),
+                          )
+                          .map((other) => floorSelections[other.userId]),
+                      );
+                      const availablePairs = (
+                        user.floorPairs ?? floorPairs
+                      ).filter(
                         (pair) =>
-                          pair.key === chosen || !chosenPairs.has(pair.key),
+                          pair.key === chosen || !occupied.has(pair.key),
                       );
                       return (
                         <label key={userId}>
@@ -587,7 +701,11 @@ export default function WorkdayAssignment({
                               }));
                             }}
                           >
-                            <option value="">Chọn cặp tầng</option>
+                            <option value="">
+                              {availablePairs.length
+                                ? "Chọn cặp tầng"
+                                : "Hết cặp tầng phù hợp"}
+                            </option>
                             {availablePairs.map((pair) => (
                               <option key={pair.key} value={pair.key}>
                                 {pair.label}
@@ -598,7 +716,8 @@ export default function WorkdayAssignment({
                       );
                     })}
                   </div>
-                  {floorPairs.length > 0 &&
+                  {!skippedUsers.length &&
+                    floorPairs.length > 0 &&
                     floorPairs.length < selected.length && (
                       <p role="alert">
                         Chỉ có {floorPairs.length} cặp tầng trống cho{" "}
@@ -606,12 +725,13 @@ export default function WorkdayAssignment({
                         ngày phân công.
                       </p>
                     )}
-                  {floorPairs.length >= selected.length && !selectedFloors && (
-                    <p role="status">
-                      Chọn một cặp tầng khác nhau cho mỗi nhân viên để xác nhận
-                      phân ca.
-                    </p>
-                  )}
+                  {(skippedUsers.length > 0 ||
+                    floorPairs.length >= selected.length) &&
+                    !selectedFloors && (
+                      <p role="status">
+                        Chọn cặp tầng riêng cho những nhân viên làm cùng ngày.
+                      </p>
+                    )}
                 </>
               )}
             </State>
@@ -621,7 +741,9 @@ export default function WorkdayAssignment({
               <input
                 type="checkbox"
                 checked={acknowledged}
-                onChange={(e) => setAcknowledged(e.target.checked)}
+                onChange={(e) =>
+                  setConfirmedHolidays(e.target.checked ? holidayKey : "")
+                }
               />
               Tôi đã xem {holidayDates.length} ngày có mốc lễ và xác nhận vẫn
               phân ca các ngày này.
@@ -641,7 +763,7 @@ export default function WorkdayAssignment({
               >
                 <h3>Vượt giới hạn phân ca</h3>
                 <p>
-                  {requiresFloorPair
+                  {slot.roleCode === "HK_STAFF"
                     ? "Nhân viên buồng phòng chỉ cảnh báo vượt 40 giờ/tuần (thứ Hai–Chủ nhật), không cảnh báo 8 giờ/ngày."
                     : "Giới hạn thông thường: 8 giờ/ngày, 40 giờ/tuần (thứ Hai–Chủ nhật)."}{" "}
                   Tổng dưới đây gồm lịch đã có và lịch đang thêm.
@@ -650,8 +772,9 @@ export default function WorkdayAssignment({
                   {warnings.map((w) => (
                     <li key={`${w.userId}-${w.period}-${w.from}`}>
                       <strong>{w.fullName}</strong> ·{" "}
-                      {w.period === "DAY" ? "Ngày" : "Tuần"} {w.from}
-                      {w.period === "WEEK" ? ` – ${w.to}` : ""}:{" "}
+                      {w.period === "DAY" ? "Ngày" : "Tuần"}{" "}
+                      {calendarDate(w.from)}
+                      {w.period === "WEEK" ? ` – ${calendarDate(w.to)}` : ""}:{" "}
                       {hoursText(w.existingMinutes)} đã có +{" "}
                       {hoursText(w.addedMinutes)} thêm ={" "}
                       <strong>{hoursText(w.totalMinutes)}</strong> /{" "}
@@ -682,9 +805,9 @@ export default function WorkdayAssignment({
             </p>
           )}
           <p role="status">
-            Sẽ tạo {selected.length} người × {dates.length} ngày ={" "}
-            {selected.length * dates.length} lượt phân công. Nếu có xung đột,
-            toàn bộ lượt lưu sẽ bị từ chối.
+            {skippedUsers.length
+              ? `Sẽ tạo ${assignmentCount} lượt phân công cho ${selected.length} người. Bỏ qua ${selected.length * dates.length - assignmentCount} lượt do trùng lịch.`
+              : `Sẽ tạo ${selected.length} người × ${dates.length} ngày = ${assignmentCount} lượt phân công.`}
           </p>
           <button className="primary" disabled={!canSubmit}>
             Xác nhận phân ca

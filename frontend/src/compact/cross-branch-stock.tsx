@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 import { type Row } from "./api";
+import { matchesMaterial, searchText } from "./inventory-search";
 import { Empty, Pager, State, useQuery } from "./ui";
 import PageToolbar from "./page-toolbar";
 import PageTitle from "./page-title";
@@ -15,6 +16,7 @@ export default function CrossBranchStock({ branch }: { branch: number }) {
   const warehouses: Row[] =
     query.data?.warehouses.filter((w: Row) => w.branchId !== branch) || [];
   const selected = warehouse || warehouses[0]?.warehouseId;
+  const term = searchText(search);
   const rows: Row[] = (query.data?.balances || [])
     .filter((b: Row) => b.warehouseId === selected)
     .map((b: Row) => ({
@@ -23,9 +25,7 @@ export default function CrossBranchStock({ branch }: { branch: number }) {
     }))
     .filter(
       (r: Row) =>
-        `${r.name} ${r.code}`
-          .toLocaleLowerCase("vi")
-          .includes(search.toLocaleLowerCase("vi")) &&
+        matchesMaterial(term, r.name, r.code) &&
         (!low || (r.minimumQty != null && r.availableBaseQty < r.minimumQty)),
     )
     .sort((a: Row, b: Row) =>

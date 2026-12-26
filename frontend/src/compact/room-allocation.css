@@ -1,0 +1,24 @@
+.room-allocation-rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
+  gap: var(--space);
+}
+
+.room-allocation-rooms label {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space);
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.room-allocation-rooms input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}

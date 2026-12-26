@@ -124,11 +124,11 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
     <div className="initial-issue-table">
       <table>
         <thead><tr>
-          <th>Tên vật tư</th><th>Đơn vị</th><th>Số lượng</th>
+          <th>Tên vật tư</th><th>Đơn vị</th><th>Số lượng yêu cầu</th>
           <th>Tồn kho trước khi cấp</th><th>Xác nhận cấp</th><th>Còn thiếu</th>
         </tr></thead>
         <tbody>{rows.map(item => <tr key={item.itemId}>
-          <td>{item.name}{item.extra && <button className="remove-extra" disabled={busy}
+          <td data-label="Tên vật tư">{item.name}{item.extra && <button className="remove-extra" disabled={busy}
             aria-label={`Bỏ ${item.name}`} onClick={() => {
               setExtras(extras.filter(extra => extra.itemId !== item.itemId));
               setEdited(current => {
@@ -137,8 +137,8 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
                 return next;
               });
             }}>×</button>}</td>
-          <td>{item.unit}</td>
-          <td>{item.extra ? <input type="number" aria-label={`Số lượng ${item.name}`} min="1"
+          <td data-label="Đơn vị">{item.unit}</td>
+          <td data-label="Số lượng yêu cầu">{item.extra ? <input type="number" aria-label={`Số lượng ${item.name}`} min="1"
             value={item.requested || ""} disabled={busy} onChange={event => {
               const requested = Math.max(0, Math.trunc(Number(event.target.value)));
               setExtras(extras.map(extra => extra.itemId === item.itemId ? { ...extra, requested } : extra));
@@ -146,10 +146,10 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
             }} /> : item.requested}
             {canIssue && item.issued > 0 && <small>Đã cấp {item.issued}</small>}
           </td>
-          <td>{item.balance}
+          <td data-label="Tồn kho trước khi cấp">{item.balance}
             {canIssue && item.balance !== item.availableQty && <small>Có thể cấp {item.availableQty}</small>}
           </td>
-          <td>{canIssue ? <>
+          <td className="issue-confirmation" data-label={canIssue ? "Xác nhận cấp" : "Đã cấp"}>{canIssue ? <>
             <div className="initial-quantity">
               <button aria-label={`Giảm ${item.name}`} disabled={busy || item.quantity <= 0}
                 onClick={() => edit(item.itemId, String(Math.max(0, round(item.quantity - 1))))}>−</button>
@@ -162,7 +162,7 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
             </div>
             {item.invalid && <small role="alert">Nhập {item.classification === "REUSABLE" && "số nguyên "}từ 0 đến {item.maximum}</small>}
           </> : item.issued}</td>
-          <td className={item.missing > 0 ? "short" : ""}>{item.missing}</td>
+          <td data-label="Còn thiếu" className={item.missing > 0 ? "short" : ""}>{item.missing}</td>
         </tr>)}</tbody>
       </table>
     </div>

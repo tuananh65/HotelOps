@@ -21,7 +21,7 @@ export const commands: Record<string, string> = {
   assign: "Phân công",
   cancel: "Hủy công việc",
   reopen: "Mở lại",
-  submit: "Gửi yêu cầu",
+  submit: "Gửi đơn",
   route: "Chuyển bộ phận",
   reject: "Từ chối",
   triage: "Phân loại sự cố",

@@ -46,7 +46,6 @@ function WorkCard({ kind, name }: { kind: string; name: string }) {
       </MetricHeading>
       <State {...query} retry={() => bump((n) => n + 1)}>
         <strong className="metric">{query.data?.total || 0}</strong>
-        <p>Công việc do bạn tạo, được giao hoặc đang chờ nhận bàn giao</p>
         {fields(query.data?.items)
           .filter((r) => !terminal.includes(r.status))
           .slice(0, 3)

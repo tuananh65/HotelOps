@@ -1,4 +1,5 @@
 import { MaterialReturns } from "./material-handovers";
+import { MaterialRejection } from "./material-request-history";
 import { AlertPopup } from "./alert-popup";
 import { useRef, useState } from "react";
 import ReceiptDraftHeader, {
@@ -12,6 +13,7 @@ import { compareStocktakeItems, StocktakeItems, StocktakeCount } from "./stockta
 import { SlidersHorizontal, Plus } from "lucide-react";
 import { useAuth } from "./auth";
 import { detailText } from "./detail-text";
+import { calendarDate } from "./date-display";
 import { api, fields, message, timestamp, type Row, type Page } from "./api";
 import {
   Badge,
@@ -31,6 +33,7 @@ import {
   documentPermission,
   documentHref,
   inventoryGroups,
+  materialRequestProgress,
   type InventoryGroup,
 } from "./inventory-document-model";
 import InventoryDocumentForm from "./inventory-document-form";
@@ -123,6 +126,9 @@ export default function InventoryDocuments({
     (context?.lines ?? detail.data?.history?.lines ?? []).map((info: Row) => [info.lineId, info]),
   );
   const displayLines = fields(detail.data?.lines);
+  const progress = doc?.kind === "MATERIAL_REQUEST"
+    ? materialRequestProgress(doc.status, displayLines, fields(detail.data?.fulfillment))
+    : null;
   const showExpiration = doc?.kind === "RECEIPT" && displayLines.some((line) => line.expiresOn);
   if (doc?.kind === "STOCKTAKE") {
     displayLines.sort((a, b) => compareStocktakeItems(lineInfo.get(a.lineId) ?? a, lineInfo.get(b.lineId) ?? b));
@@ -343,6 +349,7 @@ export default function InventoryDocuments({
                     "REQUESTED",
                     "PENDING_APPROVAL",
                     "APPROVED",
+                    ...(kind === "TRANSFER_REQUEST" ? ["PREPARING", "COMPLETED"] : []),
                     "PARTIALLY_ISSUED",
                     "FULLY_ISSUED",
                     "IN_PROGRESS",
@@ -351,6 +358,7 @@ export default function InventoryDocuments({
                     "IN_TRANSIT",
                     "PARTIALLY_RECEIVED",
                     "RECEIVED",
+                    ...(kind === "TRANSFER" ? ["REVERSED"] : []),
                     "FULLY_RECEIVED",
                     "CLOSED",
                     "CANCELLED",
@@ -439,7 +447,7 @@ export default function InventoryDocuments({
                     <small>{detailText(d.reason) || kindName(d.kind)}</small>
                   </td>
                   <td data-label="Trạng thái">
-                    <Badge value={d.status} text={initialIssueLabel(d)} />
+                    <Badge value={d.workflowStatus || d.status} text={initialIssueLabel(d)} />
                   </td>
                   <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
                   <td data-label="Thao tác" className="document-list-actions">
@@ -575,7 +583,7 @@ export default function InventoryDocuments({
               {doc && (
                 <>
                   <div className="status-actions">
-                    <Badge value={doc.status} />
+                    <Badge value={doc.workflowStatus || doc.status} />
                     {context && (
                       <>
                         {doc.kind === "MATERIAL_REQUEST" && <ConfirmPersonalIssue key={doc.documentId} doc={doc} allowed={context.canConfirmIssue === true} saved={() => { setActionDetail(null); bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
@@ -616,8 +624,7 @@ export default function InventoryDocuments({
                       </>
                     )}
                   </div>
-                  {doc.status === "REJECTED" && detail.data?.history?.events?.filter((event: Row) => event.eventType === "REJECT").slice(-1)
-                    .map((event: Row) => <p key={event.documentEventId}>{[event.actor ? `Thủ kho ${event.actor} từ chối` : "Thủ kho từ chối", timestamp(event.occurredAt), event.reason].filter(Boolean).join(" · ")}</p>)}
+                  {doc.status === "REJECTED" && <MaterialRejection history={detail.data?.history} />}
                   {doc.kind === "RECEIPT" && context?.canEdit && (
                     <ReceiptDraftHeader
                       ref={header}
@@ -683,7 +690,9 @@ export default function InventoryDocuments({
                       <thead>
                         <tr>
                           <th>Vật tư / đơn vị</th>
-                          {doc.kind !== "STOCKTAKE" && <th>Số lượng</th>}
+                          {doc.kind === "TRANSFER_REQUEST" ? (
+                            <><th>Đề nghị</th><th>Được duyệt</th></>
+                          ) : doc.kind !== "STOCKTAKE" && <th>Số lượng</th>}
                           {showExpiration && <th>Hạn sử dụng</th>}
                           {doc.kind === "MATERIAL_REQUEST" ? (
                             <th>Đã cấp / còn lại</th>
@@ -702,9 +711,7 @@ export default function InventoryDocuments({
                       <tbody>
                         {displayLines.map((line) => {
                           const info = lineInfo.get(line.lineId);
-                          const fulfill = fields(detail.data?.fulfillment).find(
-                            (l) => l.lineId === line.lineId,
-                          );
+                          const fulfill = progress?.get(line.lineId);
                           return (
                             <tr key={line.lineId}>
                               <td data-label="Vật tư / đơn vị">
@@ -718,17 +725,20 @@ export default function InventoryDocuments({
                                   info?.unit && <small>{info.unit}</small>
                                 )}
                               </td>
-                              {doc.kind !== "STOCKTAKE" && (
+                              {doc.kind === "TRANSFER_REQUEST" ? (
+                                <>
+                                  <td data-label="Đề nghị">{line.requestedQty ?? line.actualQty}</td>
+                                  <td data-label="Được duyệt">{line.approvedQty ?? "—"}</td>
+                                </>
+                              ) : doc.kind !== "STOCKTAKE" && (
                                 <td data-label="Số lượng">{line.requestedQty ?? line.actualQty}</td>
                               )}
                               {showExpiration && (
-                                <td data-label="Hạn sử dụng">{line.expiresOn}</td>
+                                <td data-label="Hạn sử dụng">{calendarDate(line.expiresOn)}</td>
                               )}
                               {doc.kind === "MATERIAL_REQUEST" ? (
                                 <td data-label="Đã cấp / còn lại">
-                                  {(fulfill?.issuedBaseQty || 0) / line.conversionFactor}
-                                  {" / "}
-                                  {(fulfill?.missingBaseQty || 0) / line.conversionFactor}
+                                  {fulfill?.issued} / {fulfill?.remaining}
                                 </td>
                               ) : doc.kind === "STOCKTAKE" ? (
                                 <>
@@ -801,7 +811,7 @@ export default function InventoryDocuments({
                           <span>
                             {documentNames[child.kind]}
                           </span>
-                          <Badge value={child.status} />
+                          <Badge value={child.workflowStatus || child.status} />
                         </a>
                       ))}
                     </section>

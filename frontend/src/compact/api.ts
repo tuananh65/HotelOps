@@ -201,6 +201,8 @@ const errors: Record<string, string> = {
     "Nơi nhận không nằm trong danh sách được cấu hình cho loại yêu cầu này.",
   REQUEST_RECIPIENT_UNAVAILABLE:
     "Người nhận không còn đủ điều kiện xử lý yêu cầu trong chi nhánh.",
+  REQUEST_COORDINATOR_UNAVAILABLE:
+    "Chưa thể gửi đơn vì bộ phận nhận chưa có người đủ quyền điều phối. Hãy báo quản lý phân công người phụ trách rồi thử lại.",
   ROOM_ISSUE_IMPACT_CONFIGURATION_INVALID:
     "Mỗi loại báo cáo đang bật cần ít nhất một mức ảnh hưởng được phép chọn, có tên hợp lệ.",
   ROOM_ISSUE_IMPACT_UNAVAILABLE:
@@ -220,6 +222,8 @@ const errors: Record<string, string> = {
     "Bạn cần được phân ca và đang trong giờ làm việc tại chi nhánh này để thao tác phòng hoặc báo sự cố.",
   SHIFT_ALREADY_ENDED:
     "Ca đã hết giờ. Vui lòng chọn ca còn giờ làm hoặc ngày tiếp theo.",
+  ROOM_ISSUE_VIEW_DENIED: "Bạn không có quyền xem sự cố phòng này.",
+  ROOM_ISSUE_WORKFLOW_DENIED: "Bạn không có quyền xem quy trình xử lý sự cố này.",
   REQUEST_VISIBILITY_DENIED:
     "Bạn chỉ được xem yêu cầu nội bộ do mình tạo hoặc được giao cho mình.",
   CLEANING_ASSIGNEE_REQUIRED:
@@ -377,7 +381,7 @@ const errors: Record<string, string> = {
   ROOM_ISSUE_OBJECT_NOT_IN_ROOM:
     "Đồ vật không còn được ghi nhận thuộc phòng này.",
   ROOM_ISSUE_ASSET_STILL_FAULTY:
-    "Tài sản trong phòng vẫn ở trạng thái hỏng. Chọn Không đạt để chuyển lại cho bảo trì.",
+    "Tài sản trong phòng vẫn được báo hỏng. Vui lòng yêu cầu sửa lại trước khi xác nhận.",
   ROOM_ISSUE_BROKEN_ASSET_REQUIRED:
     "Hỏng đồ chỉ áp dụng cho tài sản. Vật tư thay thế chỉ được báo mất hoặc thiếu đồ.",
   ROOM_ISSUE_ROOM_IN_USE:

@@ -67,20 +67,38 @@ function InspectionReason({ reviews = [], before }: { reviews?: Row[]; before?: 
   return <p>Lý do không đạt: {failure.completionNote || failure.findings?.[0]?.description || "Chưa có ghi chú"}</p>;
 }
 
-function CleaningAssignment({ work, context, assignment }: {
+export function OrdinaryRequestContent({ description, requestType, workId }: {
+  description?: string | null;
+  requestType?: string;
+  workId?: number;
+}) {
+  const content = detailText(description);
+  // Refills and replenishments also use INTERNAL_REQUEST. A deep link may bypass the inbox list.
+  const detail = useQuery(content && workId && !requestType ? `requests/${workId}` : null, 0, false);
+  if (!content || (requestType ?? detail.data?.request?.requestType) !== "GENERAL_INTERNAL_REQUEST") return null;
+  return (
+    <div>
+      <strong>Nội dung yêu cầu</strong>
+      <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{content}</p>
+    </div>
+  );
+}
+
+function CleaningAssignment({ work, context, assignment, showDetails }: {
   work: Row;
   context?: Row;
   assignment?: Row;
+  showDetails: boolean;
 }) {
   const room = detailText(context?.room);
-  const location = [detailText(context?.branch), detailText(context?.floor), room && `Phòng ${room}`]
+  const location = showDetails && [detailText(context?.branch), detailText(context?.floor), room && `Phòng ${room}`]
     .filter(Boolean).join(" · ");
-  const plannedStart = timestamp(work.plannedStartAt);
+  const plannedStart = showDetails && timestamp(work.plannedStartAt);
   const deadline = timestamp(work.dueAt);
-  const assignedBy = detailText(assignment?.assignedBy);
+  const assignedBy = showDetails && detailText(assignment?.assignedBy);
   const assignedAt = timestamp(assignment?.assignedAt);
   const recipient = detailText(assignment?.assignee);
-  const receivedAt = timestamp(assignment?.acceptedAt);
+  const receivedAt = showDetails || work.actualStartAt ? timestamp(assignment?.acceptedAt) : "";
   const receivedLabel = receivedAt.length > 10 && receivedAt.slice(0, 10) === deadline.slice(0, 10)
     ? receivedAt.slice(11)
     : receivedAt;
@@ -113,6 +131,7 @@ export default function Work({
   cleaningCurrent = false,
   detailOnly = false,
   hideOrdinaryRequest,
+  requestSummaries,
   onCloseDetail,
 }: {
   onlyKind?: string;
@@ -131,6 +150,7 @@ export default function Work({
   cleaningCurrent?: boolean;
   detailOnly?: boolean;
   hideOrdinaryRequest?: (work: Row) => boolean;
+  requestSummaries?: Row[];
   onCloseDetail?: () => void;
 }) {
   const { branch, can, profile } = useAuth();
@@ -478,10 +498,11 @@ export default function Work({
   );
   const creationParent = parentDraft || exactParent.data?.work?.fields;
   const lastFailure = exactParent.data?.reviews?.find((review: Row) => review.result === "FAIL");
-  const w =
-      receptionOnly && detail.data?.work?.fields?.kind !== "INTERNAL_REQUEST"
+  const detailWork = detail.data?.work?.fields;
+  const hiddenRequest = detailWork?.kind === "INTERNAL_REQUEST" && hideOrdinaryRequest?.(detailWork);
+  const w = hiddenRequest || (receptionOnly && detailWork?.kind !== "INTERNAL_REQUEST")
         ? undefined
-        : detail.data?.work?.fields,
+        : detailWork,
     assignments = fields(detail.data?.assignments),
     ownAssignment = assignments.find(
       (a) =>
@@ -491,7 +512,8 @@ export default function Work({
   const activeAssignment = detail.data?.assignmentDetails?.find(
     (a: Row) => a.assignmentStatus === "ACTIVE",
   );
-  const currentAssignee = detailText(activeAssignment?.assignee);
+  const currentAssignee = detailText(w?.kind === "MAINTENANCE" && w.assigneeName
+    ? w.assigneeName : activeAssignment?.assignee);
   const assigningCleaning = command === "assign" && ["CLEANING", "REWORK"].includes(w?.kind);
   const canReassign = ["PENDING_ASSIGNMENT", "ASSIGNED", "PENDING_ACCEPTANCE", "ACCEPTED"].includes(w?.status) && !w?.actualStartAt;
   const assignmentBlocked = assigningCleaning && (detail.loading || !canReassign || !dispatchReady);
@@ -499,10 +521,10 @@ export default function Work({
   const acceptedHandover = assigningCleaning && !assignments.some((a) => a.assignmentStatus === "ACTIVE")
     ? events.find((event) => event.eventType === "SUPERVISOR_HANDOVER_ACCEPTED")
     : undefined;
-  const handoverRequesterId = acceptedHandover?.relatedEventId
+  const handoverRequesterId = detail.data?.handoverRequesterId ?? (acceptedHandover?.relatedEventId
     ? events.find((event) => event.eventType === "SUPERVISOR_HANDOVER_REQUESTED" &&
         event.workEventId === acceptedHandover.relatedEventId)?.actorUserId
-    : undefined;
+    : undefined);
   const handoverLink = useRef(
     housekeeping && new URLSearchParams(location.hash.split("?")[1]).get("handover") === "1" ? id : null,
   );
@@ -547,12 +569,12 @@ export default function Work({
   );
   const hasMaintenanceReport =
     w?.kind === "MAINTENANCE" &&
-    (maintenanceReports.length > 0 || ["PASS", "FAIL"].includes(w.result));
+    (!!detail.data?.completionReport || maintenanceReports.length > 0 || ["PASS", "FAIL"].includes(w.result));
   const latestReview = detail.data?.maintenance?.reviews?.[0];
   const inspectionReviews = showHistory
     ? detail.data?.reviews
     : detail.data?.reviews?.slice(0, 1);
-  const offer = events.find(
+  const offerId = detail.data?.pendingHandoverOfferId ?? events.find(
     (e) =>
       e.eventType === "HANDOVER_OFFERED" &&
       e.recipientUserId === profile.user.fields.userId &&
@@ -561,7 +583,7 @@ export default function Work({
           x.relatedEventId === e.workEventId &&
           ["HANDOVER_ACCEPTED", "HANDOVER_REJECTED"].includes(x.eventType),
       ),
-  );
+  )?.workEventId;
   const requestConflict =
     w?.kind === "INTERNAL_REQUEST" &&
     detail.data?.capabilities?.requestAssignmentConflict === true;
@@ -702,7 +724,7 @@ export default function Work({
     )
       choices.push("handover-offer");
     if (
-      offer &&
+      offerId &&
       (!["MAINTENANCE", "INCIDENT"].includes(kind) ||
         can(
           kind === "MAINTENANCE" ? "MAINTENANCE_ASSIGN" : "INCIDENT_TRIAGE",
@@ -722,11 +744,11 @@ export default function Work({
   }
   const roomIssue =
     w?.kind === "INCIDENT" &&
-    events.some((e) =>
+    (detail.data?.isRoomIssue ?? events.some((e) =>
       ["ROOM_ISSUE_REPORTED", "LEGACY_ROOM_ISSUE_RECOVERED"].includes(
         e.eventType,
       ),
-    );
+    ));
   if (
     detail.data?.capabilities?.canRequestHandover &&
     !ownAssignment?.acceptedAt &&
@@ -736,7 +758,9 @@ export default function Work({
     choices.push("request-handover");
   if (detail.data?.capabilities?.canAcceptHandover)
     choices.push("accept-handover-request");
-  if (roomIssue) choices.length = 0;
+  const pendingRepairReview = w?.pendingRepairReview === true;
+  const repairIssueId = w?.roomIssueId || (roomIssue ? w.workId : w?.parentWorkId);
+  if (roomIssue || pendingRepairReview) choices.length = 0;
   const cleaningList = cleaningCurrent ? "#cleaning" : "#work";
   const cleaningDetail = `${cleaningList}?kind=${kind}&id=${id}`;
   const isCleaning = ["CLEANING", "REWORK"].includes(w?.kind);
@@ -1272,7 +1296,7 @@ export default function Work({
                       >
                         <td data-label="Công việc">
                           <strong>{r.title}</strong>
-                          {r.kind === "REWORK" && <small className="cleaning-round">Lần làm lại #{r.workId}</small>}
+                          {r.kind === "REWORK" && !r.afterRepair && <small className="cleaning-round">Lần làm lại #{r.workId}</small>}
                           {r.status === "REWORK_REQUIRED" && <small className="cleaning-round">Lượt dọn gốc đã kết thúc</small>}
                           {r.supportFloors && <small><strong>Hỗ trợ khác tầng</strong> · Phụ trách {r.supportFloors} → Phòng {r.roomCode || r.roomId}</small>}
                           {r.handoverRequestedAt && (
@@ -1306,8 +1330,10 @@ export default function Work({
                           </td>
                         )}
                         <td data-label="Trạng thái">
+                          {r.afterRepair && <Badge value="REWORK_REQUIRED" text="Dọn dẹp lại" />}
                           <Badge
                             value={
+                              r.pendingRepairReview ? "ROOM_ISSUE_REPAIR_REVIEW" :
                               decisions.has(r.workId) ? "Chờ OM xử lý" :
                               r.kind === "MAINTENANCE" &&
                               r.status === "COMPLETED"
@@ -1328,7 +1354,9 @@ export default function Work({
                         {showDeadline && <td data-label="Hạn xử lý">{timestamp(r.dueAt)}</td>}
                         {!clickableStaffRow && (
                           <td data-label="Thao tác">
-                            {decisions.has(r.workId) ? (
+                            {maintenanceSupervisor && r.pendingRepairReview && r.roomIssueId ? (
+                              <a href={`#room-issues?id=${r.roomIssueId}`}>Xem kết quả sửa chữa</a>
+                            ) : decisions.has(r.workId) ? (
                               <a href={`#requests?domain=replacement&id=${decisions.get(r.workId)}`}>Duyệt thay mới</a>
                             ) : managerTechnical && r.roomIssueId ? (
                               <a href={`#room-issues?id=${r.roomIssueId}`}>Xem sự cố</a>
@@ -1772,7 +1800,7 @@ export default function Work({
                         !dispatchReady))
                   }
                 >
-                  Tạo công việc
+                  {kind === "INTERNAL_REQUEST" ? "Lưu đơn nháp" : "Tạo công việc"}
                 </button>
               </form>
             )}
@@ -1823,7 +1851,7 @@ export default function Work({
           </form>
         </Dialog>
       )}
-      {id && (
+      {id && !hiddenRequest && (
         <Dialog
           className={`room-drawer${w?.kind === "MAINTENANCE" ? " maintenance-detail" : ""}`}
           title={w?.title || "Chi tiết công việc"}
@@ -1835,6 +1863,7 @@ export default function Work({
                 <div className="work-status work-detail-actions status-actions">
                   <Badge
                     value={
+                      pendingRepairReview ? "ROOM_ISSUE_REPAIR_REVIEW" :
                       w.kind === "MAINTENANCE" && w.status === "COMPLETED"
                         ? w.result === "FAIL"
                           ? "Không thể sửa chữa · Cần thay thế"
@@ -1953,9 +1982,23 @@ export default function Work({
                       </button>
                     ))}
                 </div>
-                {showCleaningDetails && (
+                {w.kind === "INTERNAL_REQUEST" && detail.data?.capabilities?.requestCoordinatorMissing && (
+                  <p role="alert" className="alert">
+                    Đơn đang chờ vì bộ phận nhận chưa có người đủ quyền điều phối.
+                    Hãy báo quản lý phân công người phụ trách.
+                  </p>
+                )}
+                {w.kind === "INTERNAL_REQUEST" && (
+                  <OrdinaryRequestContent
+                    description={w.description}
+                    workId={w.workId}
+                    requestType={w.requestType ?? requestSummaries?.find(row => row.workId === w.workId)?.requestType}
+                  />
+                )}
+                {(showCleaningDetails || staffCleaning) && (
                   <CleaningAssignment
                     work={w}
+                    showDetails={showCleaningDetails}
                     context={detail.data?.context}
                     assignment={assigningCleaning ? undefined : cleaningAssignment}
                   />
@@ -1993,7 +2036,14 @@ export default function Work({
                       saved={() => bump((n) => n + 1)}
                     />
                   )}
-                  {roomIssue && (
+                  {detailText(detail.data?.repairReworkReason) && (
+                    <p role="status"><strong>Lý do yêu cầu sửa lại:</strong> {detail.data.repairReworkReason}</p>
+                  )}
+                  {maintenanceSupervisor && pendingRepairReview && repairIssueId ? (
+                    <a className="button-link" href={`#room-issues?id=${repairIssueId}`}>
+                      Xem kết quả sửa chữa
+                    </a>
+                  ) : roomIssue && (
                     <a
                       className="button-link"
                       href={`#room-issues?id=${w.workId}`}
@@ -2277,7 +2327,7 @@ export default function Work({
                               isCrossFloorSupport:
                                 f.get("isCrossFloorSupport") === "true",
                               relatedId: command.startsWith("handover-")
-                                ? offer?.workEventId
+                                ? offerId
                                 : f.get("relatedId")
                                   ? Number(f.get("relatedId"))
                                   : null,
@@ -2514,12 +2564,17 @@ export default function Work({
                     {(w.kind === "MAINTENANCE" ? hasMaintenanceReport : showHistory || latestReview) && (
                       <>
                         <h3>Kết quả xử lý</h3>
-                        {w.kind === "MAINTENANCE" && (
+                        {w.kind === "MAINTENANCE" && currentAssignee && (
+                          <p>Người thực hiện: {currentAssignee}</p>
+                        )}
+                        {w.kind === "MAINTENANCE" && !detail.data.repairReworkReason && (
                           <p
-                            className={`maintenance-result-status ${w.result === "FAIL" ? "is-failed" : "is-success"}`}
+                            className={`maintenance-result-status ${pendingRepairReview ? "" : w.result === "FAIL" ? "is-failed" : "is-success"}`}
                             role="status"
                           >
-                            {w.result === "FAIL"
+                            {pendingRepairReview
+                              ? label("ROOM_ISSUE_REPAIR_REVIEW")
+                              : w.result === "FAIL"
                               ? "Không thể sửa chữa — Cần mua mới"
                               : w.result === "PASS"
                                 ? "Đã sửa chữa thành công"
@@ -2556,7 +2611,7 @@ export default function Work({
                         key={d.documentId}
                         href={`#documents?kind=MATERIAL_REQUEST&id=${d.documentId}`}
                       >
-                        {d.documentNo} · <Badge value={d.status} />
+                        {d.reason?.trim() || `Yêu cầu vật tư · ${w.title}`} · <Badge value={d.status} />
                       </a>
                     ))}
                     {w.kind === "INCIDENT" &&
@@ -2580,7 +2635,7 @@ export default function Work({
                   </section>
                 )}
                 {(isCleaning || hasMaintenanceReport) &&
-                  (!staffCleaning || !!detail.data?.attachments?.length || events.some(event => event.eventType === "COMPLETE")) && (
+                  (!staffCleaning || !!detail.data?.attachments?.length || !!detail.data?.completionReport || events.some(event => event.eventType === "COMPLETE")) && (
                   <CleaningReportHistory detail={detail.data} />
                 )}
                 {["CLEANING", "REWORK", "INSPECTION"].includes(w.kind) &&

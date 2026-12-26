@@ -24,8 +24,7 @@ export default function AssetBulkRegistration({ branch, close, saved }: {
   const lock = useRef(false), request = useRef<Row | null>(null), reviewedPlan = useRef<Row | null>(null);
   const rooms: Row[] = options.data?.rooms || [], departments: Row[] = options.data?.departments || [];
   const chosenType = types.data?.items.find((t: Row) => String(t.referenceId) === type);
-  const chosenRoom = rooms.find(r => String(r.roomId) === room);
-  const suggestedName = chosenType ? `${chosenType.name}${!outside && chosenRoom ? ` phòng ${chosenRoom.code}` : ""}` : "";
+  const suggestedName = chosenType?.name ?? "";
   const roomIds = mode === "bulk" ? selected : outside ? [] : room ? [Number(room)] : [];
   const departmentMissing = outside || roomIds.some(id => !departments.some(d => d.departmentId === rooms.find(r => r.roomId === id)?.departmentId));
   function onFloor(r: Row) {

@@ -66,12 +66,6 @@ export default function CleaningDispatchFields({
         />
         Hỗ trợ dọn phòng
       </label>
-      {support && (
-        <p className="hint">
-          Chọn nhân viên phụ trách tầng khác có đủ thời gian dọn thêm phòng
-          trước giờ trả đồ.
-        </p>
-      )}
       <DispatchAssignee
         key={`${path}:${revision}:${retry}`}
         path={path}

@@ -170,7 +170,7 @@ export default function CleaningQueue({
                   <tr key={r.isRoom ? `room-${r.roomId}` : `work-${r.workId}`}>
                     <td data-label="Phòng">
                       <strong>Phòng {r.room}</strong>
-                      {r.kind === "REWORK" && <small className="cleaning-round">Lượt dọn lại</small>}
+                      {r.kind === "REWORK" && !r.afterRepair && <small className="cleaning-round">Lượt dọn lại</small>}
                       {r.status === "REWORK_REQUIRED" && <small className="cleaning-round">Lượt dọn gốc đã kết thúc</small>}
                       {r.floor && <small>{r.floor}</small>}
                       {r.supportFloors && <small><strong>Hỗ trợ khác tầng</strong> · Phụ trách {r.supportFloors}</small>}
@@ -192,6 +192,7 @@ export default function CleaningQueue({
                       )}
                     </td>
                     <td data-label="Trạng thái">
+                      {r.afterRepair && <Badge value="REWORK_REQUIRED" text="Dọn dẹp lại" />}
                       <Badge
                         value={
                           r.inspectionVariant
@@ -202,7 +203,8 @@ export default function CleaningQueue({
                                   "REWORK_REQUIRED",
                                 ].includes(r.status)
                               ? "Kiểm tra phòng gặp sự cố"
-                              : r.status
+                              : r.kind === "REWORK" && r.status === "PENDING_ACCEPTANCE" && !r.assignee
+                                ? "PENDING_ASSIGNMENT" : r.status
                         }
                       />
                     </td>
@@ -232,7 +234,7 @@ export default function CleaningQueue({
                           ? "Tạo yêu cầu"
                           : r.inspectionVariant
                             ? "Kiểm tra"
-                            : r.status === "PENDING_ASSIGNMENT"
+                            : r.status === "PENDING_ASSIGNMENT" || (r.kind === "REWORK" && r.status === "PENDING_ACCEPTANCE" && !r.assignee)
                               ? "Phân công"
                               : r.status === "PENDING_INSPECTION"
                                 ? "Kiểm tra"

@@ -289,7 +289,7 @@ export default function CleaningMaterialChecklist({
       <div className="completion-instructions">
         {linen ? (
           group.some(({ row }) => row.roomQuantity) && (
-            <span>Khi thay, số thu bẩn bằng số thay trừ số thu hỏng.</span>
+            <span>Nhập tổng số món đã thay vào cột Thay. Nếu chỉ thu đồ hỏng, nhập 0 ở cột Thay và ghi số lượng vào cột Thu hỏng.</span>
           )
         ) : (
           <span>Nhập số thực dùng. Giữ 0 nếu không dùng.</span>

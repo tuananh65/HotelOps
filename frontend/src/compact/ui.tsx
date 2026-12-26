@@ -1,7 +1,7 @@
 import { AlertPopup } from "./alert-popup";
 import { X } from "lucide-react";
 import { assetConditions } from "./asset-presentation";
-import { statusColors } from "./status-colors";
+import { statusColors, statusKey, statusLabels } from "./status-colors";
 import "./popup-close.css";
 import "./shift-status.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -121,7 +121,6 @@ const labels: Record<string, string> = {
   REUSABLE: "Vật tư tái sử dụng",
   UNCLASSIFIED: "Chưa phân loại",
   UNKNOWN: "Chưa xác định",
-  RESERVED: "Đã đặt",
   RESERVE: "Đặt phòng",
   "CANCEL-RESERVATION": "Hủy đặt phòng",
   "CHECK-IN": "Khách đến nhận phòng",
@@ -139,7 +138,6 @@ const labels: Record<string, string> = {
   AUTO_END: "Tự động kết thúc ca",
   ADMIN_BASELINE_RESET: "Khởi tạo lại trạng thái phòng",
   NEEDS_CLEANING: "Cần dọn dẹp",
-  PLANNED: "Đã phân ca",
   WORKING: "Đang trong ca",
   ACTIVE: "Đang hoạt động",
   INACTIVE: "Ngừng hoạt động",
@@ -156,9 +154,7 @@ const labels: Record<string, string> = {
   "REQUEST-INFORMATION": "Yêu cầu bổ sung thông tin",
   ENDED: "Đã kết thúc",
   CANCELLED: "Đã hủy",
-  READY: "Sẵn sàng",
   DIRTY: "Cần dọn",
-  PENDING_CLEANING: "Chờ dọn phòng",
   CLEANING_IN_PROGRESS: "Đang dọn phòng",
   CREATED: "Đã tạo",
   LINE_SAVED: "Đã lưu vật tư",
@@ -169,15 +165,8 @@ const labels: Record<string, string> = {
   END: "Kết thúc ca",
   CANCEL: "Hủy ca",
   OCCUPIED: "Có khách",
-  AVAILABLE: "Sẵn sàng",
-  BLOCKED: "Bảo trì",
-  IN_PROGRESS: "Đang thực hiện",
-  ASSIGNED: "Đã giao",
   ACCEPTED: "Đã nhận",
   PENDING_ASSIGNMENT: "Chờ phân công",
-  PENDING_ACCEPTANCE: "Chờ nhận",
-  PENDING_INSPECTION: "Chờ kiểm tra",
-  PENDING_REINSPECTION: "Chờ kiểm tra lại",
   PENDING_CONCLUSION: "Chờ kết luận",
   REWORK_REQUIRED: "Cần làm lại",
   COMPLETED: "Hoàn thành",
@@ -190,21 +179,19 @@ const labels: Record<string, string> = {
   PENDING_VERIFICATION: "Chờ xác nhận",
   RESOLVED: "Đã xử lý",
   DRAFT: "Bản nháp",
-  PENDING_APPROVAL: "Chờ duyệt",
   APPROVED: "Đã duyệt",
   POSTED: "Đã ghi sổ",
   PASSED: "Đạt",
   FAILED: "Không đạt",
-  REJECTED: "Từ chối",
-  SUBMITTED: "Đã gửi",
   REQUESTED: "Đã yêu cầu",
   NEEDS_INFORMATION: "Cần bổ sung",
-  PARTIALLY_ISSUED: "Đã cấp một phần",
   FULLY_ISSUED: "Đã cấp đủ",
   PARTIALLY_RECEIVED: "Đã nhận một phần",
   FULLY_RECEIVED: "Đã nhận đủ",
   RECEIVED: "Đã nhận",
+  PREPARING: "Đang chuẩn bị xuất kho",
   IN_TRANSIT: "Đang chuyển",
+  REVERSED: "Đã đảo giao dịch",
   COUNTED: "Đã kiểm đếm",
   REMAINDER_CLOSED: "Đã đóng phần còn lại",
   DERIVED: "Đã tạo chứng từ liên kết",
@@ -212,7 +199,7 @@ const labels: Record<string, string> = {
   APPROVE: "Đã duyệt",
   COUNT: "Đã kiểm đếm",
 };
-export const label = (s: string) => labels[s] || s;
+export const label = (s: string) => statusLabels[statusKey(s)] || labels[s] || s;
 export const personName = (name?: string, id?: number) =>
   name?.trim() || (id ? `Chưa có tên nhân viên (mã ${id})` : "Chưa rõ người thực hiện");
 export const itemName = (name?: string, code?: string, id?: number) => {

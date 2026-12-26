@@ -346,7 +346,7 @@ export default function Insights({
                           }
                           const d = await api(`work/${r.workId}`);
                           if (
-                            d.events?.some(
+                            d.isRoomIssue ?? d.events?.some(
                               (e: Row) =>
                                 e.fields.eventType === "ROOM_ISSUE_REPORTED",
                             )
@@ -373,9 +373,10 @@ export default function Insights({
                         setError("");
                         try {
                           const detail = await api(`documents/${r.documentId}`);
-                          await openNotification(r, detail.document.fields.kind === "MATERIAL_REQUEST"
+                          const kind = detail.document.fields.kind;
+                          await openNotification(r, kind === "MATERIAL_REQUEST"
                             ? `requests?tab=materials&kind=MATERIAL_REQUEST&id=${r.documentId}`
-                            : `documents?kind=${encodeURIComponent(detail.document.fields.kind)}&id=${r.documentId}`);
+                            : `documents?kind=${encodeURIComponent(kind)}&id=${r.documentId}${kind === "TRANSFER_REQUEST" ? "&transfer=1" : ""}`);
                         } catch (e) {
                           setError(message(e));
                         } finally {

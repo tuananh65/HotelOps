@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import ReceiptCreateForm from "./receipt-create-form";
 import { useAuth } from "./auth";
 import { action, type Row } from "./api";
+import { calendarDate } from "./date-display";
 import { ConfirmationActions, State, useQuery } from "./ui";
 import { documentNames, documentNumber } from "./inventory-document-model";
 
@@ -33,13 +34,25 @@ export default function InventoryDocumentForm({
     form.line?.itemId || options.items[0]?.itemId || 0,
   );
   const [quantity, setQuantity] = useState(String(form.line?.actualQty ?? 1));
-  const [warehouseId, setWarehouse] = useState(
+  const [selectedWarehouse, setWarehouse] = useState(
     doc?.sourceWarehouseId ||
       doc?.destinationWarehouseId ||
       options.warehouses[0]?.warehouseId ||
       0,
   );
-  const stock = useQuery<Row[]>(`insights/stock?branchId=${branch}`);
+  const receivingTransfer =
+    form.type === "derive" && form.target === "TRANSFER_RECEIPT";
+  const warehouseId = receivingTransfer
+    ? doc?.destinationWarehouseId
+    : selectedWarehouse;
+  const stockBranch = receivingTransfer
+    ? doc?.destinationBranchId ?? doc?.branchId
+    : branch;
+  const stock = useQuery<Row[]>(
+    stockBranch && (!receivingTransfer || warehouseId)
+      ? `insights/stock?branchId=${stockBranch}`
+      : null,
+  );
   const [quantities, setQuantities] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       (context?.lines || []).map((l: Row) => [
@@ -144,8 +157,17 @@ export default function InventoryDocumentForm({
     );
   if (form.type === "derive") {
     const target = form.target!;
+    const balances =
+      receivingTransfer && (stock.loading || stock.error) ? undefined : stock.data;
     const eligible =
       context?.lines.filter((l: Row) => l.remaining[target] > 0) || [];
+    const incomingByItem = new Map<number, number>();
+    if (receivingTransfer) {
+      for (const line of lines) {
+        const incoming = Number(quantities[line.lineId] || 0) * line.conversionFactor;
+        incomingByItem.set(line.itemId, (incomingByItem.get(line.itemId) ?? 0) + incoming);
+      }
+    }
     const invalid =
       !eligible.some((l: Row) => Number(quantities[l.lineId]) > 0) ||
       eligible.some(
@@ -195,17 +217,17 @@ export default function InventoryDocumentForm({
         {eligible.map((l: Row) => {
           const source = lines.find((s) => s.lineId === l.lineId)!;
           const current =
-            stock.data?.find(
+            balances?.find(
               (s) =>
                 s.warehouseId === Number(warehouseId) &&
                 s.itemId === source.itemId,
-            )?.baseQty ?? (stock.data ? 0 : null);
+            )?.baseQty ?? (balances && !receivingTransfer ? 0 : null);
+          const change = incomingByItem.get(source.itemId) ??
+            Number(quantities[l.lineId]) * source.conversionFactor;
           const predicted =
             current === null
               ? null
-              : current +
-                Number(quantities[l.lineId]) *
-                  source.conversionFactor *
+              : current + change *
                   (target === "ISSUE" || target === "TRANSFER"
                     ? -1
                     : target === "ADJUSTMENT"
@@ -226,6 +248,11 @@ export default function InventoryDocumentForm({
                   {current !== null
                     ? ` · Tồn cơ sở: ${current} → ${predicted}`
                     : ""}
+                  {receivingTransfer &&
+                    current === null &&
+                    (stock.loading
+                      ? " · Đang tải tồn kho nhận…"
+                      : " · Chưa có dữ liệu tồn kho nhận.")}
                 </small>
                 <input
                   type="number"
@@ -414,7 +441,7 @@ export default function InventoryDocumentForm({
               return (
                 <p key={line.lineId}>
                   {info?.name} · {line.actualQty} {info?.unit}
-                  {actualKind === "RECEIPT" && line.expiresOn && ` · Hạn sử dụng: ${line.expiresOn}`}
+                  {actualKind === "RECEIPT" && line.expiresOn && ` · Hạn sử dụng: ${calendarDate(line.expiresOn)}`}
                   {info?.balance != null &&
                   !["REVERSAL", "ADJUSTMENT"].includes(actualKind)
                     ? ` · Tồn cơ sở: ${info.balance} → ${info.balance + delta}`

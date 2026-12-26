@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, ApiError, message, type Row } from "./api";
 import { AlertPopup } from "./alert-popup";
+import { calendarDate } from "./date-display";
 
 export default function BatchAdjustment({
   document,
@@ -99,7 +100,7 @@ export default function BatchAdjustment({
               .filter((b: Row) => b.itemId === l.itemId)
               .map((b: Row) => (
                 <label key={b.batchId}>
-                  {b.lotNumber} · Hạn: {b.expiresOn || "Chưa xác minh"} · Còn:{" "}
+                  {b.lotNumber} · Hạn: {calendarDate(b.expiresOn) || "Chưa xác minh"} · Còn:{" "}
                   {b.available}
                   <input
                     name={`qty-${l.lineId}-${b.batchId}`}

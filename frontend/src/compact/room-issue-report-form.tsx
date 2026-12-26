@@ -164,7 +164,7 @@ export default function RoomIssueReportForm({
           <>
             {!missing && !supervisorAsset && (
               <p className="room-report-guidance">
-                Phòng sẽ bị chặn khi gửi báo cáo. Giám sát kiểm tra lại sau khi khắc phục.
+                Phòng sẽ bị chặn khi gửi báo cáo. Với sự cố cần sửa chữa, trưởng đội bảo trì xác nhận kết quả sửa thành công.
               </p>
             )}
             {general ? (

@@ -3,7 +3,7 @@ import { api, fields, message, type Row } from "./api";
 import { useAuth } from "./auth";
 import { AlertPopup } from "./alert-popup";
 import { Badge, Dialog, State, useQuery } from "./ui";
-
+import "./room-allocation.css";
 
 export default function RoomAllocation({
   branch,
@@ -61,10 +61,6 @@ export default function RoomAllocation({
         if (!pending) close();
       }}
     >
-      <p>
-        Chọn vật tư tái sử dụng từ danh mục kho. Hệ thống kiểm tra phân loại và
-        số lượng. Khi Thủ kho duyệt từng phiếu, hệ thống xuất kho cho phòng tương ứng.
-      </p>
       {result !== null ? (
         <div role="status">
           <p>
@@ -171,22 +167,25 @@ export default function RoomAllocation({
                 Chọn các phòng đang hiển thị
               </button>
               <p>Đã chọn {rooms.length} phòng; giữ các phòng đã chọn khi đổi bộ lọc.</p>
-              {visibleRooms.map((room: Row) => (
-                <label key={room.roomId}>
-                  <input
-                    type="checkbox"
-                    checked={rooms.includes(room.roomId)}
-                    onChange={(e) =>
-                      setRooms((old) =>
-                        e.target.checked
-                          ? [...old, room.roomId]
-                          : old.filter((id) => id !== room.roomId),
-                      )
-                    }
-                  />
-                  Phòng {room.code}
-                </label>
-              ))}
+              <div className="room-allocation-rooms">
+                {visibleRooms.map((room: Row) => (
+                  <label key={room.roomId}>
+                    <input
+                      type="checkbox"
+                      checked={rooms.includes(room.roomId)}
+                      onChange={(e) => {
+                        const checked = e.currentTarget.checked;
+                        setRooms((old) =>
+                          checked
+                            ? [...old, room.roomId]
+                            : old.filter((id) => id !== room.roomId),
+                        );
+                      }}
+                    />
+                    Phòng {room.code}
+                  </label>
+                ))}
+              </div>
             </fieldset>
             <button
               className="primary"

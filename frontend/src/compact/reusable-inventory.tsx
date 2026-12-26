@@ -4,6 +4,7 @@ import { useAuth } from "./auth";
 import { Badge, Dialog, Pager, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import { documentItemName } from "./inventory-document-model";
+import { calendarDate } from "./date-display";
 
 const labels: Record<string, string> = {
   READY: "Sẵn sàng",
@@ -236,7 +237,7 @@ export default function ReusableInventory({
                             )
                             .map((p: Row) => (
                               <small key={p.itemId}>
-                                Hạn kiểm tra tồn kho nội bộ: {p.deadline}
+                                Hạn kiểm tra tồn kho nội bộ: {calendarDate(p.deadline)}
                                 {p.overdue ? " · Quá hạn, chờ đối soát" : ""}
                               </small>
                             ))}

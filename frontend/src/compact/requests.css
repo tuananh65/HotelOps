@@ -104,6 +104,26 @@
   background: var(--tint);
   gap: 4px;
 }
+.request-shift-hint {
+  display: none;
+  flex-basis: 100%;
+  gap: 6px;
+  align-items: flex-start;
+  color: var(--ink);
+  font-size: 13px;
+}
+.request-tabs:has(button[data-shift-blocked="true"]) + .request-shift-hint {
+  display: flex;
+}
+.request-shift-hint svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+@media (min-width: 761px) {
+  .request-shift-hint {
+    order: 1;
+  }
+}
 .request-tabs button {
   display: inline-flex;
   align-items: center;

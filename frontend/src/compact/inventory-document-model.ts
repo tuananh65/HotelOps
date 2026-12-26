@@ -1,3 +1,5 @@
+import type { Row } from "./api";
+
 export const documentNames: Record<string, string> = {
   RECEIPT: "Nhập kho",
   ISSUE: "Xuất kho",
@@ -26,7 +28,29 @@ export function documentItemName(...sources: (Record<string, any> | undefined)[]
   return "Chưa có tên vật tư";
 }
 
+export function materialRequestProgress(status: string, lines: Row[], fulfillment: Row[]) {
+  const byLine = new Map(fulfillment.map(row => [row.lineId, row]));
+  const progress = new Map<number, { issued: number; remaining: number }>();
+  for (const line of lines) {
+    const row = byLine.get(line.lineId);
+    const factor = line.conversionFactor ?? row?.conversionFactor ?? 1;
+    const issued = (row?.issuedBaseQty ?? 0) / factor;
+    // The warehouse view measures the approved balance, which is zero before approval.
+    const remaining = status === "PENDING_APPROVAL"
+      ? Math.max(0, (line.requestedQty ?? line.actualQty ?? row?.requestedQty ?? 0) - issued)
+      : (row?.missingBaseQty ?? 0) / factor;
+    progress.set(line.lineId, { issued, remaining });
+  }
+  return progress;
+}
+
 export const documentTitle = (doc: Record<string, any>) => {
+  if (["TRANSFER_REQUEST", "TRANSFER", "TRANSFER_RECEIPT"].includes(doc.kind))
+    return [
+      `${documentNames[doc.kind]} ${documentNumber(doc)}`,
+      [doc.sourceWarehouse, doc.destinationWarehouse].filter(Boolean).join(" → "),
+      doc.creator,
+    ].filter(Boolean).join(" · ");
   if (doc.kind === "RECEIPT")
     return [documentNames.RECEIPT, documentNumber(doc), doc.supplierName || doc.reason].filter(Boolean).join(" · ");
   if (doc.kind === "MATERIAL_REQUEST" && doc.requester)

@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError, message, type Row } from "./api";
 import { calendarDate } from "./date-display";
 import { Dialog } from "./ui";
-import { monthDates, shiftTime, weekDates } from "./workday-scheduling";
+import {
+  monthDates,
+  scheduleLabels,
+  shiftTime,
+  weekDates,
+} from "./workday-scheduling";
 
 const maxCancellations = 3100;
 
@@ -86,6 +91,7 @@ export default function WorkdayCancellation({
   }, [branch, range, revision]);
 
   const byShift = new Map(shifts.map((shift) => [shift.shiftId, shift]));
+  const labels = scheduleLabels(shifts);
   const eligible = (rows ?? []).filter(
     (row) =>
       byShift.has(row.shiftId) &&
@@ -196,7 +202,7 @@ export default function WorkdayCancellation({
                 <option value="">Tất cả ca</option>
                 {shifts.map((shift) => (
                   <option key={shift.shiftId} value={shift.shiftId}>
-                    {shift.name}
+                    {labels.get(shift.shiftId)}
                   </option>
                 ))}
               </select>

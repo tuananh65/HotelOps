@@ -1,7 +1,7 @@
 import Transfers from "./transfers";
 import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
-import { documentNames, documentItemName } from "./inventory-document-model";
-import MaterialRequestHistory from "./material-request-history";
+import { documentNames, documentItemName, documentTitle, materialRequestProgress } from "./inventory-document-model";
+import MaterialRequestHistory, { MaterialRejection } from "./material-request-history";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
 import MaterialRequestDecision from "./material-request-decision";
 import InitialIssue, { initialIssueLabel } from "./initial-issue";
@@ -60,13 +60,16 @@ const types = [
   ["ADJUSTMENT", "Điều chỉnh", "INVENTORY_VIEW", "STOCK_ADJUST_POST"],
   ["REVERSAL", "Đảo chứng từ", "INVENTORY_VIEW", "STOCK_REVERSE"],
 ];
-export default function Documents(props: {
+type DocumentListProps = {
   materialOnly?: boolean;
+  allowMaterialRequest?: boolean;
   readScope?: number;
   historyTitle?: boolean;
-}) {
-  const transfer =
-    new URLSearchParams(location.hash.split("?")[1]).get("transfer") === "1";
+};
+export default function Documents(props: DocumentListProps) {
+  const params = new URLSearchParams(location.hash.split("?")[1]);
+  const transfer = params.get("transfer") === "1" ||
+    (params.get("kind") === "TRANSFER_REQUEST" && !!params.get("id"));
   return transfer && props.readScope === undefined && !props.materialOnly ? (
     <Transfers />
   ) : (
@@ -75,13 +78,10 @@ export default function Documents(props: {
 }
 function DocumentList({
   materialOnly = false,
+  allowMaterialRequest = false,
   readScope,
   historyTitle = false,
-}: {
-  materialOnly?: boolean;
-  readScope?: number;
-  historyTitle?: boolean;
-}) {
+}: DocumentListProps) {
   const [roomAllocation, setRoomAllocation] = useState(false);
   const { branch, can, profile } = useAuth(),
     roomCreator = profile.roles.some(r => r.branchId === branch && (r.code === "OPERATION_MANAGER" && can("MR_VIEW") || r.code === "HOUSEKEEPING_SUPERVISOR" && can("CLEANING_ASSIGN"))),
@@ -126,16 +126,26 @@ function DocumentList({
   const doc = detail.data?.document.fields,
     genericWrite = can(visible.find((t) => t[0] === kind)?.[3] || ""),
     write = genericWrite || kind === "MATERIAL_REQUEST" && roomCreator && !!doc?.receivingRoomId;
+  const canCreate = readScope === undefined && genericWrite;
+  const canCreateStockDocument =
+    canCreate && can("INVENTORY_VIEW", false) &&
+    types.some(([, , view, create]) => view === "INVENTORY_VIEW" && can(create, false));
+  const showCreateForm = creating && (
+    canCreateStockDocument || (canCreate && kind === "MATERIAL_REQUEST" && allowMaterialRequest)
+  );
   const roomOptions = useQuery(kind === "MATERIAL_REQUEST" && roomCreator && doc?.receivingRoomId
     ? `documents/room-allocation/options?branchId=${branch}` : null);
   const lineItems = roomOptions.data?.items ?? options.data?.items ?? [];
   const documentLines = fields(detail.data?.lines);
   const initial = readScope === undefined && doc?.kind === "MATERIAL_REQUEST" && doc.branchId === branch && detail.data?.inventory?.isInitial === true;
   const fulfillment = fields(detail.data?.fulfillment);
-  const showFulfillment = materialOnly && fulfillment.length > 0;
+  const progress = materialOnly && doc?.kind === "MATERIAL_REQUEST" &&
+    (fulfillment.length > 0 || doc.status === "PENDING_APPROVAL")
+    ? materialRequestProgress(doc.status, documentLines, fulfillment)
+    : null;
   const materialLines = detail.data?.inventory?.lines ?? detail.data?.history?.lines;
   const maintenanceSources = useQuery<Page>(
-    creating && kind === "MATERIAL_REQUEST" && can("MAINTENANCE_VIEW")
+    showCreateForm && kind === "MATERIAL_REQUEST" && can("MAINTENANCE_VIEW")
       ? `work?branchId=${branch}&kind=MAINTENANCE&assignedToMe=true&pageSize=100`
       : null,
   );
@@ -267,7 +277,7 @@ function DocumentList({
         )}
       <PageToolbar
         actions={
-          genericWrite && (
+          canCreateStockDocument && (
             <button
               className="primary"
               onClick={() => {
@@ -400,7 +410,8 @@ function DocumentList({
               {fields(query.data?.items).map((d) => (
                 <tr key={d.documentId}>
                   <td data-label="Chứng từ">
-                    {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> : <strong>#{d.documentId}</strong>}
+                    {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> :
+                      <strong>{d.kind.startsWith("TRANSFER") ? documentTitle(d) : `#${d.documentId}`}</strong>}
                     <small>
                       {detailText(d.supplierName) ||
                         detailText(d.reason) ||
@@ -414,12 +425,16 @@ function DocumentList({
                     </td>
                   )}
                   <td data-label="Trạng thái">
-                    <Badge value={d.status} text={initialIssueLabel(d)} />
+                    <Badge value={d.workflowStatus || d.status} text={initialIssueLabel(d)} />
                   </td>
                   <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
                   <td data-label="Thao tác">
                     <button
                       onClick={() => {
+                        if (d.kind === "TRANSFER_REQUEST" && readScope === undefined) {
+                          location.hash = `documents?kind=TRANSFER_REQUEST&id=${d.documentId}&transfer=1`;
+                          return;
+                        }
                         setId(d.documentId);
                         setCommand("");
                         setAdding(false);
@@ -437,7 +452,7 @@ function DocumentList({
         {!query.data?.total && <Empty />}
         <Pager page={page} total={query.data?.total || 0} onPage={setPage} />
       </State>
-      {creating && genericWrite && (
+      {showCreateForm && (
         <Dialog
           title="Tạo chứng từ"
           close={() => {
@@ -600,7 +615,7 @@ function DocumentList({
             {doc && (
               <>
                 <div className="status-actions">
-                  <Badge value={doc.status} />
+                  <Badge value={doc.workflowStatus || doc.status} />
                   {kind === "MATERIAL_REQUEST" && readScope === undefined && <ConfirmPersonalIssue key={doc.documentId} doc={doc} linen={detail.data?.inventory?.isLinenSupply === true} allowed={detail.data?.inventory?.canConfirmIssue === true} saved={() => { bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                   {actions.map(([a, n]) => (
                     <button
@@ -616,15 +631,15 @@ function DocumentList({
                     </button>
                   ))}
                 </div>
-                {doc.status === "REJECTED" && detail.data?.history?.events?.filter((event: Row) => event.eventType === "REJECT").slice(-1)
-                  .map((event: Row) => <p key={event.documentEventId}>{[event.actor ? `Thủ kho ${event.actor} từ chối` : "Thủ kho từ chối", timestamp(event.occurredAt), event.reason].filter(Boolean).join(" · ")}</p>)}
+                {doc.status === "REJECTED" && <MaterialRejection history={detail.data?.history} />}
                 <div className="table-scroll">
                   <table className="document-quantities">
                     <thead>
                       <tr>
                         <th>Vật tư</th>
-                        <th>Số lượng</th>
-                        {showFulfillment && (
+                        <th>{doc.kind === "TRANSFER_REQUEST" ? "Đề nghị" : "Số lượng"}</th>
+                        {doc.kind === "TRANSFER_REQUEST" && <th>Được duyệt</th>}
+                        {progress && (
                           <>
                             <th>Đã cấp</th>
                             <th>Còn thiếu</th>
@@ -641,22 +656,19 @@ function DocumentList({
                               lineItems.find((i: Row) => i.itemId === l.itemId),
                             )}
                           </td>
-                          <td data-label="Số lượng">
-                            {doc.kind === "MATERIAL_REQUEST"
+                          <td data-label={doc.kind === "TRANSFER_REQUEST" ? "Đề nghị" : "Số lượng"}>
+                            {["MATERIAL_REQUEST", "TRANSFER_REQUEST"].includes(doc.kind)
                               ? l.requestedQty ?? l.actualQty
                               : l.actualQty}
                           </td>
-                          {showFulfillment && (
+                          {doc.kind === "TRANSFER_REQUEST" && <td data-label="Được duyệt">{l.approvedQty ?? "—"}</td>}
+                          {progress && (
                             <>
                               <td data-label="Đã cấp">
-                                {fulfillment.find(
-                                  (f) => f.lineId === l.lineId,
-                                )?.issuedBaseQty}
+                                {progress.get(l.lineId)?.issued}
                               </td>
                               <td data-label="Còn thiếu">
-                                {fulfillment.find(
-                                  (f) => f.lineId === l.lineId,
-                                )?.missingBaseQty}
+                                {progress.get(l.lineId)?.remaining}
                               </td>
                             </>
                           )}

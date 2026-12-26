@@ -463,9 +463,6 @@ export default function WorkdaySettings({
                   </option>
                 ))}
               </select>
-              {!editor.departmentId && (
-                <small>Chọn bộ phận trước khi chọn đối tượng.</small>
-              )}
               {editor.departmentId &&
                 !roleOptions.length &&
                 !editor.hasHistory && (
@@ -519,18 +516,11 @@ export default function WorkdaySettings({
               />
               Đang dùng
             </label>
-            {fixedCycle ? (
+            {!fixedCycle && editor.hasHistory && (
               <p>
-                Giữ đủ ba ca 8 giờ liên tiếp. Bạn có thể sửa tên và sức chứa của
-                ca.
+                Đã có phân công; bộ phận, đối tượng và giờ được khóa để giữ
+                lịch sử.
               </p>
-            ) : (
-              editor.hasHistory && (
-                <p>
-                  Đã có phân công; bộ phận, đối tượng và giờ được khóa để giữ
-                  lịch sử.
-                </p>
-              )
             )}
             <button className="primary" disabled={pending}>
               Lưu ca

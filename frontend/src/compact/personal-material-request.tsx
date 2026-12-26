@@ -9,7 +9,7 @@ import { documentNumber } from "./inventory-document-model";
 import { materialRequestFormOpened } from "./shift-reminders";
 import "./personal-material-request.css";
 
-const purposes: Record<string,string> = { PERSONAL: "Vật tư cá nhân", LINEN: "Đồ vải · yêu cầu phối hợp", ROOM: "Cấp đồ dùng phòng" };
+const purposes: Record<string,string> = { PERSONAL: "Vật tư cá nhân", LINEN: "Đồ vải", ROOM: "Cấp đồ dùng phòng" };
 
 const cleaningKitGroup = { order: 0, label: "Dụng cụ vệ sinh" };
 const kitGroups: Record<string, { order: number; label: string }> = {
@@ -63,6 +63,16 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
   const hasRoom = !initial && chosen.some(i => i.purpose === "ROOM");
   const roomOptions = useQuery(permitted && hasRoom ? `requests/materials/rooms?branchId=${branch}` : null, revision, false);
   if (!permitted) return <Dialog title="Vật tư cá nhân" close={close}><p>Chức năng yêu cầu đầu và giữa ca dành cho nhân viên buồng phòng đủ quyền. Kỹ thuật viên yêu cầu vật tư tại công việc bảo trì được giao.</p></Dialog>;
+  const title = initial ? "Yêu cầu vật tư đầu ca" : "Bổ sung vật tư giữa ca";
+  if (options.error) {
+    const outsideShift = options.error instanceof ApiError && options.error.code === "ACTIVE_SHIFT_REQUIRED";
+    return <Dialog title={title} close={close}>
+      <p role="alert">{outsideShift
+        ? "Bạn cần được phân ca và đang trong giờ ca buồng phòng tại chi nhánh này để yêu cầu vật tư."
+        : message(options.error)}</p>
+      <button type="button" onClick={() => refresh(n => n + 1)}>Thử lại</button>
+    </Dialog>;
+  }
   if (results.length) {
     const finish = () => saved(results.find(g => g.documentId)?.documentId || 0);
     return <Dialog title="Đã gửi yêu cầu vật tư" close={finish}>
@@ -70,9 +80,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
         {results.map(g => <p key={g.purpose}>
           {initial && results.length === 1 ? "Vật tư đầu ca" : purposes[g.purpose]} · <strong>{g.documentId ? documentNumber(g) : `#${g.id}`}</strong>{" "}
           <Badge value={g.status || (g.documentId ? "PENDING_APPROVAL" : "SUBMITTED")} />{" "}
-          <a onClick={finish} href={g.documentId
-            ? `#documents?kind=MATERIAL_REQUEST&id=${g.documentId}`
-            : `#requests?tab=ordinary&kind=INTERNAL_REQUEST&id=${g.id}`}>Xem phiếu</a>
+          {g.documentId && <a onClick={finish} href={`#documents?kind=MATERIAL_REQUEST&id=${g.documentId}`}>Xem phiếu</a>}
         </p>)}
       </section>
     </Dialog>;
@@ -103,9 +111,9 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
   const contextValid = (!hasLinen || !!linenRecipients.some((u: Row) => String(u.userId) === linenRecipient)) && (!hasRoom || !!roomOptions.data?.some((r: Row) => String(r.workId) === roomWork) && !roomOptions.loading && !roomOptions.error);
   const canSubmit = !invalidSelection && !pending && !options.loading && !options.error && !!options.data &&
     (submitted || (initial ? !!kit && !kit.warnings?.length && !kit.pendingDocumentId && required.length > 0 && contextValid : chosen.length > 0 && contextValid));
-  return <Dialog title={initial ? "Yêu cầu vật tư đầu ca" : "Bổ sung vật tư giữa ca"} close={() => { if (!locked.current) close(); }}>
+  return <Dialog title={title} close={() => { if (!locked.current) close(); }}>
     <div className="personal-material-form">
-      <State {...options} retry={() => refresh(n => n + 1)}>
+      <State {...options}>
         {options.data && <p className="personal-material-duty"><strong>{options.data.shiftName}</strong> · {calendarDate(options.data.workDate)}</p>}
         <form onSubmit={async event => {
           event.preventDefault();
@@ -192,7 +200,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
             {linenTypeControl}
             {hasLinen && <label>Người nhận yêu cầu đồ vải<select required value={linenRecipient} onChange={e => setLinenRecipient(e.target.value)}><option value="">Chọn thủ kho đang trong ca</option>{linenRecipients.map((u: Row) => <option key={u.userId} value={u.userId}>{u.fullName}</option>)}</select></label>}
             {hasRoom && <State {...roomOptions} retry={() => refresh(n => n + 1)}><label>Phòng thuộc công việc được giao<select required value={roomWork} onChange={e => setRoomWork(e.target.value)}><option value="">Chọn công việc/phòng</option>{roomOptions.data?.map((r: Row) => <option key={r.workId} value={r.workId}>Phòng {r.code} · #{r.workId}</option>)}</select></label><small>Gửi thẳng hàng đợi thủ kho duyệt và xuất vào phòng.</small>{!roomOptions.loading && !roomOptions.error && !roomOptions.data?.length && <p>Chưa có công việc/phòng được giao hợp lệ trong ca.</p>}</State>}
-            {hasLinen && <p role="status">Đồ vải là yêu cầu phối hợp với thủ kho; hoàn tất yêu cầu chưa xác nhận bàn giao vật lý.</p>}
+            {hasLinen && <p role="status">Thủ kho duyệt và cấp đồ vải theo phiếu. Xác nhận số lượng khi nhận đồ.</p>}
             {invalidSelection && <p role="alert">Một vật tư đã chọn không còn khả dụng. Bỏ lựa chọn hoặc tải lại vật tư trước khi gửi.</p>}
             <label>Lý do yêu cầu<textarea required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)}/></label>
           </fieldset>}

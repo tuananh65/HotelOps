@@ -116,8 +116,8 @@ export default function Assets({
   );
   const canReceiveHandover =
     asset?.isActive &&
-    pendingHandover?.handoverStatus === "PENDING" &&
-    pendingHandover.toUserId === profile.user.fields.userId &&
+    (detail.data?.canReceiveHandover ??
+      (pendingHandover?.handoverStatus === "PENDING" && pendingHandover.toUserId === profile.user.fields.userId)) &&
     readScope === undefined;
   const [nextCondition, setNextCondition] = useState("");
   const reportingDamage = command === "condition" && nextCondition === "FAULTY" && !!asset?.roomId;

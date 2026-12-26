@@ -3,22 +3,43 @@ import { useAuth } from "./auth";
 import { useQuery } from "./ui";
 import { usePagedRows } from "./use-paged-rows";
 import { linenCoordinationIndex, materialRequestInboxRow } from "./material-request-inbox";
+import { documentNumber } from "./inventory-document-model";
+import { matchesDocumentNumber, searchText } from "./inventory-search";
+
+export function useTransferReviewAccess() {
+  const { branch, profile, can } = useAuth();
+  return (
+    profile.roles.some((r) => r.code === "OPERATION_MANAGER" && r.branchId === branch) &&
+    !profile.roles.some((r) => r.code === "OWNER" && (r.branchId === null || r.branchId === branch)) &&
+    can("INVENTORY_VIEW", false) &&
+    can("TRANSFER_REQUEST_APPROVE", false)
+  );
+}
 
 /** Read-only projection: decisions still use each domain's transactional workflow. */
 export function useDomainRequests(
   revision: number,
   queue: string,
   search: string,
+  reviewTransfers: boolean,
 ) {
   const { branch, profile, can } = useAuth();
   const role = (code: string) =>
     profile.roles.some((r) => r.code === code && r.branchId === branch);
-  const writeOffAccess =
-    (role("STOREKEEPER") && can("STOCK_ISSUE_POST", false)) ||
-    role("OPERATION_MANAGER");
-  const replacementAccess =
-    role("OPERATION_MANAGER") && can("ASSET_MANAGE", false);
   const materialAccess = can("MR_VIEW");
+  const transferOnly = reviewTransfers && !can("IR_VIEW") && !materialAccess;
+  const writeOffAccess = !transferOnly && (
+    (role("STOREKEEPER") && can("STOCK_ISSUE_POST", false)) ||
+    role("OPERATION_MANAGER")
+  );
+  const replacementAccess =
+    !transferOnly && role("OPERATION_MANAGER") && can("ASSET_MANAGE", false);
+  const transfers = usePagedRows(
+    reviewTransfers
+      ? `documents?branchId=${branch}&kind=TRANSFER_REQUEST&status=PENDING_APPROVAL`
+      : null,
+    revision,
+  );
   const materialRequests = usePagedRows(
     materialAccess
       ? `documents?branchId=${branch}&kind=MATERIAL_REQUEST`
@@ -46,6 +67,25 @@ export function useDomainRequests(
       (r.branchId === branch || r.branchId === null),
   );
   const rows: Row[] = [
+    // Both branches can read the document. Only the issuing branch decides.
+    ...(transfers.data || [])
+      .filter((r) =>
+        r.branchId === branch && r.createdBy !== userId && r.status === "PENDING_APPROVAL",
+      )
+      .map((r) => ({
+        ...r,
+        requestKey: `transfer:${r.documentId}`,
+        domain: "transfers",
+        requestType: "TRANSFER_REQUEST",
+        title: [
+          documentNumber(r),
+          [r.sourceWarehouse, r.destinationWarehouse].filter(Boolean).join(" → "),
+        ].filter(Boolean).join(" · "),
+        createdByName: r.creator,
+        queueRole: "OPERATION_MANAGER",
+        updatedAt: r.updatedAt || r.createdAt,
+        actionable: true,
+      })),
     ...(materialRequests.data || []).map((document) =>
       materialRequestInboxRow(document, {
         userId,
@@ -122,14 +162,17 @@ export function useDomainRequests(
     })),
   ];
   const term = search.trim().toLocaleLowerCase("vi");
+  const transferTerm = searchText(search);
   return {
     isLinenCoordination: linenCoordinationIndex(materialRequests.data || []),
     loading:
+      transfers.loading ||
       writeOffs.loading ||
       replacements.loading ||
       missingAssets.loading ||
       materialRequests.loading,
     error:
+      transfers.error ||
       writeOffs.error ||
       replacements.error ||
       missingAssets.error ||
@@ -138,6 +181,9 @@ export function useDomainRequests(
       (r) =>
         (!term ||
           r.title.toLocaleLowerCase("vi").includes(term) ||
+          (r.domain === "transfers" &&
+            (matchesDocumentNumber(transferTerm, r.documentId, r.documentNo) ||
+              [r.title, r.creator, r.reason].some((value) => searchText(value).includes(transferTerm)))) ||
           (r.domain === "materials" &&
             (r.number?.toLocaleLowerCase("vi").includes(term) ||
              r.reason?.toLocaleLowerCase("vi").includes(term) ||
@@ -157,5 +203,6 @@ export function useDomainRequests(
     writeOffAccess,
     replacementAccess,
     materialAccess,
+    transferOnly,
   };
 }

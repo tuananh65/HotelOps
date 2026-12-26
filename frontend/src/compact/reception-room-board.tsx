@@ -110,7 +110,9 @@ export function StayDialog({
               </li>
             ))}
           </ul>
-          <button onClick={close}>Quay lại bảng phòng</button>
+          <button type="button" className="back-navigation" onClick={close}>
+            Quay lại bảng phòng
+          </button>
         </div>
       ) : (
         <>

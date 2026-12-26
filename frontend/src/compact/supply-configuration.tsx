@@ -5,6 +5,7 @@ import { Badge, Dialog, Empty, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import PageTitle from "./page-title";
 import InventoryLifecycle from "./inventory-lifecycle";
+import { matchesMaterial, searchText } from "./inventory-search";
 import PageToolbar from "./page-toolbar";
 import StatusSwitch from "./status-switch";
 import {
@@ -77,13 +78,12 @@ function ConfigurationBranch() {
   }
   // workspace/options already scopes active warehouses to the requested branch.
   const warehouses = options.data?.warehouses || [];
+  const term = searchText(search);
   const rows = (query.data || []).filter(
     (r) =>
       r.supplyGroup === group &&
       (!status || String(r.isActive) === status) &&
-      `${r.name} ${r.code}`
-        .toLocaleLowerCase("vi")
-        .includes(search.toLocaleLowerCase("vi")),
+      matchesMaterial(term, r.name, r.code),
   );
   return (
     <div className="supply-page">
@@ -245,9 +245,9 @@ function ConfigurationBranch() {
                       <small>{timestamp(row.updatedAt)}</small>
                       <small>
                         Người cập nhật:{" "}
-                        {row.updatedBy === profile.user.fields.userId
+                        {row.updatedByName || (row.updatedBy === profile.user.fields.userId
                           ? profile.user.fields.fullName || "Bạn"
-                          : `Nhân viên ${row.updatedBy}`}
+                          : "Chưa có thông tin")}
                       </small>
                     </td>
                     <td data-label="Trạng thái">

@@ -172,10 +172,6 @@ export default function HousekeepingChecklists({
                 <button onClick={() => edit(detail.data.template.fields)}>
                   Tạo phiên bản mới
                 </button>
-                <p>
-                  Mẫu đã công bố không thể sửa hoặc ngừng trực tiếp theo hợp
-                  đồng dữ liệu hiện hành.
-                </p>
               </>
             )}
           </State>

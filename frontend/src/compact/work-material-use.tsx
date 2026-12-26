@@ -8,7 +8,12 @@ import MaterialHandovers, { MaterialAction, MaterialReturns, RequestMaterialRetu
 type Materials = {
   branchId: number;
   items: { itemId: number; name: string; unit: string; categoryCode: string }[];
-  requests: { documentId: number; documentNo: string; status: string }[];
+  requests: {
+    documentId: number;
+    reason?: string;
+    status: string;
+    lines?: { lineId: number; name: string; quantity: number; unit: string }[];
+  }[];
   confirmed: boolean;
   holdings: { balanceId: number; itemId: number; itemName: string; available: number }[];
   requirements: { itemId: number; quantity: number }[];
@@ -100,7 +105,14 @@ export default function WorkMaterialUse({ workId, saved, requestOnly = false, ca
     {!requestOnly && <h3>Vật tư thực tế sử dụng</h3>}
     {query.data && <>
       <button type="button" onClick={() => setRequesting(true)}>Yêu cầu vật tư cho công việc</button>
-      {(query.data.requests || []).map(row => <p key={row.documentId}>Yêu cầu {row.documentNo} · <Badge value={row.status} /></p>)}
+      {(query.data.requests || []).map(row => (
+        <div key={row.documentId}>
+          <p>{row.reason?.trim() || "Yêu cầu vật tư công việc"} · <Badge value={row.status} /></p>
+          {!!row.lines?.length && <ul>{row.lines.map(line => (
+            <li key={line.lineId}>{line.name} · Yêu cầu {supplyQuantity(line.quantity)} {line.unit}</li>
+          ))}</ul>}
+        </div>
+      ))}
       {requesting && <MaintenanceRequest
         workId={workId}
         items={query.data.items ?? []}
@@ -142,7 +154,7 @@ export default function WorkMaterialUse({ workId, saved, requestOnly = false, ca
         <p>Nhập lượng đã dùng từ vật tư đã nhận, theo đơn vị cơ sở. Nếu không dùng vật tư, giữ lượng bằng 0 và xác nhận.</p>
         <fieldset disabled={pending || submitted}>
           {query.data.requirements.map(row => <label key={row.itemId}>
-            {query.data!.holdings.find(h => h.itemId === row.itemId)?.itemName || `Vật tư ${row.itemId}`} · Định mức {supplyQuantity(row.quantity)} · Còn dùng được tại phòng
+            {query.data!.holdings.find(h => h.itemId === row.itemId)?.itemName || query.data!.items.find(i => i.itemId === row.itemId)?.name || "Chưa có tên vật tư"} · Định mức {supplyQuantity(row.quantity)} · Còn dùng được tại phòng
             <input name={`room-${row.itemId}`} type="number" min="0" step="0.0001" value={values[`room-${row.itemId}`] ?? "0"} onChange={event => change(`room-${row.itemId}`, event.target.value)} required />
           </label>)}
           {query.data.holdings.map(row => <label key={row.balanceId}>

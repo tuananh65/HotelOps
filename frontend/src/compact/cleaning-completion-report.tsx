@@ -284,7 +284,7 @@ export default function CleaningCompletionReport({
             <p>
               {maintenanceOutcome === "unrepairable"
                 ? "Không thể sửa chữa: gửi ảnh và kết luận để trưởng đội xác nhận, sau đó chuyển quản lý vận hành xử lý thay thế."
-                : "Sửa chữa thành công: gửi trực tiếp kết quả lên hệ thống, không chờ trưởng đội duyệt hoàn thành."}
+                : "Gửi ảnh minh chứng kết quả sửa chữa. Với sự cố phòng, trưởng đội bảo trì xác nhận lần cuối để đóng sự cố."}
             </p>
           )}
           <label
@@ -488,20 +488,23 @@ export function EvidencePhoto({ file }: { file: Row }) {
   );
 }
 export function CleaningReportHistory({ detail, reviewing = false }: { detail: Row; reviewing?: boolean }) {
+  const work = detail.work?.fields ?? detail.work;
+  const cleaning = ["CLEANING", "REWORK"].includes(work?.kind);
   const photos: Row[] = (detail.attachments || [])
     .map((file: Row) => file.fields || file)
     .filter((file: Row) => ["image/png", "image/jpeg"].includes(file.mimeType));
-  const reports = fields(detail.events)
+  const submissions: Row[] = detail.completionReport ? [detail.completionReport] : fields(detail.events);
+  const reports = submissions
     .filter((event) =>
       ["COMPLETE", "MAINTENANCE_UNREPAIRABLE"].includes(event.eventType),
     )
     .map((event) => {
       let snapshot: Row = {};
       try {
-        snapshot =
+        snapshot = event.content ?? (
           typeof event.snapshotJson === "string"
             ? JSON.parse(event.snapshotJson)
-            : event.snapshotJson || {};
+            : event.snapshotJson || {});
       } catch {
         /* Legacy events may not contain a report snapshot. */
       }
@@ -526,7 +529,7 @@ export function CleaningReportHistory({ detail, reviewing = false }: { detail: R
       {reports
         .filter((report) => report.photos.length > 0 || report.materials)
         .map(({ event, photos: images, materials, execution }) => (
-          <section key={event.workEventId}>
+          <section key={event.workEventId ?? "current"}>
             <h4>
               {event.eventType === "MAINTENANCE_UNREPAIRABLE"
                 ? "Không thể sửa chữa"
@@ -545,7 +548,7 @@ export function CleaningReportHistory({ detail, reviewing = false }: { detail: R
                 )}
               </p>
             )}
-            {materials ? <MaterialReportRows materials={materials} compact={reviewing || !!detail.capabilities?.canRecordPaperInspection}/> : <p>Báo cáo này chưa ghi checklist vật tư.</p>}
+            {materials ? <MaterialReportRows materials={materials} compact={reviewing || !!detail.capabilities?.canRecordPaperInspection}/> : cleaning && <p>Báo cáo này chưa ghi checklist vật tư.</p>}
             <div className="cleaning-photo-grid">
               {images.map((file) => (
                 <EvidencePhoto key={file.attachmentId} file={file} />

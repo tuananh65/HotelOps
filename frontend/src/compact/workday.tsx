@@ -12,6 +12,7 @@ import {
   audienceKey,
   hoursText,
   housekeepingCycleRequired,
+  scheduleLabels,
   shiftConfigurationConflicts,
   protectedCycles,
   shiftAudiences,
@@ -72,7 +73,7 @@ function AssignmentStatus({
   const reason = `Ca ${calendarDate(block.workDate) || "trước"} ${message.reason}`;
   return (
     <span>
-      <Badge value="BLOCKED" text="Chưa vào ca" />
+      <Badge value="Chưa vào ca" />
       <br />
       {showGuidance ? `${reason}. ${message.guidance}` : <small>{reason}</small>}
     </span>
@@ -147,7 +148,10 @@ export default function Workday() {
   const visibleShifts = shifts.filter(
     (s: Row) => audienceKey(s) === selectedAudience,
   );
-  const shiftConflicts = data?.canManage ? shiftConfigurationConflicts(visibleShifts) : [];
+  const labels = scheduleLabels(visibleShifts);
+  const shiftConflicts = data?.canManage
+    ? shiftConfigurationConflicts(visibleShifts, labels)
+    : [];
   const incompleteHousekeepingCycle =
     data?.canManage &&
     visibleShifts[0]?.roleCode === "HK_STAFF" &&
@@ -434,7 +438,7 @@ export default function Workday() {
                     {visibleShifts.map((s: Row) => (
                       <tr key={s.shiftId}>
                         <th>
-                          <strong>{s.name}</strong>
+                          <strong>{labels.get(s.shiftId)}</strong>
                           {!s.isActive && (
                             <small>Đã ngừng sử dụng · chỉ xem lịch sử</small>
                           )}
@@ -442,7 +446,8 @@ export default function Workday() {
                             <small>Chỉ xem lịch sử · không phân công mới</small>
                           )}
                           <small>
-                            {time(s.startMinute)}–{time(s.endMinute)} ·{" "}
+                            {labels.get(s.shiftId) === s.name &&
+                              `${time(s.startMinute)}–${time(s.endMinute)} · `}
                             {hoursText(s.endMinute - s.startMinute)} ·{" "}
                             {s.capacity} người
                           </small>
@@ -500,7 +505,7 @@ export default function Workday() {
                                 occupied < s.capacity && (
                                   <button
                                     className="add-shift"
-                                    aria-label={`Phân ${s.name} ngày ${d}`}
+                                    aria-label={`Phân ${labels.get(s.shiftId)} ngày ${d}`}
                                     onClick={() => {
                                       setError("");
                                       setSlot({
@@ -600,9 +605,9 @@ export default function Workday() {
             openSettings();
           }}
           invalidate={() => bump((x) => x + 1)}
-          saved={(count) => {
+          saved={(count, skipped) => {
             setSlot(null);
-            setNotice(`Đã tạo ${count} lượt phân công.`);
+            setNotice(`Đã tạo ${count} lượt phân công. ${skipped}`.trim());
             bump((x) => x + 1);
           }}
         />
@@ -615,12 +620,9 @@ export default function Workday() {
           }}
         >
           <h3>{detail.fullName}</h3>
-          {(detail.floorPairLabel ||
-            data?.shifts?.some(
-              (s: Row) =>
-                s.shiftId === detail.shiftId &&
-                (s.requiresFloorPair || s.roleCode === "HK_STAFF"),
-            )) && (
+          {data?.shifts?.some(
+            (s: Row) => s.shiftId === detail.shiftId && s.roleCode === "HK_STAFF",
+          ) && (
             <p>
               Cặp tầng phụ trách:{" "}
               {detail.floorPairLabel || "Chưa ghi nhận tầng (lịch cũ)"}. Phạm vi

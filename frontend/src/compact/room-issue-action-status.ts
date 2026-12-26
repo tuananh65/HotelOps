@@ -23,7 +23,7 @@ export function roomIssueActionStatus(
     case "REQUEST_QUEUE_ROLE_REQUIRED":
     case "PERMISSION_DENIED":
       return queue
-        ? `Yêu cầu đang chờ ${queue} xử lý. Bạn vẫn có thể theo dõi chi tiết và lịch sử sự cố.`
+        ? `Sự cố đang chờ ${queue} xử lý.`
         : "Bạn có thể theo dõi sự cố nhưng chưa có quyền xử lý bước hiện tại.";
     case "USE_PARENT_REQUEST_WORKFLOW":
       return "Thao tác tiếp nhận được thực hiện tại yêu cầu sự cố gốc.";

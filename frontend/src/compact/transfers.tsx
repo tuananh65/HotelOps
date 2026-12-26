@@ -2,7 +2,7 @@
 import { api, fields, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
 import { matchesDocumentNumber, searchText } from "./inventory-search";
-import { documentNames, documentItemName } from "./inventory-document-model";
+import { documentTitle, documentItemName } from "./inventory-document-model";
 import { detailText } from "./detail-text";
 import {
   Badge,
@@ -23,6 +23,7 @@ const labels: Record<string, string> = {
   submit: "Gửi yêu cầu",
   approve: "Duyệt điều chuyển",
   reject: "Từ chối",
+  cancel: "Hủy đề nghị",
   post: "Xác nhận ghi sổ",
   line: "Thêm vật tư",
   TRANSFER: "Chuẩn bị xuất kho",
@@ -69,7 +70,8 @@ export default function Transfers() {
           ? r.destinationBranchId === branch
           : r.branchId === branch),
     )
-    .filter((r) => searchText(r.reason).includes(term) ||
+    .filter((r) => searchText(documentTitle(r)).includes(term) ||
+      searchText(r.reason).includes(term) ||
       matchesDocumentNumber(term, r.documentId, r.documentNo))
     .sort((a, b) =>
       sort === "oldest"
@@ -164,16 +166,23 @@ export default function Transfers() {
       setPending(false);
     }
   }
-  const actions: string[] = d
+  const workflowStatus = t?.workflowStatus || d?.workflowStatus || d?.status;
+  const supplying = branch === (t?.sourceBranchId ?? d?.branchId);
+  const receiving = branch === (t?.destinationBranchId ?? d?.destinationBranchId ?? d?.branchId);
+  const actions: string[] = d && t
     ? [
-        ...(t?.canSubmit && lines.length ? ["submit"] : []),
-        ...(t?.canApprove ? ["approve"] : []),
-        ...(t?.canReject ? ["reject"] : []),
-        ...(t?.canEdit ? ["line"] : []),
-        ...(inv?.canPost ? ["post"] : []),
-        ...(inv?.derivations || []).filter((x: string) =>
-          ["TRANSFER", "TRANSFER_RECEIPT"].includes(x),
-        ),
+        ...(receiving && t.canSubmit && lines.length ? ["submit"] : []),
+        ...(supplying && t.canApprove ? ["approve"] : []),
+        ...(supplying && t.canReject ? ["reject"] : []),
+        ...(receiving && t.canEdit ? ["line"] : []),
+        ...(receiving && t.canCancel ? ["cancel"] : []),
+        ...(branch === d.branchId && inv?.canPost ? ["post"] : []),
+        ...(inv?.derivations || []).filter((target: string) => {
+          if (["COMPLETED", "RECEIVED", "REVERSED", "CANCELLED"].includes(workflowStatus)) return false;
+          const allowed = (target === "TRANSFER" && supplying) ||
+            (target === "TRANSFER_RECEIPT" && receiving);
+          return allowed && inv.lines.some((line: Row) => line.remaining?.[target] > 0);
+        }),
       ]
     : [];
   return (
@@ -266,12 +275,12 @@ export default function Transfers() {
                         setError("");
                       }}
                     >
-                      {r.documentNo}
+                      {documentTitle(r)}
                     </button>
                     {r.reason && <small>{r.reason}</small>}
                   </td>
                   <td data-label="Trạng thái">
-                    <Badge value={r.status} />
+                    <Badge value={r.workflowStatus || r.status} />
                   </td>
                   <td data-label="Ngày tạo">{timestamp(r.createdAt)}</td>
                 </tr>
@@ -285,7 +294,7 @@ export default function Transfers() {
       </State>
       {!!id && (
         <Dialog
-          title={documentNames[d?.kind] || "Điều chuyển"}
+          title={d ? documentTitle(d) : "Điều chuyển"}
           className="room-drawer"
           close={() => !pending && setId(0)}
         >
@@ -293,7 +302,7 @@ export default function Transfers() {
             {d && (
               <>
                 <div className="request-actions status-actions">
-                  <Badge value={t?.workflowStatus || d.status} />
+                  <Badge value={workflowStatus} />
                   {actions.map((a) => (
                     <button key={a} onClick={() => open(a)}>
                       {labels[a]}
@@ -301,6 +310,8 @@ export default function Transfers() {
                   ))}
                 </div>
                 <dl className="inventory-context">
+                  {detailText(inv?.creator) && <><dt>Người tạo</dt><dd>{inv.creator}</dd></>}
+                  {detailText(inv?.approver) && <><dt>Người duyệt</dt><dd>{inv.approver}</dd></>}
                   {detailText(inv?.sourceWarehouse) && <><dt>Kho xuất</dt><dd>{inv.sourceWarehouse}</dd></>}
                   {detailText(inv?.destinationWarehouse) && <><dt>Kho nhận</dt><dd>{inv.destinationWarehouse}</dd></>}
                 </dl>
@@ -312,12 +323,14 @@ export default function Transfers() {
                       </strong>
                       <p>
                         Đề nghị: {l.requestedQty ?? l.actualQty}
-                        {" · "}Chứng từ này: {l.actualQty}
+                        {" · "}{d.kind === "TRANSFER_REQUEST"
+                          ? `Được duyệt: ${l.approvedQty ?? "—"}`
+                          : `Chứng từ này: ${l.actualQty}`}
                       </p>
                     </div>
                   ))}
                 </div>
-                <TransferProgress rows={t?.progress || []} />
+                <TransferProgress rows={t?.progress || []} request={d.kind === "TRANSFER_REQUEST"} />
                 {d.sourceDocumentId && (
                   <button onClick={() => setId(d.sourceDocumentId)}>
                     Mở chứng từ nguồn
@@ -326,9 +339,9 @@ export default function Transfers() {
                 {fields(t?.children || []).map((c) => (
                   <p key={c.documentId}>
                     <button onClick={() => setId(c.documentId)}>
-                      {documentNames[c.kind] || "Mở chứng từ liên quan"}
+                      {documentTitle(c)}
                     </button>{" "}
-                    <Badge value={c.status} />
+                    <Badge value={c.workflowStatus || c.status} />
                   </p>
                 ))}
               </>
@@ -383,7 +396,6 @@ export default function Transfers() {
                       ))}
                   </select>
                 </label>
-                <p>Tạo bản nháp, thêm vật tư rồi gửi cơ sở cung cấp duyệt.</p>
               </State>
             )}
             {command === "line" && (
@@ -452,10 +464,10 @@ export default function Transfers() {
             )}
             {command !== "line" && (
               <label>
-                {command === "reject" ? "Lý do từ chối" : "Ghi chú"}
+                {command === "reject" ? "Lý do từ chối" : command === "cancel" ? "Lý do hủy" : "Ghi chú"}
                 <textarea
                   name="reason"
-                  required
+                  required={command !== "approve"}
                   maxLength={2000}
                 />
               </label>

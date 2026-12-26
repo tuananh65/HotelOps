@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, message, type Row } from "./api";
-import { ConfirmationActions, Dialog } from "./ui";
+import { Badge, ConfirmationActions, Dialog } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import RoomIssues from "./room-issues";
 
@@ -30,15 +30,17 @@ export default function CleaningIncidents({
           <p>
             {issue.legacy
               ? "Sự cố theo hồ sơ gốc"
-              : issue.stage === "ROOM_ISSUE_REPORTED"
-                ? "Chờ giám sát kiểm tra và xác nhận"
-                : issue.stage === "ROOM_ISSUE_INSPECTION_REQUESTED" ||
-                    issue.readyForInspection
+              : issue.waitingForStore && issue.stage === "ROOM_ISSUE_REPORTED"
+                ? "Chờ kho cấp thay thế"
+              : ["ROOM_ISSUE_REPORTED", "ROOM_ISSUE_INSPECTION_REQUESTED",
+                  "ROOM_ISSUE_REPAIR_REVIEW", "ROOM_ISSUE_REPAIR_APPROVED"].includes(issue.stage)
+                ? <Badge value={issue.stage} />
+                : issue.readyForInspection
                   ? "Đã khắc phục — chờ kiểm tra thực tế"
                   : issue.status === "CLOSED"
-                    ? "Đã khắc phục và kiểm tra đạt"
+                    ? <Badge value="ROOM_ISSUE_INSPECTION_PASSED" />
                     : issue.status === "CANCELLED"
-                      ? "Báo cáo đã bị từ chối"
+                      ? <Badge value="ROOM_ISSUE_REJECTED" />
                       : issue.kind === "MISSING"
                         ? "Đã chuyển kho xử lý"
                         : "Đã chuyển kỹ thuật xử lý"}
@@ -48,7 +50,10 @@ export default function CleaningIncidents({
               Mở hồ sơ xử lý sự cố
             </a>
           )}
-          {canConfirm && issue.stage === "ROOM_ISSUE_REPORTED" && (
+          {canConfirm && issue.separateVerification && issue.stage === "ROOM_ISSUE_REPORTED" && (
+            <a className="button-link" href={`#room-issues?id=${issue.workId}`}>Xem sự cố cần xác minh độc lập</a>
+          )}
+          {canConfirm && !issue.separateVerification && !issue.waitingForStore && issue.stage === "ROOM_ISSUE_REPORTED" && (
             <button
               className="incident-action"
               onClick={() => {
@@ -114,10 +119,10 @@ export default function CleaningIncidents({
           >
             <p>{selected.title}</p>
             <p>
-              Xác nhận đã kiểm tra thực tế. Báo cáo này sẽ chuyển đến{" "}
+              Xác nhận đã kiểm tra thực tế.{" "}
               {selected.kind === "MISSING"
-                ? "Thủ kho để bổ sung vật dụng"
-                : "Trưởng đội bảo trì để xử lý thiết bị hỏng"}
+                ? "Báo cáo sẽ chuyển đến thủ kho để bổ sung vật dụng"
+                : "Hệ thống tự giao cho kỹ thuật viên phù hợp đang trực theo tầng. Nếu chưa có người phù hợp, trưởng đội bảo trì sẽ phân công"}
               .
             </p>
             <label>

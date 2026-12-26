@@ -31,6 +31,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Auth, useAuth } from "./auth";
+import { useTransferReviewAccess } from "./use-domain-requests";
 import { materialRequestCreateRoute } from "./shift-reminders";
 import { useVietnameseValidation } from "./form-validation";
 import SetupPassword from "./setup-password";
@@ -109,6 +110,7 @@ function Shell() {
   }, []);
   const [profileOpen, setProfileOpen] = useState(false);
   const { profile, branch, setBranch, can, canGlobal, logout } = useAuth();
+  const canReviewTransfers = useTransferReviewAccess();
   const realtime = useNotificationRealtime(branch);
   const [ownerScope, setOwnerScope] = useState(0);
   useStickyHeaders();
@@ -449,7 +451,7 @@ function Shell() {
                         id: "requests",
                         name: "Yêu cầu nội bộ",
                         icon: Inbox,
-                        show: can("IR_VIEW", false),
+                        show: can("IR_VIEW", false) || canReviewTransfers,
                       },
                       {
                         id: "assets",
@@ -492,8 +494,8 @@ function Shell() {
                         show: can("ROOM_VIEW"),
                       },
                       {
-                        id: "work",
-                        name: "Công việc & yêu cầu",
+                        id: receptionOnly ? "requests" : "work",
+                        name: receptionOnly ? "Yêu cầu nội bộ" : "Công việc & yêu cầu",
                         icon: ClipboardList,
                         show: receptionOnly
                           ? can("IR_VIEW")
@@ -607,8 +609,9 @@ function Shell() {
       show: true,
     });
   if (
-    (housekeepingSupervisor || storekeeper) &&
-    (can("IR_VIEW") || (housekeepingSupervisor && can("CLEANING_ASSIGN")) || (storekeeper && can("MR_VIEW", false)))
+    (canReviewTransfers && !nav.some(item => item.id === "requests")) ||
+    ((housekeepingSupervisor || storekeeper) &&
+      (can("IR_VIEW") || (housekeepingSupervisor && can("CLEANING_ASSIGN")) || (storekeeper && can("MR_VIEW", false))))
   )
     nav.push({
       id: "requests",
@@ -712,7 +715,7 @@ function Shell() {
       can("ROOM_SUPPLY_CONFIG", false),
     staff: operationsManager && can("SHIFT_MANAGE", false),
     workday: can("SHIFT_MANAGE", false),
-    requests: can("IR_VIEW") || materialRequestAccess,
+    requests: can("IR_VIEW") || materialRequestAccess || canReviewTransfers,
     history: housekeepingStaff && can("CLEANING_VIEW"),
   };
   const legacyFulfillment =

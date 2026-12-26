@@ -93,6 +93,59 @@ dialog.room-drawer.initial-issue-drawer {
   background: transparent;
   border-color: var(--line);
 }
+@media (max-width: 700px) {
+  .initial-issue-table {
+    --control-height: 44px;
+  }
+  .initial-issue-table table,
+  .initial-issue-table tbody {
+    display: block;
+    min-width: 0;
+  }
+  .initial-issue-table thead {
+    display: none;
+  }
+  .initial-issue-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .initial-issue-table tbody td[data-label] {
+    padding: 4px;
+    border: 0;
+    text-align: left;
+    width: auto;
+  }
+  .initial-issue-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .initial-issue-table td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 700;
+    background: var(--tint);
+  }
+  .initial-issue-table .issue-confirmation {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .initial-quantity {
+    grid-template-columns: var(--control-height) minmax(0, 1fr) var(--control-height);
+    gap: 8px;
+  }
+  .initial-issue-table :is(button, input) {
+    min-height: var(--control-height);
+  }
+  .initial-issue-table input {
+    font-size: 16px;
+  }
+}
 @media (max-width: 480px) {
   .initial-issue-actions {
     gap: 4px;

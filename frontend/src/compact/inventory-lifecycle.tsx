@@ -3,6 +3,7 @@ import { matchesMaterial, searchText } from "./inventory-search";
 import { api, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
 import { canViewDetailHistory } from "./detail-history";
+import { calendarDate } from "./date-display";
 import { Badge, Dialog, Empty, Pager, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import LocalDateTimeField from "./local-date-time-field";
@@ -164,7 +165,7 @@ export default function InventoryLifecycle({
                         {row.receivedAt && <small>Nhập: {timestamp(row.receivedAt)}</small>}
                       </td>
                       <td data-label="Hạn dùng">
-                        {row.expiresOn || "Chưa có"}
+                        {calendarDate(row.expiresOn) || "Chưa có"}
                         {row.expiring && <small>Sắp hết hạn</small>}
                       </td>
                       <td data-label="Tại kho / Có thể cấp">

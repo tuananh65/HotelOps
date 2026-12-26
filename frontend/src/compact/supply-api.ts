@@ -18,6 +18,7 @@ export type SupplyConfiguration = {
   isActive: boolean;
   revision: number;
   updatedBy: number;
+  updatedByName?: string | null;
   updatedAt: string;
   rowVersion: string;
 };

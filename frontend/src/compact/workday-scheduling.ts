@@ -42,18 +42,49 @@ export function workdayParams(
 
 export const housekeepingStarts = [0, 480, 960];
 
-export function shiftConfigurationConflicts(shifts: Row[]) {
-  const active = shifts.filter(s => s.isActive);
+const shiftNameKey = (name: string) =>
+  name.trim().normalize().toLocaleLowerCase("vi");
+
+export const shiftWithHours = (shift: Row) =>
+  `${shift.name.trim()} (${shiftTime(shift.startMinute)}–${shiftTime(shift.endMinute)})`;
+
+// Older templates may share a name. Keep the saved names and IDs intact.
+export function scheduleLabels(shifts: Row[]) {
+  const counts = new Map<string, number>();
+  for (const shift of shifts) {
+    const key = shiftNameKey(shift.name);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return new Map<number, string>(
+    shifts.map((s) => [
+      s.shiftId,
+      counts.get(shiftNameKey(s.name)) === 1 ? s.name : shiftWithHours(s),
+    ]),
+  );
+}
+
+export function shiftConfigurationConflicts(
+  shifts: Row[],
+  labels?: Map<number, string>,
+) {
+  const active = shifts.filter((s) => s.isActive);
   const conflicts: string[] = [];
-  const describe = (s: Row) => s.name + " (" + shiftTime(s.startMinute) + "–" + shiftTime(s.endMinute) + ")";
+  const key = (s: Row) => shiftNameKey(labels?.get(s.shiftId) ?? s.name);
   active.forEach((a, index) => {
     for (const b of active.slice(index + 1)) {
-      if (a.name?.trim().toLocaleLowerCase("vi") === b.name?.trim().toLocaleLowerCase("vi") && a.name)
-        conflicts.push(describe(a) + " trùng tên với " + describe(b));
+      if (key(a) === key(b))
+        conflicts.push(
+          shiftWithHours(a) + " trùng tên với " + shiftWithHours(b),
+        );
       if (audienceKey(a) !== audienceKey(b)) continue;
-      if ([-1440, 0, 1440].some(offset =>
-        a.startMinute < b.endMinute + offset && b.startMinute + offset < a.endMinute))
-        conflicts.push(describe(a) + " trùng " + describe(b));
+      if (
+        [-1440, 0, 1440].some(
+          (offset) =>
+            a.startMinute < b.endMinute + offset &&
+            b.startMinute + offset < a.endMinute,
+        )
+      )
+        conflicts.push(shiftWithHours(a) + " trùng " + shiftWithHours(b));
     }
   });
   return conflicts;
@@ -159,7 +190,7 @@ const errors: Record<string, string> = {
   FLOOR_ASSIGNMENT_DUPLICATE:
     "Mỗi nhân viên/ngày chỉ được có một cặp tầng trong ca này.",
   FLOOR_ASSIGNMENTS_HOUSEKEEPING_ONLY:
-    "Chỉ phân cặp tầng cho ca nhân viên buồng phòng.",
+    "Chỉ phân cặp tầng cho ca nhân viên buồng phòng hoặc bảo trì.",
   PREVIOUS_SHIFT_HOUSEKEEPING_ONLY:
     "Chỉ chọn ca liền trước khi cấu hình ca buồng phòng.",
   SHIFT_DATES_REQUIRED: "Chọn từ 1 đến 31 ngày để phân ca.",
@@ -188,7 +219,9 @@ const errors: Record<string, string> = {
     "Sức chứa mới thấp hơn số người đã phân trong một ngày.",
   SHIFT_DEFINITION_EXISTS: "Đã có ca cùng bộ phận, đối tượng và khung giờ.",
   SHIFT_EMPLOYEE_NOT_ELIGIBLE:
-    "Có người không còn đủ điều kiện hoặc trùng lịch trong những ngày đã chọn. Hãy tải lại ứng viên.",
+    "Có người không còn đủ điều kiện hoặc trùng lịch tất cả ngày đã chọn. Hãy kiểm tra lại danh sách.",
+  SHIFT_CONFLICTS_CHANGED:
+    "Lịch đã thay đổi. Hãy kiểm tra lại các ngày trùng trước khi xác nhận phân ca.",
 };
 export const workdayMessage = (error: unknown) =>
   error instanceof ApiError && errors[error.code]
