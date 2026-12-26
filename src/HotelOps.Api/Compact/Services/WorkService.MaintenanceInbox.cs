@@ -13,10 +13,19 @@ public sealed partial class WorkService
         var issues = db.WorkEvents.Where(e => e.EventType == "ROOM_ISSUE_REPORTED" || e.EventType == "LEGACY_ROOM_ISSUE_RECOVERED").Select(e => e.WorkId);
         // A room issue owns its repair attempts. Show that root once, including rework.
         var work = db.WorkItems.AsNoTracking().Where(w => w.BranchId == branchId &&
-            ((w.Kind == "INCIDENT" && issues.Contains(w.WorkId) && db.WorkEvents.Any(e => e.WorkId == w.WorkId && e.EventType == "ROOM_ISSUE_REPAIR_REQUESTED")) ||
+            ((w.Kind == "INCIDENT" && issues.Contains(w.WorkId) && db.WorkEvents.Any(e => e.WorkId == w.WorkId &&
+                (e.EventType == "ROOM_ISSUE_REPAIR_REQUESTED" || e.EventType == "ROOM_ISSUE_REPAIR_CREATED"))) ||
              (w.Kind == "MAINTENANCE" && (w.ParentWorkId == null || !issues.Contains(w.ParentWorkId.Value)))));
         var rows = work.Select(w => new {
-            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.DueAt,
+            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.DueAt, w.RowVersion,
+            needsAssignment = w.Kind == "MAINTENANCE" && w.Status == "PENDING" && w.ParentWorkId == null
+                && w.WorkTemplateId == null && w.OccurrenceAt == null
+                && !db.WorkAssignments.Any(a => a.WorkId == w.WorkId && a.AssignmentStatus == "ACTIVE"),
+            assigneeName = (from a in db.WorkAssignments join u in db.Users on a.AssigneeUserId equals u.UserId
+                where w.Kind == "MAINTENANCE" && a.WorkId == w.WorkId &&
+                    (a.AssignmentStatus == "ACTIVE" || a.AssignmentStatus == "COMPLETED" && (w.Status == "COMPLETED" || w.Status == "CLOSED"))
+                orderby a.AssignedAt descending, a.AssignmentId descending
+                select u.FullName).FirstOrDefault(),
             priority = db.ReferenceValues.Where(v => v.ReferenceId == w.PriorityId).Select(v => v.Name).FirstOrDefault(),
             priorityOrder = db.ReferenceValues.Where(v => v.ReferenceId == w.PriorityId).Select(v => (int?)v.SortOrder).FirstOrDefault(),
             severity = db.ReferenceValues.Where(v => v.ReferenceId == w.SeverityId).Select(v => v.Name).FirstOrDefault(),
@@ -30,8 +39,10 @@ public sealed partial class WorkService
             updatedAt = db.WorkEvents.Where(e => e.WorkId == w.WorkId).Max(e => (DateTime?)e.OccurredAt) ?? w.CreatedAt
         }).Select(w => new {
             w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.room, w.stage, w.replacementState, w.updatedAt, w.DueAt, w.priority, w.priorityOrder, w.severity,
+            w.RowVersion, w.assigneeName, w.needsAssignment,
             queue = w.Status == "CLOSED" || w.Status == "CANCELLED" || w.Status == "REJECTED" || w.stage == "ROOM_ISSUE_INSPECTION_PASSED" ? "done" :
-                w.stage == "ROOM_ISSUE_REMEDY_REPORTED" || w.stage == "ROOM_ISSUE_INSPECTION_REQUESTED" || (w.Kind == "MAINTENANCE" && w.Status == "COMPLETED") ? "inspection" :
+                w.stage == "ROOM_ISSUE_REPAIR_REVIEW" || w.stage == "ROOM_ISSUE_REMEDY_REPORTED" ||
+                    w.stage == "ROOM_ISSUE_INSPECTION_REQUESTED" || (w.Kind == "MAINTENANCE" && w.Status == "COMPLETED") ? "inspection" :
                 w.stage == "ROOM_ISSUE_REPAIR_CREATED" || (w.Kind == "MAINTENANCE" && (w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD")) ? "doing" : "waiting"
         });
         Output.Require(new[] { "all", "waiting", "doing", "inspection", "done" }.Contains(queue), "INVALID_QUEUE", 400);

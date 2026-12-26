@@ -12,14 +12,16 @@ public sealed partial class DocumentService
         if(d.Kind is "REUSABLE_ISSUE" or "REUSABLE_RETURN")return [];
         if(await db.RequestWorkflows.AnyAsync(r=>r.RequestType==RequestWorkflowService.ReplenishmentType&&(r.DocumentId==d.DocumentId||r.DocumentId==d.SourceDocumentId),ct))return [];
         var kinds=new List<string>();
-        if(d.Kind=="TRANSFER_REQUEST"&&d.Status=="APPROVED"&&d.ClosedAt==null
+        if(d.Kind=="TRANSFER_REQUEST"&&d.Status=="APPROVED"&&d.ApprovedBy!=null&&d.ClosedAt==null
             &&await access.HasRole("STOREKEEPER",d.BranchId,ct))kinds.Add("TRANSFER");
         if(d.Kind=="MATERIAL_REQUEST"&&d.Status is "APPROVED" or "PARTIALLY_ISSUED"&&d.ClosedAt==null
             &&await access.Allows("MR_FULFILL",d.BranchId,ct:ct)&&await access.HasRole("STOREKEEPER",d.BranchId,ct))kinds.Add("ISSUE");
         if(d.Kind=="REPLENISHMENT"&&d.Status is "REQUESTED" or "PARTIALLY_RECEIVED"&&d.ClosedAt==null
             &&await access.Allows("REPLENISHMENT_RECEIVE",d.BranchId,ct:ct))kinds.Add("RECEIPT");
         if(d.Kind=="ISSUE"&&d.PostedAt!=null)kinds.Add("RETURN");
-        if(d.Kind=="TRANSFER"&&d.PostedAt!=null)kinds.Add("TRANSFER_RECEIPT");
+        if(d.Kind=="TRANSFER"&&d.PostedAt!=null
+            &&!await db.InventoryDocuments.AnyAsync(x=>x.SourceDocumentId==d.DocumentId&&x.Kind=="REVERSAL"&&x.PostedAt!=null,ct))
+            kinds.Add("TRANSFER_RECEIPT");
         if(d.Kind=="STOCKTAKE"&&d.Status=="COUNTED")kinds.Add("ADJUSTMENT");
         if(d.PostedAt!=null&&d.Kind!="REVERSAL"&&!await CrossBranchTransfer(d,ct)&&!await db.InventoryDocuments.AnyAsync(x=>x.SourceDocumentId==d.DocumentId&&x.PostedAt!=null&&x.Kind!="REVERSAL",ct))kinds.Add("REVERSAL");
         var allowed=new List<string>();
@@ -44,7 +46,7 @@ public sealed partial class DocumentService
         return Math.Max(0,line.ActualQty-used/line.ConversionFactor);
     }
 
-    private async Task<object?> InventoryContext(InventoryDocument d,CancellationToken ct)
+    private async Task<object?> InventoryContext(InventoryDocument d,IReadOnlyDictionary<long,string> workflows,CancellationToken ct)
     {
         if(!await access.Allows("INVENTORY_VIEW",d.BranchId,ct:ct)&&!(TransferKind(d.Kind)&&await CanReadTransfer(db,access,d,ct)))return null;
         var derivations=await Derivations(d,ct);
@@ -66,13 +68,18 @@ public sealed partial class DocumentService
         var units=await db.ReferenceValues.AsNoTracking().Where(u=>unitIds.Contains(u.ReferenceId))
             .ToDictionaryAsync(u=>u.ReferenceId,u=>u.Name,ct);
         var rows=new List<object>();
+        var hasTransferRemaining=false;
         foreach(var line in lines){
             var item=items[line.ItemId];
             var unit=units[line.UnitId];
             var warehouse=d.SourceWarehouseId??d.DestinationWarehouseId;
             var balance=warehouse==null?(decimal?)null:await db.StockMovements.Where(m=>m.WarehouseId==warehouse&&m.ItemId==line.ItemId).SumAsync(m=>(decimal?)m.SignedBaseQty,ct)??0;
             var remaining=new Dictionary<string,decimal>();
-            foreach(var kind in derivations)remaining[kind]=await Remaining(d,line,kind,ct);
+            foreach(var kind in derivations)
+            {
+                remaining[kind]=await Remaining(d,line,kind,ct);
+                if(kind is "TRANSFER" or "TRANSFER_RECEIPT" && remaining[kind]>0)hasTransferRemaining=true;
+            }
             decimal? availableQty=null;
             if(d.Kind=="MATERIAL_REQUEST" && warehouse is long source &&
                 (d.Status=="PENDING_APPROVAL" || (isInitial && d.Status is "APPROVED" or "PARTIALLY_ISSUED")))
@@ -96,6 +103,8 @@ public sealed partial class DocumentService
             rows.Add(new{line.LineId,item.Name,item.Code,item.categoryName,unit,balance,availableQty,remaining,
                 beforeIssue,classification=classifications.GetValueOrDefault(line.ItemId)});
         }
+        if(TransferKind(d.Kind)&&!hasTransferRemaining)
+            derivations=derivations.Where(kind=>kind is not ("TRANSFER" or "TRANSFER_RECEIPT")).ToArray();
         var workflowLinked=await db.RequestWorkflows.AnyAsync(r=>r.RequestType==RequestWorkflowService.ReplenishmentType&&(r.DocumentId==d.DocumentId||r.DocumentId==d.SourceDocumentId),ct);
         var write=!workflowLinked&&d.Kind is not ("REUSABLE_ISSUE" or "REUSABLE_RETURN")&&await access.Allows(Permission(d.Kind,"create"),d.Kind=="TRANSFER_REQUEST"?d.DestinationBranchId:d.BranchId,d.CreatedBy==actor.Id,ct:ct);
         if(d.Kind=="TRANSFER_REQUEST")write&=d.CreatedBy==actor.Id&&await access.HasRole("OPERATION_MANAGER",d.DestinationBranchId??d.BranchId,ct);
@@ -109,10 +118,14 @@ public sealed partial class DocumentService
         var canPost=write&&d.Status=="DRAFT"&&d.PostedAt==null&&d.Kind is "RECEIPT" or "ISSUE" or "RETURN" or "TRANSFER" or "TRANSFER_RECEIPT" or "ADJUSTMENT" or "REVERSAL"
             &&(!independent||d.ApprovedBy!=null&&d.ApprovedBy!=actor.Id);
         canPost&=await access.HasRole("STOREKEEPER",d.BranchId,ct);
+        if(canPost && d.SourceDocumentId is long parentId &&
+            (d.Kind=="TRANSFER_RECEIPT" || d.Kind=="TRANSFER" && CrossBranch(d)))
+            canPost=await CanPostLinkedTransfer(parentId,d.Kind,lines,ct);
         if(d.Kind=="ISSUE")canPost&=await access.Allows("MR_FULFILL",d.BranchId,ct:ct)&&await access.HasRole("STOREKEEPER",d.BranchId,ct);
         if(d.Kind=="RECEIPT"&&d.SourceDocumentId!=null&&await db.InventoryDocuments.AnyAsync(x=>x.DocumentId==d.SourceDocumentId&&x.Kind=="REPLENISHMENT",ct))canPost&=await access.Allows("REPLENISHMENT_RECEIVE",d.BranchId,ct:ct);
-        var children=await db.InventoryDocuments.AsNoTracking().Where(x=>x.SourceDocumentId==d.DocumentId).OrderByDescending(x=>x.DocumentId).Take(50)
+        var childRows=await db.InventoryDocuments.AsNoTracking().Where(x=>x.SourceDocumentId==d.DocumentId).OrderByDescending(x=>x.DocumentId).Take(50)
             .Select(x=>new{x.DocumentId,x.DocumentNo,x.Kind,x.Status,x.PostedAt}).ToArrayAsync(ct);
+        var children=childRows.Select(x=>new{x.DocumentId,x.DocumentNo,x.Kind,Status=workflows.GetValueOrDefault(x.DocumentId,x.Status),x.PostedAt});
         var documentCreator=await db.Users.AsNoTracking().Where(u=>u.UserId==d.CreatedBy).Select(u=>u.FullName).SingleAsync(ct);
         var sourceRequester=d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId!=null
             ?await (from w in db.WorkItems.AsNoTracking() join u in db.Users on w.CreatedBy equals u.UserId
@@ -130,7 +143,9 @@ public sealed partial class DocumentService
             creator=sourceRequester??documentCreator,documentCreator,
             approver=await db.Users.AsNoTracking().Where(u=>u.UserId==d.ApprovedBy).Select(u=>u.FullName).SingleOrDefaultAsync(ct),
             sourceNumber=await db.InventoryDocuments.AsNoTracking().Where(x=>x.DocumentId==d.SourceDocumentId).Select(x=>x.DocumentNo).SingleOrDefaultAsync(ct),
-            sourceWarehouse=await db.Warehouses.AsNoTracking().Where(w=>w.WarehouseId==d.SourceWarehouseId).Select(w=>w.Name).SingleOrDefaultAsync(ct),
+            sourceWarehouse=await db.Warehouses.AsNoTracking().Where(w=>w.WarehouseId==(d.Kind=="TRANSFER_RECEIPT"
+                ?db.InventoryDocuments.Where(s=>s.DocumentId==d.SourceDocumentId&&s.Kind=="TRANSFER").Select(s=>s.SourceWarehouseId).FirstOrDefault()??d.SourceWarehouseId
+                :d.SourceWarehouseId)).Select(w=>w.Name).SingleOrDefaultAsync(ct),
             destinationWarehouse=await db.Warehouses.AsNoTracking().Where(w=>w.WarehouseId==d.DestinationWarehouseId).Select(w=>w.Name).SingleOrDefaultAsync(ct),children};
     }
 

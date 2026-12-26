@@ -13,14 +13,25 @@ public sealed partial class WorkService
         var ids=rows.Select(w=>w.WorkId).ToArray();
         var cleaningIds=rows.Where(w=>w.Kind is "CLEANING" or "REWORK").Select(w=>w.WorkId).ToArray();
         var support=await SupportDuties(cleaningIds,true,ct);
+        var afterRepair=cleaningIds.Length==0 ? [] : await RepairCleaningIds().Where(id=>cleaningIds.Contains(id)).ToArrayAsync(ct);
         var handovers=cleaningIds.Length==0 ? new Dictionary<long,DateTime>() :
             await CleaningContinuationAccess.PendingHandovers(db).Where(e=>cleaningIds.Contains(e.WorkId))
                 .GroupBy(e=>e.WorkId).Select(g=>new{WorkId=g.Key,RequestedAt=g.Max(e=>e.OccurredAt)})
                 .ToDictionaryAsync(e=>e.WorkId,e=>e.RequestedAt,ct);
         var incidentCompletions=await db.WorkEvents.AsNoTracking().Where(e=>ids.Contains(e.WorkId)&&e.EventType=="CLEANING_WITH_INCIDENT").Select(e=>e.WorkId).Distinct().ToArrayAsync(ct);
         var assetIds=rows.Select(w=>w.AssetId).ToArray();var priorityIds=rows.Select(w=>w.PriorityId).ToArray();var branchIds=rows.Select(w=>w.BranchId).Distinct().ToArray();
+        var completedIds = rows.Where(w => w.Kind == "MAINTENANCE" && w.Status is "COMPLETED" or "CLOSED")
+            .Select(w => w.WorkId).ToArray();
         var assignments=await (from a in db.WorkAssignments.AsNoTracking() join u in db.Users on a.AssigneeUserId equals u.UserId
-            where ids.Contains(a.WorkId)&&a.AssignmentStatus=="ACTIVE" select new{a.WorkId,u.FullName}).ToArrayAsync(ct);
+            where ids.Contains(a.WorkId) && (a.AssignmentStatus=="ACTIVE" ||
+                completedIds.Contains(a.WorkId) && a.AssignmentStatus=="COMPLETED")
+            orderby a.AssignedAt descending, a.AssignmentId descending
+            select new{a.WorkId,u.FullName}).ToArrayAsync(ct);
+        var performers = completedIds.Length == 0 ? [] : await (from e in db.WorkEvents.AsNoTracking()
+            join u in db.Users on e.ActorUserId equals u.UserId
+            where completedIds.Contains(e.WorkId) && (e.EventType == "COMPLETE" || e.EventType == "MAINTENANCE_UNREPAIRABLE")
+            orderby e.WorkEventId descending
+            select new { e.WorkId, u.FullName }).ToArrayAsync(ct);
         var assets=await db.Assets.AsNoTracking().Where(a=>branchIds.Contains(a.BranchId)&&assetIds.Contains(a.AssetId)).Select(a=>new{a.AssetId,a.Name}).ToArrayAsync(ct);
         var priorities=await db.ReferenceValues.AsNoTracking().Where(r=>priorityIds.Contains(r.ReferenceId)).Select(r=>new{r.ReferenceId,r.Name}).ToArrayAsync(ct);
         var roomIds=rows.Select(w=>w.RoomId).ToArray();
@@ -30,17 +41,26 @@ public sealed partial class WorkService
         var roomIssues=issueIds.Length==0?[]:await db.WorkEvents.AsNoTracking()
             .Where(e=>issueIds.Contains(e.WorkId)&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"))
             .Select(e=>e.WorkId).Distinct().ToArrayAsync(ct);
+        var pendingReview=roomIssues.Length==0?[]:await db.WorkEvents.AsNoTracking()
+            .Where(e=>roomIssues.Contains(e.WorkId)&&e.EventType=="ROOM_ISSUE_REPAIR_REVIEW"
+                &&!db.WorkEvents.Any(next=>next.WorkId==e.WorkId&&next.WorkEventId>e.WorkEventId&&next.EventType.StartsWith("ROOM_ISSUE_")))
+            .Select(e=>e.WorkId).ToArrayAsync(ct);
         return rows.Select(w=>new ResourceDto(nameof(Entities.WorkItem),new Dictionary<string,object?>(Output.Record(w).Fields){
             ["roomIssueId"]=roomIssues.Contains(w.ParentWorkId??w.WorkId)?w.ParentWorkId??w.WorkId:null,
+            ["pendingRepairReview"]=pendingReview.Contains(w.ParentWorkId??w.WorkId)
+                &&(w.Kind=="INCIDENT"||w.Status=="COMPLETED"&&w.Result=="PASS"),
             ["assetName"]=assets.FirstOrDefault(a=>a.AssetId==w.AssetId)?.Name,
             ["priorityName"]=priorities.FirstOrDefault(r=>r.ReferenceId==w.PriorityId)?.Name,
             ["roomCode"]=rooms.FirstOrDefault(r=>r.RoomId==w.RoomId)?.Code,
             ["supportFloors"]=support.FirstOrDefault(a=>a.WorkId==w.WorkId)?.Floors,
+            ["afterRepair"]=afterRepair.Contains(w.WorkId),
             ["handoverRequestedAt"]=handovers.TryGetValue(w.WorkId,out var requestedAt)?requestedAt:null,
             ["completedWithIncident"]=incidentCompletions.Contains(w.WorkId),
-            ["assigneeName"]=string.Join(", ",assignments.Where(a=>a.WorkId==w.WorkId).Select(a=>a.FullName))})).ToArray();
+            ["assigneeName"]=completedIds.Contains(w.WorkId)
+                ? performers.FirstOrDefault(e=>e.WorkId==w.WorkId)?.FullName ?? assignments.FirstOrDefault(a=>a.WorkId==w.WorkId)?.FullName
+                : string.Join(", ",assignments.Where(a=>a.WorkId==w.WorkId).Select(a=>a.FullName))})).ToArray();
     }
-    private async Task<object?> MaintenanceContext(Entities.WorkItem w,CancellationToken ct)
+    private async Task<object?> MaintenanceContext(Entities.WorkItem w,bool canViewHistory,CancellationToken ct)
     {
         if(w.Kind is not ("MAINTENANCE" or "INCIDENT"))return null;
         var materials=await access.Allows("MR_VIEW",w.BranchId,ct:ct);
@@ -50,10 +70,10 @@ public sealed partial class WorkService
             asset=await db.Assets.AsNoTracking().Where(a=>a.AssetId==w.AssetId).Select(a=>new{a.AssetId,a.AssetCode,a.Name,a.ConditionCode}).SingleOrDefaultAsync(ct),
             assignees=await (from a in db.WorkAssignments.AsNoTracking() join u in db.Users on a.AssigneeUserId equals u.UserId where a.WorkId==w.WorkId orderby a.AssignedAt descending select new{u.FullName,u.EmployeeCode,a.AssignmentStatus,a.AssignedAt,a.AcceptedAt,a.EndedAt}).ToArrayAsync(ct),
             materials=materials?await db.InventoryDocuments.AsNoTracking().Where(d=>d.SourceWorkId==w.WorkId&&d.Kind=="MATERIAL_REQUEST")
-                .Select(d=>new{d.DocumentId,d.DocumentNo,d.Kind,d.Status}).ToArrayAsync(ct):null,
+                .Select(d=>new{d.DocumentId,d.DocumentNo,d.Kind,d.Status,d.Reason}).ToArrayAsync(ct):null,
             reviews=await (from e in db.WorkEvents.AsNoTracking() join u in db.Users on e.ActorUserId equals u.UserId
                 where e.WorkId==w.WorkId&&(e.EventType=="VERIFY"||e.EventType=="REOPEN") orderby e.WorkEventId descending
-                select new{e.EventType,e.Reason,e.OccurredAt,actor=u.FullName}).Take(50).ToArrayAsync(ct)};
+                select new{e.EventType,e.Reason,e.OccurredAt,actor=u.FullName}).Take(canViewHistory ? 50 : 1).ToArrayAsync(ct)};
     }
 
     public async Task<object> Technicians(long branchId,CancellationToken ct)

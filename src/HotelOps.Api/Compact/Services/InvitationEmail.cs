@@ -28,7 +28,7 @@ public sealed class SmtpInvitationEmail(IConfiguration config):IInvitationEmail
         if(ConfigurationError!=null)throw new InvalidOperationException(ConfigurationError);
         var url=Settings["PublicBaseUrl"]!.TrimEnd('/')+"/#setup-password?token="+Uri.EscapeDataString(token);
         using var message=new MailMessage(Settings["FromAddress"]!,recipient){Subject="HotelOps — Thiết lập mật khẩu",
-            Body=$"HotelOps đã nhận yêu cầu thiết lập mật khẩu cho tài khoản của bạn.\nTên đăng nhập: {username}\n\nThiết lập mật khẩu: {url}\n\nLiên kết chỉ dùng một lần, hết hạn lúc {expiresAt:yyyy-MM-dd HH:mm} UTC.\nSau khi thiết lập, đăng nhập bằng mật khẩu mới. Nếu bạn không yêu cầu hoặc không nhận ra lời mời, hãy bỏ qua email này; mật khẩu hiện tại không thay đổi. Không chia sẻ liên kết này.",
+            Body=$"HotelOps đã nhận yêu cầu thiết lập mật khẩu cho tài khoản của bạn.\nTên đăng nhập: {username}\n\nThiết lập mật khẩu: {url}\n\nLiên kết chỉ dùng một lần, hết hạn lúc {AccountEmailTime.FormatExpiry(expiresAt)}.\nSau khi thiết lập, đăng nhập bằng mật khẩu mới. Nếu bạn không yêu cầu hoặc không nhận ra lời mời, hãy bỏ qua email này. Mật khẩu hiện tại không thay đổi. Không chia sẻ liên kết này.",
             BodyEncoding=Encoding.UTF8,SubjectEncoding=Encoding.UTF8,IsBodyHtml=false};
         message.Headers.Add("Message-ID",$"<hotelops-invitation-{invitationId}@{new MailAddress(Settings["FromAddress"]!).Host}>");
         using var client=new SmtpClient(Settings["SmtpHost"],Settings.GetValue<int>("SmtpPort")){EnableSsl=Settings.GetValue("UseTls",true),UseDefaultCredentials=false};

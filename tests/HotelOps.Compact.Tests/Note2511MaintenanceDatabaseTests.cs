@@ -58,7 +58,8 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
             old.Status="ENDED";old.EndedAt=old.StartedAt;
         }
         await db.SaveChangesAsync(ct);
-        db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=candidate.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now,Status="WORKING",StartedAt=now});
+        var day=new WorkdayAssignment{ShiftId=candidate.ShiftId,UserId=candidate.UserId,WorkDate=date,CreatedBy=candidate.UserId,CreatedAt=now,Status="WORKING",StartedAt=now};
+        db.WorkdayAssignments.Add(await DispatchRegressionFixture.WithFloorDuty(db,day,ct));
         await db.SaveChangesAsync(ct);return(candidate.UserId,candidate.BranchId,candidate.DepartmentId,now);
     }
     private async Task<WorkService> Service(HotelOpsCompactDbContext db,long userId,DateTime now,CancellationToken ct)
@@ -108,6 +109,52 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         await db.SaveChangesAsync(ct);return(work,incident,asset);
     }
     [V3DatabaseFact]
+    public async Task ManualMaintenanceCanBeDispatchedFromTheInboxAndAcceptedOnce()
+    {
+        await using var db = Open();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var ct = timeout.Token;
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var staff = await Attendance(db, "MAINTENANCE_STAFF", null, ct);
+        var lead = await Attendance(db, "MAINTENANCE_SUPERVISOR", staff.Branch, ct);
+        var worker = await Service(db, staff.User, staff.Now, ct);
+        var supervisor = await Service(db, lead.User, staff.Now, ct);
+        var title = $"Bảo trì máy bơm {Guid.NewGuid():N}";
+        var created = Assert.IsType<ResourceDto>(await supervisor.Create(new CreateWorkRequest(
+            staff.Branch, "MAINTENANCE", title, null, staff.Department, null, null, null, null,
+            null, null, null, null, null), ct));
+        var workId = Assert.IsType<long>(created.Fields["workId"]);
+        async Task<JsonElement> InboxRow(string queue)
+        {
+            var inbox = await supervisor.MaintenanceInbox(staff.Branch, queue, 1, title, ct);
+            return Assert.Single(JsonSerializer.SerializeToElement(inbox, JsonSerializerOptions.Web)
+                .GetProperty("items").EnumerateArray());
+        }
+
+        var waiting = await InboxRow("waiting");
+        Assert.True(waiting.GetProperty("needsAssignment").GetBoolean());
+        var version = waiting.GetProperty("rowVersion").GetString()!;
+        await supervisor.Act(workId, "assign", new(version, Guid.NewGuid(), UserId: staff.User), ct);
+        var stale = await Assert.ThrowsAsync<ApiException>(() =>
+            supervisor.Act(workId, "assign", new(version, Guid.NewGuid(), UserId: staff.User), ct));
+        Assert.Equal("STALE_ROW_VERSION", stale.Code);
+        var assigned = await InboxRow("waiting");
+        Assert.False(assigned.GetProperty("needsAssignment").GetBoolean());
+        Assert.Equal(await db.Users.Where(u => u.UserId == staff.User).Select(u => u.FullName).SingleAsync(ct),
+            assigned.GetProperty("assigneeName").GetString());
+        var jobs = Assert.IsType<PageDto<ResourceDto>>(await worker.List(staff.Branch, "MAINTENANCE", null,
+            1, 50, ct, search: title, assignedToMe: true, queue: "awaiting"));
+        var job = Assert.Single(jobs.Items);
+        Assert.Equal(workId, job.Fields["workId"]);
+        var accept = new ActionRequest(Convert.ToBase64String(Assert.IsType<byte[]>(job.Fields["rowVersion"])), Guid.NewGuid());
+        await worker.Act(workId, "accept", accept, ct);
+        await worker.Act(workId, "accept", accept, ct);
+        Assert.Equal("IN_PROGRESS", (await InboxRow("doing")).GetProperty("status").GetString());
+        Assert.Equal(1, await db.WorkIntervals.CountAsync(t => t.WorkId == workId && t.UserId == staff.User && t.ClosedAt == null, ct));
+        await tx.RollbackAsync(ct);
+    }
+
+    [V3DatabaseFact]
     public async Task MaintenanceHandoverBlocksAcceptanceAndAssignmentRechecksCurrentShift()
     {
         await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
@@ -145,7 +192,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         await tx.RollbackAsync(ct);
     }
     [V3DatabaseFact]
-    public async Task SuccessfulRepairQueuesHousekeepingInspectionWithoutReleasingRoom()
+    public async Task SuccessfulRepairQueuesLeadReviewAndNewFaultBlocksApproval()
     {
         await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
         await using var tx=await db.Database.BeginTransactionAsync(ct);
@@ -166,13 +213,13 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         await service.Act(work.WorkId,"complete",completion,ct);
         await service.Act(work.WorkId,"complete",completion,ct);
         Assert.Equal(1,await db.WorkEvents.CountAsync(e=>e.WorkId==work.WorkId&&e.EventType=="COMPLETE",ct));
-        Assert.Equal("COMPLETED",work.Status);Assert.Equal("PASS",work.Result);Assert.Equal("RESOLVED",incident.Status);
+        Assert.Equal("COMPLETED",work.Status);Assert.Equal("PASS",work.Result);Assert.Equal("IN_PROGRESS",incident.Status);
         var flow=await db.RequestWorkflows.SingleAsync(r=>r.WorkId==incident.WorkId,ct);
-        Assert.Equal("PENDING_REINSPECTION",flow.Status);
-        Assert.Equal("HOUSEKEEPING_SUPERVISOR",await db.Roles.Where(r=>r.RoleId==flow.QueueRoleId).Select(r=>r.Code).SingleAsync(ct));
+        Assert.Equal("PENDING_MAINTENANCE_SUPERVISOR",flow.Status);
+        Assert.Equal("MAINTENANCE_SUPERVISOR",await db.Roles.Where(r=>r.RoleId==flow.QueueRoleId).Select(r=>r.Code).SingleAsync(ct));
         Assert.Equal(before,await db.Rooms.Where(r=>r.RoomId==work.RoomId).Select(r=>r.OperationalStatus).SingleAsync(ct));
         Assert.True(await db.Notifications.AnyAsync(n=>n.WorkId==incident.WorkId&&n.BranchId==staff.Branch
-            &&db.UserRoles.Any(ur=>ur.UserId==n.RecipientUserId&&ur.BranchId==staff.Branch&&db.Roles.Any(r=>r.RoleId==ur.RoleId&&r.Code=="HOUSEKEEPING_SUPERVISOR")),ct));
+            &&db.UserRoles.Any(ur=>ur.UserId==n.RecipientUserId&&ur.BranchId==staff.Branch&&db.Roles.Any(r=>r.RoleId==ur.RoleId&&r.Code=="MAINTENANCE_SUPERVISOR")),ct));
         Assert.False(await db.WorkAssignments.AnyAsync(a=>a.WorkId==work.WorkId&&a.AssignmentStatus=="ACTIVE",ct));
         await service.Detail(work.WorkId,ct);
 
@@ -183,16 +230,16 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
             "Thiết bị lại ngừng hoạt động",null,null,null,"FAULTY");
         await manager.Act(asset.AssetId,"condition",fault,ct);
         Assert.Equal(incident.WorkId,await db.AssetEvents.Where(e=>e.OperationKey==fault.OperationKey).Select(e=>e.SourceWorkId).SingleAsync(ct));
-        var inspector=await Attendance(db,"HOUSEKEEPING_SUPERVISOR",staff.Branch,ct);
-        var housekeeping=await Service(db,inspector.User,staff.Now,ct);
+        var lead=await Attendance(db,"MAINTENANCE_SUPERVISOR",staff.Branch,ct);
+        var reviewer=await Service(db,lead.User,staff.Now,ct);
         var room=await db.Rooms.SingleAsync(r=>r.RoomId==work.RoomId,ct);
         RoomIssueActionRequest Request()=>new(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),
             "Thiết bị đã hỏng trở lại",RoomRowVersion:Convert.ToBase64String(room.RowVersion));
-        var error=await Assert.ThrowsAsync<ApiException>(()=>housekeeping.ActRoomIssue(incident.WorkId,"inspection-pass",Request(),ct));
+        var error=await Assert.ThrowsAsync<ApiException>(()=>reviewer.ActRoomIssue(incident.WorkId,"review-pass",Request(),ct));
         Assert.Equal("ROOM_ISSUE_ASSET_STILL_FAULTY",error.Code);
-        Assert.Equal("RESOLVED",incident.Status);
+        Assert.Equal("IN_PROGRESS",incident.Status);
         Assert.Equal("COMPLETED",work.Status);
-        await housekeeping.ActRoomIssue(incident.WorkId,"inspection-fail",Request(),ct);
+        await reviewer.ActRoomIssue(incident.WorkId,"review-fail",Request(),ct);
         Assert.Equal("IN_PROGRESS",incident.Status);
         Assert.Equal("PENDING",work.Status);
         Assert.Single(await db.RoomBlocks.Where(b=>b.SourceWorkId==incident.WorkId&&b.ReleasedAt==null).ToArrayAsync(ct));

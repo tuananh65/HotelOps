@@ -37,18 +37,24 @@ public sealed partial class V3IntegrationTests
         return (recipient,type.GetProperty("ReferenceId").GetInt64());
     }
 
-    private static async Task AssertLinenSourceLink(Fixture f,JsonElement result)
+    private static async Task<long?> AssertLinenSourceLink(Fixture f,JsonElement result)
     {
         var linen=Assert.Single(result.GetProperty("groups").EnumerateArray(),g=>g.GetProperty("Purpose").GetString()=="LINEN");
-        Assert.Equal("work",linen.GetProperty("Resource").GetString());
-        var workId=linen.GetProperty("Id").GetInt64();var documentId=linen.GetProperty("DocumentId").GetInt64();
-        Assert.Equal("INTERNAL_REQUEST",(await f.Db.WorkItems.SingleAsync(w=>w.WorkId==workId)).Kind);
+        Assert.Equal("document",linen.GetProperty("Resource").GetString());
+        var documentId=linen.GetProperty("DocumentId").GetInt64();
+        Assert.Equal(documentId, linen.GetProperty("Id").GetInt64());
         var source=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==documentId);
         Assert.Equal("MATERIAL_REQUEST",source.Kind);Assert.Equal("PENDING_APPROVAL",source.Status);
         Assert.Null(source.SourceWorkId);Assert.Null(source.ReceivingRoomId);
         var marker=await f.Db.AuditLogs.SingleAsync(a=>a.EntityType=="LinenSupplyRequest"&&a.EntityKey==documentId.ToString()&&a.Action=="CREATED");
         using var link=JsonDocument.Parse(marker.AfterJson!);
-        Assert.Equal(workId,link.RootElement.GetProperty("workId").GetInt64());
+        Assert.False(link.RootElement.TryGetProperty("workId", out _));
+        Assert.True(link.RootElement.GetProperty("duty").GetInt64() > 0);
+        var notification = await f.Db.Notifications.SingleAsync(n => n.DocumentId == documentId && n.NotificationType == "DOCUMENT_SUBMIT", Ct);
+        Assert.Null(notification.WorkId);
+        Assert.Equal(link.RootElement.GetProperty("recipient").GetInt64(), notification.RecipientUserId);
+        var type = link.RootElement.GetProperty("requestTypeId");
+        return type.ValueKind == JsonValueKind.Null ? null : type.GetInt64();
     }
 
     private static async Task<long> AssertSingleKit(Fixture f,JsonElement result,SupplyIssueQuantity[] expected)
@@ -160,6 +166,41 @@ public sealed partial class V3IntegrationTests
     }
 
     [PersonalKitDatabaseFact]
+    public async Task MidShiftLinenNotifiesKeeperOfOneApprovableDocumentWithoutWork()
+    {
+        await using var f = await Open();
+        await PersonalDuty(f);
+        var service = PersonalRequests(f);
+        var options = JsonSerializer.SerializeToElement(await service.RefillOptions(f.Branch, Ct, work: f.Work));
+        var route = LinenFixtureRoute(options);
+        var sheet = await f.Db.InventoryItems.SingleAsync(i => i.Code == "LIN-SHEET", Ct);
+        var input = new PersonalMaterialRequest(f.Branch, f.Warehouse, [new(sheet.ItemId, 1)],
+            "Mid-shift linen", Guid.NewGuid(), false, LinenRecipientId: route.Recipient, LinenRequestTypeId: route.Type);
+        var works = await f.Db.WorkItems.CountAsync(Ct);
+        var documents = await f.Db.InventoryDocuments.CountAsync(Ct);
+        var result = JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input, Ct, f.Work));
+        Assert.Equal(route.Type, await AssertLinenSourceLink(f, result));
+        var id = result.GetProperty("documentId").GetInt64();
+        var replay = JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input, Ct, f.Work));
+        Assert.Equal(id, replay.GetProperty("documentId").GetInt64());
+        Assert.Equal(works, await f.Db.WorkItems.CountAsync(Ct));
+        Assert.Equal(documents + 1, await f.Db.InventoryDocuments.CountAsync(Ct));
+
+        f.PreferredUsers["STOREKEEPER"] = route.Recipient;
+        await f.Login("STOREKEEPER");
+        // The keeper reads in a new request scope. Inbox marks delivery via ExecuteUpdate.
+        f.Db.ChangeTracker.Clear();
+        var inbox = ABJson(await f.Notifications.Inbox(1, 100, Ct, f.Branch));
+        var notice = Assert.Single(inbox.GetProperty("items").EnumerateArray(),
+            n => n.GetProperty("fields").GetProperty("documentId").ToString() == id.ToString()).GetProperty("fields");
+        await f.Notifications.Read(notice.GetProperty("notificationId").GetInt64(), false, Ct);
+        var detail = ABJson(await f.Documents.Detail(id, Ct)).GetProperty("document").GetProperty("fields");
+        Assert.Equal("PENDING_APPROVAL", detail.GetProperty("status").GetString());
+        await f.Documents.Act(id, "approve", new(detail.GetProperty("rowVersion").GetString()!, Guid.NewGuid()), Ct);
+        Assert.Equal("APPROVED", (await f.Db.InventoryDocuments.SingleAsync(d => d.DocumentId == id, Ct)).Status);
+    }
+
+    [PersonalKitDatabaseFact]
     public async Task PersonalMaterialsMixedCoordinationPreservesInventoryAndReplaysAllGroups()
     {
         await using var f=await Open();await PersonalDuty(f);var service=PersonalRequests(f);
@@ -183,7 +224,7 @@ public sealed partial class V3IntegrationTests
         var repeated=JsonSerializer.SerializeToElement(await service.RequestPersonalMaterials(input,Ct,f.Work));
         Assert.True(repeated.GetProperty("alreadyApplied").GetBoolean());
         Assert.Equal(result.GetProperty("groups").GetRawText(),repeated.GetProperty("groups").GetRawText());
-        Assert.Equal(documents+3,await f.Db.InventoryDocuments.CountAsync());Assert.Equal(works+1,await f.Db.WorkItems.CountAsync());
+        Assert.Equal(documents+3,await f.Db.InventoryDocuments.CountAsync());Assert.Equal(works,await f.Db.WorkItems.CountAsync());
         Assert.Equal(movement,await f.Db.StockMovements.CountAsync());Assert.Equal(positions,await f.Db.ReusablePositions.SumAsync(p=>p.Quantity));
         Assert.Equal(balances,await f.Db.StaffSupplyBalances.CountAsync());
     }

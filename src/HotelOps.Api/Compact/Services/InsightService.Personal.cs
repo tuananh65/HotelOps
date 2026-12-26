@@ -42,7 +42,8 @@ public sealed partial class InsightService
             rework=await active.CountAsync(w=>w.Kind=="REWORK",ct),
             pendingReview=maintenance?(int?)await own.CountAsync(w=>w.Status=="COMPLETED",ct):null,
             accepted=maintenance?(int?)await own.CountAsync(w=>w.Status=="CLOSED"&&w.VerifiedAt!=null,ct):null,
-            maintenanceRework=maintenance?(int?)await active.CountAsync(w=>db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="REOPEN"),ct):null,
+            maintenanceRework=maintenance?(int?)await active.CountAsync(w=>db.WorkEvents.Any(e=>e.WorkId==w.WorkId
+                &&(e.EventType=="REOPEN"||e.EventType=="REPAIR_REWORK_REQUIRED")),ct):null,
             reportedIncidents=maintenance&&await access.Allows("INCIDENT_VIEW",branchId,true,ct:ct)?(int?)await db.WorkItems.CountAsync(w=>w.BranchId==branchId&&w.Kind=="INCIDENT"&&w.CreatedBy==actor.Id,ct):null,
             overdue=await active.CountAsync(w=>w.DueAt<now&&w.Status!="PENDING_INSPECTION"&&w.Status!="PENDING_REINSPECTION",ct),
             unreadNotifications=await notifications.UnreadCount(branchId,ct)},priority,shifts};

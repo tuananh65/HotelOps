@@ -22,6 +22,17 @@ public sealed partial class RequestWorkflowService
         return role!;
     }
 
+    internal async Task<bool> CanHandleRepairReview(long workId,CancellationToken ct)
+    {
+        var flow=await db.RequestWorkflows.AsNoTracking().SingleOrDefaultAsync(r=>r.WorkId==workId,ct);
+        if(flow?.RequestType!="ROOM_EQUIPMENT_DAMAGE"||flow.Status!="PENDING_MAINTENANCE_SUPERVISOR")return false;
+        try{
+            await HandlerAuthority(flow,ct,allowStaleClaim:true);
+            return true;
+        }
+        catch(ApiException ex) when(ex.Status is 403 or 409){return false;}
+    }
+
     // Call before a specialized mutation in its existing Atomic transaction. The domain still
     // validates its WorkItem row version, command/stage, assignment and object ownership.
     internal async Task RequireDomainHandler(long workId,string expectedRole,IReadOnlyCollection<string> allowedStatuses,CancellationToken ct)

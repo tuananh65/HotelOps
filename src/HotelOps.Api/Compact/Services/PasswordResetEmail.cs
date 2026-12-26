@@ -32,6 +32,19 @@ public sealed class GmailSender
     }
 }
 
+internal static class AccountEmailTime
+{
+    private static readonly TimeZoneInfo Vietnam = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+
+    public static string FormatExpiry(DateTime expiresAt)
+    {
+        // SQL Server returns the stored UTC timestamp without a DateTimeKind.
+        var utc = DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc);
+        var local = TimeZoneInfo.ConvertTimeFromUtc(utc, Vietnam);
+        return FormattableString.Invariant($"{local:dd/MM/yyyy HH:mm} (giờ Việt Nam)");
+    }
+}
+
 public class PasswordResetEmail(IConfiguration configuration) : IPasswordResetEmail
 {
     public const string DefaultSender="founder@blackgrid.site";
@@ -49,7 +62,7 @@ public class PasswordResetEmail(IConfiguration configuration) : IPasswordResetEm
         Output.Require(gmail!=null||IsConfigured,"EMAIL_NOT_CONFIGURED",503);
         using var message=new MailMessage(new MailAddress(gmail?.Address??SenderAddress,"HotelOps"),new MailAddress(recipient)){
             Subject="HotelOps — Mật khẩu đăng nhập tạm thời",
-            Body=$"Tài khoản {username} vừa được quản trị viên đặt lại mật khẩu.\n\nTên đăng nhập: {username}\nMật khẩu tạm: {password}\nHết hạn: {expiresAt:yyyy-MM-dd HH:mm} UTC (24 giờ).\n\nĐăng nhập HotelOps và đổi mật khẩu ngay. Không chia sẻ email này. Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.",
+            Body=$"Tài khoản {username} vừa được quản trị viên đặt lại mật khẩu.\n\nTên đăng nhập: {username}\nMật khẩu tạm: {password}\nMật khẩu có hiệu lực trong 24 giờ, hết hạn lúc {AccountEmailTime.FormatExpiry(expiresAt)}.\n\nĐăng nhập HotelOps và đổi mật khẩu ngay. Không chia sẻ email này. Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.",
             BodyEncoding=Encoding.UTF8,SubjectEncoding=Encoding.UTF8,IsBodyHtml=false
         };
         using var client=new SmtpClient(gmail!=null?"smtp.gmail.com":Settings["Host"],gmail!=null?587:int.Parse(Settings["Port"]??"587")){

@@ -8,8 +8,17 @@ namespace HotelOps.Api.Compact.Services;
 public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,Access access,Atomic atomic,TimeProvider clock)
 {
     public void Add(long branch,long recipient,string type,string title,long? work,long? document,Guid key,bool ack=false)
+        => AddFormatted(branch, recipient, type, NotificationText.Title(type, title), work, document, key, ack);
+
+    internal void AddTransfer(InventoryDocument document, string type, IEnumerable<long> recipients, Guid key)
     {
-        title=NotificationText.Title(type,title);
+        var title = NotificationText.Transfer(type, document);
+        foreach (var recipient in recipients)
+            AddFormatted(document.BranchId, recipient, type, title, null, document.DocumentId, key, false);
+    }
+
+    private void AddFormatted(long branch,long recipient,string type,string title,long? work,long? document,Guid key,bool ack)
+    {
         if(db.Notifications.Local.Any(n=>n.RecipientUserId==recipient&&n.EventKey==key))return;
         db.Notifications.Add(new Notification{BranchId=branch,RecipientUserId=recipient,NotificationType=type,Title=title,Message=title,WorkId=work,DocumentId=document,EventKey=key,RequiresAcknowledgment=ack,AvailableAt=clock.GetUtcNow().UtcDateTime});
     }
@@ -53,12 +62,25 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
         if(ids.Length>0)await db.Notifications.Where(n=>ids.Contains(n.NotificationId)&&n.RecipientUserId==actor.Id&&n.DeliveredAt==null)
             .ExecuteUpdateAsync(set=>set.SetProperty(n=>n.DeliveredAt,now),ct);
         var visibleIds=visible.Select(n=>n.NotificationId).ToArray();
-        return new{items=(await db.Notifications.AsNoTracking().Where(n=>visibleIds.Contains(n.NotificationId)&&n.RecipientUserId==actor.Id).OrderByDescending(n=>n.NotificationId).ToArrayAsync(ct)).Select(Present),page,pageSize,hasMore=candidates.Length==pageSize};
+        var delivered = await db.Notifications.AsNoTracking()
+            .Where(n => visibleIds.Contains(n.NotificationId) && n.RecipientUserId == actor.Id)
+            .OrderByDescending(n => n.NotificationId).ToArrayAsync(ct);
+        var items = new List<ResourceDto>(delivered.Length);
+        foreach (var row in delivered) items.Add(await Present(row, checks, ct));
+        return new { items, page, pageSize, hasMore = candidates.Length == pageSize };
     }
-    private static ResourceDto Present(Notification notification)
+    private static async Task<ResourceDto> Present(Notification notification, VisibilityChecks checks, CancellationToken ct)
     {
         var fields=Output.Record(notification).Fields.ToDictionary(x=>x.Key,x=>x.Value);
-        if(System.Text.RegularExpressions.Regex.IsMatch(notification.Title,@"\b(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})\b")){
+        // Reuse the document already checked by Visible for this recipient and branch.
+        if (notification.WorkId == null && notification.DocumentId is long id
+            && notification.NotificationType.StartsWith("TRANSFER_", StringComparison.Ordinal)
+            && await checks.Document(id, ct) is { Kind: "TRANSFER_REQUEST" or "TRANSFER" or "TRANSFER_RECEIPT" } document)
+        {
+            fields["title"] = NotificationText.Transfer(notification.NotificationType, document, notification.Title);
+            fields["message"] = NotificationText.Transfer(notification.NotificationType, document, notification.Message);
+        }
+        else if(System.Text.RegularExpressions.Regex.IsMatch(notification.Title,@"\b(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})\b")){
             fields["title"]=NotificationText.Title(notification.NotificationType,notification.Title);
             fields["message"]=NotificationText.Title(notification.NotificationType,notification.Message);
         }
@@ -71,9 +93,15 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
             && db.RequestWorkflows.Any(r => r.WorkId == n.WorkId && r.BranchId == n.BranchId
                 && (r.RequestType == "ROOM_EQUIPMENT_DAMAGE" || r.RequestType == "ROOM_DURABLE_ITEM_MISSING")))));
 
+    private IQueryable<Notification> WithoutLinenCoordination(IQueryable<Notification> query)
+    {
+        var hidden = InternalRequestVisibility.LinenCoordinationIds(db);
+        return query.Where(n => n.WorkId == null || !hidden.Contains(n.WorkId.Value));
+    }
+
     private IQueryable<Notification> LatestInBranch(long? branchId,DateTime now)
     {
-        var rows=InBranch(branchId);
+        var rows = WithoutLinenCoordination(InBranch(branchId));
         var updates = RoomUpdates();
         rows = rows.Where(n => !updates.Any(u => u.NotificationId == n.NotificationId)
             || !updates.Any(next => next.RecipientUserId == n.RecipientUserId && next.BranchId == n.BranchId
@@ -164,8 +192,10 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
         }
     }
     public Task<object> Read(long id,bool acknowledge,CancellationToken ct)=>atomic.Run(async()=>{
-        var n=await db.Notifications.SingleOrDefaultAsync(n=>n.NotificationId==id&&n.RecipientUserId==actor.Id,ct)??throw new ApiException(404,"NOT_FOUND");
-        Output.Require(await Visible(n,ct),"PERMISSION_DENIED",403);var now=clock.GetUtcNow().UtcDateTime;n.DeliveredAt??=now;n.ReadAt??=now;
+        var n = await WithoutLinenCoordination(db.Notifications)
+            .SingleOrDefaultAsync(n => n.NotificationId == id && n.RecipientUserId == actor.Id, ct) ?? throw new ApiException(404, "NOT_FOUND");
+        var checks = new VisibilityChecks(db, access);
+        Output.Require(await Visible(n,ct,checks),"PERMISSION_DENIED",403);var now=clock.GetUtcNow().UtcDateTime;n.DeliveredAt??=now;n.ReadAt??=now;
         if(n.DocumentId!=null && n.WorkId==null && !n.RequiresAcknowledgment){
             await db.Notifications.Where(p=>p.RecipientUserId==actor.Id && p.BranchId==n.BranchId
                 && p.DocumentId==n.DocumentId && p.WorkId==null && !p.RequiresAcknowledgment
@@ -179,6 +209,9 @@ public sealed class NotificationService(HotelOpsCompactDbContext db,Actor actor,
                 .ExecuteUpdateAsync(set=>set.SetProperty(p=>p.DeliveredAt,p=>p.DeliveredAt??now).SetProperty(p=>p.ReadAt,now),ct);
         }
         if(acknowledge){Output.Require(n.RequiresAcknowledgment,"ACKNOWLEDGMENT_NOT_REQUIRED",400);n.AcknowledgedAt??=now;}
-        await db.SaveChangesAsync(ct);return (object)Output.Record(n);
+        await db.SaveChangesAsync(ct);
+        if (n.NotificationType.StartsWith("TRANSFER_", StringComparison.Ordinal))
+            return (object)await Present(n, checks, ct);
+        return (object)Output.Record(n);
     },ct);
 }

@@ -17,9 +17,11 @@ public sealed partial class WorkdayService
     {
         Output.Require(shifts is { Length: 3 } && shifts.All(s => s != null), "HOUSEKEEPING_CYCLE_INVALID", 400);
         Output.Require(IsHousekeepingCycle(shifts!.Select(s => (s.StartMinute, s.EndMinute))), "HOUSEKEEPING_CYCLE_INVALID", 400);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var shift in shifts!)
         {
             Output.Require(!string.IsNullOrWhiteSpace(shift.Name) && shift.Name.Trim().Length <= 150, "SHIFT_NAME_REQUIRED", 400);
+            Output.Require(names.Add(shift.Name.Trim().Normalize()), "SHIFT_NAME_EXISTS");
             Output.Require(shift.Capacity is >= 1 and <= 100, "INVALID_SHIFT_DEFINITION", 400);
         }
     }
@@ -66,6 +68,10 @@ public sealed partial class WorkdayService
         var templates = await db.WorkdayShifts.Where(s => s.BranchId == request.BranchId
             && s.DepartmentId == request.DepartmentId && s.RoleId == request.RoleId).ToArrayAsync(ct);
         ValidateCycleSnapshot(templates.Where(s => s.IsActive).ToArray(), request.ExistingShifts);
+        // The whole department/role cycle is replaced, so it can reuse its own names.
+        await RequireAvailableShiftNames(db.WorkdayShifts.Where(s => s.BranchId == request.BranchId
+            && (s.DepartmentId != request.DepartmentId || s.RoleId != request.RoleId)),
+            definitions.Select(d => d.Name), ct);
         var before = templates.Select(Output.Record).ToArray();
         var retiring = templates.Where(s => s.IsActive && !definitions.Any(d => d.StartMinute == s.StartMinute && d.EndMinute == s.EndMinute)).ToArray();
         foreach (var row in retiring) await RequireRetirableShift(row, ct);
@@ -81,7 +87,7 @@ public sealed partial class WorkdayService
             }
             else Output.Require(!await db.WorkdayAssignments.Where(a => a.ShiftId == row.ShiftId && a.Status != "CANCELLED")
                 .GroupBy(a => a.WorkDate).AnyAsync(g => g.Count() > definition.Capacity, ct), "SHIFT_CAPACITY_BELOW_ASSIGNED");
-            row.Name = definition.Name.Trim(); row.Capacity = definition.Capacity; row.IsActive = true;
+            row.Name = definition.Name.Trim().Normalize(); row.Capacity = definition.Capacity; row.IsActive = true;
             selected.Add(row);
         }
         foreach (var row in retiring) row.IsActive = false;

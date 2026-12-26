@@ -58,7 +58,8 @@ public sealed partial class RequestWorkflowService
         await PersonalMaterialAccess(branch,ct);
         var shift=await PersonalMaterialShift(branch,ct);
         var catalog=await ResolveRequestCatalog(branch,initial,ct);
-        var coordination=initial ? null : await MaterialCoordinationOptions(branch,shift.DepartmentId,work,ct);
+        var recipients = initial ? Array.Empty<long>() : await OnDutyMaterialRecipients(branch,ct);
+        var coordination=initial ? null : await MaterialCoordinationOptions(branch,shift.DepartmentId,recipients,work,ct);
         var kit=initial?await InitialKit(branch,shift.AssignmentId,catalog.Items,ct):null;
         var availableQty = new Dictionary<long,decimal>();
         var shortages = new List<long>();
@@ -74,7 +75,6 @@ public sealed partial class RequestWorkflowService
             if (needed.HasValue ? available < needed.Value : available <= 0)
                 shortages.Add(item.ItemId);
         }
-        var recipients = initial ? Array.Empty<long>() : await OnDutyMaterialRecipients(branch,ct);
         var storekeepers = await db.Users.AsNoTracking().Where(u => recipients.Contains(u.UserId))
             .OrderBy(u => u.FullName).Select(u => new { u.UserId, u.FullName }).ToArrayAsync(ct);
         return new{availableQty,shortages,storekeepers,assignmentId=shift.AssignmentId,departmentId=shift.DepartmentId,shiftName=shift.Name,
@@ -130,19 +130,20 @@ public sealed partial class RequestWorkflowService
         }
         var groups=new List<MaterialRequestGroup>();
         // Validate context before creating any group; outer Atomic owns every nested service transaction.
-        var coordination=input.Initial ? Array.Empty<CoordinationGroup>() : await ValidateCoordination(input,options,shift.DepartmentId,work,ct);
+        var linen = input.Initial ? null : await ValidateLinenSupply(input, options, shift.DepartmentId, work, ct);
         var room=input.Initial?null:await ValidateRoomSupply(input,options,ct);
-        var keepers=personal.Length>0||room!=null?await documents.RequireMaterialStorekeeperQueue(input.BranchId,ct):Array.Empty<long>();
+        var keepers = await documents.RequireMaterialStorekeeperQueue(input.BranchId, ct);
+        if (linen != null)
+            Output.Require(keepers.Contains(linen.Recipient), "MATERIAL_STOREKEEPER_UNAVAILABLE", 409);
         // A personal-only refill can use the same selected keeper for its direct notification.
         // Approval remains in the branch queue and linen routes retain their own validation.
-        if (!input.Initial && coordination.Length == 0 && personal.Length > 0 && input.LinenRecipientId is long recipientId)
+        if (!input.Initial && linen == null && personal.Length > 0 && input.LinenRecipientId is long recipientId)
         {
             Output.Require(keepers.Contains(recipientId) &&
                 (await ActiveQueueHandlers(input.BranchId,await Role("STOREKEEPER",ct),ct)).Contains(recipientId),
                 "MATERIAL_STOREKEEPER_UNAVAILABLE",409);
             keepers = [recipientId];
         }
-        Output.Require(coordination.Length==0||work!=null,"MATERIAL_COORDINATION_UNAVAILABLE",409);
         var reason=input.Initial?InitialKitReason:input.Reason;
         if(personal.Length>0){
             var created=(ResourceDto)await documents.Create(new(input.BranchId,"MATERIAL_REQUEST",shift.DepartmentId,catalog.WarehouseId,null,null,null,null,reason,null),ct);
@@ -151,7 +152,7 @@ public sealed partial class RequestWorkflowService
             var items=options.ToDictionary(i=>i.ItemId);
             if(input.Initial)
             {
-                // Only the verified kit may include linen without a separate coordination request.
+                // The initial kit combines personal and linen rows on one document.
                 var lines=personal.Where(l=>items[l.ItemId].CategoryCode=="LINEN").ToArray();
                 if(lines.Length>0)
                 {
@@ -168,7 +169,12 @@ public sealed partial class RequestWorkflowService
             audit.Add("PersonalMaterialRequest",id,"REQUESTED",input.BranchId,after:new PersonalRequestContext(shift.AssignmentId,input.Initial),key:Guid.NewGuid());
         }
         if(room!=null){var roomId=await documents.RequestAssignedRoomSupply(input.BranchId,room.WorkId,room.WarehouseId,reason,room.Lines,Guid.NewGuid(),ct);groups.Add(new("ROOM",roomId,"document"));}
-        foreach(var group in coordination)groups.Add(await CreateCoordination(work!,input,shift.DepartmentId,options,group,ct));
+        if (linen != null)
+        {
+            var documentId = await documents.RequestLinenSupply(input.BranchId, shift.DepartmentId, shift.AssignmentId,
+                reason, linen.Lines, linen.Recipient, linen.RequestTypeId, ct);
+            groups.Add(new("LINEN", documentId, "document", documentId));
+        }
         audit.Add("PersonalMaterialSubmission",groups[0].Id,"REQUESTED",input.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),after:new PersonalRequestContext(shift.AssignmentId,input.Initial,groups.ToArray()),key:input.OperationKey);
         await db.SaveChangesAsync(ct);
         return await MaterialResult(groups.ToArray(),false,input.BranchId,ct);

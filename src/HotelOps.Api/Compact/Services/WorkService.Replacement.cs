@@ -69,12 +69,13 @@ public sealed partial class WorkService
             :null;
         var installs=InstallationAudits(work);
         return new{workId=id,work.Title,assetId=work.AssetId,assetRowVersion,technicianReason=report?.Reason,technician=report?.actor,reportedAt=report?.OccurredAt,photos,rowVersion=Convert.ToBase64String(work.RowVersion),state,
-            history=await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&e.EventType.StartsWith("REPLACEMENT_"))
+            rejectionReason=state=="REPLACEMENT_REJECTED" ? last?.Reason : null,
+            history=manager ? await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&e.EventType.StartsWith("REPLACEMENT_"))
                 .OrderBy(e=>e.WorkEventId).Select(e=>new{e.EventType,e.Reason,e.OccurredAt,
                     SnapshotJson=manager&&e.EventType=="REPLACEMENT_INSTALLED"
                         ?installs.Where(a=>a.OperationKey==e.OperationKey&&a.ActorUserId==e.ActorUserId).Select(a=>a.AfterJson).FirstOrDefault()??e.SnapshotJson
                         :e.SnapshotJson,
-                    actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault()}).ToArrayAsync(ct),
+                    actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault()}).ToArrayAsync(ct) : [],
             canPropose=supervisor&&unrepairable&&(state is "NONE" or "REPLACEMENT_REJECTED"),
             canConfirm=!terminal&&supervisor&&state=="REPLACEMENT_PROPOSED"&&last!.ActorUserId!=actor.Id,
             canDecide=(!terminal||unrepairable)&&await ReplacementManager(work.BranchId,ct)&&state=="REPLACEMENT_CONFIRMED"&&last!.ActorUserId!=actor.Id&&proposer!=actor.Id,

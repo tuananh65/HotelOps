@@ -10,6 +10,28 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class WorkService
 {
+    // Only the display fields of the latest report may leave the stored event snapshot.
+    private sealed record ReportLine(long ItemId,string Name,string Unit,string Purpose);
+    private sealed record ReportPreview(ReportLine[]? Lines);
+    private sealed record ReportAnswer(long ItemId,decimal Actual,bool Checked,decimal? RecoveredDirty,decimal? RecoveredDamaged);
+    private sealed record ReportMaterials(ReportPreview? Preview,ReportAnswer[]? Answers);
+    private sealed record ReportContent(long[]? AttachmentIds,long? AssignmentId,long? UserId,long? RoomId,ReportMaterials? Materials);
+
+    private async Task<object?> LatestCompletionReport(long id,CancellationToken ct)
+    {
+        var report=await db.WorkEvents.AsNoTracking()
+            .Where(e=>e.WorkId==id&&(e.EventType=="COMPLETE"||e.EventType=="MAINTENANCE_UNREPAIRABLE"))
+            .OrderByDescending(e=>e.WorkEventId).Select(e=>new{e.EventType,e.OccurredAt,e.Reason,e.SnapshotJson})
+            .FirstOrDefaultAsync(ct);
+        if(report==null)return null;
+        ReportContent? content=null;
+        if(report.SnapshotJson!=null){
+            try{content=JsonSerializer.Deserialize<ReportContent>(report.SnapshotJson,JsonSerializerOptions.Web);}
+            catch(JsonException){ /* Older completions may have no structured report. */ }
+        }
+        return new{report.EventType,report.OccurredAt,report.Reason,content};
+    }
+
     private static bool CleaningReportMatches(string? snapshot,IReadOnlyList<long>? ids)=>CleaningMaterialReportMatches(snapshot,ids,null);
     private static bool CleaningMaterialReportMatches(string? snapshot,IReadOnlyList<long>? ids,CleaningMaterialSubmission? materials)
     {

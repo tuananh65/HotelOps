@@ -32,7 +32,8 @@ public sealed partial class WorkdayService
         return warnings.ToArray();
     }
 
-    private async Task<Dictionary<long, WorkdayHoursReview>> HoursReviews(WorkdayShift shift, DateOnly[] dates, long[] userIds, CancellationToken ct)
+    private async Task<Dictionary<long, WorkdayHoursReview>> HoursReviews(WorkdayShift shift, DateOnly[] dates, long[] userIds,
+        CancellationToken ct, IReadOnlyDictionary<long, List<DateOnly>>? overlaps = null)
     {
         var enforceDailyLimit = !await db.Roles.AsNoTracking().AnyAsync(r => r.RoleId == shift.RoleId && r.Code == "HK_STAFF", ct);
         var first = WeekStart(dates.Min()); var last = WeekStart(dates.Max()).AddDays(6);
@@ -46,8 +47,9 @@ public sealed partial class WorkdayService
         return userIds.Distinct().ToDictionary(id => id, id =>
         {
             var rows = existing.Where(x => x.UserId == id).ToArray();
-            var warnings = HourWarnings(rows.Select(x => new ScheduledMinutes(x.WorkDate, x.minutes)).ToArray(), dates, shift.EndMinute - shift.StartMinute, enforceDailyLimit);
-            var fingerprint = JsonSerializer.Serialize(new { userId = id, enforceDailyLimit, shift.ShiftId, shift.RowVersion, shift.StartMinute, shift.EndMinute, dates = dates.Order().ToArray(), rows });
+            var addedDates = dates.Except(overlaps?.GetValueOrDefault(id) ?? []).Order().ToArray();
+            var warnings = HourWarnings(rows.Select(x => new ScheduledMinutes(x.WorkDate, x.minutes)).ToArray(), addedDates, shift.EndMinute - shift.StartMinute, enforceDailyLimit);
+            var fingerprint = JsonSerializer.Serialize(new { userId = id, enforceDailyLimit, shift.ShiftId, shift.RowVersion, shift.StartMinute, shift.EndMinute, dates = addedDates, rows });
             return new WorkdayHoursReview(warnings, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint))));
         });
     }

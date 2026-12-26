@@ -37,7 +37,7 @@ public sealed class ShiftCommandFilter(HotelOpsCompactDbContext db,Actor actor,T
                 "supplies" when parts.Length>3&&parts[3].Equals("returns",StringComparison.OrdinalIgnoreCase)
                     =>await db.AuditLogs.AsNoTracking().Where(x=>x.AuditId==key&&x.EntityType=="MaterialReturn"&&x.Action=="REQUESTED").Select(x=>x.BranchId).SingleOrDefaultAsync(ct),
                 "rooms"=>await db.Rooms.Where(x=>x.RoomId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
-                "documents"=>await db.InventoryDocuments.Where(x=>x.DocumentId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
+                "documents"=>await DocumentBranch(key, context, parts[^1], ct),
                 "assets"=>await db.Assets.Where(x=>x.AssetId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
                 "evidence"=>await db.Attachments.Where(x=>x.AttachmentId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
                 "inventory-lifecycle"=>await db.StockBatches.Where(x=>x.BatchId==key).Select(x=>(long?)x.BranchId).SingleOrDefaultAsync(ct),
@@ -52,19 +52,8 @@ public sealed class ShiftCommandFilter(HotelOpsCompactDbContext db,Actor actor,T
         if(branch==null)
             foreach(var value in context.ActionArguments.Values)
                 if(value?.GetType().GetProperty("BranchId")?.GetValue(value) is long requestBranch){branch=requestBranch;break;}
-        // Transfer requests belong to the supplying branch, but the requesting OM
-        // acts for the receiving branch. Services still enforce ownership/approval.
-        if(resource=="documents")
-        {
-            var create=context.ActionArguments.Values.OfType<CreateDocumentRequest>().SingleOrDefault();
-            if(create?.Kind=="TRANSFER_REQUEST")branch=create.DestinationBranchId??create.BranchId;
-            else if(id is long documentId)
-            {
-                var transfer=await db.InventoryDocuments.AsNoTracking().Where(d=>d.DocumentId==documentId&&d.Kind=="TRANSFER_REQUEST")
-                    .Select(d=>new{d.BranchId,d.DestinationBranchId}).SingleOrDefaultAsync(ct);
-                if(transfer!=null)branch=parts.Any(p=>p is "approve" or "reject")?transfer.BranchId:transfer.DestinationBranchId??transfer.BranchId;
-            }
-        }
+        if(resource=="documents" && context.ActionArguments.Values.OfType<CreateDocumentRequest>().SingleOrDefault() is { Kind: "TRANSFER_REQUEST" } create)
+            branch=create.DestinationBranchId??create.BranchId;
         long? continuationWork=null;
         if(HttpMethods.IsPost(request.Method))
         {
@@ -81,5 +70,25 @@ public sealed class ShiftCommandFilter(HotelOpsCompactDbContext db,Actor actor,T
         if(branch is long scope&&!await CleaningContinuationAccess.AllowsRequest(db,actor,clock,scope,ct))await ShiftCommandAccess.Require(db,actor.Id,scope,clock.GetUtcNow().UtcDateTime,ct);
         // Resource-specific services also call Access.Require inside their transaction.
         await next();
+    }
+
+    private async Task<long?> DocumentBranch(long id, ActionExecutingContext context, string action, CancellationToken ct)
+    {
+        var document = await db.InventoryDocuments.AsNoTracking()
+            .Where(d => d.DocumentId == id)
+            .Select(d => new { d.Kind, d.BranchId, d.DestinationBranchId })
+            .SingleOrDefaultAsync(ct);
+        if (document == null) return null;
+
+        // A linked document is handled at the warehouse performing that step.
+        var derivedKind = context.ActionArguments.Values.OfType<DeriveDocumentRequest>().SingleOrDefault()?.Kind;
+        var destination = document.DestinationBranchId ?? document.BranchId;
+        return document.Kind switch
+        {
+            "TRANSFER_REQUEST" when action is "approve" or "reject" || derivedKind == "TRANSFER" => document.BranchId,
+            "TRANSFER_REQUEST" => destination,
+            "TRANSFER" when derivedKind == "TRANSFER_RECEIPT" => destination,
+            _ => document.BranchId
+        };
     }
 }

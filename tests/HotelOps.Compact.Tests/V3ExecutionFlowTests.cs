@@ -103,7 +103,22 @@ public sealed partial class V3IntegrationTests
         var expiry=new ShiftExpiryService(f.Db,f.Atomic,f.Clock,f.Supplies);
         var workday=new WorkdayService(f.Db,f.Access,f.Actor,f.Atomic,f.Audit,f.Clock,expiry,f.Supplies);
         await workday.Action(day.AssignmentId,"end",new(Convert.ToBase64String(day.RowVersion),Guid.NewGuid()),Ct);
-        Assert.Equal("ENDED",day.Status);Assert.Equal(stock+2,await f.Db.StockMovements.CountAsync());
+        Assert.Equal("ENDED",day.Status);
+        Assert.Equal(stock+1,await f.Db.StockMovements.CountAsync());
+        Assert.Equal(1,SupplyMath.Remaining(balance));
+        await f.Login("STOREKEEPER");
+        var returns=ABJson(await f.Supplies.Returns(f.Branch,Ct));
+        var remainder=Assert.Single(returns.EnumerateArray(),r=>r.GetProperty("canConfirm").GetBoolean()
+            &&r.GetProperty("balanceId").GetInt64()==balance.BalanceId);
+        Assert.Equal(day.AssignmentId,remainder.GetProperty("assignmentId").GetInt64());
+        var shift = await f.Db.WorkdayShifts.SingleAsync(s => s.ShiftId == day.ShiftId, Ct);
+        Assert.Equal(shift.Name, remainder.GetProperty("shiftName").GetString());
+        Assert.Equal(day.WorkDate.ToString("yyyy-MM-dd"), remainder.GetProperty("workDate").GetString());
+        Assert.Equal(1,remainder.GetProperty("quantity").GetDecimal());
+        await f.Supplies.ConfirmReturn(remainder.GetProperty("returnId").GetInt64(),new(Guid.NewGuid(),1,"GOOD"),Ct);
+        Assert.Equal(2,balance.Used);
+        Assert.Equal(3,balance.Returned);
+        Assert.Equal(stock+2,await f.Db.StockMovements.CountAsync());
         Assert.Equal(0,SupplyMath.Remaining(balance));Assert.Equal(0,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==balance.BalanceId).SumAsync(h=>h.Quantity));
     }
 
@@ -114,7 +129,9 @@ public sealed partial class V3IntegrationTests
             where s.BranchId==f.Branch&&s.IsActive&&r.Code=="MAINTENANCE_STAFF" orderby s.StartMinute select s).FirstAsync();
         var date=new DateOnly(2026,12,8);var now=ShiftExpiryService.Boundary(date,shift.StartMinute,"Asia/Ho_Chi_Minh").AddMinutes(1);f.Clock=new Clock(now);
         foreach(var day in await f.Db.WorkdayAssignments.Where(a=>a.UserId==user&&a.Status=="WORKING").ToArrayAsync()){day.Status="ENDED";day.EndedAt=day.StartedAt;}
-        f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=user});
+        var pair=(await HousekeepingFloorPairs.Load(f.Db,f.Branch,Ct)).First();
+        f.Db.WorkdayAssignments.Add(new WorkdayAssignment{ShiftId=shift.ShiftId,UserId=user,WorkDate=date,Status="WORKING",StartedAt=now,CreatedAt=now,CreatedBy=user,
+            FirstFloorLocationId=pair.FirstFloorLocationId,SecondFloorLocationId=pair.SecondFloorLocationId});
         await f.Db.SaveChangesAsync();await f.Login("MAINTENANCE_STAFF");return user;
     }
 
@@ -195,6 +212,18 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(2, saved.Length);
         Assert.Equal(2m, saved.Single(l => l.ItemId == consumable).RequestedQty);
         Assert.Equal(1m, saved.Single(l => l.ItemId == reusable).RequestedQty);
+        var response = JsonSerializer.SerializeToElement(await f.Supplies.WorkMaterials(work.WorkId, Ct), JsonSerializerOptions.Web);
+        var submitted = Assert.Single(response.GetProperty("requests").EnumerateArray());
+        Assert.Equal(request.Reason, submitted.GetProperty("reason").GetString());
+        var requested = submitted.GetProperty("lines").EnumerateArray().ToArray();
+        Assert.Equal(2, requested.Length);
+        foreach (var line in saved)
+        {
+            var entry = requested.Single(row => row.GetProperty("lineId").GetInt64() == line.LineId);
+            var item = items.Single(row => row.GetProperty("itemId").GetInt64() == line.ItemId);
+            Assert.Equal(item.GetProperty("name").GetString(), entry.GetProperty("name").GetString());
+            Assert.Equal(line.RequestedQty, entry.GetProperty("quantity").GetDecimal());
+        }
         var version = Convert.ToBase64String(request.RowVersion);
         var denied = await Assert.ThrowsAsync<ApiException>(() => f.Documents.Act(request.DocumentId, "approve", new(version, Guid.NewGuid()), Ct));
         Assert.Equal(403, denied.Status);

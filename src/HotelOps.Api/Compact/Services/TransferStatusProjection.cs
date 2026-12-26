@@ -1,5 +1,6 @@
 using HotelOps.Api.Compact.Contracts;
 using HotelOps.Api.Compact.Data;
+using HotelOps.Api.Compact.Entities;
 using HotelOps.Api.Compact.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,8 @@ public static class TransferStatusProjection
             {
                 line.DocumentId,
                 Dispatched = line.ActualQty * line.ConversionFactor,
+                Reversed = db.StockMovements.Any(m => m.LineId == line.LineId
+                    && db.StockMovements.Any(r => r.ReversalOfMovementId == m.MovementId)),
                 Received = (from receiptLine in db.InventoryDocumentLines
                             join receipt in db.InventoryDocuments on receiptLine.DocumentId equals receipt.DocumentId
                             join movement in db.StockMovements on receiptLine.LineId equals movement.LineId
@@ -32,9 +35,26 @@ public static class TransferStatusProjection
             }).ToArrayAsync(ct);
 
         // Evaluate every dispatched line: receiving one item cannot complete another item.
-        return lines.GroupBy(line => line.DocumentId).ToDictionary(group => group.Key,
-            group => group.All(line => line.Received >= line.Dispatched) ? "RECEIVED"
-                : group.Any(line => line.Received > 0) ? "PARTIALLY_RECEIVED" : "IN_TRANSIT");
+        return lines.GroupBy(line => line.DocumentId).ToDictionary(group => group.Key, group =>
+        {
+            var active = group.Where(line => !line.Reversed).ToArray();
+            if (active.Length == 0) return "REVERSED";
+            if (active.All(line => line.Received >= line.Dispatched)) return "RECEIVED";
+            return active.Any(line => line.Received > 0) ? "PARTIALLY_RECEIVED" : "IN_TRANSIT";
+        });
+    }
+
+    public static ResourceDto Document(InventoryDocument document, IReadOnlyDictionary<long, string> workflows)
+    {
+        // Only shipments expose the projected receipt status in the legacy status field.
+        var row = document.Kind == "TRANSFER"
+            ? Record(document, document.DocumentId, workflows)
+            : Output.Record(document);
+        if (document.Kind is not ("TRANSFER_REQUEST" or "TRANSFER" or "TRANSFER_RECEIPT")) return row;
+        return new ResourceDto(row.Type, new Dictionary<string, object?>(row.Fields)
+        {
+            ["workflowStatus"] = workflows.GetValueOrDefault(document.DocumentId, document.Status)
+        });
     }
 
     public static ResourceDto Record<T>(T row, long documentId, IReadOnlyDictionary<long, string> statuses)

@@ -33,7 +33,7 @@ public sealed partial class WorkdayService(HotelOpsCompactDbContext db,Access ac
         var start=date.AddDays(-(((int)date.DayOfWeek+6)%7));var end=start.AddDays(7);var carryDate=start.AddDays(-1);
         var shifts=await (from s in db.WorkdayShifts.AsNoTracking() join d in db.Departments on s.DepartmentId equals d.DepartmentId
             join r in db.Roles on s.RoleId equals r.RoleId where s.BranchId==branch
-            orderby d.Name,s.RoleId,s.StartMinute select new {s.ShiftId,s.DepartmentId,department=d.Name,s.RoleId,role=r.Name,roleCode=r.Code,requiresFloorPair=r.Code=="HK_STAFF",s.Name,s.StartMinute,s.EndMinute,s.Capacity,s.IsActive,s.RowVersion}).ToArrayAsync(ct);
+            orderby d.Name,s.RoleId,s.StartMinute select new {s.ShiftId,s.DepartmentId,department=d.Name,s.RoleId,role=r.Name,roleCode=r.Code,requiresFloorPair=RequiresFloorPair(r.Code),s.Name,s.StartMinute,s.EndMinute,s.Capacity,s.IsActive,s.RowVersion}).ToArrayAsync(ct);
         var assignments=await (from a in db.WorkdayAssignments.AsNoTracking() join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
             join u in db.Users on a.UserId equals u.UserId where s.BranchId==branch && (a.WorkDate>=start || (a.WorkDate==carryDate && s.EndMinute>1440)) && a.WorkDate<end && (manages||a.UserId==actor.Id)
             orderby a.WorkDate,s.StartMinute,u.FullName select new {a.AssignmentId,a.ShiftId,a.UserId,u.FullName,u.EmployeeCode,a.WorkDate,a.Status,a.StartedAt,a.EndedAt,a.RowVersion,

@@ -156,6 +156,17 @@ public sealed class HousekeepingSchedulingTests
     }
 
     [Fact]
+    public void CycleRejectsRepeatedNamesAcrossDifferentHours()
+    {
+        var shifts = Cycle;
+        shifts[0] = shifts[0] with { Name = "Ca đêm" };
+        shifts[1] = shifts[1] with { Name = "  CA ĐÊM  " };
+        var error = Assert.Throws<ApiException>(() => WorkdayService.ValidateHousekeepingCycle(shifts));
+        Assert.Equal("SHIFT_NAME_EXISTS", error.Code);
+        Assert.Equal(409, error.Status);
+    }
+
+    [Fact]
     public void CompleteActiveSnapshotAndEveryVersionMustMatch()
     {
         byte[] version = [1, 2, 3, 4, 5, 6, 7, 8];

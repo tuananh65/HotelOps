@@ -38,8 +38,11 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
     }
     public async Task<object> Detail(long id,CancellationToken ct){var a=await db.Assets.SingleOrDefaultAsync(x=>x.AssetId==id,ct)??throw new ApiException(404,"ASSET_NOT_FOUND");await access.Require("ASSET_VIEW",a.BranchId,ct:ct);
         var maintenance=await access.Allows("MAINTENANCE_VIEW",a.BranchId,ct:ct);var incidents=await access.Allows("INCIDENT_VIEW",a.BranchId,ct:ct);var pm=await access.Allows("PM_MANAGE",a.BranchId,ct:ct);
-        var events=await db.AssetEvents.AsNoTracking().Where(e=>e.AssetId==id&&e.BranchId==a.BranchId)
-            .OrderByDescending(e=>e.AssetEventId).Take(200).ToArrayAsync(ct);
+        var assetEvents=db.AssetEvents.AsNoTracking().Where(e=>e.AssetId==id&&e.BranchId==a.BranchId);
+        var canReceiveHandover=await assetEvents.Where(e=>e.HandoverStatus!=null).OrderByDescending(e=>e.AssetEventId)
+            .Select(e=>e.HandoverStatus=="PENDING"&&e.ToUserId==actor.Id).FirstOrDefaultAsync(ct);
+        var events=await access.HasRole("OPERATION_MANAGER",a.BranchId,ct)
+            ? await assetEvents.OrderByDescending(e=>e.AssetEventId).Take(200).ToArrayAsync(ct) : [];
         var actorIds=events.Select(e=>e.ActorUserId).Distinct().ToArray();
         var names=await db.Users.AsNoTracking().Where(u=>actorIds.Contains(u.UserId)).ToDictionaryAsync(u=>u.UserId,u=>u.FullName,ct);
         var roles=await (from ur in db.UserRoles.AsNoTracking() join role in db.Roles on ur.RoleId equals role.RoleId
@@ -59,7 +62,7 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
                     roomIssueId=incidents&&db.WorkEvents.Any(e=>e.WorkId==(w.ParentWorkId??w.WorkId)&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"))
                         ?(long?)(w.ParentWorkId??w.WorkId):null}).ToArrayAsync(ct),
             plans=await db.WorkTemplates.AsNoTracking().Where(t=>pm&&t.AssetId==id&&t.BranchId==a.BranchId&&t.Kind=="MAINTENANCE").Select(t=>new{t.WorkTemplateId,t.Title,t.NextDueAt,t.IsActive}).ToArrayAsync(ct),
-            history};}
+            canReceiveHandover,history};}
     public Task<object> Act(long id,string action,AssetActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         if(action=="condition"&&r.Condition=="FAULTY")await StaffSupplyService.Lock(db,ct);
         var a=await db.Assets.SingleOrDefaultAsync(x=>x.AssetId==id,ct)??throw new ApiException(404,"ASSET_NOT_FOUND");

@@ -55,6 +55,8 @@ public sealed partial class V3IntegrationTests
         var detail=JsonSerializer.SerializeToElement(await f.Documents.Detail(id,Ct));
         Assert.True(detail.GetProperty("canApproveAndIssue").GetBoolean());
         Assert.True(detail.GetProperty("canApprove").GetBoolean());
+        Assert.Empty(detail.GetProperty("events").EnumerateArray());
+        Assert.Empty(detail.GetProperty("history").GetProperty("events").EnumerateArray());
 
         await f.Work.ActDocument(id,"approve-and-issue",input,Ct);
         await f.Work.ActDocument(id,"approve-and-issue",input,Ct);
@@ -66,11 +68,19 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(f.Actor.Id,issue.PostedBy);
         var issuedLine=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==issue.DocumentId);
         Assert.Equal(line.LineId,issuedLine.SourceLineId);
-        Assert.Equal(3,(await f.Db.StaffSupplyLedgers.SingleAsync(l=>l.DocumentLineId==issuedLine.LineId)).Quantity);
+        Assert.False(await f.Db.StaffSupplyLedgers.AnyAsync(l=>l.DocumentLineId==issuedLine.LineId,Ct));
         Assert.Equal(1,await f.Db.Notifications.CountAsync(n=>n.DocumentId==id&&n.RecipientUserId==request.CreatedBy&&n.EventKey==input.OperationKey));
         Assert.False(JsonSerializer.SerializeToElement(await f.Documents.Detail(id,Ct)).GetProperty("canApproveAndIssue").GetBoolean());
         var repeated=new ActionRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid());
         Assert.Equal("INVALID_DOCUMENT_TRANSITION",(await Assert.ThrowsAsync<ApiException>(()=>f.Work.ActDocument(id,"approve-and-issue",repeated,Ct))).Code);
+
+        await f.Login("HK_STAFF");
+        await f.Supplies.Receive(issue.DocumentId,new(Guid.NewGuid(),[new(issuedLine.LineId,3)]),Ct);
+        Assert.Equal(3,(await f.Db.StaffSupplyLedgers.SingleAsync(l=>l.DocumentLineId==issuedLine.LineId,Ct)).Quantity);
+        var received=ABJson(await f.Documents.Detail(id,Ct));
+        Assert.Empty(received.GetProperty("events").EnumerateArray());
+        Assert.Empty(received.GetProperty("history").GetProperty("events").EnumerateArray());
+        Assert.Equal(3,received.GetProperty("history").GetProperty("lines")[0].GetProperty("received").GetDecimal());
     }
 
     [PersonalKitDatabaseFact]

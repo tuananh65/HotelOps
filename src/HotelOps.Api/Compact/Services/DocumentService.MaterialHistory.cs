@@ -124,14 +124,15 @@ public sealed partial class DocumentService
         var query=await MaterialHistoryScope(branch,ct);if(ownOnly)query=query.Where(d=>d.CreatedBy==actor.Id);
         page=Math.Max(1,page);const int size=20;
         var documents=await query.OrderByDescending(d=>d.DocumentId).Skip((page-1)*size).Take(size).ToArrayAsync(ct);
-        var rows=new List<object>();foreach(var d in documents)rows.Add(await MaterialHistoryRecord(d,ct));
+        var canViewHistory=await access.HasRole("OPERATION_MANAGER",branch,ct);
+        var rows=new List<object>();foreach(var d in documents)rows.Add(await MaterialHistoryRecord(d,canViewHistory,ct));
         return new{items=rows,total=await query.CountAsync(ct),page,pageSize=size};
     }
-    private async Task<object> MaterialHistoryRecord(InventoryDocument d,CancellationToken ct)
+    private async Task<object> MaterialHistoryRecord(InventoryDocument d,bool canViewHistory,CancellationToken ct)
     {
         var lines=await (from l in db.InventoryDocumentLines.AsNoTracking() join i in db.InventoryItems on l.ItemId equals i.ItemId
             join u in db.ReferenceValues on l.UnitId equals u.ReferenceId where l.DocumentId==d.DocumentId
-            select new{l.LineId,l.ItemId,i.Name,i.Code,unit=u.Name,l.RequestedQty,l.ApprovedQty,l.ConversionFactor}).ToArrayAsync(ct);
+            select new{l.LineId,l.ItemId,i.Name,i.Code,unit=u.Name,l.RequestedQty,l.ActualQty,l.ApprovedQty,l.ConversionFactor}).ToArrayAsync(ct);
         var rows=new List<object>();
         foreach(var line in lines){
             var issueLines=from l in db.InventoryDocumentLines join issue in db.InventoryDocuments on l.DocumentId equals issue.DocumentId
@@ -153,7 +154,7 @@ public sealed partial class DocumentService
                 where d.ReceivingRoomId==null&&m.Kind=="RECOVERY"&&m.SourcePositionId!=null&&positionIds.Contains(m.SourcePositionId)
                     &&db.ReusablePositions.Any(p=>p.PositionId==m.DestinationPositionId&&p.WarehouseId!=null&&p.BranchId==d.BranchId)
                 select new{m.Quantity,m.OccurredAt,m.ActorUserId,actor=u.FullName,m.Reason,m.DocumentLineId}).ToArrayAsync(ct);
-            rows.Add(new{line.LineId,line.ItemId,line.Name,line.Code,line.unit,requested=line.RequestedQty,approved=line.ApprovedQty,
+            rows.Add(new{line.LineId,line.ItemId,line.Name,line.Code,line.unit,requested=line.RequestedQty ?? line.ActualQty,approved=line.ApprovedQty,
                 issued=issued/line.ConversionFactor,received,outstanding=Math.Max(0,(line.ApprovedQty??0)-issued/line.ConversionFactor),
                 awaitingReceipt=received==null?(decimal?)null:Math.Max(0,issued/line.ConversionFactor-received.Value),receipts,reusableReceipts,
                 returnScope="SHARED_HOLDING",balanceReturns,custodyReturns});
@@ -161,12 +162,17 @@ public sealed partial class DocumentService
         var issues=await (from i in db.InventoryDocuments.AsNoTracking() join u in db.Users on i.PostedBy equals u.UserId
             where i.SourceDocumentId==d.DocumentId&&i.Kind=="ISSUE"&&i.PostedAt!=null
             select new{i.DocumentId,i.DocumentNo,i.PostedBy,issuer=u.FullName,i.PostedAt}).ToArrayAsync(ct);
-        var events=await (from e in db.DocumentEvents.AsNoTracking() join u in db.Users on e.ActorUserId equals u.UserId
-            where e.DocumentId==d.DocumentId orderby e.DocumentEventId descending
-            select new{e.DocumentEventId,e.EventType,e.ActorUserId,actor=u.FullName,e.OccurredAt,e.Reason}).ToArrayAsync(ct);
-        var originalReason=d.Status=="REJECTED"?events.LastOrDefault(e=>e.EventType=="CREATED")?.Reason:null;
+        var documentEvents=db.DocumentEvents.AsNoTracking().Where(e=>e.DocumentId==d.DocumentId);
+        var events=canViewHistory ? await (from e in documentEvents join u in db.Users on e.ActorUserId equals u.UserId
+            orderby e.DocumentEventId descending
+            select new{e.DocumentEventId,e.EventType,e.ActorUserId,actor=u.FullName,e.OccurredAt,e.Reason}).ToArrayAsync(ct) : [];
+        var originalReason=d.Status=="REJECTED" ? await documentEvents.Where(e=>e.EventType=="CREATED")
+            .OrderBy(e=>e.DocumentEventId).Select(e=>e.Reason).FirstOrDefaultAsync(ct) : null;
+        var rejection=d.Status=="REJECTED" ? await (from e in documentEvents join u in db.Users on e.ActorUserId equals u.UserId
+            where e.EventType=="REJECT" orderby e.DocumentEventId descending
+            select new{actor=u.FullName,e.OccurredAt,e.Reason}).FirstOrDefaultAsync(ct) : null;
         return new{d.DocumentId,d.DocumentNo,d.Status,Reason=originalReason??d.Reason,d.CreatedAt,d.BranchId,d.DepartmentId,d.CreatedBy,d.ApprovedBy,d.ApprovedAt,d.ReceivingRoomId,d.SourceWorkId,
-            purpose=d.ReceivingRoomId==null?"PERSONAL":"ROOM",lines=rows,issues,events,
+            purpose=d.ReceivingRoomId==null?"PERSONAL":"ROOM",lines=rows,issues,events,rejection,
             requester=await db.Users.Where(u=>u.UserId==d.CreatedBy).Select(u=>u.FullName).SingleAsync(ct),
             approver=await db.Users.Where(u=>u.UserId==d.ApprovedBy).Select(u=>u.FullName).SingleOrDefaultAsync(ct),
             room=await db.Rooms.Where(r=>r.RoomId==d.ReceivingRoomId&&r.BranchId==d.BranchId).Select(r=>r.Code).SingleOrDefaultAsync(ct),

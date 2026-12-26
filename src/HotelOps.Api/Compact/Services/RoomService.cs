@@ -29,7 +29,8 @@ public sealed partial class RoomService(HotelOpsCompactDbContext db,Access acces
                 category=db.ReferenceValues.Where(c=>c.ReferenceId==i.CategoryId).Select(c=>c.Name).FirstOrDefault()}).ToArrayAsync(ct);
         return new{canViewAssets,canViewSupplies,assets,reusableItems,
             assetQuantities=assets.GroupBy(a=>new{a.AssetTypeId,a.typeName,a.ConditionCode}).Select(g=>new{g.Key.AssetTypeId,g.Key.typeName,g.Key.ConditionCode,quantity=g.Count()}),
-            events=await RoomTimeline(r,ct),blocks=(await db.RoomBlocks.AsNoTracking().Where(x=>x.RoomId==id).ToArrayAsync(ct)).Select(Output.Record)};}
+            events=await access.HasRole("OPERATION_MANAGER",r.BranchId,ct) ? await RoomTimeline(r,ct) : [],
+            blocks=(await db.RoomBlocks.AsNoTracking().Where(x=>x.RoomId==id).ToArrayAsync(ct)).Select(Output.Record)};}
     public Task<object> Act(long id,string action,RoomActionRequest r,CancellationToken ct)=>atomic.Run(async()=>{
         if(action is "check-out" or "move")await work.LockDeparture(ct);
         var room=await db.Rooms.SingleOrDefaultAsync(x=>x.RoomId==id,ct)??throw new ApiException(404,"ROOM_NOT_FOUND");

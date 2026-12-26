@@ -58,7 +58,7 @@ public sealed partial class V3IntegrationTests
         var stock = await f.Db.StockMovements.CountAsync(Ct);
         var positions = await f.Db.ReusablePositions.SumAsync(p => p.Quantity, Ct);
         var unconfigured = JsonSerializer.SerializeToElement(await PersonalRequests(f).RequestPersonalMaterials(input, Ct, f.Work));
-        await AssertLinenSourceLink(f, unconfigured);
+        Assert.Null(await AssertLinenSourceLink(f, unconfigured));
 
         var senderRole = await f.Db.Roles.Where(r => r.Code == "HK_STAFF").Select(r => r.RoleId).SingleAsync(Ct);
         async Task<long> Configure(string name, bool linen)
@@ -86,9 +86,8 @@ public sealed partial class V3IntegrationTests
         Assert.Single(options.GetProperty("coordination").GetProperty("linenTypes").EnumerateArray());
         var one = JsonSerializer.SerializeToElement(await PersonalRequests(f).RequestPersonalMaterials(
             input with { OperationKey = Guid.NewGuid() }, Ct, f.Work));
-        await AssertLinenSourceLink(f, one);
-        var oneWork = one.GetProperty("groups")[0].GetProperty("Id").GetInt64();
-        Assert.Equal(firstType, (await f.Db.WorkItems.SingleAsync(w => w.WorkId == oneWork, Ct)).CategoryId);
+        Assert.Equal(firstType, await AssertLinenSourceLink(f, one));
+        Assert.Equal(works, await f.Db.WorkItems.CountAsync(Ct));
 
         var secondType = await Configure("AA linen two " + Guid.NewGuid().ToString("N"), true);
         options = JsonSerializer.SerializeToElement(await PersonalRequests(f).RefillOptions(f.Branch, Ct, work: f.Work));
@@ -101,9 +100,8 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(works, await f.Db.WorkItems.CountAsync(Ct));
         var selected = input with { OperationKey = Guid.NewGuid(), LinenRequestTypeId = secondType };
         var result = JsonSerializer.SerializeToElement(await PersonalRequests(f).RequestPersonalMaterials(selected, Ct, f.Work));
-        await AssertLinenSourceLink(f, result);
-        var workId = result.GetProperty("groups")[0].GetProperty("Id").GetInt64();
-        Assert.Equal(secondType, (await f.Db.WorkItems.SingleAsync(w => w.WorkId == workId, Ct)).CategoryId);
+        Assert.Equal(secondType, await AssertLinenSourceLink(f, result));
+        Assert.Equal(works, await f.Db.WorkItems.CountAsync(Ct));
         var replay = JsonSerializer.SerializeToElement(await PersonalRequests(f).RequestPersonalMaterials(selected, Ct, f.Work));
         Assert.True(replay.GetProperty("alreadyApplied").GetBoolean());
         Assert.Equal(result.GetProperty("groups").GetRawText(), replay.GetProperty("groups").GetRawText());

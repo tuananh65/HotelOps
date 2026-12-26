@@ -8,7 +8,9 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class StaffSupplyService
 {
-    private sealed record ReceiptSnapshot(string Payload,long AllocationId);
+    internal const string FullReceiptReason = "Nhân viên đã nhận đủ vật tư";
+    private sealed record ReceiptSnapshot(string Payload, long AllocationId,
+        IReadOnlyDictionary<long, string>? Shortages = null);
 
     public async Task<object> Handovers(long branchId,CancellationToken ct)
     {
@@ -16,6 +18,7 @@ public sealed partial class StaffSupplyService
         var rows=await (from issue in db.InventoryDocuments.AsNoTracking()
             join request in db.InventoryDocuments on issue.SourceDocumentId equals request.DocumentId
             join line in db.InventoryDocumentLines on issue.DocumentId equals line.DocumentId
+            join item in db.InventoryItems on line.ItemId equals item.ItemId
             where issue.BranchId==branchId && request.BranchId==branchId && issue.Kind=="ISSUE"
                 && issue.PostedAt!=null && issue.ReceivingRoomId==null && request.Kind=="MATERIAL_REQUEST"
                 && request.CreatedBy==actor.Id && !db.StockMovements.Any(m=>m.LineId==line.LineId &&
@@ -26,10 +29,10 @@ public sealed partial class StaffSupplyService
                     .Sum(m=>(decimal?)m.Quantity)??0)
             orderby issue.DocumentId descending,line.LineNo
             select new {issue.DocumentId,issue.DocumentNo,issue.SourceDocumentId,issue.PostedAt,
-                line.LineId,line.ItemId,issued=line.BaseQty,received,outstanding=line.BaseQty-received}).ToArrayAsync(ct);
+                line.LineId,line.ItemId,itemName=item.Name,issued=line.BaseQty,received,outstanding=line.BaseQty-received}).ToArrayAsync(ct);
         var result=rows.GroupBy(r=>new{r.DocumentId,r.DocumentNo,r.SourceDocumentId,r.PostedAt})
             .Where(g=>g.Any(r=>r.outstanding>0)).Select(g=>new{g.Key.DocumentId,g.Key.DocumentNo,g.Key.SourceDocumentId,g.Key.PostedAt,
-                lines=g.Select(r=>new{r.LineId,r.ItemId,r.issued,r.received,r.outstanding})});
+                lines=g.Select(r=>new{r.LineId,r.ItemId,r.itemName,r.issued,r.received,r.outstanding})});
         return result;
     }
 
@@ -62,20 +65,30 @@ public sealed partial class StaffSupplyService
         await HotelOps.Api.Compact.Security.ShiftCommandAccess.Require(db,actor.Id,issue.BranchId,Now,ct);
         // An outstanding issue may be collected on a later active shift by its original owner.
         await RequireNoPendingCount(actor.Id,issue.BranchId,ct);
+        var lines = await db.InventoryDocumentLines.Where(l => l.DocumentId == documentId).ToDictionaryAsync(l => l.LineId, ct);
+        Output.Require(input.Lines.Count == lines.Count && input.Lines.All(l => lines.ContainsKey(l.LineId)), "ALL_RECEIPT_LINES_REQUIRED", 400);
+        var hasLineReasons = input.Lines.Any(l => l.DiscrepancyReason != null);
+        var shortages = new Dictionary<long, string>();
+        foreach (var selected in input.Lines)
+        {
+            var outstanding = lines[selected.LineId].BaseQty - await Received(selected.LineId, ct);
+            Output.Require(selected.Quantity <= outstanding, "RECEIPT_EXCEEDS_OUTSTANDING");
+            if (selected.Quantity < outstanding)
+            {
+                // Zero receipts have no movement, so the audit must also identify each short line.
+                shortages[selected.LineId] = Output.Reason(hasLineReasons ? selected.DiscrepancyReason : input.DiscrepancyReason);
+            }
+        }
         var allocation=await db.StaffSupplyAllocations.SingleOrDefaultAsync(a=>a.AssignmentId==shift!.AssignmentId,ct);
         if(allocation==null){allocation=new StaffSupplyAllocation{BranchId=issue.BranchId,UserId=actor.Id,AssignmentId=shift!.AssignmentId,Status="OPEN",CreatedAt=Now};
             db.StaffSupplyAllocations.Add(allocation);await db.SaveChangesAsync(ct);}
         Output.Require(allocation.Status!="CLOSED","SUPPLY_ALLOCATION_CLOSED");
-        var lines=await db.InventoryDocumentLines.Where(l=>l.DocumentId==documentId).ToArrayAsync(ct);
-        Output.Require(input.Lines.Count==lines.Length&&input.Lines.All(l=>lines.Any(s=>s.LineId==l.LineId)),"ALL_RECEIPT_LINES_REQUIRED",400);
-        foreach(var selected in input.Lines){
-            var line=lines.Single(l=>l.LineId==selected.LineId);var received=await Received(line.LineId,ct);
-            Output.Require(selected.Quantity<=line.BaseQty-received,"RECEIPT_EXCEEDS_OUTSTANDING");
-            if(selected.Quantity<line.BaseQty-received)Output.Reason(input.DiscrepancyReason);
-            if(selected.Quantity==0)continue;
-            await CreditReceiptLine(issue,line,allocation,selected.Quantity,input.OperationKey,input.DiscrepancyReason??"Employee physical receipt",ct);
+        foreach (var selected in input.Lines.Where(l => l.Quantity > 0))
+        {
+            var reason = shortages.GetValueOrDefault(selected.LineId, FullReceiptReason);
+            await CreditReceiptLine(issue, lines[selected.LineId], allocation, selected.Quantity, input.OperationKey, reason, ct);
         }
-        audit.Add("MaterialReceipt",documentId,"RECEIVED",issue.BranchId,after:new ReceiptSnapshot(payload,allocation.AllocationId),key:input.OperationKey);
+        audit.Add("MaterialReceipt",documentId,"RECEIVED",issue.BranchId,after:new ReceiptSnapshot(payload,allocation.AllocationId,shortages),key:input.OperationKey);
         await db.SaveChangesAsync(ct);return new{allocationId=allocation.AllocationId,alreadyApplied=false};
     },ct);
 

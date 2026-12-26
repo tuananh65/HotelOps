@@ -47,10 +47,16 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
         if(queue=="action"&&await access.HasRole("OPERATION_MANAGER",branch,ct))query=query.Where(w=>db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId&&(r.RequestType==ReplenishmentType||r.RequestType==RefillType)));
         // Reads expose stale claims to the next shift without silently changing their owner.
         var reclaimable=queue=="action"?await ReclaimableRequests(branch,roleIds,ct):Array.Empty<long>();
+        var coordinatedDepartments = InternalRequestVisibility.Coordinators(db, branch, Now)
+            .Where(m => m.UserId == actor.Id).Select(m => m.DepartmentId);
         query=queue switch{
             "mine"=>query.Where(w=>w.CreatedBy==actor.Id),
             "action"=>query.Where(w=>db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId&&!Finished.Contains(r.Status)&&r.QueueRoleId!=null&&roleIds.Contains(r.QueueRoleId.Value)&&(r.HandlerUserId==null||r.HandlerUserId==actor.Id||reclaimable.Contains(r.WorkId)))
-                ||!db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId)&&db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE")&&!WorkRules.Terminal.Contains(w.Status)),
+                || !db.RequestWorkflows.Any(r => r.WorkId == w.WorkId) && !WorkRules.Terminal.Contains(w.Status)
+                    && (db.WorkAssignments.Any(a => a.WorkId == w.WorkId && a.AssigneeUserId == actor.Id && a.AssignmentStatus == "ACTIVE")
+                        || w.Kind == "INTERNAL_REQUEST" && w.CreatedBy != actor.Id && (w.Status == "SUBMITTED" || w.Status == "PENDING_ACCEPTANCE")
+                            && coordinatedDepartments.Contains(w.DepartmentId)
+                            && !db.WorkAssignments.Any(a => a.WorkId == w.WorkId && a.AssignmentStatus == "ACTIVE"))),
             "progress"=>query.Where(w=>db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId&&!Finished.Contains(r.Status))||!db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId)&&!WorkRules.Terminal.Contains(w.Status)),
             "completed"=>query.Where(w=>db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId&&(r.Status=="FULFILLED"||r.Status=="COMPLETED"))||!db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId)&&(w.Status=="CLOSED"||w.Status=="COMPLETED")),
             "rejected"=>query.Where(w=>db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId&&r.Status=="REJECTED")||w.Status=="REJECTED"),
@@ -74,7 +80,7 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
             query=query.Where(w=>w.Kind=="INTERNAL_REQUEST"&&(!db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId)
                 ||db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId&&(r.RequestType=="GENERAL_INTERNAL_REQUEST"||r.RequestType==ReplenishmentType||r.RequestType==RefillType))));
         var legacy=InternalRequestVisibility.Apply(db.WorkItems.AsNoTracking(),db,actor.Id,now);
-        return query.Where(w=>db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId)
+        return InternalRequestVisibility.WithoutLinenCoordination(query, db).Where(w=>db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId)
             ? broad||w.CreatedBy==actor.Id||db.RequestWorkflows.Any(r=>r.WorkId==w.WorkId&&(r.HandlerUserId==actor.Id||r.QueueRoleId!=null&&roles.Contains(r.QueueRoleId.Value)))
                 ||db.RequestWorkflowEvents.Any(e=>e.WorkId==w.WorkId&&(e.ActorUserId==actor.Id||e.NewHandlerUserId==actor.Id))
             : w.Kind=="INTERNAL_REQUEST"?legacy.Any(x=>x.WorkId==w.WorkId):incidents);
@@ -109,7 +115,11 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
                 select (decimal?)movement.Quantity).SumAsync(ct)??0;
             items.Add(new(row.l.ItemId,row.Name,row.l.UnitId,row.l.RequestedQuantity,row.l.ApprovedQuantity,row.l.StockAtRequest,row.l.MinimumAtRequest,stock,received,row.Code));
         }
-        var events=await db.RequestWorkflowEvents.AsNoTracking().Where(e=>e.WorkId==id).OrderBy(e=>e.RequestEventId).ToArrayAsync(ct);
+        var workflowEvents=db.RequestWorkflowEvents.AsNoTracking().Where(e=>e.WorkId==id);
+        var currentReason=await workflowEvents.OrderByDescending(e=>e.RequestEventId)
+            .Select(e=>e.NewStatus==flow.Status ? e.Reason : null).FirstOrDefaultAsync(ct);
+        var events=await access.HasRole("OPERATION_MANAGER",work.BranchId,ct)
+            ? await workflowEvents.OrderBy(e=>e.RequestEventId).ToArrayAsync(ct) : [];
         var roleNames=await db.Roles.AsNoTracking().ToDictionaryAsync(r=>r.RoleId,r=>r.Code,ct);
         var actorIds = events.Select(e => e.ActorUserId).Distinct().ToArray();
         var actors = await db.Users.AsNoTracking().Where(u => actorIds.Contains(u.UserId)).ToDictionaryAsync(u => u.UserId, u => u.FullName, ct);
@@ -120,10 +130,13 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
             try{await HandlerAuthority(flow,ct,allowStaleClaim:true);}
             catch(ApiException e) when(e.Status is 403 or 409){blockedReason=e.Code;}
         }
-        return new(await Summary(work,flow,ct),work.Description,flow.AllocationId,flow.WarehouseId,flow.DocumentId,flow.ParentRequestWorkId,items,history,actions,blockedReason,await ReplenishmentDetails(flow,ct));
+        return new(await Summary(work,flow,ct),work.Description,flow.AllocationId,flow.WarehouseId,flow.DocumentId,flow.ParentRequestWorkId,items,history,actions,blockedReason,await ReplenishmentDetails(flow,ct),currentReason);
     }
 
-    private async Task<RequestWorkflowSummary> Summary(WorkItem w,RequestWorkflow? r,CancellationToken ct)=>new(w.WorkId,w.WorkNo,r?.RequestType??(w.Kind=="INCIDENT"?"INCIDENT":"GENERAL_INTERNAL_REQUEST"),w.Title,w.BranchId,w.RoomId,w.CreatedBy,w.RequesterDepartmentId,w.DepartmentId,r?.Status??w.Status,r?.QueueRoleId is long role?await db.Roles.Where(x=>x.RoleId==role).Select(x=>x.Code).SingleAsync(ct):null,r?.HandlerUserId,w.PriorityId,w.CreatedAt,r?.UpdatedAt??w.CompletedAt??w.CreatedAt,r?.CorrelationId,Convert.ToBase64String(r?.RowVersion??w.RowVersion),r!=null,await db.Users.AsNoTracking().Where(u=>u.UserId==w.CreatedBy).Select(u=>u.FullName).SingleAsync(ct),r!=null&&r.HandlerUserId!=null?await db.Users.AsNoTracking().Where(u=>u.UserId==r.HandlerUserId).Select(u=>u.FullName).SingleOrDefaultAsync(ct):null);
+    private async Task<RequestWorkflowSummary> Summary(WorkItem w,RequestWorkflow? r,CancellationToken ct)=>new(w.WorkId,w.WorkNo,r?.RequestType??(w.Kind=="INCIDENT"?"INCIDENT":"GENERAL_INTERNAL_REQUEST"),w.Title,w.BranchId,w.RoomId,w.CreatedBy,w.RequesterDepartmentId,w.DepartmentId,r?.Status??w.Status,r?.QueueRoleId is long role?await db.Roles.Where(x=>x.RoleId==role).Select(x=>x.Code).SingleAsync(ct):null,r?.HandlerUserId,w.PriorityId,w.CreatedAt,r?.UpdatedAt??w.CompletedAt??w.CreatedAt,r?.CorrelationId,Convert.ToBase64String(r?.RowVersion??w.RowVersion),r!=null,await db.Users.AsNoTracking().Where(u=>u.UserId==w.CreatedBy).Select(u=>u.FullName).SingleAsync(ct),r!=null&&r.HandlerUserId!=null?await db.Users.AsNoTracking().Where(u=>u.UserId==r.HandlerUserId).Select(u=>u.FullName).SingleOrDefaultAsync(ct):null,
+        r?.RequestType=="ROOM_EQUIPMENT_DAMAGE" ? await db.WorkEvents.AsNoTracking()
+            .Where(e=>e.WorkId==w.WorkId&&e.EventType.StartsWith("ROOM_ISSUE_"))
+            .OrderByDescending(e=>e.WorkEventId).Select(e=>e.EventType).FirstOrDefaultAsync(ct) : null);
 
     private Task<long[]> ActorRoles(long branch,CancellationToken ct){var now=Now;return (from ur in db.UserRoles join role in db.Roles on ur.RoleId equals role.RoleId where ur.UserId==actor.Id&&ur.BranchId==branch&&ur.AssignedAt<=now&&ur.RevokedAt==null&&(ur.ExpiresAt==null||ur.ExpiresAt>now)&&role.IsActive select role.RoleId).Distinct().ToArrayAsync(ct);}
     private Task<long> Role(string code,CancellationToken ct)=>db.Roles.Where(r=>r.Code==code&&r.IsActive).Select(r=>r.RoleId).SingleAsync(ct);
@@ -214,7 +227,11 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
             ?$"Sự cố đã được xử lý — cần kiểm tra lại phòng: {work.Title}":work.Title;
         if(flow.RequestType is "ROOM_EQUIPMENT_DAMAGE" or "ROOM_DURABLE_ITEM_MISSING"){
             var name=await db.Users.AsNoTracking().Where(u=>u.UserId==actor.Id).Select(u=>u.FullName).SingleAsync(ct);
-            notificationTitle=NotificationText.RoomIssue(flow.Status,name,work.Title);
+            var stage=action switch{
+                "submit-repair"=>"ROOM_ISSUE_REPAIR_REVIEW",
+                "review-pass"=>"ROOM_ISSUE_REPAIR_APPROVED",
+                _=>flow.Status};
+            notificationTitle=NotificationText.RoomIssue(stage,name,work.Title);
         }
         foreach(var user in recipients)notifications.Add(flow.BranchId,user,"REQUEST_WORKFLOW",notificationTitle,flow.WorkId,null,key);
         await db.SaveChangesAsync(ct);

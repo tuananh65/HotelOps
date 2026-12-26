@@ -121,6 +121,8 @@ public sealed partial class InsightService
         "MOVE" => "Chuyển vị trí", "CONDITION" => "Cập nhật tình trạng",
         "ROOM_ISSUE_REPORTED" => "Phát hiện sự cố", "ROOM_ISSUE_CONFIRMED" => "Xác nhận sự cố",
         "ROOM_ISSUE_REPAIR_REQUESTED" => "Chuyển sửa chữa", "ROOM_ISSUE_REPAIR_CREATED" => "Tạo việc sửa chữa",
+        "ROOM_ISSUE_REPAIR_REVIEW" => "Chờ trưởng đội xác nhận", "ROOM_ISSUE_REPAIR_APPROVED" => "Trưởng đội đã xác nhận sửa chữa",
+        "REPAIR_REWORK_REQUIRED" => "Yêu cầu sửa lại",
         "ROOM_ISSUE_REPAIR_COMPLETED" => "Sửa chữa hoàn tất", "ROOM_ISSUE_REINSPECTION_REQUIRED" => "Chờ kiểm tra sau khắc phục",
         "ROOM_ISSUE_CLOSED" => "Đã xử lý sự cố", "ROOM_ISSUE_REJECTED" => "Từ chối báo cáo",
         "REPLACEMENT_OUT" => "Đưa tài sản cũ ra khỏi phòng", "REPLACEMENT_IN" => "Lắp tài sản thay thế",

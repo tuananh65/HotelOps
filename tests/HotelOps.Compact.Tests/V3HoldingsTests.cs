@@ -54,6 +54,11 @@ public sealed partial class V3IntegrationTests
         var stock=await f.Db.StockMovements.CountAsync();await f.Login("HK_STAFF");
         var input=new ConfirmMaterialReceiptRequest(Guid.NewGuid(),[new(line.LineId,2)],"Only two physically received; three remain outstanding");
         var result=JsonSerializer.SerializeToElement(await f.Supplies.Receive(issue.DocumentId,input,Ct));
+        var saved = await f.Db.AuditLogs.SingleAsync(a => a.EntityType == "MaterialReceipt" && a.OperationKey == input.OperationKey, Ct);
+        using var snapshot = JsonDocument.Parse(saved.AfterJson!);
+        var legacyPayload = JsonSerializer.Serialize(new { documentId = issue.DocumentId,
+            lines = new[] { new { line.LineId, Quantity = 2m } }, input.DiscrepancyReason });
+        Assert.Equal(legacyPayload, snapshot.RootElement.GetProperty("Payload").GetString());
         var id=result.GetProperty("allocationId").GetInt64();var balance=await f.Db.StaffSupplyBalances.SingleAsync(b=>b.AllocationId==id);
         Assert.Null(balance.ConfigurationId);Assert.Equal(0,balance.InitialIssued);Assert.Equal(0,balance.InitialTarget);Assert.Equal(2,balance.AdditionalIssued);
         Assert.Equal(2,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==balance.BalanceId).SumAsync(h=>h.Quantity));
@@ -98,6 +103,94 @@ public sealed partial class V3IntegrationTests
         var mop=Assert.Single((await f.Supplies.List(f.Branch,user,Ct)).SelectMany(a=>a.ReusableItems!),p=>p.ItemId==line.ItemId&&p.Status=="STAFF_HOLDING");
         Assert.Equal(2,mop.AdditionalIssued);
         Assert.Equal(0,mop.InitialIssued);
+    }
+
+    [PersonalKitDatabaseFact]
+    public async Task ReusableReceiptKeepsSeparateReasonsForPartialAndZeroLinesOnRetry()
+    {
+        await using var f = await Open();
+        var (request, _) = await InitialApprovalFixture(f);
+        await f.Work.ActDocument(request.DocumentId, "approve-and-issue",
+            new(Convert.ToBase64String(request.RowVersion), Guid.NewGuid()), Ct);
+        var issue = await f.Db.InventoryDocuments.SingleAsync(d => d.SourceDocumentId == request.DocumentId && d.Kind == "ISSUE", Ct);
+        var lines = await (from line in f.Db.InventoryDocumentLines
+            join item in f.Db.InventoryItems on line.ItemId equals item.ItemId
+            where line.DocumentId == issue.DocumentId select new { line.LineId, line.BaseQty, item.Code }).ToArrayAsync(Ct);
+        await f.Login("HK_STAFF");
+        const string cloth = "Thiếu một khăn lau";
+        const string sheet = "Ga đang chờ giao thêm";
+        const string mop = "Chưa giao cây lau";
+        var counts = lines.Select(line => line.Code switch
+        {
+            "CL-CLOTH" => new MaterialReceiptLine(line.LineId, line.BaseQty!.Value - 1, cloth),
+            "LIN-SHEET" => new MaterialReceiptLine(line.LineId, line.BaseQty!.Value - 1, sheet),
+            "CL-MOP" => new MaterialReceiptLine(line.LineId, 0, mop),
+            _ => new MaterialReceiptLine(line.LineId, line.BaseQty!.Value)
+        }).ToArray();
+        var input = new ConfirmMaterialReceiptRequest(Guid.NewGuid(), counts);
+        var mopId = lines.Single(l => l.Code == "CL-MOP").LineId;
+        var incomplete = input with
+        {
+            Lines = counts.Select(l => l.LineId == mopId ? l with { DiscrepancyReason = null } : l).ToArray(),
+            DiscrepancyReason = "Lý do chung"
+        };
+        Assert.Equal(400, (await Assert.ThrowsAsync<ApiException>(() => f.Supplies.Receive(issue.DocumentId, incomplete, Ct))).Status);
+        Assert.False(await f.Db.ReusableMovements.AnyAsync(m => m.OperationKey == input.OperationKey, Ct));
+
+        await f.Supplies.Receive(issue.DocumentId, input, Ct);
+        var replay = await f.Supplies.Receive(issue.DocumentId, input with { Lines = counts.Reverse().ToArray() }, Ct);
+        Assert.True(JsonSerializer.SerializeToElement(replay).GetProperty("alreadyApplied").GetBoolean());
+        var changed = input with { Lines = counts.Select(l => l.LineId == mopId ? l with { DiscrepancyReason = cloth } : l).ToArray() };
+        Assert.Equal("IDEMPOTENCY_KEY_REUSED", (await Assert.ThrowsAsync<ApiException>(() => f.Supplies.Receive(issue.DocumentId, changed, Ct))).Code);
+
+        var movements = await f.Db.ReusableMovements.Where(m => m.OperationKey == input.OperationKey && m.Kind == "RECEIPT").ToArrayAsync(Ct);
+        var clothId = lines.Single(l => l.Code == "CL-CLOTH").LineId;
+        var sheetId = lines.Single(l => l.Code == "LIN-SHEET").LineId;
+        Assert.Equal(cloth, movements.Single(m => m.DocumentLineId == clothId).Reason);
+        Assert.Equal(sheet, movements.Single(m => m.DocumentLineId == sheetId).Reason);
+        Assert.DoesNotContain(movements, m => m.DocumentLineId == mopId);
+        var audit = await f.Db.AuditLogs.SingleAsync(a => a.EntityType == "MaterialReceipt" && a.OperationKey == input.OperationKey, Ct);
+        using var snapshot = JsonDocument.Parse(audit.AfterJson!);
+        var shortages = snapshot.RootElement.GetProperty("Shortages").Deserialize<Dictionary<long, string>>()!;
+        Assert.Equal(3, shortages.Count);
+        Assert.Equal(cloth, shortages[clothId]);
+        Assert.Equal(sheet, shortages[sheetId]);
+        Assert.Equal(mop, shortages[mopId]);
+    }
+
+    [PersonalKitDatabaseFact]
+    public async Task ReusableReceiptOnlyRecordsDiscrepancyForShortLines()
+    {
+        await using var f = await Open();
+        var (request, _) = await InitialApprovalFixture(f);
+        await f.Work.ActDocument(request.DocumentId, "approve-and-issue",
+            new(Convert.ToBase64String(request.RowVersion), Guid.NewGuid()), Ct);
+        var issue = await f.Db.InventoryDocuments.SingleAsync(d => d.SourceDocumentId == request.DocumentId && d.Kind == "ISSUE", Ct);
+        var lines = await (from line in f.Db.InventoryDocumentLines
+            join item in f.Db.InventoryItems on line.ItemId equals item.ItemId
+            where line.DocumentId == issue.DocumentId select new { line.LineId, line.BaseQty, item.Code }).ToArrayAsync(Ct);
+        var cloth = lines.Single(l => l.Code == "CL-CLOTH");
+        var mop = lines.Single(l => l.Code == "CL-MOP");
+        Assert.True(cloth.BaseQty > 1);
+        await f.Login("HK_STAFF");
+        const string shortage = "Thiếu một khăn lau";
+        var input = new ConfirmMaterialReceiptRequest(Guid.NewGuid(), lines.Select(l =>
+            new MaterialReceiptLine(l.LineId, l.BaseQty!.Value - (l.LineId == cloth.LineId ? 1 : 0))).ToArray(), shortage);
+        await f.Supplies.Receive(issue.DocumentId, input, Ct);
+        var movements = await f.Db.ReusableMovements.Where(m => m.OperationKey == input.OperationKey && m.Kind == "RECEIPT").ToArrayAsync(Ct);
+        var shortLine = movements.Single(m => m.DocumentLineId == cloth.LineId);
+        var fullLine = movements.Single(m => m.DocumentLineId == mop.LineId);
+        Assert.Equal(shortage, shortLine.Reason);
+        Assert.DoesNotContain(movements, m => m.DocumentLineId != cloth.LineId && m.Reason == shortage);
+
+        var remainder = lines.Select(l => new MaterialReceiptLine(l.LineId, l.LineId == cloth.LineId ? 1 : 0)).ToArray();
+        await f.Supplies.Receive(issue.DocumentId, new(Guid.NewGuid(), remainder), Ct);
+        await f.Login("STOREKEEPER");
+        var history = ABJson(await WriteOffService(f).History(f.Branch, Ct)).EnumerateArray().ToArray();
+        Assert.Equal(shortage, history.Single(r => r.GetProperty("reusableMovementId").GetInt64() == shortLine.ReusableMovementId)
+            .GetProperty("reason").GetString());
+        Assert.Equal(fullLine.Reason, history.Single(r => r.GetProperty("reusableMovementId").GetInt64() == fullLine.ReusableMovementId)
+            .GetProperty("reason").GetString());
     }
 
     [V3DatabaseFact]

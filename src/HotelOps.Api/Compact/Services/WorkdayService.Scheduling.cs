@@ -51,10 +51,16 @@ public sealed partial class WorkdayService
         await RequireShiftNotEnded(shift, workDates, ct);
         var bookings = await ShiftBookings(shift.ShiftId, workDates, ct);
         var candidates = await EligibleCandidates(shift, workDates, bookings, ct);
-        if (!await db.Roles.AnyAsync(r => r.RoleId == shift.RoleId && r.Code == "HK_STAFF", ct))
+        if (!RequiresFloorPair(await ShiftRoleCode(shift, ct)))
             return candidates;
         var pairs = await HousekeepingFloorPairs.Load(db, shift.BranchId, ct);
-        return candidates with { FloorPairs = AvailableFloorPairs(pairs, bookings) };
+        return candidates with
+        {
+            FloorPairs = AvailableFloorPairs(pairs, bookings),
+            Users = candidates.Users.Select(user => user.SkippedDates is { Length: > 0 } skipped
+                ? user with { FloorPairs = AvailableFloorPairs(pairs, bookings.Where(b => !skipped.Contains(b.WorkDate)).ToArray()) }
+                : user).ToArray()
+        };
     }
 
     private async Task<WorkdayCandidatesDto> EligibleCandidates(WorkdayShift shift, DateOnly[] workDates,
@@ -63,6 +69,7 @@ public sealed partial class WorkdayService
         WorkdayCandidateDto[]? users = null;
         var slots = new List<WorkdaySlotDto>();
         var conflicts = new List<WorkdayConflictDto>();
+        var overlaps = new Dictionary<long, List<DateOnly>>();
         var bookedByDate = bookings.ToLookup(b => b.WorkDate);
         foreach (var date in workDates)
         {
@@ -71,6 +78,13 @@ public sealed partial class WorkdayService
                 .OrderBy(u => u.FullName).Select(u => new WorkdayCandidateDto(u.UserId, u.EmployeeCode, u.FullName)).ToArrayAsync(ct);
             foreach (var candidate in staff)
             {
+                if (!busy.Contains(candidate.UserId)) continue;
+                if (!overlaps.TryGetValue(candidate.UserId, out var skipped))
+                {
+                    skipped = [];
+                    overlaps.Add(candidate.UserId, skipped);
+                }
+                skipped.Add(date);
                 foreach (var assignment in busy[candidate.UserId])
                 {
                     conflicts.Add(assignment.BranchId == shift.BranchId
@@ -78,17 +92,23 @@ public sealed partial class WorkdayService
                         : new(candidate.FullName, date, null, null, null, null));
                 }
             }
-            var eligible = staff.Where(u => !busy.Contains(u.UserId)).ToArray();
-            users = users == null ? eligible : users.Where(u => eligible.Any(e => e.UserId == u.UserId)).ToArray();
+            // Role and employment must cover the selection. A time overlap only excludes its own date.
+            users = users == null ? staff : users.IntersectBy(staff.Select(u => u.UserId), u => u.UserId).ToArray();
             slots.Add(new(date, Math.Max(0, shift.Capacity - bookedByDate[date].Count())));
         }
         var allowed = new List<WorkdayCandidateDto>();
         foreach (var user in users ?? [])
         {
-            try { await access.EligibleFor(user.UserId, shift.BranchId, "ATTENDANCE_RECORD", ct); allowed.Add(user); }
+            var skipped = overlaps.GetValueOrDefault(user.UserId);
+            if (skipped?.Count == workDates.Length) continue;
+            try
+            {
+                await access.EligibleFor(user.UserId, shift.BranchId, "ATTENDANCE_RECORD", ct);
+                allowed.Add(user with { SkippedDates = skipped?.ToArray() });
+            }
             catch (ApiException e) when (e.Code is "ASSIGNEE_EXECUTION_PERMISSION_REQUIRED" or "ASSIGNEE_NOT_ACTIVE_IN_BRANCH") { }
         }
-        var reviews = await HoursReviews(shift, workDates, allowed.Select(u => u.UserId).ToArray(), ct);
+        var reviews = await HoursReviews(shift, workDates, allowed.Select(u => u.UserId).ToArray(), ct, overlaps);
         return new(allowed.Select(u => u with { HourWarnings = reviews[u.UserId].Warnings, HoursToken = reviews[u.UserId].Token }).ToArray(), slots.ToArray(), Conflicts: conflicts.ToArray());
     }
 
@@ -106,20 +126,31 @@ public sealed partial class WorkdayService
             && request.UserIds.Distinct().Count() == request.UserIds.Length, "SHIFT_EMPLOYEES_REQUIRED", 400);
         Output.Require(!await db.WorkdayEvents.AnyAsync(e => e.OperationKey == request.OperationKey, ct), "DUPLICATE_RECORD");
         var bookings = await ShiftBookings(shift.ShiftId, dates, ct);
-        var floors = await FloorSelection(shift, request.UserIds, dates, request.FloorAssignments, bookings, ct);
-        Output.Require(request.HolidaysAcknowledged || !dates.Any(d => WorkdayCalendar.Markers(d.Year).Any(m => m.Date == d)),
-            "SHIFT_HOLIDAY_ACKNOWLEDGEMENT_REQUIRED", 400);
         await RequireShiftNotEnded(shift, dates, ct);
         var candidates = await EligibleCandidates(shift, dates, bookings, ct);
-        Output.Require(candidates.Slots.All(s => s.Remaining >= request.UserIds.Length), "SHIFT_CAPACITY_REACHED");
-        Output.Require(request.UserIds.All(id => candidates.Users.Any(u => u.UserId == id)), "SHIFT_EMPLOYEE_NOT_ELIGIBLE");
-        foreach (var id in request.UserIds)
+        var selected = candidates.Users.Where(u => request.UserIds.Contains(u.UserId)).ToDictionary(u => u.UserId);
+        Output.Require(selected.Count == request.UserIds.Length, "SHIFT_EMPLOYEE_NOT_ELIGIBLE");
+        var skipped = new HashSet<(long UserId, DateOnly WorkDate)>();
+        foreach (var user in selected.Values)
         {
-            var candidate = candidates.Users.Single(u => u.UserId == id);
-            ConfirmHours(new(candidate.HourWarnings ?? [], candidate.HoursToken!), request.HoursAcknowledgements?.GetValueOrDefault(id));
+            var busy = user.SkippedDates ?? [];
+            if (request.ExpectedSkippedDates is { } preview)
+                Output.Require(busy.ToHashSet().SetEquals(preview.GetValueOrDefault(user.UserId) ?? []), "SHIFT_CONFLICTS_CHANGED");
+            foreach (var date in busy) skipped.Add((user.UserId, date));
         }
+        foreach (var slot in candidates.Slots)
+        {
+            var count = request.UserIds.Count(id => !skipped.Contains((id, slot.WorkDate)));
+            Output.Require(count <= slot.Remaining, "SHIFT_CAPACITY_REACHED");
+            if (count > 0 && !request.HolidaysAcknowledged)
+                Output.Require(!WorkdayCalendar.Markers(slot.WorkDate.Year).Any(m => m.Date == slot.WorkDate),
+                    "SHIFT_HOLIDAY_ACKNOWLEDGEMENT_REQUIRED", 400);
+        }
+        var floors = await FloorSelection(shift, request.UserIds, dates, request.FloorAssignments, bookings, ct, skipped);
+        foreach (var user in selected.Values)
+            ConfirmHours(new(user.HourWarnings ?? [], user.HoursToken!), request.HoursAcknowledgements?.GetValueOrDefault(user.UserId));
         // Validate the complete selection before adding anything; Atomic + the shared lock also cover single assignment/actions.
-        var rows = dates.SelectMany(date => request.UserIds.Order().Select(id => new WorkdayAssignment
+        var rows = dates.SelectMany(date => request.UserIds.Order().Where(id => !skipped.Contains((id, date))).Select(id => new WorkdayAssignment
         {
             ShiftId = shift.ShiftId, UserId = id, WorkDate = date, CreatedBy = actor.Id, CreatedAt = Now,
             FirstFloorLocationId = floors.GetValueOrDefault((id, date))?.FirstFloorLocationId,
@@ -132,13 +163,18 @@ public sealed partial class WorkdayService
             // Existing history has a UNIQUE operation_key per event, so a batch needs deterministic child keys.
             var key = i == 0 ? request.OperationKey : new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(
                 $"{request.OperationKey:N}:{rows[i].UserId}:{rows[i].WorkDate:yyyy-MM-dd}"))[..16]);
-            var candidate = candidates.Users.Single(u => u.UserId == rows[i].UserId);
+            var candidate = selected[rows[i].UserId];
             var hours = new WorkdayHoursReview(candidate.HourWarnings ?? [], candidate.HoursToken!);
             Event(rows[i], "ASSIGN", key, HoursReason(hours, rows[i].WorkDate));
             audit.Add("Workday", rows[i].AssignmentId, "ASSIGN", shift.BranchId, null,
                 hours.Warnings.Length == 0 ? (object)Output.Record(rows[i]) : new { assignment = Output.Record(rows[i]), hoursOverride = hours.Warnings }, key);
         }
-        return (object)new { count = rows.Length, assignments = rows.Select(Output.Record).ToArray() };
+        return (object)new
+        {
+            count = rows.Length, assignments = rows.Select(Output.Record).ToArray(),
+            skipped = skipped.OrderBy(s => s.WorkDate).ThenBy(s => s.UserId)
+                .Select(s => new { s.UserId, s.WorkDate, reason = "SHIFT_OVERLAP" }).ToArray()
+        };
     }, ct);
 
     public async Task<object> Configuration(long branch, CancellationToken ct)
@@ -149,16 +185,24 @@ public sealed partial class WorkdayService
         var roles = await ShiftTargetRoles(db.Roles.AsNoTracking()).Where(r => db.RolePermissions.Any(g => g.RoleId == r.RoleId
             && (g.DataScope == "ALL" || g.DataScope == "BRANCH" || g.DataScope == "OWN")
             && db.Permissions.Any(p => p.PermissionId == g.PermissionId && p.Code == "ATTENDANCE_RECORD" && p.IsActive)))
-            .OrderBy(r => r.Name).Select(r => new { r.RoleId, r.Name, r.Code, roleCode = r.Code, requiresFloorPair = r.Code == "HK_STAFF" }).ToArrayAsync(ct);
+            .OrderBy(r => r.Name).Select(r => new { r.RoleId, r.Name, r.Code, roleCode = r.Code, requiresFloorPair = RequiresFloorPair(r.Code) }).ToArrayAsync(ct);
         var departmentRoles = await DepartmentRoles(branch).Distinct().ToArrayAsync(ct);
         var shifts = await (from s in db.WorkdayShifts.AsNoTracking()
                             join d in db.Departments on s.DepartmentId equals d.DepartmentId
                             join r in db.Roles on s.RoleId equals r.RoleId
                             where s.BranchId == branch orderby d.Name, s.Name
                             select new { s.ShiftId, s.DepartmentId, s.RoleId, s.Name, s.StartMinute, s.EndMinute,
-                                s.Capacity, s.IsActive, s.RowVersion, department = d.Name, role = r.Name, roleCode = r.Code, requiresFloorPair = r.Code == "HK_STAFF",
+                                s.Capacity, s.IsActive, s.RowVersion, department = d.Name, role = r.Name, roleCode = r.Code, requiresFloorPair = RequiresFloorPair(r.Code),
                                 hasHistory = db.WorkdayAssignments.Any(a => a.ShiftId == s.ShiftId) }).ToArrayAsync(ct);
         return new { departments, roles, departmentRoles, shifts };
+    }
+
+    private static async Task RequireAvailableShiftNames(IQueryable<WorkdayShift> otherShifts,
+        IEnumerable<string> requestedNames, CancellationToken ct)
+    {
+        var names = requestedNames.Select(name => name.Trim().Normalize().ToUpperInvariant()).ToArray();
+        Output.Require(!await otherShifts.AsNoTracking().AnyAsync(s =>
+            s.IsActive && names.Contains(s.Name.Trim().ToUpper()), ct), "SHIFT_NAME_EXISTS");
     }
 
     public Task<object> SaveShift(long? id, SaveWorkdayShiftRequest request, CancellationToken ct) => atomic.Run(async () =>
@@ -208,13 +252,10 @@ public sealed partial class WorkdayService
         Output.Require(!await db.WorkdayShifts.AnyAsync(s => s.ShiftId != id && s.BranchId == request.BranchId
             && s.DepartmentId == request.DepartmentId && s.RoleId == request.RoleId
             && s.StartMinute == request.StartMinute && s.EndMinute == request.EndMinute, ct), "SHIFT_DEFINITION_EXISTS");
-        var name = request.Name.Trim();
-        if (request.IsActive && (id == null || !row.IsActive || row.Name != name
-            || row.RoleId != request.RoleId || row.DepartmentId != request.DepartmentId))
-        {
-            Output.Require(!await db.WorkdayShifts.AnyAsync(s => s.ShiftId != id && s.IsActive
-                && s.BranchId == request.BranchId && s.Name.Trim().ToUpper() == name.ToUpper(), ct), "SHIFT_NAME_EXISTS");
-        }
+        var name = request.Name.Trim().Normalize();
+        if (request.IsActive)
+            await RequireAvailableShiftNames(db.WorkdayShifts.Where(s => s.BranchId == request.BranchId
+                && s.ShiftId != id), [name], ct);
         row.DepartmentId = request.DepartmentId; row.RoleId = request.RoleId; row.Name = name;
         row.StartMinute = request.StartMinute; row.EndMinute = request.EndMinute;
         row.Capacity = request.Capacity; row.IsActive = request.IsActive;

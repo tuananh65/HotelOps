@@ -44,7 +44,9 @@ public sealed partial class WorkService
             }
             var info=await IssueInfo(issue.WorkId,ct);var stage=await IssueStage(issue.WorkId,ct);
             var readyForInspection=stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await MaterialDelivered(await CurrentIssueMaterial(issue.WorkId,ct),ct);
-            result.Add(new{issue.WorkId,issue.Title,issue.Status,info.Kind,info.Quantity,info.ObjectName,stage,readyForInspection});}
+            var separateVerification = info.Kind == "MISSING" && (issue.AssetId != null || info.DirtySources != null);
+            result.Add(new{issue.WorkId,issue.Title,issue.Status,info.Kind,info.Quantity,info.ObjectName,stage,readyForInspection,
+                separateVerification, waitingForStore = info.Reusable && !separateVerification});}
         return result.ToArray();
     }
     public Task<object> ConfirmCleaningIssue(long id,ActionRequest request,CancellationToken ct)=>atomic.Run(async()=>{
@@ -60,17 +62,22 @@ public sealed partial class WorkService
         Output.Require(!await db.WorkAssignments.AnyAsync(a=>a.AssigneeUserId==actor.Id&&(a.WorkId==id||db.WorkItems.Any(w=>w.WorkId==a.WorkId&&w.ParentWorkId==id&&w.Kind=="REWORK")),ct),"INSPECTOR_MUST_BE_INDEPENDENT",403);
         var issue=await CleaningIssues(id).SingleOrDefaultAsync(i=>i.WorkId==request.RelatedId,ct)??throw new ApiException(404,"ROOM_ISSUE_NOT_FOUND");
         Output.Require(await IssueStage(issue.WorkId,ct)=="ROOM_ISSUE_REPORTED","ROOM_ISSUE_WRONG_STAGE");
-        await ActRoomIssue(issue.WorkId,"approve",new RoomIssueActionRequest(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid(),request.Reason),ct);
-        var info=await IssueInfo(issue.WorkId,ct);
-        if(info.Kind=="MISSING"){
-            var warehouses=await db.Warehouses.Where(w=>w.BranchId==work.BranchId&&w.IsActive).Select(w=>w.WarehouseId).ToArrayAsync(ct);
-            Output.Require(warehouses.Length==1,"BRANCH_WAREHOUSE_REQUIRED");
-            var item=await db.InventoryItems.SingleOrDefaultAsync(i=>i.ItemId==info.ItemId&&i.IsActive,ct)??throw new ApiException(409,"ITEM_UNAVAILABLE");
-            await ActRoomIssue(issue.WorkId,"request-material",new RoomIssueActionRequest(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid(),request.Reason,ItemId:item.ItemId,UnitId:item.BaseUnitId,Quantity:info.Quantity,WarehouseId:warehouses[0]),ct);
-        }
+        await ConfirmReportedIssue(issue, request.Reason!, ct);
         Event(work,"CLEANING_ISSUE_CONFIRMED",request.OperationKey,request.Reason,work.Status);
         db.WorkEvents.Local.Last(e=>e.WorkId==id&&e.OperationKey==request.OperationKey).SnapshotJson=payload;
         db.Entry(work).Property(w=>w.Title).IsModified=true;
         await db.SaveChangesAsync(ct);return (object)Output.Record(work);
     },ct);
+
+    private async Task ConfirmReportedIssue(WorkItem issue, string reason, CancellationToken ct)
+    {
+        await ActRoomIssue(issue.WorkId,"approve",new RoomIssueActionRequest(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid(),reason),ct);
+        var info=await IssueInfo(issue.WorkId,ct);
+        if(info.Kind=="MISSING"){
+            var warehouses=await db.Warehouses.Where(w=>w.BranchId==issue.BranchId&&w.IsActive).Select(w=>w.WarehouseId).ToArrayAsync(ct);
+            Output.Require(warehouses.Length==1,"BRANCH_WAREHOUSE_REQUIRED");
+            var item=await db.InventoryItems.SingleOrDefaultAsync(i=>i.ItemId==info.ItemId&&i.IsActive,ct)??throw new ApiException(409,"ITEM_UNAVAILABLE");
+            await ActRoomIssue(issue.WorkId,"request-material",new RoomIssueActionRequest(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid(),reason,ItemId:item.ItemId,UnitId:item.BaseUnitId,Quantity:info.Quantity,WarehouseId:warehouses[0]),ct);
+        }
+    }
 }

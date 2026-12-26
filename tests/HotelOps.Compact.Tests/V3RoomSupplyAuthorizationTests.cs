@@ -110,6 +110,66 @@ public sealed partial class V3IntegrationTests
     }
 
     [V3DatabaseFact]
+    public async Task DetailHistoryIsRestrictedToBranchOperationsManager()
+    {
+        await using var f = await Open();
+        await PersonalDuty(f);
+        var staff = f.Actor.Id;
+        var work = await ManualCleaning(f, staff);
+        var key = Guid.NewGuid();
+        f.Db.WorkEvents.Add(new WorkEvent
+        {
+            BranchId = f.Branch, WorkId = work.WorkId, ActorUserId = staff,
+            EventType = "START", OccurredAt = f.Clock.GetUtcNow().UtcDateTime, OperationKey = key
+        });
+        await f.Db.SaveChangesAsync(Ct);
+        var staffDetail = ABJson(await f.Work.Detail(work.WorkId, Ct));
+        Assert.Empty(staffDetail.GetProperty("events").EnumerateArray());
+        Assert.DoesNotContain(key.ToString(), staffDetail.GetRawText());
+
+        var completion = new WorkEvent
+        {
+            BranchId = f.Branch, WorkId = work.WorkId, ActorUserId = staff,
+            EventType = "COMPLETE", OccurredAt = f.Clock.GetUtcNow().UtcDateTime, OperationKey = Guid.NewGuid(),
+            SnapshotJson = JsonSerializer.Serialize(new {
+                operationKey = key, attachmentIds = new[] { 81 },
+                materials = new {
+                    preview = new { Lines = new[] { new { ItemId = 3, Name = "Khăn tắm", Unit = "Cái", Purpose = "LINEN" } } },
+                    answers = new[] { new { ItemId = 3, Actual = 1, Checked = true } },
+                    ledgerIds = new[] { 42 }
+                }
+            })
+        };
+        f.Db.WorkEvents.Add(completion);
+        await f.Db.SaveChangesAsync(Ct);
+        var reportDetail = ABJson(await f.Work.Detail(work.WorkId, Ct));
+        Assert.Empty(reportDetail.GetProperty("events").EnumerateArray());
+        var report = reportDetail.GetProperty("completionReport").GetProperty("content");
+        Assert.Equal(81, report.GetProperty("attachmentIds")[0].GetInt32());
+        Assert.Equal("Khăn tắm", report.GetProperty("materials").GetProperty("preview").GetProperty("lines")[0].GetProperty("name").GetString());
+        Assert.DoesNotContain("ledgerIds", report.GetRawText());
+        Assert.DoesNotContain(key.ToString(), reportDetail.GetRawText());
+
+        await f.Login("OPERATION_MANAGER");
+        var managerDetail = ABJson(await f.Work.Detail(work.WorkId, Ct));
+        Assert.Contains(managerDetail.GetProperty("events").EnumerateArray(),
+            e => e.GetProperty("fields").GetProperty("operationKey").GetGuid() == key);
+        var document = await ManagedRoomRequest(f);
+        var managerDocument = ABJson(await f.Documents.Detail(document.DocumentId, Ct));
+        Assert.NotEmpty(managerDocument.GetProperty("events").EnumerateArray());
+        Assert.NotEmpty(managerDocument.GetProperty("history").GetProperty("events").EnumerateArray());
+
+        await f.Login("STOREKEEPER");
+        var keeper = ABJson(await f.Documents.Detail(document.DocumentId, Ct));
+        Assert.Empty(keeper.GetProperty("events").EnumerateArray());
+        Assert.Empty(keeper.GetProperty("history").GetProperty("events").EnumerateArray());
+        var history = ABJson(await f.Documents.MaterialHistory(f.Branch, 1, Ct));
+        Assert.NotEmpty(history.GetProperty("items").EnumerateArray());
+        Assert.All(history.GetProperty("items").EnumerateArray(), row => Assert.Empty(row.GetProperty("events").EnumerateArray()));
+        Assert.True(await f.Db.DocumentEvents.AnyAsync(e => e.DocumentId == document.DocumentId, Ct));
+    }
+
+    [V3DatabaseFact]
     public async Task RoomSupplyKeeperFullPartialRejectPhysicalRoomAndHistory()
     {
         await using var f=await Open();await f.Login("OPERATION_MANAGER");
@@ -134,7 +194,8 @@ public sealed partial class V3IntegrationTests
         var row=history.GetProperty("lines")[0];Assert.Equal(3,row.GetProperty("requested").GetDecimal());Assert.Equal(2,row.GetProperty("approved").GetDecimal());Assert.Equal(1,row.GetProperty("issued").GetDecimal());Assert.Equal(JsonValueKind.Null,row.GetProperty("received").ValueKind);
         Assert.Equal(keeper,history.GetProperty("issues")[0].GetProperty("PostedBy").GetInt64());
         var rejectHistory=JsonSerializer.SerializeToElement(await f.Documents.Detail(rejected.DocumentId,Ct)).GetProperty("history");
-        Assert.Contains(rejectHistory.GetProperty("events").EnumerateArray(),e=>e.GetProperty("Reason").GetString()=="Actual rejection for unnecessary equipment");
+        Assert.Empty(rejectHistory.GetProperty("events").EnumerateArray());
+        Assert.Equal("Actual rejection for unnecessary equipment",rejectHistory.GetProperty("rejection").GetProperty("Reason").GetString());
     }
 
     [V3DatabaseFact]

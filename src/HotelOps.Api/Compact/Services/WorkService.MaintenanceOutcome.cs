@@ -41,6 +41,10 @@ public sealed partial class WorkService
 
     private async Task MaintenanceSucceeded(WorkItem work,ActionRequest request,CancellationToken ct,string actingRole="MAINTENANCE_STAFF")
     {
+        if(actingRole=="MAINTENANCE_STAFF" && work.ParentWorkId is long issueId && await IsRoomIssue(issueId,ct)){
+            await SubmitRoomRepair(work,issueId,request,ct);
+            return;
+        }
         await SetMaintenanceAssetCondition(work,"GOOD",request.OperationKey,request.Reason,ct);
         Event(work,"REPAIR_SUCCEEDED",Guid.NewGuid(),request.Reason,work.Status);
         if(work.ParentWorkId is long parentId){
@@ -48,7 +52,7 @@ public sealed partial class WorkService
             Output.Require(!WorkRules.Terminal.Contains(incident.Status),"ACTIVE_INCIDENT_REQUIRED");
             if(await IsRoomIssue(parentId,ct)){
                 Output.Require(await IssueStage(parentId,ct)=="ROOM_ISSUE_REPAIR_CREATED","ROOM_ISSUE_WRONG_STAGE");
-                // This is the worker's recorded result; HK still independently checks room readiness.
+                // Manager-installed replacement assets still require physical reinspection.
                 Event(work,"TECHNICAL_REVIEW_PASSED",Guid.NewGuid(),request.Reason,work.Status);
                 var before=incident.Status;incident.Status="RESOLVED";
                 var handoffKey=Guid.NewGuid();

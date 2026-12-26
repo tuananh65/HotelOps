@@ -14,10 +14,12 @@ public sealed partial class WorkService
     private async Task RecordRoomIssueChildren(WorkItem root,string kind,string command,string actingRole,
         RoomIssueActionRequest input,long? documentId,CancellationToken ct)
     {
-        if(kind=="BROKEN"&&command is "create-repair" or "start-repair" or "report-remedy" or "inspection-fail" or "inspection-pass" or "reopen-technical-review"){
+        if(kind=="BROKEN"&&command is "auto-assign" or "review-pass" or "review-fail" or "submit-repair" or "create-repair" or "start-repair" or "report-remedy" or "inspection-fail" or "inspection-pass" or "reopen-technical-review"){
             var repair=await CurrentRepair(root,ct);
             var status=command switch{
-                "create-repair" or "start-repair"=>"IN_PROGRESS",
+                "auto-assign" or "create-repair" or "start-repair"=>"IN_PROGRESS",
+                "submit-repair"=>"PENDING_MAINTENANCE_SUPERVISOR",
+                "review-fail"=>"REWORK_REQUIRED",
                 "report-remedy"=>"PENDING_REINSPECTION","inspection-fail" or "reopen-technical-review"=>"REWORK_REQUIRED",_=>"COMPLETED"};
             var queue=status=="COMPLETED"?null:status=="PENDING_REINSPECTION"?"HOUSEKEEPING_SUPERVISOR":"MAINTENANCE_SUPERVISOR";
             await ChildTransition(root,repair,"MAINTENANCE_REMEDIATION",status,queue,command,actingRole,input,ct);

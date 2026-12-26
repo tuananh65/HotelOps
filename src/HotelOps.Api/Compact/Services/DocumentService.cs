@@ -64,7 +64,10 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             ||d.Kind=="TRANSFER_RECEIPT"&&db.InventoryDocuments.Any(s=>s.DocumentId==d.SourceDocumentId&&s.Kind=="TRANSFER"&&s.BranchId==branchId))
             :query.Where(d=>branchId==null?db.Branches.Any(b=>b.BranchId==d.BranchId&&b.IsActive):d.BranchId==branchId);
         page=Math.Max(page,1);pageSize=Math.Clamp(pageSize,1,100);
-        if(!string.IsNullOrWhiteSpace(status)&&!(kind=="TRANSFER"&&status is "IN_TRANSIT" or "PARTIALLY_RECEIVED" or "RECEIVED"))query=query.Where(d=>d.Status==status);
+        var projectedStatus=kind=="TRANSFER"&&status is "IN_TRANSIT" or "PARTIALLY_RECEIVED" or "RECEIVED" or "REVERSED";
+        var requestProgress=kind=="TRANSFER_REQUEST"&&status is "APPROVED" or "PREPARING" or "IN_TRANSIT" or "COMPLETED";
+        if(requestProgress)query=query.Where(d=>d.Status=="APPROVED");
+        else if(!string.IsNullOrWhiteSpace(status)&&!projectedStatus)query=query.Where(d=>d.Status==status);
         if(!string.IsNullOrWhiteSpace(search)){
             var term=search.Trim().Normalize();
             var number=term.TrimStart('#');
@@ -79,9 +82,15 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         Output.Require(sort is "latest" or "oldest" or "number" || kind=="MATERIAL_REQUEST" && sort is "waiting" or "status","INVALID_SORT",400);
         Output.Require(from==null||to==null||from<=to,"INVALID_DATE_RANGE",400);
         if(from!=null)query=query.Where(d=>d.CreatedAt>=from);if(to!=null)query=query.Where(d=>d.CreatedAt<=to);
-        if(kind=="TRANSFER"&&status is "IN_TRANSIT" or "PARTIALLY_RECEIVED" or "RECEIVED"){
+        if(projectedStatus){
             var projected=await TransferStatusProjection.Read(db,await query.Where(d=>d.PostedAt!=null).Select(d=>d.DocumentId).ToArrayAsync(ct),ct);
             var ids=projected.Where(x=>x.Value==status).Select(x=>x.Key).ToArray();query=query.Where(d=>ids.Contains(d.DocumentId));
+        }
+        if(requestProgress){
+            var requestIds=await query.Select(d=>d.DocumentId).ToArrayAsync(ct);
+            var workflows=await RequestWorkflows(requestIds,ct);
+            var ids=requestIds.Where(id=>workflows.GetValueOrDefault(id,"APPROVED")==status).ToArray();
+            query=query.Where(d=>ids.Contains(d.DocumentId));
         }
         var ordered=sort=="oldest"?query.OrderBy(d=>d.DocumentId):sort=="number"?query.OrderBy(d=>d.DocumentNo).ThenBy(d=>d.DocumentId):query.OrderByDescending(d=>d.DocumentId);
         if(sort=="waiting") ordered=query.OrderByDescending(d=>d.Status=="PENDING_APPROVAL")
@@ -89,12 +98,16 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
                 .Max(e=>(DateTime?)e.OccurredAt)??d.CreatedAt).ThenBy(d=>d.DocumentId);
         if(sort=="status") ordered=query.OrderBy(d=>d.Status).ThenBy(d=>d.DocumentId);
         var rows=await ordered.Skip((page-1)*pageSize).Take(pageSize).ToArrayAsync(ct);
-        if(kind=="MATERIAL_REQUEST")return new PageDto<ResourceDto>(await MaterialRows(rows,ct),await query.CountAsync(ct),page,pageSize);
-        var statuses=await TransferStatusProjection.Read(db,rows.Where(d=>d.Kind=="TRANSFER").Select(d=>d.DocumentId).ToArray(),ct);
-        return new PageDto<ResourceDto>(rows.Select(d=>TransferStatusProjection.Record(d,d.DocumentId,statuses)).ToArray(),await query.CountAsync(ct),page,pageSize);
+        var items = kind switch
+        {
+            "MATERIAL_REQUEST" => await MaterialRows(rows,ct),
+            _ when TransferKind(kind) => await TransferRows(rows,ct),
+            _ => rows.Select(Output.Record).ToArray()
+        };
+        return new PageDto<ResourceDto>(items,await query.CountAsync(ct),page,pageSize);
     }
     public async Task<object> Detail(long id,CancellationToken ct){var d=await Load(id,"read",ct);
-        var statuses=await TransferStatusProjection.Read(db,d.Kind=="TRANSFER"?[id]:[],ct);
+        var workflows=await TransferWorkflows([d],ct);
         var canApprove=false;
         var canApproveAndIssue=false;
         if(d.Kind=="MATERIAL_REQUEST"){
@@ -110,14 +123,15 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
             catch(ApiException e) when(e.Status is 403 || e.Code is "REQUESTER_DEPARTMENT_REQUIRED" or "ROOM_ISSUE_MATERIAL_NOT_FULFILLABLE"){ }
         }
         var expiries=await ReceiptExpiries(d,ct);
-        return new{history=d.Kind=="MATERIAL_REQUEST"?await MaterialHistoryRecord(d,ct):null,document=TransferStatusProjection.Record(d,id,statuses),canApprove,canApproveAndIssue,transfer=TransferKind(d.Kind)?await TransferContext(d,ct):null,inventory=await InventoryContext(d,ct),
+        var canViewHistory=await access.HasRole("OPERATION_MANAGER",d.BranchId,ct);
+        return new{history=d.Kind=="MATERIAL_REQUEST"?await MaterialHistoryRecord(d,canViewHistory,ct):null,document=TransferStatusProjection.Document(d,workflows),canApprove,canApproveAndIssue,transfer=TransferKind(d.Kind)?await TransferContext(d,workflows,ct):null,inventory=await InventoryContext(d,workflows,ct),
         lines=(await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct))
             .Select(line=>LineRecord(d,line,expiries.GetValueOrDefault(line.LineId))),
         fulfillment=(await db.VMaterialFulfillments.AsNoTracking().Where(f=>f.DocumentId==id).ToArrayAsync(ct)).Select(Output.Record),
-        events=(await db.DocumentEvents.AsNoTracking().Where(e=>e.DocumentId==id).OrderByDescending(e=>e.DocumentEventId).Take(200)
+        events=canViewHistory ? (await db.DocumentEvents.AsNoTracking().Where(e=>e.DocumentId==id).OrderByDescending(e=>e.DocumentEventId).Take(200)
             .Select(e=>new { Event=e, Actor=db.Users.Where(u=>u.UserId==e.ActorUserId).Select(u=>u.FullName).FirstOrDefault() })
             .ToArrayAsync(ct)).Select(row=>new ResourceDto(nameof(DocumentEvent),
-                new Dictionary<string,object?>(Output.Record(row.Event).Fields){["actor"]=row.Actor}))};}
+                new Dictionary<string,object?>(Output.Record(row.Event).Fields){["actor"]=row.Actor})) : Array.Empty<ResourceDto>()};}
     public Task<object> Create(CreateDocumentRequest r,CancellationToken ct)=>CreateCore(r,ct);
     private Task<object> CreateCore(CreateDocumentRequest r,CancellationToken ct,bool assignedRoom=false)=>atomic.Run(async()=>{
         Output.Require(r.Kind!="REPLENISHMENT","USE_REQUEST_WORKFLOW",403);

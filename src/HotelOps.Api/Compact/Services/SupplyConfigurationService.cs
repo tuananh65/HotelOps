@@ -16,7 +16,14 @@ public sealed class SupplyConfigurationService(HotelOpsCompactDbContext db,Acces
         // Own-scope staff may see only the group-A definitions used by their allocations.
         if(!await access.Allows("STAFF_SUPPLY_VIEW",branchId,ct:ct)&&!await access.Allows("ROOM_SUPPLY_CONFIG",branchId,ct:ct))
             rows=rows.Where(x=>x.SupplyGroup=="A").ToArray();
-        var result=new List<SupplyConfigurationDto>();foreach(var row in rows)result.Add(await Dto(row,ct));return result;
+        var updaterIds = rows.Select(row => row.UpdatedBy).Distinct().ToArray();
+        var updaters = await db.Users.AsNoTracking().Where(user => updaterIds.Contains(user.UserId))
+            .Select(user => new { user.UserId, user.FullName })
+            .ToDictionaryAsync(user => user.UserId, user => user.FullName, ct);
+        var result = new List<SupplyConfigurationDto>();
+        foreach (var row in rows)
+            result.Add(await Dto(row, updaters.GetValueOrDefault(row.UpdatedBy), ct));
+        return result;
     }
     public Task<SupplyConfigurationDto> Save(SaveSupplyConfigurationRequest r,CancellationToken ct)=>atomic.Run(()=>SaveCore(r,true,ct),ct);
     private async Task<SupplyConfigurationDto> SaveCore(SaveSupplyConfigurationRequest r,bool reconcile,CancellationToken ct){
@@ -65,7 +72,9 @@ public sealed class SupplyConfigurationService(HotelOpsCompactDbContext db,Acces
         }
         if(reconcile)await lowStock.Reconcile(ct,r.BranchId);
         audit.Add("SupplyConfiguration",row.ConfigurationId,"CONFIGURED",r.BranchId,after:new{row.Revision,row.ItemId,row.AssetId,row.SupplyGroup});
-        return await Dto(row,ct);
+        var updater = await db.Users.AsNoTracking().Where(user => user.UserId == row.UpdatedBy)
+            .Select(user => user.FullName).SingleOrDefaultAsync(ct);
+        return await Dto(row, updater, ct);
     }
     public async Task<object> Minimum(long branchId,long warehouseId,long itemId,CancellationToken ct)
     {
@@ -101,12 +110,15 @@ public sealed class SupplyConfigurationService(HotelOpsCompactDbContext db,Acces
         audit.Add("InventoryPolicy",policy.InventoryPolicyId,"MINIMUM_CHANGED",r.BranchId,before:new{minimumStock=before},after:new{minimumStock=r.MinimumStock});
         return await Minimum(r.BranchId,r.WarehouseId,r.ItemId,ct);
     },ct);
-    private async Task<SupplyConfigurationDto> Dto(SupplyConfiguration x,CancellationToken ct)
+    private async Task<SupplyConfigurationDto> Dto(SupplyConfiguration x,string? updater,CancellationToken ct)
     {
         var item=x.ItemId==null?null:await db.InventoryItems.AsNoTracking().SingleAsync(i=>i.ItemId==x.ItemId,ct);
         var asset=x.AssetId==null?null:await db.Assets.AsNoTracking().SingleAsync(a=>a.AssetId==x.AssetId,ct);
         var unit=x.UnitId==null?null:await db.ReferenceValues.AsNoTracking().Where(u=>u.ReferenceId==x.UnitId).Select(u=>u.Name).SingleAsync(ct);
-        return new(x.ConfigurationId,x.BranchId,x.ItemId,x.AssetId,item?.Code??asset!.AssetCode,item?.Name??asset!.Name,x.SupplyGroup,x.WarehouseId,x.UnitId,unit,x.InitialQuantity,x.MinimumStock,x.PerGuestQuantity,x.IsActive,x.Revision,x.UpdatedBy,x.UpdatedAt,Convert.ToBase64String(x.RowVersion));
+        return new(x.ConfigurationId,x.BranchId,x.ItemId,x.AssetId,item?.Code??asset!.AssetCode,item?.Name??asset!.Name,x.SupplyGroup,x.WarehouseId,x.UnitId,unit,x.InitialQuantity,x.MinimumStock,x.PerGuestQuantity,x.IsActive,x.Revision,x.UpdatedBy,x.UpdatedAt,Convert.ToBase64String(x.RowVersion))
+        {
+            UpdatedByName = updater
+        };
     }
 }
 

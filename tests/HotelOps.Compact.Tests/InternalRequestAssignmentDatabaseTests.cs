@@ -45,6 +45,129 @@ public sealed partial class V3IntegrationTests
     }
 
     [V3DatabaseFact]
+    public async Task LinenCoordinationIsHiddenFromRequestsWorkAndNotificationsOnlyWhenGenerated()
+    {
+        await using var f = await OpenInternalRequestFixture();
+        var staff = await f.Login("HK_STAFF");
+        var department = await f.Department();
+        const string title = "Yêu cầu đồ vải — phối hợp bàn giao";
+        var request = new CreateWorkRequest(f.Branch, "INTERNAL_REQUEST", title, "Linen request",
+            department, null, null, null, null, null, null, null, null, null, department);
+        var created = (ResourceDto)await f.Work.Create(request, Ct);
+        var id = Convert.ToInt64(created.Fields["workId"]);
+        var service = PersonalRequests(f);
+        Assert.Equal(id, (await service.Detail(id, Ct)).Request.WorkId);
+        var key = Guid.NewGuid();
+        f.Audit.Add("WorkItem", id, "MATERIAL_COORDINATION_REQUESTED", f.Branch, after: new { Purpose = "LINEN" });
+        f.Notifications.Add(f.Branch, staff, "WORK_ASSIGNED", title, id, null, key);
+        await f.Db.SaveChangesAsync(Ct);
+        var notice = await f.Db.Notifications.SingleAsync(n => n.EventKey == key, Ct);
+        Assert.DoesNotContain((await service.List(f.Branch, "all", 1, 100, title, Ct)).Items, w => w.WorkId == id);
+        Assert.Equal(403, (await Assert.ThrowsAsync<ApiException>(() => service.Detail(id, Ct))).Status);
+        Assert.Equal(404, (await Assert.ThrowsAsync<ApiException>(() => f.Work.Detail(id, Ct))).Status);
+        Assert.Equal(404, (await Assert.ThrowsAsync<ApiException>(() => f.Notifications.Read(notice.NotificationId, false, Ct))).Status);
+        var inbox = ABJson(await f.Notifications.Inbox(1, 100, Ct, f.Branch));
+        Assert.DoesNotContain(inbox.GetProperty("items").EnumerateArray(),
+            n => n.GetProperty("fields").GetProperty("notificationId").GetInt64() == notice.NotificationId);
+    }
+
+    [V3DatabaseFact]
+    public async Task DepartmentRequestWithoutCoordinatorStaysDraftUntilSomeoneCanReceiveIt()
+    {
+        await using var f = await OpenInternalRequestFixture();
+        var (supervisor, staff, department) = await PrepareRequestTeam(f);
+        var request = new CreateWorkRequest(f.Branch, "INTERNAL_REQUEST", "Department support", "Please help",
+            department, null, null, null, null, null, null, null, null, null, department);
+        var created = (ResourceDto)await f.Work.Create(request, Ct);
+        var id = Convert.ToInt64(created.Fields["workId"]);
+        var work = await f.Db.WorkItems.SingleAsync(w => w.WorkId == id, Ct);
+        var now = f.Clock.GetUtcNow().UtcDateTime;
+        var authorities = await f.Db.Memberships.Where(m => m.BranchId == f.Branch && m.DepartmentId == department
+            && m.Kind == "DEPARTMENT_AUTHORITY" && m.ValidFrom <= now && (m.ValidTo == null || m.ValidTo > now)).ToArrayAsync(Ct);
+        var coordinator = authorities.Single(m => m.UserId == supervisor);
+        var validTo = coordinator.ValidTo;
+        foreach (var membership in authorities) membership.ValidTo = now;
+        await f.Db.SaveChangesAsync(Ct);
+
+        var submit = ExecutionAction(work);
+        var error = await Assert.ThrowsAsync<ApiException>(() => f.Work.Act(id, "submit", submit, Ct));
+        Assert.Equal(409, error.Status);
+        Assert.Equal("REQUEST_COORDINATOR_UNAVAILABLE", error.Code);
+        Assert.Equal("DRAFT", await f.Db.WorkItems.AsNoTracking().Where(w => w.WorkId == id).Select(w => w.Status).SingleAsync(Ct));
+        Assert.False(await f.Db.WorkEvents.AnyAsync(e => e.WorkId == id && e.EventType == "SUBMIT", Ct));
+        Assert.False(await f.Db.Notifications.AnyAsync(n => n.WorkId == id, Ct));
+
+        coordinator.ValidTo = validTo;
+        await f.Db.SaveChangesAsync(Ct);
+        await f.Work.Act(id, "submit", submit, Ct);
+        Assert.Equal("SUBMITTED", work.Status);
+        var notice = await f.Db.Notifications.SingleAsync(n => n.WorkId == id, Ct);
+        Assert.Equal(supervisor, notice.RecipientUserId);
+        Assert.Equal(submit.OperationKey, notice.EventKey);
+        Assert.DoesNotContain((await PersonalRequests(f).List(f.Branch, "action", 1, 100, work.Title, Ct)).Items, r => r.WorkId == id);
+
+        coordinator.ValidTo = now;
+        await f.Db.SaveChangesAsync(Ct);
+        Assert.True(ABJson(await f.Work.Detail(id, Ct)).GetProperty("capabilities").GetProperty("requestCoordinatorMissing").GetBoolean());
+        coordinator.ValidTo = validTo;
+        await f.Db.SaveChangesAsync(Ct);
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
+        var inbox = ABJson(await f.Notifications.Inbox(1, 100, Ct, f.Branch));
+        Assert.Contains(inbox.GetProperty("items").EnumerateArray(),
+            n => n.GetProperty("fields").GetProperty("notificationId").GetInt64() == notice.NotificationId);
+        Assert.Contains((await PersonalRequests(f).List(f.Branch, "action", 1, 100, work.Title, Ct)).Items, r => r.WorkId == id);
+        Assert.True(ABJson(await f.Work.Detail(id, Ct)).GetProperty("capabilities").GetProperty("canCoordinateRequest").GetBoolean());
+        await f.Work.Act(id, "assign", ExecutionAction(work) with { UserId = supervisor }, Ct);
+        Assert.Equal("PENDING_ACCEPTANCE", work.Status);
+        await f.Work.Act(id, "accept", ExecutionAction(work), Ct);
+        Assert.Equal("ACCEPTED", work.Status);
+        Assert.Equal(staff, work.CreatedBy);
+    }
+
+    [V3DatabaseFact]
+    public async Task DepartmentTransferChecksTheNewCoordinatorBeforeMovingTheRequest()
+    {
+        await using var f = await OpenInternalRequestFixture();
+        var keeper = await f.Login("STOREKEEPER");
+        var target = await f.Department();
+        var (_, _, department) = await PrepareRequestTeam(f);
+        Assert.NotEqual(department, target);
+        var created = (ResourceDto)await f.Work.Create(new(f.Branch, "INTERNAL_REQUEST", "Transfer support",
+            "Arrange help", department, null, null, null, null, null, null, null, null, null, department), Ct);
+        var id = Convert.ToInt64(created.Fields["workId"]);
+        var work = await f.Db.WorkItems.SingleAsync(w => w.WorkId == id, Ct);
+        await f.Work.Act(id, "submit", ExecutionAction(work), Ct);
+
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
+        var now = f.Clock.GetUtcNow().UtcDateTime;
+        var authorities = await f.Db.Memberships.Where(m => m.BranchId == f.Branch && m.DepartmentId == target
+            && m.Kind == "DEPARTMENT_AUTHORITY" && m.ValidFrom <= now && (m.ValidTo == null || m.ValidTo > now)).ToArrayAsync(Ct);
+        foreach (var membership in authorities) membership.ValidTo = now;
+        await f.Db.SaveChangesAsync(Ct);
+        var route = ExecutionAction(work) with { RelatedId = target };
+        var error = await Assert.ThrowsAsync<ApiException>(() => f.Work.Act(id, "route", route, Ct));
+        Assert.Equal(409, error.Status);
+        Assert.Equal("REQUEST_COORDINATOR_UNAVAILABLE", error.Code);
+        Assert.Equal(department, work.DepartmentId);
+        Assert.Equal("SUBMITTED", work.Status);
+        Assert.False(await f.Db.Notifications.AnyAsync(n => n.EventKey == route.OperationKey, Ct));
+
+        f.Db.Memberships.Add(new Membership
+        {
+            UserId = keeper, BranchId = f.Branch, DepartmentId = target,
+            Kind = "DEPARTMENT_AUTHORITY", ValidFrom = now, ValidTo = now.AddHours(4)
+        });
+        await f.Db.SaveChangesAsync(Ct);
+        await f.Work.Act(id, "route", route, Ct);
+        Assert.Equal(target, work.DepartmentId);
+        Assert.Equal("PENDING_ACCEPTANCE", work.Status);
+        var notice = await f.Db.Notifications.SingleAsync(n => n.WorkId == id && n.EventKey == route.OperationKey, Ct);
+        Assert.Equal(keeper, notice.RecipientUserId);
+        await f.Login("STOREKEEPER");
+        Assert.Contains((await PersonalRequests(f).List(f.Branch, "action", 1, 100, work.Title, Ct)).Items, r => r.WorkId == id);
+    }
+
+    [V3DatabaseFact]
     public async Task RequesterCannotBeAssignedDirectlyByCoordinatorOrThroughHandover()
     {
         await using var f = await OpenInternalRequestFixture();

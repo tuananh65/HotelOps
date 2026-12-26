@@ -23,6 +23,17 @@ internal static class DispatchRegressionFixture
     {
         var shift = await (from s in db.WorkdayShifts join r in db.Roles on s.RoleId equals r.RoleId
             where s.ShiftId == day.ShiftId select new { s.BranchId, r.Code }).SingleAsync(ct);
+        if (shift.Code == "MAINTENANCE_STAFF")
+        {
+            var used = await db.WorkdayAssignments.Where(a => a.ShiftId == day.ShiftId
+                && a.WorkDate == day.WorkDate && a.Status != "CANCELLED")
+                .Select(a => a.FirstFloorLocationId).ToArrayAsync(ct);
+            var available = (await HousekeepingFloorPairs.Load(db, shift.BranchId, ct))
+                .First(p => !used.Contains(p.FirstFloorLocationId));
+            day.FirstFloorLocationId = available.FirstFloorLocationId;
+            day.SecondFloorLocationId = available.SecondFloorLocationId;
+            return day;
+        }
         if (shift.Code != "HK_STAFF") return day;
         var room = await db.Rooms.Where(r => r.BranchId == shift.BranchId && r.IsActive)
             .OrderBy(r => r.RoomId).Select(r => r.RoomId).FirstAsync(ct);

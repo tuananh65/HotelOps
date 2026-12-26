@@ -158,7 +158,8 @@ public sealed partial class DocumentService
         from m in db.StockMovements.AsNoTracking()
         join l in db.InventoryDocumentLines on m.LineId equals l.LineId
         join d in db.InventoryDocuments on l.DocumentId equals d.DocumentId
-        where d.Kind == "TRANSFER"
+        where d.Kind == "TRANSFER" && d.PostedAt != null
+            && !db.StockMovements.Any(r => r.ReversalOfMovementId == m.MovementId)
         select new TransferMovement { SourceLineId = l.SourceLineId, SignedBaseQty = m.SignedBaseQty };
 
     private async Task<decimal> TransferRemaining(InventoryDocumentLine line,CancellationToken ct)
@@ -166,6 +167,22 @@ public sealed partial class DocumentService
         var dispatched = await TransferMovements().Where(m => m.SourceLineId == line.LineId)
             .SumAsync(m => (decimal?)m.SignedBaseQty, ct) ?? 0;
         return Math.Max(0,(line.ApprovedQty??0)+dispatched/line.ConversionFactor);
+    }
+
+    // An unposted draft can outlive a cancelled request or another posting of the same quantities.
+    private async Task<bool> CanPostLinkedTransfer(long parentId, string kind, InventoryDocumentLine[] lines, CancellationToken ct)
+    {
+        var parent = await db.InventoryDocuments.AsNoTracking().SingleAsync(d => d.DocumentId == parentId, ct);
+        if (!(await Derivations(parent, ct)).Contains(kind)) return false;
+        var originals = await db.InventoryDocumentLines.AsNoTracking()
+            .Where(l => l.DocumentId == parentId).ToDictionaryAsync(l => l.LineId, ct);
+        foreach (var group in lines.GroupBy(l => l.SourceLineId))
+        {
+            if (group.Key is not long id || !originals.TryGetValue(id, out var original)) return false;
+            var remaining = await Remaining(parent, original, kind, ct);
+            if (group.Sum(l => l.ActualQty * l.ConversionFactor) > remaining * original.ConversionFactor) return false;
+        }
+        return lines.Length > 0;
     }
 
     private async Task ValidateTransferPost(InventoryDocument d,InventoryDocument? source,InventoryDocumentLine[] lines,CancellationToken ct)
@@ -204,32 +221,105 @@ public sealed partial class DocumentService
                 &&role.IsActive&&(role.Code=="OPERATION_MANAGER"||role.Code=="STOREKEEPER")&&user.AccountStatus=="ACTIVE"&&user.EmploymentStatus=="ACTIVE"&&user.DeletedAt==null
                 &&db.Memberships.Any(m=>m.UserId==ur.UserId&&m.BranchId==ur.BranchId&&m.Kind=="BRANCH_ACCESS"&&m.ValidFrom<=now&&(m.ValidTo==null||m.ValidTo>now))
             select ur.UserId).Distinct().ToArrayAsync(ct);
-        foreach(var recipient in recipients)notifications.Add(d.BranchId,recipient,"TRANSFER_"+action.ToUpperInvariant(),d.DocumentNo,null,d.DocumentId,key);
+        notifications.AddTransfer(d, "TRANSFER_" + action.ToUpperInvariant(), recipients, key);
     }
 
-    private async Task<object> TransferContext(InventoryDocument d,CancellationToken ct)
+    private async Task<IReadOnlyDictionary<long, string>> TransferWorkflows(InventoryDocument[] rows, CancellationToken ct)
+    {
+        var requestIds = rows.Where(d => d.Kind == "TRANSFER_REQUEST" && d.Status == "APPROVED")
+            .Select(d => d.DocumentId).ToArray();
+        if (requestIds.Length > 0) return await RequestWorkflows(requestIds, ct);
+        return await TransferStatusProjection.Read(db, rows.Where(d => d.Kind == "TRANSFER")
+            .Select(d => d.DocumentId).ToArray(), ct);
+    }
+
+    private async Task<IReadOnlyDictionary<long, string>> RequestWorkflows(long[] requestIds, CancellationToken ct)
+    {
+        if (requestIds.Length == 0) return new Dictionary<long, string>();
+        var children = await db.InventoryDocuments.AsNoTracking()
+            .Where(d => d.Kind == "TRANSFER" && d.SourceDocumentId != null && requestIds.Contains(d.SourceDocumentId.Value))
+            .Select(d => new { RequestId = d.SourceDocumentId!.Value, d.DocumentId, d.Status, d.PostedAt })
+            .ToArrayAsync(ct);
+        var posted = children.Where(d => d.PostedAt != null).Select(d => d.DocumentId).ToArray();
+        var shipments = await TransferStatusProjection.Read(db, posted, ct);
+        var workflows = new Dictionary<long, string>(shipments);
+        var dispatched = TransferMovements();
+        var approved = await db.InventoryDocumentLines.AsNoTracking()
+            .Where(line => requestIds.Contains(line.DocumentId) && line.ApprovedQty > 0)
+            .Select(line => new
+            {
+                line.DocumentId,
+                Approved = line.ApprovedQty * line.ConversionFactor,
+                Shipped = -(dispatched.Where(m => m.SourceLineId == line.LineId)
+                    .Sum(m => (decimal?)m.SignedBaseQty) ?? 0)
+            }).ToArrayAsync(ct);
+        var limits = approved.ToLookup(line => line.DocumentId);
+        foreach (var group in children.GroupBy(d => d.RequestId))
+        {
+            var sent = group.Where(d => d.PostedAt != null)
+                .Select(d => shipments.GetValueOrDefault(d.DocumentId, d.Status))
+                .Where(status => status != "REVERSED").ToArray();
+            if (sent.Length == 0)
+            {
+                if (group.Any(d => d.Status == "DRAFT")) workflows[group.Key] = "PREPARING";
+                continue;
+            }
+
+            // A fully received shipment can still leave approved quantities waiting to be sent.
+            var lines = limits[group.Key];
+            var complete = lines.Any() && lines.All(line => line.Shipped >= line.Approved)
+                && sent.All(status => status == "RECEIVED");
+            workflows[group.Key] = complete ? "COMPLETED" : "IN_TRANSIT";
+        }
+        return workflows;
+    }
+
+    private async Task<ResourceDto[]> TransferRows(InventoryDocument[] rows, CancellationToken ct)
+    {
+        if (rows.Length == 0) return [];
+        var workflows = await TransferWorkflows(rows, ct);
+        var ids = rows.Select(d => d.DocumentId).ToArray();
+        var metadata = await (from d in db.InventoryDocuments.AsNoTracking()
+            where ids.Contains(d.DocumentId)
+            let sourceId = d.Kind == "TRANSFER_RECEIPT"
+                ? db.InventoryDocuments.Where(s => s.DocumentId == d.SourceDocumentId && s.Kind == "TRANSFER")
+                    .Select(s => s.SourceWarehouseId).FirstOrDefault() ?? d.SourceWarehouseId
+                : d.SourceWarehouseId
+            select new
+            {
+                d.DocumentId,
+                Source = db.Warehouses.Where(w => w.WarehouseId == sourceId).Select(w => w.Name).FirstOrDefault(),
+                Destination = db.Warehouses.Where(w => w.WarehouseId == d.DestinationWarehouseId).Select(w => w.Name).FirstOrDefault(),
+                Creator = db.Users.Where(u => u.UserId == d.CreatedBy).Select(u => u.FullName).FirstOrDefault()
+            }).ToDictionaryAsync(d => d.DocumentId, ct);
+        return rows.Select(d =>
+        {
+            var row = TransferStatusProjection.Document(d, workflows);
+            var info = metadata.GetValueOrDefault(d.DocumentId);
+            return new ResourceDto(row.Type, new Dictionary<string, object?>(row.Fields)
+            {
+                ["sourceWarehouse"] = info?.Source,
+                ["destinationWarehouse"] = info?.Destination,
+                ["creator"] = info?.Creator
+            });
+        }).ToArray();
+    }
+
+    private async Task<object> TransferContext(InventoryDocument d,IReadOnlyDictionary<long, string> workflows,CancellationToken ct)
     {
         var read=await CanReadTransfer(db,access,d,ct);Output.Require(read,"PERMISSION_DENIED",403);
-        var source=d.Kind=="TRANSFER_RECEIPT"?await db.InventoryDocuments.AsNoTracking().SingleAsync(x=>x.DocumentId==d.SourceDocumentId,ct):d;
+        var source=d.Kind=="TRANSFER_RECEIPT"&&d.SourceDocumentId!=null?await db.InventoryDocuments.AsNoTracking().SingleAsync(x=>x.DocumentId==d.SourceDocumentId,ct):d;
         var canCreate=d.Kind=="TRANSFER_REQUEST"&&d.CreatedBy==actor.Id&&await access.HasRole("OPERATION_MANAGER",d.DestinationBranchId??d.BranchId,ct)
             &&await access.Allows("TRANSFER_REQUEST_CREATE",d.DestinationBranchId,ct:ct);
         var approve=d.Kind=="TRANSFER_REQUEST"&&d.Status=="PENDING_APPROVAL"&&d.CreatedBy!=actor.Id
             &&await access.HasRole("OPERATION_MANAGER",d.BranchId,ct)&&await access.Allows("TRANSFER_REQUEST_APPROVE",d.BranchId,ct:ct);
-        var postedChild=await db.InventoryDocuments.AnyAsync(x=>x.SourceDocumentId==d.DocumentId&&x.PostedAt!=null,ct);
         var children=await db.InventoryDocuments.AsNoTracking().Where(x=>x.SourceDocumentId==d.DocumentId).OrderBy(x=>x.DocumentId).ToArrayAsync(ct);
-        var statuses=await TransferStatusProjection.Read(db,children.Where(x=>x.Kind=="TRANSFER").Select(x=>x.DocumentId).ToArray(),ct);
-        var workflow=d.Status;
-        if(d.Kind=="TRANSFER_REQUEST"&&d.Status=="APPROVED"){
-            var requestLines=await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==d.DocumentId).ToArrayAsync(ct);
-            var remaining=false;foreach(var line in requestLines)remaining|=await TransferRemaining(line,ct)>0;
-            workflow=postedChild?(!remaining&&statuses.Count>0&&statuses.Values.All(s=>s=="RECEIVED")?"COMPLETED":"IN_TRANSIT")
-                :children.Any(x=>x.Status=="DRAFT")?"PREPARING":"APPROVED";
-        }
-        return new{sourceBranchId=source.BranchId,destinationBranchId=source.DestinationBranchId,workflowStatus=workflow,
+        var postedChild=children.Any(x=>x.PostedAt!=null);
+        return new{sourceBranchId=source.BranchId,destinationBranchId=source.DestinationBranchId,workflowStatus=workflows.GetValueOrDefault(d.DocumentId,d.Status),
             progress=await TransferProgress(source,ct),
             canApprove=approve,canReject=approve,canSubmit=canCreate&&d.Status=="DRAFT",canEdit=canCreate&&d.Status=="DRAFT",
             canCancel=canCreate&&!postedChild&&d.Status is "DRAFT" or "PENDING_APPROVAL" or "APPROVED",
-            children=children.Select(x=>TransferStatusProjection.Record(x,x.DocumentId,statuses)).ToArray()};
+            children=children.Select(x=>TransferStatusProjection.Document(x,workflows)).ToArray()};
     }
 
     // A shortage remains owned/in transit under D12. This is a read-only projection;

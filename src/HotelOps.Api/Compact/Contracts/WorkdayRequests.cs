@@ -2,7 +2,8 @@ namespace HotelOps.Api.Compact.Contracts;
 
 public sealed record AssignShiftsRequest(long ShiftId, long[] UserIds, DateOnly[] WorkDates,
     string RowVersion, Guid OperationKey, bool HolidaysAcknowledged = false,
-    Dictionary<long, string>? HoursAcknowledgements = null, WorkdayFloorAssignmentDto[]? FloorAssignments = null);
+    Dictionary<long, string>? HoursAcknowledgements = null, WorkdayFloorAssignmentDto[]? FloorAssignments = null,
+    Dictionary<long, DateOnly[]>? ExpectedSkippedDates = null);
 public sealed record WorkdayAssignmentVersion(long AssignmentId, string RowVersion);
 public sealed record CancelAssignmentsRequest(long BranchId, string Reason, Guid OperationKey, WorkdayAssignmentVersion[] Assignments);
 public sealed record CancelAssignmentsResponse(int Count);
@@ -17,7 +18,8 @@ public sealed record WorkdayFloorAssignmentDto(long UserId, DateOnly WorkDate, l
 public sealed record HousekeepingFloorDto(long LocationId, string Name, int? FloorNumber);
 public sealed record HousekeepingFloorPairDto(string Key, string Label, long FirstFloorLocationId, long? SecondFloorLocationId, HousekeepingFloorDto[] Floors);
 public sealed record WorkdayCandidateDto(long UserId, string EmployeeCode, string FullName,
-    WorkdayHourWarning[]? HourWarnings = null, string? HoursToken = null);
+    WorkdayHourWarning[]? HourWarnings = null, string? HoursToken = null,
+    DateOnly[]? SkippedDates = null, HousekeepingFloorPairDto[]? FloorPairs = null);
 public sealed record WorkdayHourWarning(string Period, DateOnly From, DateOnly To,
     int ExistingMinutes, int AddedMinutes, int LimitMinutes)
 {

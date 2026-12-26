@@ -102,6 +102,7 @@ public sealed partial class V3IntegrationTests
         var row = new WorkdayAssignment
         {
             ShiftId = otherShift.ShiftId, UserId = employee.UserId, WorkDate = day,
+            FirstFloorLocationId = await AddSchedulingFloor(f, other.BranchId),
             CreatedBy = f.Actor.Id, CreatedAt = f.Clock.GetUtcNow().UtcDateTime
         };
         f.Db.WorkdayAssignments.Add(row);
@@ -125,10 +126,13 @@ public sealed partial class V3IntegrationTests
         var (service, shift) = await MaintenanceSchedule(f);
         var day = new DateOnly(2027, 1, 14);
         var dates = new[] { day, day.AddDays(1), day.AddDays(2) };
-        var employee = (await service.BatchCandidates(shift.ShiftId, dates, Ct)).Users.First();
+        var candidates = await service.BatchCandidates(shift.ShiftId, dates, Ct);
+        var employee = candidates.Users.First();
+        var pair = candidates.FloorPairs!.First();
         var rows = dates.Select(date => new WorkdayAssignment
         {
             ShiftId = shift.ShiftId, WorkDate = date, UserId = employee.UserId,
+            FirstFloorLocationId = pair.FirstFloorLocationId, SecondFloorLocationId = pair.SecondFloorLocationId,
             CreatedBy = f.Actor.Id, CreatedAt = f.Clock.GetUtcNow().UtcDateTime
         }).ToArray();
         f.Db.WorkdayAssignments.AddRange(rows);

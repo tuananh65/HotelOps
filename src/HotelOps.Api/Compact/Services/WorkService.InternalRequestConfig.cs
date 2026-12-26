@@ -120,6 +120,20 @@ public sealed partial class WorkService
         }
         if(work.DepartmentId!=null)Output.Require(await db.Departments.AnyAsync(d=>d.DepartmentId==work.DepartmentId&&d.BranchId==work.BranchId&&d.IsActive,ct),"REQUEST_DEPARTMENT_UNAVAILABLE",400);
     }
+    private IQueryable<long> RequestCoordinators(WorkItem work, long? departmentId) =>
+        InternalRequestVisibility.Coordinators(db, work.BranchId, Now)
+            .Where(m => m.DepartmentId == departmentId && m.UserId != work.CreatedBy)
+            .Select(m => m.UserId).Distinct();
+
+    private async Task NotifyRequestCoordinators(WorkItem work, long? departmentId, Guid key, CancellationToken ct)
+    {
+        var recipients = await RequestCoordinators(work, departmentId).ToArrayAsync(ct);
+        Output.Require(recipients.Length > 0, "REQUEST_COORDINATOR_UNAVAILABLE", 409);
+        foreach (var recipient in recipients)
+            notifications.Add(work.BranchId, recipient, "REQUEST_WORKFLOW",
+                $"Yêu cầu nội bộ cần điều phối · {work.Title}", work.WorkId, null, key);
+    }
+
     private IQueryable<Role> RequestRecipientRoles()=>db.Roles.AsNoTracking().Where(r=>r.IsActive&&r.Code!="OWNER"&&r.Code!="ADMIN"&&r.Code!="ADMINISTRATOR"&&r.Code!="OPERATION_MANAGER"
         &&db.RolePermissions.Any(g=>g.RoleId==r.RoleId&&db.Permissions.Any(p=>p.PermissionId==g.PermissionId&&p.IsActive&&p.Code=="IR_PROCESS")));
 }

@@ -55,7 +55,7 @@ public sealed partial class AssetService
             var existing=roomId==null?0:await db.Assets.CountAsync(a=>a.RoomId==roomId&&a.BranchId==p.BranchId&&a.AssetTypeId==p.AssetTypeId&&a.IsActive,ct);
             var add=p.Target?Math.Max(0,p.Quantity-existing):p.Quantity;
             Output.Require(rows.Sum(r=>r.Add)+add<=100,"ASSET_BATCH_TOO_LARGE",400);
-            var name=p.Name?.Trim()??(room==null?type.Name:$"{type.Name} phòng {room.Code}");
+            var name=p.Name?.Trim()??type.Name;
             Output.Require(name.Length<=200,"FIELD_TOO_LONG",400);
             var roomType=room==null?null:await db.RoomTypes.Where(t=>t.RoomTypeId==room.RoomTypeId).Select(t=>t.Name).SingleAsync(ct);
             rows.Add(new(roomId,room?.Code,roomType,department!.Value,departments[department.Value].Name,name,existing,add,existing+add,

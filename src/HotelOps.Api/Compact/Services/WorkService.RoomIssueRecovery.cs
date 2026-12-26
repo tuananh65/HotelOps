@@ -35,7 +35,8 @@ public sealed partial class WorkService
         return attempts;
     }
 
-    private async Task CloseReplacedRepairs(WorkItem issue,List<WorkItem> attempts,RoomIssueActionRequest input,CancellationToken ct)
+    private async Task CloseReplacedRepairs(WorkItem issue,List<WorkItem> attempts,RoomIssueActionRequest input,CancellationToken ct,
+        string command="inspection-pass",string reviewer="HOUSEKEEPING_SUPERVISOR")
     {
         foreach(var failed in attempts){
             // Execution ended when the technician reported the failure.
@@ -47,7 +48,7 @@ public sealed partial class WorkService
             if(await db.RequestWorkflows.AnyAsync(f=>f.WorkId==failed.WorkId&&f.BranchId==issue.BranchId
                 &&f.ParentRequestWorkId==issue.WorkId&&f.RequestType=="MAINTENANCE_REMEDIATION"
                 &&f.Status!="COMPLETED"&&f.Status!="CANCELLED"&&f.Status!="REJECTED"&&f.Status!="FULFILLED",ct))
-                await ChildTransition(issue,failed,"MAINTENANCE_REMEDIATION","COMPLETED",null,"inspection-pass","HOUSEKEEPING_SUPERVISOR",input,ct);
+                await ChildTransition(issue,failed,"MAINTENANCE_REMEDIATION","COMPLETED",null,command,reviewer,input,ct);
         }
     }
 

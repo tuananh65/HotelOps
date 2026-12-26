@@ -58,8 +58,24 @@ public sealed class ReusableInventoryService(HotelOpsCompactDbContext db,Access 
     }
     public async Task<object> History(long branch,CancellationToken ct){
         if(!await Store(branch,ct))await access.RequireRolePermission("OPERATION_MANAGER","ROOM_SUPPLY_CONFIG",branch,ct);
+        // Older employee receipts copied one discrepancy to every item. Only the last
+        // receipt of a fully received issue line is complete. Keep earlier shortages.
+        var completedReceipts =
+            from receipt in db.ReusableMovements.AsNoTracking()
+            join line in db.InventoryDocumentLines on receipt.DocumentLineId equals line.LineId
+            join issue in db.InventoryDocuments on line.DocumentId equals issue.DocumentId
+            where receipt.BranchId == branch && receipt.Kind == "RECEIPT"
+                && issue.BranchId == branch && issue.Kind == "ISSUE" && issue.ReceivingRoomId == null
+            group receipt by new { line.LineId, line.BaseQty } into receipts
+            where receipts.Sum(r => r.Quantity) == receipts.Key.BaseQty
+            select receipts.Max(r => r.ReusableMovementId);
         return await (from m in db.ReusableMovements.AsNoTracking() join i in db.InventoryItems on m.ItemId equals i.ItemId
-            where m.BranchId==branch orderby m.ReusableMovementId descending select new{m.ReusableMovementId,i.Name,m.Kind,m.Quantity,m.SourcePositionId,m.DestinationPositionId,m.DocumentLineId,m.WorkId,m.Reason,m.ActorUserId,m.OccurredAt,
+            where m.BranchId==branch orderby m.ReusableMovementId descending select new{m.ReusableMovementId,i.Name,m.Kind,m.Quantity,m.SourcePositionId,m.DestinationPositionId,m.DocumentLineId,m.WorkId,
+                Reason = completedReceipts.Contains(m.ReusableMovementId) && db.AuditLogs.Any(a =>
+                    a.BranchId == branch && a.EntityType == "MaterialReceipt" && a.Action == "RECEIVED"
+                    && a.ActorUserId == m.ActorUserId && a.OperationKey == m.OperationKey)
+                    ? StaffSupplyService.FullReceiptReason : m.Reason,
+                m.ActorUserId,m.OccurredAt,
                 source=db.ReusablePositions.Where(p=>p.PositionId==m.SourcePositionId).Select(p=>new{p.Status,p.LocationKey}).FirstOrDefault(),
                 destination=db.ReusablePositions.Where(p=>p.PositionId==m.DestinationPositionId).Select(p=>new{p.Status,p.LocationKey}).FirstOrDefault(),
                 documentId=db.InventoryDocumentLines.Where(l=>l.LineId==m.DocumentLineId).Select(l=>(long?)l.DocumentId).FirstOrDefault()}).ToArrayAsync(ct);

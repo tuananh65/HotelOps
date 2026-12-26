@@ -7,6 +7,8 @@ namespace HotelOps.Api.Compact.Services;
 public sealed partial class WorkService
 {
     public Task<object> ActRoomIssue(long id,string command,RoomIssueActionRequest request,CancellationToken ct)=>atomic.Run(async()=>{
+        Output.Require(!request.RequiresCleaning||command=="review-pass","ROOM_ISSUE_WRONG_STAGE",400);
+        if(request.RequiresCleaning||command=="review-fail")await LockCleaningWorkday(ct);
         await StaffSupplyService.Lock(db,ct);
         var work=await LoadRoomIssue(id,ct);
         var purchaseCommand=command is "approve-purchase" or "reject-purchase" or "record-delivery";
@@ -27,7 +29,7 @@ public sealed partial class WorkService
         if(info.Reusable)return await ActReusableIncident(work,info,stage,command,request,payloadHash,ct);
         if(command=="reconcile-repair")
             return await ReconcileAcceptedReplacement(work,info,stage,request,payloadHash,ct);
-        var expectedRole=command is "create-repair" or "start-repair"||command=="report-remedy"&&info.Kind=="BROKEN"?"MAINTENANCE_SUPERVISOR":command=="report-remedy"?"STOREKEEPER":"HOUSEKEEPING_SUPERVISOR";
+        var expectedRole=command is "create-repair" or "start-repair" or "review-pass" or "review-fail"||command=="report-remedy"&&info.Kind=="BROKEN"?"MAINTENANCE_SUPERVISOR":command=="report-remedy"?"STOREKEEPER":"HOUSEKEEPING_SUPERVISOR";
         // Older fully posted deliveries did not record the warehouse handoff. An
         // on-duty supervisor can receive these for inspection from delivery evidence.
         var deliveredLegacy=command=="request-inspection"&&info.Kind=="MISSING"&&stage=="ROOM_ISSUE_MATERIAL_REQUESTED";
@@ -45,6 +47,13 @@ public sealed partial class WorkService
         }else await requests.RequireDomainHandler(id,expectedRole,new[]{"PENDING_SUPERVISOR","PENDING_STOREKEEPER","PENDING_MAINTENANCE_SUPERVISOR","ACCEPTED","IN_PROGRESS","PENDING_REINSPECTION","REWORK_REQUIRED"},ct);
         string next;string recipient;long? materialId=null;var finished=false;
         switch(command){
+            case "review-pass":
+            case "review-fail":
+                Output.Require(info.Kind=="BROKEN"&&stage=="ROOM_ISSUE_REPAIR_REVIEW","ROOM_ISSUE_WRONG_STAGE");
+                finished=command=="review-pass";
+                next=await ReviewRoomRepair(work,request,finished,ct);
+                recipient="MAINTENANCE_SUPERVISOR";
+                break;
             case "reopen-technical-review":
                 Output.Require(info.Kind=="BROKEN"&&stage=="ROOM_ISSUE_INSPECTION_REQUESTED","ROOM_ISSUE_WRONG_STAGE");
                 Output.Reason(request.Note);
@@ -86,7 +95,6 @@ public sealed partial class WorkService
                 await access.RequireRolePermission("MAINTENANCE_SUPERVISOR","MAINTENANCE_ASSIGN",work.BranchId,ct);
                 Output.Require(!request.ExternalRepair,"MAINTENANCE_STAFF_EXECUTION_REQUIRED",400);
                 Output.Require(stage=="ROOM_ISSUE_REPAIR_REQUESTED","ROOM_ISSUE_WRONG_STAGE");
-                Output.Require(!await db.WorkItems.AnyAsync(w=>w.ParentWorkId==id&&w.Kind=="MAINTENANCE"&&w.Status!="CLOSED"&&w.Status!="CANCELLED",ct),"MAINTENANCE_ALREADY_ACTIVE");
                 if(request.PriorityId!=null||request.DueAt!=null){
                     Output.Require(request.DueAt?.UtcDateTime>Now&&request.PriorityId!=null,
                         "PRIORITY_AND_FUTURE_DEADLINE_REQUIRED",400);
@@ -95,21 +103,9 @@ public sealed partial class WorkService
                     work.PriorityId=request.PriorityId;
                     work.DueAt=request.DueAt!.Value.UtcDateTime;
                 }
-                var title=$"Khắc phục · {work.Title}";
-                var repair=new WorkItem{BranchId=work.BranchId,Kind="MAINTENANCE",Status="PENDING",WorkNo=Guid.NewGuid().ToString("N"),
-                    PriorityId=work.PriorityId,SeverityId=work.SeverityId,DueAt=work.DueAt,Description=request.Note,
-                    Title=title[..Math.Min(250,title.Length)],RoomId=work.RoomId,TurnoverNo=work.TurnoverNo,AssetId=work.AssetId,ParentWorkId=id,CreatedBy=actor.Id,CreatedAt=Now};
-                db.WorkItems.Add(repair);await db.SaveChangesAsync(ct);
-                var technician=request.ExternalRepair?actor.Id:request.UserId;
-                Output.Require(technician!=null&&await EligibleMaintenanceAssignee(technician.Value,work.BranchId,ct),"MAINTENANCE_ASSIGNEE_REQUIRED",400);
-                Output.Require(request.ExternalRepair||technician!=actor.Id,"INTERNAL_REPAIR_REQUIRES_STAFF",400);
-                await access.EligibleFor(technician!.Value,work.BranchId,"MAINTENANCE_EXECUTE",ct);
-                db.WorkAssignments.Add(new WorkAssignment{WorkId=repair.WorkId,BranchId=work.BranchId,AssigneeUserId=technician.Value,AssignedBy=actor.Id,AssignedAt=Now,AcceptedAt=request.ExternalRepair?Now:null,AssignmentStatus="ACTIVE"});
-                if(request.ChecklistTemplateId!=null)await SnapshotExecutionChecklist(repair,request.ChecklistTemplateId.Value,ct);
-                Event(repair,request.ExternalRepair?"EXTERNAL_REPAIR_ACCEPTED":"INTERNAL_REPAIR_ASSIGNED",request.OperationKey,request.Note,null);
-                notifications.Add(work.BranchId,technician.Value,"WORK_ASSIGNED",repair.Title,repair.WorkId,null,request.OperationKey,true);
-                await db.SaveChangesAsync(ct);
-                if(request.ExternalRepair)await ActCore(repair.WorkId,"start",new ActionRequest(Convert.ToBase64String(repair.RowVersion),Guid.NewGuid(),null),ct,roomWorkflow:true);
+                Output.Require(request.UserId!=null&&request.UserId!=actor.Id,"MAINTENANCE_ASSIGNEE_REQUIRED",400);
+                await RequireMaintenanceAssignee(request.UserId!.Value,work.BranchId,ct);
+                await AssignRoomRepair(work,request.UserId.Value,request,request.ChecklistTemplateId,ct);
                 next="REPAIR_CREATED";recipient="MAINTENANCE_SUPERVISOR";break;
             case "start-repair":
                 await access.RequireRolePermission("MAINTENANCE_SUPERVISOR","MAINTENANCE_EXECUTE",work.BranchId,ct);
@@ -198,17 +194,34 @@ public sealed partial class WorkService
                 }break;
             default:throw new ApiException(400,"UNKNOWN_ACTION");
         }
+        var autoAssigned=false;
+        if(next=="REPAIR_REQUESTED" && command!="review-fail" && await FloorTechnician(work,ct) is long technician){
+            await AssignRoomRepair(work,technician,request,null,ct);
+            autoAssigned=true;
+            next="REPAIR_CREATED";
+        }
         Event(work,"ROOM_ISSUE_"+next,request.OperationKey,request.Note,before);
-        db.ChangeTracker.Entries<WorkEvent>().Single(e=>e.State==EntityState.Added&&e.Entity.WorkId==id&&e.Entity.EventType=="ROOM_ISSUE_"+next).Entity.SnapshotJson=System.Text.Json.JsonSerializer.Serialize(new{DocumentId=materialId,PayloadHash=payloadHash});
+        db.ChangeTracker.Entries<WorkEvent>().Single(e=>e.State==EntityState.Added&&e.Entity.WorkId==id&&e.Entity.EventType=="ROOM_ISSUE_"+next)
+            .Entity.SnapshotJson=System.Text.Json.JsonSerializer.Serialize(new{DocumentId=materialId,PayloadHash=payloadHash,request.RequiresCleaning});
         db.Entry(work).Property(w=>w.Title).IsModified=true;
         var updateTitle=await NotifyIssueRole(work,recipient,"ROOM_ISSUE_"+next,request.OperationKey,ct);
         notifications.Add(work.BranchId,work.CreatedBy,"ROOM_ISSUE_"+next,updateTitle,id,null,request.OperationKey);
-        audit.Add("WorkItem",id,"ROOM_ISSUE_"+next,work.BranchId,new{status=before,stage},new{work.Status,stage=next},request.OperationKey);
+        audit.Add("WorkItem",id,"ROOM_ISSUE_"+next,work.BranchId,new{status=before,stage},new{work.Status,stage=next,request.RequiresCleaning},request.OperationKey);
         await db.SaveChangesAsync(ct);
-        var flowStatus=next switch{"REJECTED"=>"REJECTED","INSPECTION_PASSED"=>"COMPLETED","INSPECTION_REQUESTED"=>"PENDING_REINSPECTION","MATERIAL_REQUESTED"=>"PENDING_STOREKEEPER","REPAIR_REQUESTED"=>"PENDING_MAINTENANCE_SUPERVISOR","REPAIR_CREATED"=>command is "create-repair" or "start-repair"?"IN_PROGRESS":"ACCEPTED","INSPECTION_FAILED"=>"REWORK_REQUIRED",_=>"PENDING_SUPERVISOR"};
-        var actingRole=command is "create-repair" or "start-repair" or "reopen-technical-review"||command=="report-remedy"&&info.Kind=="BROKEN"?"MAINTENANCE_SUPERVISOR":command=="report-remedy"?"STOREKEEPER":"HOUSEKEEPING_SUPERVISOR";
+        var flowStatus=next switch{
+            "REJECTED"=>"REJECTED",
+            "REPAIR_APPROVED" or "INSPECTION_PASSED"=>"COMPLETED",
+            "INSPECTION_REQUESTED"=>"PENDING_REINSPECTION",
+            "MATERIAL_REQUESTED"=>"PENDING_STOREKEEPER",
+            "REPAIR_REQUESTED"=>"PENDING_MAINTENANCE_SUPERVISOR",
+            "REPAIR_CREATED" when command=="review-fail"=>"REWORK_REQUIRED",
+            "REPAIR_CREATED" when autoAssigned || command is "create-repair" or "start-repair"=>"IN_PROGRESS",
+            "REPAIR_CREATED"=>"ACCEPTED",
+            "INSPECTION_FAILED"=>"REWORK_REQUIRED",
+            _=>"PENDING_SUPERVISOR"};
+        var actingRole=command=="reopen-technical-review"?"MAINTENANCE_SUPERVISOR":expectedRole;
         await requests.RecordDomainTransition(work,info.Kind=="BROKEN"?"ROOM_EQUIPMENT_DAMAGE":"ROOM_DURABLE_ITEM_MISSING",flowStatus,finished?null:recipient,command,actingRole,request.OperationKey,request.Note,ct,documentId:materialId);
-        await RecordRoomIssueChildren(work,info.Kind,command,actingRole,request,materialId,ct);
+        await RecordRoomIssueChildren(work,info.Kind,autoAssigned?"auto-assign":command,actingRole,request,materialId,ct);
         if(finished){
             // Safety blocks are explicit operational holds; a repair result alone cannot release them.
             if(info.Impact!="SAFETY"||command=="reject"){
@@ -216,6 +229,7 @@ public sealed partial class WorkService
             }
             await db.SaveChangesAsync(ct);
             if(command=="inspection-pass")await CompleteCleaningAfterRemediation(work,info.CleaningWorkId,request,ct);
+            if(request.RequiresCleaning)await QueueRepairCleaning(work,request.OperationKey,ct);
             await readiness.Reevaluate(work.RoomId!.Value,id,request.OperationKey,"REMEDIATION_REVIEWED",ct);
         }
         return (object)Output.Record(work);

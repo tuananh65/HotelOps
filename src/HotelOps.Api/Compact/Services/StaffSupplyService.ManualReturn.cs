@@ -7,6 +7,8 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class StaffSupplyService
 {
+    private sealed record ReturnShift(long? AssignmentId, string Name, DateOnly WorkDate);
+
     public async Task<object> Returns(long branchId,CancellationToken ct)
     {
         var keeper=await access.HasRole("STOREKEEPER",branchId,ct)&&await access.Allows("STOCK_RETURN_POST",branchId,ct:ct);
@@ -19,22 +21,23 @@ public sealed partial class StaffSupplyService
             orderby row.AuditId descending
             select new {row.AuditId,row.AfterJson,row.ActorUserId,row.OperationKey,user.FullName,closed}).ToArrayAsync(ct);
         // Only the end-of-shift audit binds requests (including reusable items) to a duty.
-        var shifts = new Dictionary<(long UserId, Guid OperationKey), long>();
-        if (keeper)
+        var shifts = new Dictionary<(long UserId, Guid OperationKey), ReturnShift>();
+        var shiftReturns = await (from allocation in db.StaffSupplyAllocations.AsNoTracking()
+            join log in db.AuditLogs on allocation.AllocationId.ToString() equals log.EntityKey
+            join duty in db.WorkdayAssignments on allocation.AssignmentId equals duty.AssignmentId
+            join shift in db.WorkdayShifts on duty.ShiftId equals shift.ShiftId
+            where allocation.BranchId == branchId && shift.BranchId == branchId && duty.UserId == allocation.UserId
+                && (keeper || allocation.UserId == actor.Id)
+                && log.EntityType == "StaffSupplyAllocation" && log.Action == "SHIFT_RETURN_REQUESTED"
+                && log.BranchId == branchId && log.ActorUserId == allocation.UserId
+            select new { allocation.AssignmentId, allocation.UserId, allocation.Status, shift.Name, duty.WorkDate, log.AfterJson }).ToArrayAsync(ct);
+        foreach (var shift in shiftReturns)
         {
-            var pending = await (from allocation in db.StaffSupplyAllocations.AsNoTracking()
-                join log in db.AuditLogs on allocation.AllocationId.ToString() equals log.EntityKey
-                where allocation.BranchId == branchId && allocation.Status != "CLOSED"
-                    && log.EntityType == "StaffSupplyAllocation" && log.Action == "SHIFT_RETURN_REQUESTED"
-                    && log.BranchId == branchId && log.ActorUserId == allocation.UserId
-                select new { allocation.AssignmentId, allocation.UserId, log.AfterJson }).ToArrayAsync(ct);
-            foreach (var shift in pending)
-            {
-                using var payload = JsonDocument.Parse(shift.AfterJson!);
-                if (!payload.RootElement.TryGetProperty("requests", out var keys)) continue;
-                foreach (var key in keys.EnumerateArray())
-                    shifts[(shift.UserId, key.GetGuid())] = shift.AssignmentId;
-            }
+            using var payload = JsonDocument.Parse(shift.AfterJson!);
+            if (!payload.RootElement.TryGetProperty("requests", out var keys)) continue;
+            var info = new ReturnShift(keeper && shift.Status != "CLOSED" ? shift.AssignmentId : null, shift.Name, shift.WorkDate);
+            foreach (var key in keys.EnumerateArray())
+                shifts[(shift.UserId, key.GetGuid())] = info;
         }
         var counts=await db.AuditLogs.AsNoTracking().Where(a=>a.BranchId==branchId && a.EntityType=="MaterialReturn"
             && a.Action=="CONFIRMED" && (keeper || db.AuditLogs.Any(r=>r.AuditId.ToString()==a.EntityKey && r.ActorUserId==actor.Id)))
@@ -50,9 +53,9 @@ public sealed partial class StaffSupplyService
             var itemName=request.PositionId!=null
                 ?await (from p in db.ReusablePositions join i in db.InventoryItems on p.ItemId equals i.ItemId where p.PositionId==request.PositionId select i.Name).SingleAsync(ct)
                 :await (from b in db.StaffSupplyBalances join i in db.InventoryItems on b.ItemId equals i.ItemId where b.BalanceId==request.BalanceId select i.Name).SingleAsync(ct);
-            long? assignmentId = row.ActorUserId is long userId && shifts.TryGetValue((userId, row.OperationKey), out var shiftId)
-                ? shiftId : null;
-            result.Add(new{returnId=row.AuditId,assignmentId,request.PositionId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,
+            var shift = row.ActorUserId is long userId ? shifts.GetValueOrDefault((userId, row.OperationKey)) : null;
+            result.Add(new{returnId=row.AuditId,assignmentId=shift?.AssignmentId,shiftName=shift?.Name,workDate=shift?.WorkDate,
+                request.PositionId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,
                 userId=row.ActorUserId,employee=row.FullName,itemName,shiftClosed=row.closed,canConfirm=keeper&&!row.closed&&confirmed<request.Quantity});
         }
         return result;

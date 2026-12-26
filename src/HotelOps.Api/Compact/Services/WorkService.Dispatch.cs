@@ -104,9 +104,9 @@ public sealed partial class WorkService
         return workload;
     }
 
-    private async Task<DispatchSnapshot> DispatchState(long branchId, long? exceptWorkId, CancellationToken ct)
+    private async Task<DispatchSnapshot> DispatchState(long branchId, long? exceptWorkId, CancellationToken ct, DateTime? at = null)
     {
-        var now = Now;
+        var now = at ?? Now;
         var zoneName = await db.Branches.AsNoTracking().Where(b => b.BranchId == branchId && b.IsActive)
             .Select(b => b.Timezone).SingleOrDefaultAsync(ct) ?? throw new ApiException(404, "BRANCH_NOT_FOUND");
         var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneName);

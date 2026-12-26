@@ -55,12 +55,14 @@ public sealed partial class V3IntegrationTests
         await using var f=await Open();await f.Login("OPERATION_MANAGER");var service=AssetServiceFor(f);var catalog=AssetCatalogFor(f);
         var p=await AssetPlan(f);var before=await AssetInventorySnapshot(f);var original=await f.Db.Assets.AsNoTracking().OrderBy(a=>a.AssetId).ToArrayAsync();
         var preview=await service.PreviewRegistration(p,Ct);var row=Assert.Single(preview.Rooms);
-        Assert.Equal($"{preview.TypeName} phòng {row.RoomCode}",row.Name);Assert.Equal("GOOD",preview.Condition);
+        Assert.Equal(preview.TypeName,row.Name);Assert.Equal("GOOD",preview.Condition);
+        Assert.Equal(Assert.Single(p.RoomIds),row.RoomId);
         Assert.Equal(await f.Db.Rooms.Where(r=>r.RoomId==row.RoomId).Select(r=>r.DepartmentId).SingleAsync(),row.DepartmentId);
         Assert.Equal(original.Length,await f.Db.Assets.CountAsync());Assert.Equal(before,await AssetInventorySnapshot(f));
         var request=new ConfirmAssetRegistration(p,preview.Version,Guid.NewGuid());
         var result=JsonSerializer.SerializeToElement(await service.RegisterAutomatic(request,catalog,Ct));var id=result.GetProperty("assetIds")[0].GetInt64();
         var asset=await f.Db.Assets.SingleAsync(a=>a.AssetId==id);
+        Assert.Equal(row.RoomId,asset.RoomId);
         Assert.Equal(row.Codes[0],asset.AssetCode);Assert.Matches("^TS-[A-Z0-9-]+-[0-9]{2,10}$",asset.AssetCode);Assert.InRange(asset.AssetCode.Length,1,60);
         Assert.Equal(row.Name,asset.Name);Assert.Null(asset.SerialNumber);Assert.Null(asset.PurchasedOn);Assert.Null(asset.WarrantyUntil);Assert.Equal("GOOD",asset.ConditionCode);
         Assert.True(await f.Db.AssetEvents.AnyAsync(e=>e.AssetId==id&&e.ActorUserId==f.Actor.Id&&e.EventType=="REGISTER"&&e.OperationKey==request.OperationKey));
@@ -79,6 +81,7 @@ public sealed partial class V3IntegrationTests
         var p=(await AssetPlan(f)) with{RoomIds=roomIds,Quantity=2,Condition="FAULTY"};
         var before=await AssetInventorySnapshot(f);var add=await service.PreviewRegistration(p,Ct);Assert.Equal(6,add.Total);
         Assert.All(add.Rooms,r=>Assert.Equal(2,r.Add));
+        Assert.All(add.Rooms,r=>Assert.Equal(add.TypeName,r.Name));
         await service.RegisterAutomatic(new(p,add.Version,Guid.NewGuid()),catalog,Ct);
         var target=p with{Target=true,Quantity=3};var preview=await service.PreviewRegistration(target,Ct);
         foreach(var row in preview.Rooms)Assert.Equal(Math.Max(0,3-row.Existing),row.Add);

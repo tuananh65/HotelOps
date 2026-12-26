@@ -22,11 +22,13 @@ public sealed class PasswordResetEmailTests
         return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
     }
 
-    [Fact]
-    public async Task ConfiguredTransportUsesOfficialSenderTlsAndStoredRecipient()
+    [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public async Task ConfiguredTransportUsesOfficialSenderTlsAndStoredRecipient(DateTimeKind kind)
     {
         var password=TemporaryAccountPassword.Generate();
-        var expiry=new DateTime(2026,12,1,10,30,0,DateTimeKind.Utc);
+        var expiry=new DateTime(2026,12,31,18,30,0,kind);
         var mail=new FakeTransport(Settings(),(client,message,ct)=>{
             Assert.Equal("smtp.example.invalid",client.Host);
             Assert.Equal(587,client.Port);
@@ -39,7 +41,7 @@ public sealed class PasswordResetEmailTests
             Assert.Empty(message.CC);Assert.Empty(message.Bcc);
             Assert.False(message.IsBodyHtml);
             Assert.True(message.Body.Contains(password,StringComparison.Ordinal),"Temporary credential missing from message.");
-            Assert.True(message.Body.Contains("2026-12-01 10:30",StringComparison.Ordinal));
+            Assert.True(message.Body.Contains("01/01/2027 01:30 (giờ Việt Nam)",StringComparison.Ordinal));
             Assert.True(message.Body.Contains("employee-login",StringComparison.Ordinal));
             Assert.False(message.Body.Contains("test-only-not-a-real-secret",StringComparison.Ordinal),"SMTP credential must not be included in message.");
             return Task.CompletedTask;

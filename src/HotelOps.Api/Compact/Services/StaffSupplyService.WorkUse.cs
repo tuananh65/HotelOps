@@ -82,7 +82,18 @@ public sealed partial class StaffSupplyService
             ? await MaintenanceMaterials(work.BranchId).ToArrayAsync(ct)
             : await db.InventoryItems.AsNoTracking().Where(i=>i.IsActive&&db.ItemLifecycleProfiles.Any(p=>p.BranchId==work.BranchId&&p.ItemId==i.ItemId&&p.Classification=="CONSUMABLE")).Select(i=>new{i.ItemId,i.Name}).ToArrayAsync(ct);
         var departments = await WorkDepartments(work.BranchId).Select(d => new { d.DepartmentId, d.Name }).ToArrayAsync(ct);
-        var requests=await db.InventoryDocuments.AsNoTracking().Where(d=>d.SourceWorkId==workId&&d.Kind=="MATERIAL_REQUEST"&&d.CreatedBy==actor.Id).OrderByDescending(d=>d.DocumentId).Take(100).Select(d=>new{d.DocumentId,d.DocumentNo,d.Status}).ToArrayAsync(ct);
+        var requests = await db.InventoryDocuments.AsNoTracking()
+            .Where(d => d.BranchId == work.BranchId && d.SourceWorkId == workId && d.Kind == "MATERIAL_REQUEST" && d.CreatedBy == actor.Id)
+            .OrderByDescending(d => d.DocumentId).Take(100)
+            .Select(d => new {
+                d.DocumentId, d.DocumentNo, d.Status, d.Reason,
+                lines = (from line in db.InventoryDocumentLines
+                         join item in db.InventoryItems on line.ItemId equals item.ItemId
+                         join unit in db.ReferenceValues on line.UnitId equals unit.ReferenceId
+                         where line.DocumentId == d.DocumentId
+                         orderby line.LineNo
+                         select new { line.LineId, item.Name, unit = unit.Name, quantity = line.RequestedQty ?? line.ActualQty }).ToArray()
+            }).ToArrayAsync(ct);
         return new{work.BranchId,warehouses,items,departments,requests,holdings,requirements=await OperationalRequirements(work,ct),
             confirmed=await db.AuditLogs.AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED",ct)};
     }
