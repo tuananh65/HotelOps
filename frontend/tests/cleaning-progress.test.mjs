@@ -1,15 +1,10 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/cleaningProgress.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/cleaning-progress.mjs",
+import { importTestModule } from "./import-test-module.mjs";
+
+const api = await importTestModule("src/api/dev1/cleaningProgress.ts", {
   define: { "import.meta.env": "{}" },
 });
-const api = await import("../.test-output/cleaning-progress.mjs");
 const data = {
   id: 42,
   branchId: 7,

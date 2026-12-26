@@ -1,17 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/reinspectionExecution.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/reinspection-execution.mjs",
-  define: { "import.meta.env": "{}" },
-});
-const { readReinspection, concludeReinspection } =
-  await import("../.test-output/reinspection-execution.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { readReinspection, concludeReinspection } = await importTestModule(
+  "src/api/dev1/reinspectionExecution.ts",
+  { define: { "import.meta.env": "{}" } },
+);
 const tag = '"0000000000000001"',
   operation = randomUUID();
 const source = () => ({

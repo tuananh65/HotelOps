@@ -1,17 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-import { mkdir } from "node:fs/promises";
-await mkdir(".test-output/reset", { recursive: true });
-await build({
-  entryPoints: ["src/users/credentialResetApi.ts"],
-  outfile: ".test-output/reset/api.mjs",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-});
-const { createCredentialResetApi } =
-  await import("../.test-output/reset/api.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { createCredentialResetApi } = await importTestModule(
+  "src/users/credentialResetApi.ts",
+);
 const tag = '"0123456789ABCDEF"',
   next = '"0123456789ABCDE0"',
   token = "SYNTHETIC-CSRF",

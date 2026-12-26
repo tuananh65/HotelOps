@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 
@@ -51,7 +51,6 @@ before(async () => {
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     headless: true,
   });
-  mkdirSync("../artifacts/operations-read-ui/screenshots", { recursive: true });
 });
 after(async () => browser?.close());
 async function run(scenario, check, width = 1280) {
@@ -122,9 +121,7 @@ test("room drawer stays read-only, opens inspection history, has one scroll area
         /cleaning-task-options|pending-assignment/.test(c.url),
       ),
     );
-    await p.screenshot({
-      path: "../artifacts/operations-read-ui/screenshots/room.png",
-    });
+    await captureScreenshot(p, "operations-read-ui/screenshots/room.png");
     await dialog
       .getByRole("button", { name: "Đóng", exact: true })
       .last()
@@ -158,9 +155,10 @@ test("inspection history selects permitted named branch and renders compact Viet
           () => document.documentElement.scrollWidth <= innerWidth + 1,
         ),
       );
-      await p.screenshot({
-        path: "../artifacts/operations-read-ui/screenshots/inspection-mobile.png",
-      });
+      await captureScreenshot(
+        p,
+        "operations-read-ui/screenshots/inspection-mobile.png",
+      );
       await p.keyboard.press("Escape");
       await dialog.waitFor({ state: "hidden" });
     },
@@ -184,9 +182,7 @@ test("task viewer sees summary without executor or manager-only API calls", () =
         /\/(progress|verification|plan|assignment|reopen)(\?|$)/.test(c.url),
       ),
     );
-    await p.screenshot({
-      path: "../artifacts/operations-read-ui/screenshots/task.png",
-    });
+    await captureScreenshot(p, "operations-read-ui/screenshots/task.png");
   }));
 for (const scenario of ["cleaning", "rework"])
   test(`${scenario}: branch monitor keeps canonical action query and no create link`, () =>

@@ -1,4 +1,5 @@
 ﻿import assert from "node:assert/strict";
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -7,7 +8,7 @@ const f = JSON.parse(
   fs.readFileSync("../deployment/private/simplified-material-session.json"),
 );
 const base = "http://127.0.0.1:5082/api/v2/";
-const out = "../deployment/private/simplified-results";
+const out = browserArtifactPath("simplified-results");
 fs.mkdirSync(out, { recursive: true });
 const results = [];
 const pass = (name) => {

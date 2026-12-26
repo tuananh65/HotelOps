@@ -1,6 +1,5 @@
 import test from "node:test";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 
 import { build } from "esbuild";
@@ -142,8 +141,12 @@ test("receipt checklist fits desktop, tablet and phone without horizontal clippi
   const { browser, page, errors } = await openForm();
   try {
     await page.getByLabel("Chọn Xà phòng", { exact: true }).check();
-    for (const width of [1440, 768, 375]) {
-      await page.setViewportSize({ width, height: 1000 });
+    await page.getByLabel("Chọn Khăn tắm", { exact: true }).check();
+    await page.getByLabel("Hạn sử dụng Xà phòng").fill("2027-12-24");
+    const table = page.locator(".receipt-table-scroll");
+    for (const width of [1440, 768, 375, 320]) {
+      await page.setViewportSize({ width, height: width <= 375 ? 568 : 1000 });
+      await table.scrollIntoViewIfNeeded();
       await expect(
         page.getByLabel("Số lượng Xà phòng", { exact: true }),
       ).toBeVisible();
@@ -174,9 +177,27 @@ test("receipt checklist fits desktop, tablet and phone without horizontal clippi
       );
       assert.equal(dimensions.checkboxWidth, 16);
       assert.equal(dimensions.checkboxHeight, 16);
-      await page.screenshot({
-        path: join(tmpdir(), `hotelops-receipt-${width}.png`),
-      });
+      if (width <= 375) {
+        const row = table.getByRole("row").filter({ hasText: "Xà phòng" });
+        const quantity = await row.getByRole("spinbutton").boundingBox();
+        const expiry = await row
+          .getByLabel("Hạn sử dụng Xà phòng")
+          .boundingBox();
+        assert.equal(quantity.y, expiry.y, "quantity and expiry share a row");
+        assert.ok(quantity.width >= 40, "quantity has room for direct input");
+        const buttons = await row.getByRole("button").all();
+        assert.equal(buttons.length, 2);
+        for (const button of buttons) {
+          const box = await button.boundingBox();
+          assert.ok(box.width >= 44 && box.height >= 44);
+          assert.ok(box.x + box.width <= expiry.x);
+        }
+        assert.ok(
+          await table.evaluate((el) => el.scrollHeight <= el.clientHeight),
+          "two selected materials fit without scrolling at " + width,
+        );
+      }
+      await captureScreenshot(page, `hotelops-receipt-${width}.png`);
     }
     assert.deepEqual(errors, []);
   } finally {

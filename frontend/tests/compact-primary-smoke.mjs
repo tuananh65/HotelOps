@@ -1,5 +1,8 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs";
+const out = browserArtifactPath("actor-lists");
+fs.mkdirSync(out, { recursive: true });
 const credentials = JSON.parse(
   fs
     .readFileSync(
@@ -33,7 +36,7 @@ try {
     await page.waitForLoadState("networkidle");
     await expect(page.locator("main [role=alert]")).toHaveCount(0);
     await page.screenshot({
-      path: `../artifacts/actor-lists/primary-${username}.png`,
+      path: `${out}/primary-${username}.png`,
       fullPage: true,
     });
     results.push({ username, heading, pass: true });
@@ -42,7 +45,7 @@ try {
   console.log(JSON.stringify(results));
 } finally {
   fs.writeFileSync(
-    "../artifacts/actor-lists/primary-browser.json",
+    `${out}/primary-browser.json`,
     JSON.stringify(results, null, 2),
   );
   await browser.close();

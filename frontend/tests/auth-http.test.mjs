@@ -1,18 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-import { mkdir } from "node:fs/promises";
+import { importTestModule } from "./import-test-module.mjs";
 
-await mkdir(".test-output", { recursive: true });
-await build({
-  entryPoints: ["src/auth/authApi.ts", "src/auth/http.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outdir: ".test-output/auth",
-});
-const { createAuthApi } = await import("../.test-output/auth/authApi.js");
-const { createHttpClient } = await import("../.test-output/auth/http.js");
+const { createAuthApi } = await importTestModule("src/auth/authApi.ts");
+const { createHttpClient } = await importTestModule("src/auth/http.ts");
 
 const login = { username: "test.user", password: " TestPassword!1 " };
 const change = {

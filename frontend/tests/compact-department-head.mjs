@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
 // UI fixtures only. All API calls intercepted, no production login or writes.
-const out = "../artifacts/department-head";
+const out = browserArtifactPath("department-head");
 fs.mkdirSync(out, { recursive: true });
 const permissions = [
   "DASHBOARD_VIEW",

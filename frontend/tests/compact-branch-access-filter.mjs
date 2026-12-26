@@ -1,10 +1,11 @@
 // Live read-only directory/UI checks; login requires a verified DB backup first.
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 
 const base = process.env.UX_BASE || "http://127.0.0.1:5186";
-const out = "../artifacts/branch-access-filter";
+const out = browserArtifactPath("branch-access-filter");
 fs.mkdirSync(out, { recursive: true });
 const approval = fs.readFileSync(process.env.STAFFING_APPROVAL_FILE, "utf8");
 const password = approval

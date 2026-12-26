@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 const root = path.resolve(".."),
-  out = path.join(root, "artifacts/workday/browser");
+  out = browserArtifactPath("workday/browser");
 fs.mkdirSync(out, { recursive: true });
 const credentials = JSON.parse(
   fs
@@ -32,8 +33,14 @@ page.on("pageerror", (e) => errors.push(e.message));
 const base = process.env.WORKDAY_FE || "http://127.0.0.1:5178";
 async function check(name, fn) {
   if (process.env.COMPACT_RESUME === "1") {
+    const previous = path.join(out, "previous-results.json");
     const prior = JSON.parse(
-      fs.readFileSync(path.join(out, "previous-results.json"), "utf8"),
+      fs.readFileSync(
+        fs.existsSync(previous)
+          ? previous
+          : path.join(root, "artifacts/workday/browser/previous-results.json"),
+        "utf8",
+      ),
     ).results.find((r) => r.name === name && r.pass);
     if (prior) {
       results.push(prior);

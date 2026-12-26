@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -88,7 +89,6 @@ try {
       .getByRole("button", { name: "Bắt đầu ca", exact: true }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
-  fs.mkdirSync("../artifacts/automatic-shifts", { recursive: true });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.waitForTimeout(350);
@@ -99,7 +99,7 @@ try {
       `horizontal overflow at ${width}`,
     );
     await page.screenshot({
-      path: `../artifacts/automatic-shifts/workday-${width}.png`,
+      path: browserArtifactPath(`automatic-shifts/workday-${width}.png`),
       fullPage: true,
     });
   }

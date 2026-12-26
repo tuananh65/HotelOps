@@ -1,15 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/audit/auditHistory.ts"],
-  outfile: ".test-output/auditHistory.mjs",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-});
-const { recordHistoryQuery, auditChanges, auditValue } =
-  await import("../.test-output/auditHistory.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { recordHistoryQuery, auditChanges, auditValue } = await importTestModule(
+  "src/audit/auditHistory.ts",
+);
 test("record history preserves branch scope but removes period actor action and search constraints", () => {
   const q = new URLSearchParams(
     recordHistoryQuery(

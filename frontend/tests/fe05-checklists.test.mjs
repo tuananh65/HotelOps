@@ -1,20 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: [
-    "src/features/inspectionChecklists/api.ts",
-    "src/features/inspectionChecklists/model.ts",
-  ],
-  outdir: ".test-output/fe05",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outExtension: { ".js": ".mjs" },
-});
-const { createChecklistApi, ChecklistApiError } =
-  await import("../.test-output/fe05/api.mjs");
-const model = await import("../.test-output/fe05/model.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { createChecklistApi, ChecklistApiError } = await importTestModule(
+  "src/features/inspectionChecklists/api.ts",
+);
+const model = await importTestModule(
+  "src/features/inspectionChecklists/model.ts",
+);
 const tag = '"' + "A".repeat(64) + '"';
 const criterion = () => ({
   text: "Sạch",

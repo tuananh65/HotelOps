@@ -1,8 +1,9 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
-const out = "../artifacts/workday-filter";
+const out = browserArtifactPath("workday-filter");
 fs.mkdirSync(out, { recursive: true });
 const groups = [
   {

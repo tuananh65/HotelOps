@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 const bundle = await build({
@@ -46,7 +46,6 @@ before(async () => {
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     headless: true,
   });
-  mkdirSync("../artifacts/time-workspace-fix/screenshots", { recursive: true });
 });
 after(async () => browser?.close());
 async function run(scenario, check, width = 1200) {
@@ -95,8 +94,7 @@ test("workday automatically loads own branch, formats shifts in Vietnam time and
     assert.match(await p.locator("body").innerText(), /06:00/);
     assert.equal(await p.getByLabel("Mã chi nhánh").count(), 0);
     assert.equal((await posts(p)).length, 0);
-    await p.screenshot({
-      path: "../artifacts/time-workspace-fix/screenshots/workday.png",
+    await captureScreenshot(p, "time-workspace-fix/screenshots/workday.png", {
       fullPage: true,
     });
   }));
@@ -113,8 +111,7 @@ test("time log auto-loads own data, date changes reload and denied reads clear r
     await p
       .getByRole("button", { name: "Đề nghị điều chỉnh", exact: true })
       .waitFor();
-    await p.screenshot({
-      path: "../artifacts/time-workspace-fix/screenshots/time-log.png",
+    await captureScreenshot(p, "time-workspace-fix/screenshots/time-log.png", {
       fullPage: true,
     });
     await p.evaluate(() => (window.scenario.denied = true));
@@ -150,10 +147,11 @@ test("employee sees only own corrections and no department ID or decision action
       await p.getByRole("button", { name: "Áp dụng điều chỉnh" }).count(),
       0,
     );
-    await p.screenshot({
-      path: "../artifacts/time-workspace-fix/screenshots/correction-detail.png",
-      fullPage: true,
-    });
+    await captureScreenshot(
+      p,
+      "time-workspace-fix/screenshots/correction-detail.png",
+      { fullPage: true },
+    );
   }));
 test("authorized manager uses named department and stale decision sends once", () =>
   run({ manager: true, stale: true }, async (p) => {
@@ -240,10 +238,11 @@ test("empty corrections guide employee to the time log; mobile does not overflow
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      await p.screenshot({
-        path: "../artifacts/time-workspace-fix/screenshots/corrections-mobile.png",
-        fullPage: true,
-      });
+      await captureScreenshot(
+        p,
+        "time-workspace-fix/screenshots/corrections-mobile.png",
+        { fullPage: true },
+      );
     },
     390,
   ));

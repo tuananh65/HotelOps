@@ -8,6 +8,7 @@ test("maintenance viewing a housekeeping queue gets handoff context, not a confl
     "HOUSEKEEPING_SUPERVISOR",
   );
   assert.match(text, /giám sát buồng phòng/);
+  assert.doesNotMatch(text, /lịch sử/i);
   assert.doesNotMatch(text, /Dữ liệu đã thay đổi/);
 });
 test("blocked actions distinguish shift, claimed request and non-actionable state", () => {

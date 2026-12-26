@@ -1,16 +1,11 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/cleaningCreate.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/fs008/create.mjs",
-  define: { "import.meta.env": "{}" },
-});
-const { cleaningOptions, createCleaning } =
-  await import("../.test-output/fs008/create.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { cleaningOptions, createCleaning } = await importTestModule(
+  "src/api/dev1/cleaningCreate.ts",
+  { define: { "import.meta.env": "{}" } },
+);
 const input = {
   roomId: 3,
   cleaningTypeId: 4,

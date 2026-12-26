@@ -1,28 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
+import { importTestModule } from "./import-test-module.mjs";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 
-await build({
-  entryPoints: [
-    "src/features/inspectionChecklists/ChecklistRoute.tsx",
-    "src/features/inspectionChecklists/api.ts",
-    "src/features/inspectionChecklists/model.ts",
-  ],
-  outdir: ".test-output/ui-a",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  packages: "external",
-  loader: { ".css": "empty" },
-  outExtension: { ".js": ".mjs" },
-});
-const { ChecklistRoute, checklistRouteScope } =
-  await import("../.test-output/ui-a/ChecklistRoute.mjs");
-const { createChecklistApi } = await import("../.test-output/ui-a/api.mjs");
-const { roomTypeIds } = await import("../.test-output/ui-a/model.mjs");
+const { ChecklistRoute, checklistRouteScope } = await importTestModule(
+  "src/features/inspectionChecklists/ChecklistRoute.tsx",
+  { loader: { ".css": "empty" } },
+);
+const { createChecklistApi } = await importTestModule(
+  "src/features/inspectionChecklists/api.ts",
+);
+const { roomTypeIds } = await importTestModule(
+  "src/features/inspectionChecklists/model.ts",
+);
 const host = {
   authorization: "granted",
   sessionKey: "session-1",

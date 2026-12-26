@@ -1,10 +1,11 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
 // Exercise the real application shell. All API traffic, including writes, stays in fixtures.
 const base = process.env.UX_BASE || "http://127.0.0.1:5186";
-const out = "../artifacts/ux-role-integration";
+const out = browserArtifactPath("ux-role-integration");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath:

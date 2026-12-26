@@ -1,15 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/notifications/inboxApi.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/selected-read/inbox.mjs",
-});
-const { markInboxRead } =
-  await import("../.test-output/selected-read/inbox.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { markInboxRead } = await importTestModule(
+  "src/notifications/inboxApi.ts",
+);
 test("acknowledgment requires selected IDs and uses its explicit endpoint", async () => {
   const calls = [];
   const signal = new AbortController().signal;

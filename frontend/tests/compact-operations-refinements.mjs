@@ -1,8 +1,9 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
-const output = "../artifacts/operations-refinements";
+const output = browserArtifactPath("operations-refinements");
 fs.mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({
   executablePath:

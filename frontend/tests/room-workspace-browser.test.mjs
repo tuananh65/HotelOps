@@ -1,6 +1,6 @@
-﻿import { test, before, after } from "node:test";
+import { captureScreenshot } from "./browser-artifacts.mjs";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 const bundle = await build({
@@ -52,7 +52,6 @@ before(async () => {
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     headless: true,
   });
-  mkdirSync("../artifacts/room-workspace-fix/screenshots", { recursive: true });
 });
 after(async () => browser?.close());
 async function run(scenario, check, width = 1300) {
@@ -122,10 +121,11 @@ test("room board automatically selects account branch and loads named rooms", ()
     await p.getByRole("button", { name: "Lọc phòng", exact: true }).click();
     await p.getByRole("link", { name: "203", exact: true }).waitFor();
     assert.match(p.url(), /readiness=PENDING_CLEANING/);
-    await p.screenshot({
-      path: "../artifacts/room-workspace-fix/screenshots/room-board.png",
-      fullPage: true,
-    });
+    await captureScreenshot(
+      p,
+      "room-workspace-fix/screenshots/room-board.png",
+      { fullPage: true },
+    );
   }));
 test("unauthorized branch URL does not query room data", () =>
   run({ page: "rooms", query: "?branchId=999" }, async (p) => {
@@ -171,10 +171,11 @@ test("delayed room read settles once; focus does not clear the board or fetch ag
       .getByRole("heading", { name: "Danh sách phòng", exact: true })
       .boundingBox();
     assert.ok(heading.y < 550, "Room list should appear near the top");
-    await p.screenshot({
-      path: "../artifacts/room-workspace-fix/screenshots/room-board-compact.png",
-      fullPage: true,
-    });
+    await captureScreenshot(
+      p,
+      "room-workspace-fix/screenshots/room-board-compact.png",
+      { fullPage: true },
+    );
   }));
 
 test("hung room request ends with retry and can recover", () =>
@@ -290,8 +291,7 @@ test("turnover selects room number and converts Vietnamese date range to UTC", (
           decodeURIComponent(c.url).includes("2026-11-17T17:00:00.000Z"),
       ),
     );
-    await p.screenshot({
-      path: "../artifacts/room-workspace-fix/screenshots/turnover.png",
+    await captureScreenshot(p, "room-workspace-fix/screenshots/turnover.png", {
       fullPage: true,
     });
   }));
@@ -307,10 +307,11 @@ test("supervisor gets named filters and create action", () =>
     await p.waitForFunction(() =>
       window.calls.some((c) => c.url.includes("assigneeId=6")),
     );
-    await p.screenshot({
-      path: "../artifacts/room-workspace-fix/screenshots/cleaning-monitor.png",
-      fullPage: true,
-    });
+    await captureScreenshot(
+      p,
+      "room-workspace-fix/screenshots/cleaning-monitor.png",
+      { fullPage: true },
+    );
   }));
 test("le.truong opens own assignments without calling supervisor monitor", () =>
   run({ page: "cleaning" }, async (p) => {
@@ -333,10 +334,11 @@ test("le.truong opens own assignments without calling supervisor monitor", () =>
         .getAttribute("href"),
       /assignmentId=15/,
     );
-    await p.screenshot({
-      path: "../artifacts/room-workspace-fix/screenshots/own-cleaning.png",
-      fullPage: true,
-    });
+    await captureScreenshot(
+      p,
+      "room-workspace-fix/screenshots/own-cleaning.png",
+      { fullPage: true },
+    );
   }));
 test("own rework links to executor page and never calls monitor", () =>
   run({ page: "rework" }, async (p) => {
@@ -382,10 +384,11 @@ test("empty own list is understandable and mobile layout fits viewport", () =>
           () => document.documentElement.scrollWidth <= innerWidth + 1,
         ),
       );
-      await p.screenshot({
-        path: "../artifacts/room-workspace-fix/screenshots/mobile-rework.png",
-        fullPage: true,
-      });
+      await captureScreenshot(
+        p,
+        "room-workspace-fix/screenshots/mobile-rework.png",
+        { fullPage: true },
+      );
     },
     390,
   ));
@@ -428,9 +431,10 @@ test("cleaning creation opens popup, resolves room number to ID and cancels with
         c.url.includes("roomId=203"),
       ),
     );
-    await p.screenshot({
-      path: "../artifacts/room-workspace-fix/screenshots/cleaning-create-popup.png",
-    });
+    await captureScreenshot(
+      p,
+      "room-workspace-fix/screenshots/cleaning-create-popup.png",
+    );
     p.once("dialog", (d) => d.accept());
     await d.getByRole("button", { name: "Đóng", exact: true }).click();
     await p.getByRole("link", { name: "VS-012", exact: true }).waitFor();

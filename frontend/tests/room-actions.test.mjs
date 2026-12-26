@@ -1,31 +1,15 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-const bundle = await build({
-  entryPoints: ["src/api/dev1/roomActions.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  write: false,
-  define: { "import.meta.env": "{}" },
-});
-const loadBundle = (output) =>
-  import(
-    `data:text/javascript;base64,${Buffer.from(output).toString("base64")}`
-  );
-const { cleaningActionHref } = await loadBundle(bundle.outputFiles[0].text);
-const boardBundle = await build({
-  entryPoints: ["src/screens/rooms/RoomStatusBoardScreen.tsx"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  packages: "external",
-  outfile: ".test-output/room-actions-board.mjs",
-  loader: { ".css": "empty" },
-  define: { "import.meta.env": "{}" },
-});
-const { parseRoomContext, recordedCleaningHref } =
-  await import("../.test-output/room-actions-board.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { cleaningActionHref } = await importTestModule(
+  "src/api/dev1/roomActions.ts",
+  { define: { "import.meta.env": "{}" } },
+);
+const { parseRoomContext, recordedCleaningHref } = await importTestModule(
+  "src/screens/rooms/RoomStatusBoardScreen.tsx",
+  { define: { "import.meta.env": "{}" }, loader: { ".css": "empty" } },
+);
 
 test("optional context stays missing; canonical scoped IDs are preserved", () => {
   for (const [query, expected] of [

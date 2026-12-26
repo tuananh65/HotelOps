@@ -3,6 +3,16 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { chromium } from "@playwright/test";
 import { build } from "esbuild";
+import { statusColors, statusLabels } from "../src/compact/status-colors.ts";
+
+test("Localized status names and alternate API codes use the canonical colors", () => {
+  for (const [code, name] of Object.entries(statusLabels)) {
+    assert.deepEqual(statusColors(name), statusColors(code), name);
+  }
+  assert.deepEqual(statusColors("AVAILABLE"), statusColors("READY"));
+  assert.deepEqual(statusColors("ROOM_ISSUE_REPORTED"), statusColors("PENDING_SUPERVISOR"));
+  assert.deepEqual(statusColors("Chờ giám sát xác nhận"), statusColors("PENDING_SUPERVISOR"));
+});
 
 function luminance(rgb) {
   const [red, green, blue] = rgb.match(/\d+/g).map((channel) => {
@@ -84,6 +94,33 @@ test("Compact statuses have distinct, readable colors across lists and requests"
         .map(luminance)
         .sort((a, b) => a - b);
       assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, value);
+    }
+
+    // Measure perceptual distance in OKLab, not just inequality of CSS strings.
+    const labs = await page.evaluate((entries) => {
+      const probe = document.createElement("span");
+      document.body.append(probe);
+      return Object.fromEntries(entries.map(([background, code]) => {
+        probe.style.color = `oklab(from ${background} l a b)`;
+        const color = getComputedStyle(probe).color;
+        return [code, color.slice(6, -1).split(" ").map(Number)];
+      }));
+    }, [...backgrounds]);
+    for (const [a, b] of [
+      ["PENDING_CLEANING", "PENDING_APPROVAL"],
+      ["PLANNED", "SUBMITTED"],
+      ["RESERVED", "ASSIGNED"],
+      ["RESERVED", "PENDING_SUPERVISOR"],
+      ["ASSIGNED", "PENDING_SUPERVISOR"],
+      ["READY", "ROOM_ISSUE_INSPECTION_PASSED"],
+      ["IN_PROGRESS", "PARTIALLY_ISSUED"],
+      ["PENDING_CLEANING", "PENDING_INSPECTION"],
+      ["BLOCKED", "REJECTED"],
+      ["PENDING_INSPECTION", "PENDING_ACCEPTANCE"],
+      ["PENDING_INSPECTION", "PENDING_SUPERVISOR"],
+    ]) {
+      const distance = Math.hypot(...labs[a].map((channel, i) => channel - labs[b][i]));
+      assert.ok(distance >= 0.15, `${a} and ${b} are too close (${distance})`);
     }
   } finally {
     await browser.close();

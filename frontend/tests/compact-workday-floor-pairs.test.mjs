@@ -46,6 +46,22 @@ test("missing, stale and duplicate pair selections prevent submission", () => {
   );
 });
 
+test("floor pairs are reserved only on each employee's actual dates", () => {
+  const dates = ["2026-12-28", "2026-12-29"];
+  const schedules = [
+    { userId: 8, skippedDates: [dates[0]], floorPairs: pairs },
+    { userId: 9, skippedDates: [dates[1]], floorPairs: pairs },
+  ];
+  const samePair = { 8: "23", 9: "23" };
+  const rows = floorAssignments([8, 9], dates, samePair, [], schedules);
+  assert.deepEqual(rows.map((row) => [row.userId, row.workDate]), [
+    [8, dates[1]],
+    [9, dates[0]],
+  ]);
+  schedules[1].skippedDates = [];
+  assert.equal(floorAssignments([8, 9], dates, samePair, [], schedules), null);
+});
+
 test("deselected employee and date do not leak into a later batch", () => {
   const result = floorAssignments(
     [9],
@@ -95,7 +111,7 @@ test(
       import React from 'react'; import { createRoot } from 'react-dom/client';
       import Assignment from './src/compact/workday-assignment'; import Settings from './src/compact/workday-settings';
       createRoot(document.getElementById('root')).render(window.settingsMode ? <Settings /> :
-        <Assignment slot={${JSON.stringify(slot)}} today="2026-12-06" branch={1} close={() => {}} invalidate={() => {}} saved={count => { window.savedCount = count; }} />);`,
+        <Assignment slot={{...${JSON.stringify(slot)}, roleCode: window.roleCode}} today="2026-12-06" branch={1} close={() => {}} invalidate={() => {}} saved={count => { window.savedCount = count; }} />);`,
       },
       plugins: [
         {
@@ -132,6 +148,7 @@ test(
         { key: "26-27", firstFloorLocationId: 26, secondFloorLocationId: 27 },
       ];
       let availablePairs = pairs;
+      let employeeOverlap;
       let conflict = false;
       let candidateError;
       const errors = [],
@@ -177,7 +194,7 @@ test(
           return route.fulfill({
             json: {
               users: [
-                { userId: 8, fullName: "An", employeeCode: "NV8" },
+                { userId: 8, fullName: "An", employeeCode: "NV8", ...employeeOverlap },
                 { userId: 9, fullName: "Bình", employeeCode: "NV9" },
                 { userId: 10, fullName: "Chi", employeeCode: "NV10" },
                 { userId: 11, fullName: "Dũng", employeeCode: "NV11" },
@@ -211,11 +228,9 @@ test(
           });
         throw new Error(`Unexpected test route ${url.pathname}`);
       });
-      const open = async (settingsMode) => {
+      const open = async (settingsMode, roleCode = slot.roleCode) => {
         await page.goto("https://schedule.test/");
-        await page.evaluate((value) => {
-          window.settingsMode = value;
-        }, settingsMode);
+        await page.evaluate((values) => Object.assign(window, values), {settingsMode, roleCode});
         for (const css of ["compact.css", "workday.css", "alert-popup.css"])
           await page.addStyleTag({
             content: readFileSync(
@@ -416,6 +431,27 @@ test(
       await employee(an).check();
       await expect(floor(an).locator('option[value="21-22"]')).toHaveCount(0);
       await expect(floor(an).locator('option[value="23"]')).toHaveCount(1);
+      employeeOverlap = {
+        skippedDates: ["2026-12-09"],
+        floorPairs: [{ ...pairs[0], label: "Tầng 21-22" }],
+      };
+      availablePairs = [];
+      await period.selectOption("month");
+      await page.getByRole("checkbox", { name: /An · NV8.*Bỏ qua 09\/12\/2026/ }).check();
+      await floor(an).selectOption("21-22");
+      await page.getByRole("checkbox", { name: /Tôi đã xem 1 ngày có mốc lễ/ }).check();
+      await save.click();
+      await expect.poll(() => page.evaluate(() => window.savedCount)).toBe(25);
+      assert.equal(writes.length, 5);
+      const monthly = writes.at(-1).body;
+      assert.equal(monthly.workDates.length, 26);
+      assert.equal(monthly.workDates[0], "2026-12-06");
+      assert.deepEqual(monthly.expectedSkippedDates, { 8: ["2026-12-09"] });
+      assert.deepEqual(
+        monthly.floorAssignments.map((row) => row.workDate),
+        monthly.workDates.filter((date) => date !== "2026-12-09"),
+      );
+      employeeOverlap = undefined;
       for (const unavailable of [[], undefined]) {
         availablePairs = unavailable;
         await open(false);
@@ -462,7 +498,7 @@ test(
       await page.locator('select[name="roleId"]').selectOption("3");
       await expect(page.getByLabel("Ca buồng phòng liền trước")).toHaveCount(0);
       await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
-      await expect.poll(() => writes.length).toBe(5);
+      await expect.poll(() => writes.length).toBe(6);
       assert.equal(writes.at(-1).path, "/api/v2/workday/housekeeping-cycle");
       assert.deepEqual(
         writes.at(-1).body.shifts.map((s) => [s.startMinute, s.endMinute]),
@@ -472,6 +508,13 @@ test(
           [960, 1440],
         ],
       );
+      availablePairs = allPairs;
+      await open(false, "MAINTENANCE_STAFF");
+      await employee(an).check();
+      await expect(save).toBeDisabled();
+      await floor(an).selectOption("21-22");
+      await expect(save).toBeEnabled();
+      await capture("maintenance-floors");
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();

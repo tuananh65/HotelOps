@@ -1,12 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 const accounts = JSON.parse(process.env.HOTELOPS_BROWSER_ACCOUNTS || "{}");
 if (!Object.keys(accounts).length)
   throw new Error("Run the isolated HTTP runner with -Browser.");
-const output = fileURLToPath(
-  new URL("../../.artifacts/note-25-11-shell/", import.meta.url),
-);
+const output = browserArtifactPath("note-25-11-shell");
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const results = [];
@@ -264,7 +262,7 @@ try {
         .getByRole("button", { name: "Thông báo", exact: true })
         .click();
       await expect(page).toHaveURL(/#notifications/);
-      await page.screenshot({ path: output + role + "-desktop.png" });
+      await page.screenshot({ path: `${output}/${role}-desktop.png` });
       await page.setViewportSize({ width: 320, height: 800 });
       await expect(
         page.getByRole("button", { name: "Mở điều hướng", exact: true }),
@@ -281,7 +279,7 @@ try {
             ),
         )
         .toBeGreaterThanOrEqual(0);
-      await page.screenshot({ path: output + role + "-mobile.png" });
+      await page.screenshot({ path: `${output}/${role}-mobile.png` });
       results.push({
         name: role + " real API shell/navigation/calendar/mobile",
         result: "PASS",
@@ -293,13 +291,13 @@ try {
         error: error.message,
       });
       await page
-        .screenshot({ path: output + role + "-failure.png" })
+        .screenshot({ path: `${output}/${role}-failure.png` })
         .catch(() => {});
     } finally {
       await page.close();
     }
   }
-  await writeFile(output + "results.json", JSON.stringify(results, null, 2));
+  await writeFile(`${output}/results.json`, JSON.stringify(results, null, 2));
   console.log(
     JSON.stringify(
       { suite: "Actual Shell and isolated API, no mocked payloads", results },

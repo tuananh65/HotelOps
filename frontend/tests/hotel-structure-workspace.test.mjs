@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 import { structureReply } from "./independent-fixtures.mjs";
@@ -26,7 +26,6 @@ createRoot(document.getElementById('root')).render(<React.StrictMode><AuthProvid
 });
 let browser;
 before(async () => {
-  mkdirSync("../artifacts/hotel-structure-ui/screenshots", { recursive: true });
   browser = await chromium.launch({
     headless: true,
     executablePath:
@@ -289,26 +288,22 @@ for (const width of [390, 1024, 1440])
             () => document.documentElement.scrollWidth <= innerWidth + 1,
           ),
         );
-        await p.screenshot({
-          path:
-            "../artifacts/hotel-structure-ui/screenshots/structure-" +
-            width +
-            ".png",
-          fullPage: true,
-        });
+        await captureScreenshot(
+          p,
+          "hotel-structure-ui/screenshots/structure-" + width + ".png",
+          { fullPage: true },
+        );
         await p.getByText("Quản lý cấu trúc", { exact: true }).click();
         assert.ok(
           await p.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth + 1,
           ),
         );
-        await p.screenshot({
-          path:
-            "../artifacts/hotel-structure-ui/screenshots/management-" +
-            width +
-            ".png",
-          fullPage: true,
-        });
+        await captureScreenshot(
+          p,
+          "hotel-structure-ui/screenshots/management-" + width + ".png",
+          { fullPage: true },
+        );
       },
       { width, visual: true },
     ),

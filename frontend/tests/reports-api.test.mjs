@@ -1,18 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/insights/reportApi.ts", "src/shared-host/returnUrl.ts"],
-  outdir: ".test-output/reports",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outExtension: { ".js": ".mjs" },
-});
+import { importTestModule } from "./import-test-module.mjs";
+
 const { createReportApi, decodeSnapshot, decodeOptions } =
-  await import("../.test-output/reports/insights/reportApi.mjs");
-const { approvedReturnDestination } =
-  await import("../.test-output/reports/shared-host/returnUrl.mjs");
+  await importTestModule("src/insights/reportApi.ts");
+const { approvedReturnDestination } = await importTestModule(
+  "src/shared-host/returnUrl.ts",
+);
 const query = { branchId: 1, from: "2026-11-01", to: "2026-11-15" };
 const snapshot = () => ({
   snapshotId: "a".repeat(32),

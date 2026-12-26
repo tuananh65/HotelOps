@@ -1,9 +1,7 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-const output = fileURLToPath(
-  new URL("../../.artifacts/note-25-11-workload/", import.meta.url),
-);
+const output = browserArtifactPath("note-25-11-workload");
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const results = [];
@@ -36,13 +34,13 @@ try {
     .evaluateAll((nodes) => nodes.map((n) => n.style.width));
   expect(widths).toEqual(["100%", "50%"]);
   await expect(page.locator(".chart-body.donut")).toHaveCount(0);
-  await page.screenshot({ path: output + "horizontal-bars.png" });
+  await page.screenshot({ path: `${output}/horizontal-bars.png` });
   results.push({
     name: "Actual StatChart renders horizontal workload bars with correct proportions",
     result: "PASS",
     scope: "Component fixture only; no claim of live database coverage",
   });
-  await writeFile(output + "results.json", JSON.stringify(results, null, 2));
+  await writeFile(`${output}/results.json`, JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 } finally {
   await browser.close();

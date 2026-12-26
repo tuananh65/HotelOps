@@ -1,6 +1,7 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build, stop } from "esbuild";
 import { chromium, expect } from "@playwright/test";
@@ -70,9 +71,6 @@ test(
     ).text;
     const css =
       bundle.outputFiles.find((file) => file.path.endsWith(".css"))?.text || "";
-    const artifacts = fileURLToPath(
-      new URL("../.test-output/shift-reminders/", import.meta.url),
-    );
 
     async function open(overrides = {}) {
       const context = await browser.newContext({
@@ -595,6 +593,8 @@ test(
             state.optionsFailure = true;
             await materialReminder(page).click();
             await expect(materialForm(page).getByRole("button", { name: "Thử lại", exact: true })).toBeVisible();
+            await expect(materialForm(page).getByRole("alert")).toContainText("đang trong giờ ca buồng phòng");
+            await expect(materialForm(page).locator(".alert-popup, form")).toHaveCount(0);
             assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
             state.optionsFailure = false;
             await materialForm(page).getByRole("button", { name: "Thử lại", exact: true }).click();
@@ -708,7 +708,6 @@ test(
           const fixture = await open({ currentMinute: 885 });
           const { page } = fixture;
           try {
-            mkdirSync(artifacts, { recursive: true });
             for (const viewport of [
               { width: 1280, height: 900 },
               { width: 390, height: 844 },
@@ -737,10 +736,11 @@ test(
               );
               await materialReminder(page).click({ trial: true });
               await closingReminder(page).click({ trial: true });
-              await page.screenshot({
-                path: `${artifacts}/${viewport.width === 390 ? "mobile" : "desktop"}.png`,
-                fullPage: true,
-              });
+              await captureScreenshot(
+                page,
+                `shift-reminders/${viewport.width === 390 ? "mobile" : "desktop"}.png`,
+                { fullPage: true },
+              );
             }
             await page.getByRole("button", {name: "Đóng nhắc vật tư đầu ca"}).click();
             await expect(materialReminder(page)).toHaveCount(0);

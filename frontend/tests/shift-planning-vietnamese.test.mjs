@@ -1,8 +1,9 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 const session = {
   user: { id: "7", username: "ha.pham", name: "Phạm Thu Hà" },
   expiresAt: "2099-01-01T00:00:00Z",
@@ -167,10 +168,10 @@ test("Vietnamese planning: names, duplicate protection, preserved draft, preview
       }),
       ["rgb(22, 101, 52)", "rgb(240, 253, 244)", "rgb(22, 163, 74)"],
     );
-    mkdirSync("../artifacts/shift-planning-ui", { recursive: true });
-    await success.screenshot({
-      path: "../artifacts/shift-planning-ui/save-success-green.png",
-    });
+    await captureScreenshot(
+      success,
+      "shift-planning-ui/save-success-green.png",
+    );
     const posts = await p.evaluate(() =>
       calls.filter((c) => c.method === "POST"),
     );
@@ -258,13 +259,11 @@ test("conflicts block save and an unknown save cannot be repeated", async () => 
   }
 });
 test("roster and templates use the shared scope; desktop/mobile layout", async () => {
-  mkdirSync("../artifacts/shift-planning-ui", { recursive: true });
   for (const width of [1280, 390]) {
     const p = await pageFor({}, width);
     try {
       await add(p);
-      await p.screenshot({
-        path: `../artifacts/shift-planning-ui/planning-${width}.png`,
+      await captureScreenshot(p, `shift-planning-ui/planning-${width}.png`, {
         fullPage: true,
       });
       assert.equal(

@@ -1,20 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/cleaningExecution.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/fs013/execution.mjs",
-  define: { "import.meta.env": "{}" },
-});
+import { importTestModule } from "./import-test-module.mjs";
+
 const {
   readCleaningExecution,
   reassignmentCommand,
   mutateCleaningExecution,
   closureCommand,
-} = await import("../.test-output/fs013/execution.mjs");
+} = await importTestModule("src/api/dev1/cleaningExecution.ts", {
+  define: { "import.meta.env": "{}" },
+});
 const tag = '"0000000000000001"',
   key = "12c44400-7ca4-4da1-8990-8d2fc258f211";
 const plan = {

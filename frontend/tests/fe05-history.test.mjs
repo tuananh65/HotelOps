@@ -1,35 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
+import { importTestModule } from "./import-test-module.mjs";
 import React from "react";
 import { renderToString } from "react-dom/server";
-await build({
-  entryPoints: [
-    "src/features/inspectionHistory/model.ts",
-    "src/features/inspectionHistory/api.ts",
-    "src/features/inspectionHistory/HistoryRoute.tsx",
-  ],
-  outdir: ".test-output/history",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  packages: "external",
-  outExtension: { ".js": ".mjs" },
-});
-const m = await import("../.test-output/history/model.mjs");
-const { createHistoryApi, HistoryError } =
-  await import("../.test-output/history/api.mjs");
-const { HistoryRoute, historyScope } =
-  await import("../.test-output/history/HistoryRoute.mjs");
-await build({
-  entryPoints: ["src/shared-host/returnUrl.ts"],
-  outfile: ".test-output/history/returnUrl.mjs",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-});
-const { approvedReturnDestination } =
-  await import("../.test-output/history/returnUrl.mjs");
+
+const m = await importTestModule("src/features/inspectionHistory/model.ts");
+const { createHistoryApi, HistoryError } = await importTestModule(
+  "src/features/inspectionHistory/api.ts",
+);
+const { HistoryRoute, historyScope } = await importTestModule(
+  "src/features/inspectionHistory/HistoryRoute.tsx",
+);
+const { approvedReturnDestination } = await importTestModule(
+  "src/shared-host/returnUrl.ts",
+);
 test("history list return admission keeps exact branch query and requires revalidation", () => {
   assert.equal(
     approvedReturnDestination("/inspection-history", true),

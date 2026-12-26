@@ -1,31 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
-import { mkdir } from "node:fs/promises";
+import { importTestModule } from "./import-test-module.mjs";
 import React, { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { existsSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
-await mkdir(".test-output/auth-state", { recursive: true });
-await build({
-  entryPoints: [
-    "src/auth/authStore.ts",
-    "src/auth/AuthProvider.tsx",
-    "src/auth/authApi.ts",
-  ],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  jsx: "automatic",
-  external: ["react", "react/jsx-runtime"],
-  outdir: ".test-output/auth-state",
-});
-const { createAuthStore } =
-  await import("../.test-output/auth-state/authStore.js");
-const { AuthProvider, useAuth } =
-  await import("../.test-output/auth-state/AuthProvider.js");
-const { createAuthApi } = await import("../.test-output/auth-state/authApi.js");
+const { createAuthStore } = await importTestModule("src/auth/authStore.ts");
+const { AuthProvider, useAuth } = await importTestModule(
+  "src/auth/AuthProvider.tsx",
+  { jsx: "automatic" },
+);
+const { createAuthApi } = await importTestModule("src/auth/authApi.ts");
 const dto = (mustChangePassword = false, name = "User") => ({
   user: { id: "123", username: "user", name },
   expiresAt: "2026-11-06T08:30:00Z",

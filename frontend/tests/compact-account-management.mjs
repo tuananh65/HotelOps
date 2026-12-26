@@ -1,10 +1,11 @@
 // Real directory/detail reads. All browser writes are intercepted; reset DB tests use a separate restored database.
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { chromium, expect as baseExpect } from "@playwright/test";
 const expect = baseExpect.configure({ timeout: 30000 });
 const base = process.env.UX_BASE || "http://127.0.0.1:5186";
-const out = "../artifacts/account-management";
+const out = browserArtifactPath("account-management");
 fs.mkdirSync(out, { recursive: true });
 const approval = fs.readFileSync(process.env.STAFFING_APPROVAL_FILE, "utf8");
 const password = approval

@@ -1,6 +1,7 @@
-﻿import { test, before, after } from "node:test";
+import { captureScreenshot } from "./browser-artifacts.mjs";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
@@ -275,9 +276,7 @@ test("directory: named filters, search, pagination, quick view and reset", async
         exact: true,
       }),
     ).toHaveValue("");
-    mkdirSync("../artifacts/user-management-ui", { recursive: true });
-    await page.screenshot({
-      path: "../artifacts/user-management-ui/directory-desktop.png",
+    await captureScreenshot(page, "user-management-ui/directory-desktop.png", {
       fullPage: true,
     });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -306,8 +305,7 @@ test("create: department/role dependencies, no inactive branches or administrato
         .count(),
       0,
     );
-    await page.screenshot({
-      path: "../artifacts/user-management-ui/create-desktop.png",
+    await captureScreenshot(page, "user-management-ui/create-desktop.png", {
       fullPage: true,
     });
     await page.locator('[name="branchId"]').selectOption("2");
@@ -326,8 +324,7 @@ test("create: department/role dependencies, no inactive branches or administrato
         ),
       )
       .toBe(true);
-    await page.screenshot({
-      path: "../artifacts/user-management-ui/create-mobile.png",
+    await captureScreenshot(page, "user-management-ui/create-mobile.png", {
       fullPage: true,
     });
   }));

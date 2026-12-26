@@ -1,9 +1,10 @@
-﻿import { test, before, after } from "node:test";
+import { captureScreenshot } from "./browser-artifacts.mjs";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
 let browser, server, base;
 const session = {
   user: { id: "7", username: "review", name: "Review user" },
@@ -37,15 +38,20 @@ const account = {
   accountStatus: "ACTIVE",
 };
 before(async () => {
-  await build({
+  const { outputFiles } = await build({
     entryPoints: ["tests/legacy-app-entry.tsx"],
     bundle: true,
     format: "esm",
     jsx: "automatic",
-    outfile: ".test-output/cacao-shell/main.js",
+    outfile: "main.js",
+    write: false,
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
   });
-  server = createServer(async (req, res) => {
+  const assets = new Map(
+    outputFiles.map((file) => [basename(file.path), file.contents]),
+  );
+  assert.ok(assets.has("main.js") && assets.has("main.css"));
+  server = createServer((req, res) => {
     try {
       const name =
         req.url === "/main.js"
@@ -63,7 +69,7 @@ before(async () => {
       );
       res.end(
         name
-          ? await readFile(".test-output/cacao-shell/" + name)
+          ? assets.get(name)
           : '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/main.css"></head><body><div id="root"></div><script type="module" src="/main.js"></script></body></html>',
       );
     } catch {
@@ -77,7 +83,7 @@ before(async () => {
 });
 after(async () => {
   await browser?.close();
-  await new Promise((r) => server?.close(r));
+  if (server) await new Promise((r) => server.close(r));
 });
 async function fixture({
   anonymous = false,
@@ -215,8 +221,7 @@ test("incident permission loading uses a spinning indicator without visible tech
         .evaluate((e) => getComputedStyle(e).animationName),
       "hotelops-loading",
     );
-    await page.screenshot({
-      path: "../artifacts/vietnamese-ui/menu-spinner.png",
+    await captureScreenshot(page, "vietnamese-ui/menu-spinner.png", {
       fullPage: true,
     });
     release();
@@ -1033,8 +1038,7 @@ test("home groups authorized functions, filters and fits desktop/mobile", async 
         ),
         true,
       );
-      await page.screenshot({
-        path: `../.impeccable/review/cacao/home-${width}.png`,
+      await captureScreenshot(page, `cacao/home-${width}.png`, {
         fullPage: true,
       });
       await home.getByRole("link", { name: "Quản lý người dùng" }).click();
@@ -1086,8 +1090,7 @@ test("home fixed personal button persists and makes no statistics requests", asy
         ),
         true,
       );
-      await page.screenshot({
-        path: `../.impeccable/review/cacao/home-fixed-${width}.png`,
+      await captureScreenshot(page, `cacao/home-fixed-${width}.png`, {
         fullPage: true,
       });
       assert.deepEqual(errors, []);
@@ -1134,10 +1137,11 @@ test("room directory filters align and remain usable at desktop and mobile width
         ),
         true,
       );
-      await page.screenshot({
-        path: `../.impeccable/review/cacao/room-directory-layout-${width}.png`,
-        fullPage: true,
-      });
+      await captureScreenshot(
+        page,
+        `cacao/room-directory-layout-${width}.png`,
+        { fullPage: true },
+      );
       assert.deepEqual(errors, []);
     } finally {
       await page.close();

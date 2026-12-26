@@ -1,24 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/workTime/timeLogApi.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/own-time-log/api.mjs",
-});
-const { decodeTimeLog, readTimeLog } =
-  await import("../.test-output/own-time-log/api.mjs");
-await build({
-  entryPoints: ["src/shared-host/returnUrl.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/own-time-log/return.mjs",
-});
-const { approvedReturnDestination, loginDestination } =
-  await import("../.test-output/own-time-log/return.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { decodeTimeLog, readTimeLog } = await importTestModule(
+  "src/workTime/timeLogApi.ts",
+);
+const { approvedReturnDestination, loginDestination } = await importTestModule(
+  "src/shared-host/returnUrl.ts",
+);
 test("own time log survives login only at the approved canonical route", () => {
   assert.equal(
     loginDestination("/my-time-log", ""),

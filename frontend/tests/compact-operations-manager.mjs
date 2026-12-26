@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -9,7 +10,7 @@ const permissions =
 const reads = [],
   errors = [];
 let reduced = false;
-const out = "../artifacts/operations-manager";
+const out = browserArtifactPath("operations-manager");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath:

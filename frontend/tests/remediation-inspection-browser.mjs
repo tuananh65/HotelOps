@@ -1,9 +1,10 @@
 ﻿import assert from "node:assert/strict";
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 const origin = process.env.HK_UI_ORIGIN || "http://127.0.0.1:5174";
 assert(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
-const out = "../artifacts/remediation-inspection/inspection-ui";
+const out = browserArtifactPath("remediation-inspection/inspection-ui");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const checks = [],
@@ -168,6 +169,7 @@ try {
           };
         else if (path === "work/room-issues/8")
           json = {
+            canReadWorkflow: true,
             work: {
               fields: {
                 workId: 8,

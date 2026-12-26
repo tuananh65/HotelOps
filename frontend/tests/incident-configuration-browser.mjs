@@ -1,9 +1,10 @@
 ﻿import assert from "node:assert/strict";
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 const origin = process.env.HK_UI_ORIGIN || "http://127.0.0.1:5174";
 assert(["127.0.0.1", "localhost"].includes(new URL(origin).hostname));
-const out = "../artifacts/incident-configuration";
+const out = browserArtifactPath("incident-configuration");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const checks = [],

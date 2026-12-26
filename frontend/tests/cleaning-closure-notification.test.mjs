@@ -1,15 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/notifications/inboxApi.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/cleaning-closure-notification/inbox.mjs",
-});
-const { resolveInboxSource, openInboxSource } =
-  await import("../.test-output/cleaning-closure-notification/inbox.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { resolveInboxSource, openInboxSource } = await importTestModule(
+  "src/notifications/inboxApi.ts",
+);
 
 test("cleaning closure opens only the exact supervisor monitor route", async () => {
   const signal = new AbortController().signal;

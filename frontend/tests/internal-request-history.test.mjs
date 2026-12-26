@@ -1,21 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: [
-    "src/internalRequests/historyApi.ts",
-    "src/shared-host/returnUrl.ts",
-  ],
-  outdir: ".test-output/ir-history",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outExtension: { ".js": ".mjs" },
-});
+import { importTestModule } from "./import-test-module.mjs";
+
 const { decodeHistory, decodeTimeline, readHistory, HistoryFailure } =
-  await import("../.test-output/ir-history/internalRequests/historyApi.mjs");
-const { approvedReturnDestination } =
-  await import("../.test-output/ir-history/shared-host/returnUrl.mjs");
+  await importTestModule("src/internalRequests/historyApi.ts");
+const { approvedReturnDestination } = await importTestModule(
+  "src/shared-host/returnUrl.ts",
+);
 const page = () => ({
   items: [
     {

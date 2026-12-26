@@ -1,7 +1,8 @@
 ﻿import assert from "node:assert/strict";
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
-const out = "../artifacts/production-261124-p0";
+const out = browserArtifactPath("production-261124-p0");
 const bundle = "index-BKLWzwFk.js";
 const browser = await chromium.launch({
   executablePath:

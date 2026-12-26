@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
 // UI fixtures only: real API authorization/lifecycle is covered by test-housekeeping-staff.ps1.
-const out = "../artifacts/cleaning-requests";
+const out = browserArtifactPath("cleaning-requests");
 fs.mkdirSync(out, { recursive: true });
 const grants =
   "ROOM_VIEW CLEANING_ASSIGN CLEANING_VIEW INSPECTION_PERFORM INSPECTION_VIEW CHECKLIST_MANAGE DASHBOARD_VIEW ATTENDANCE_RECORD".split(

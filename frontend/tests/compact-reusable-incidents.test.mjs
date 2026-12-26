@@ -37,6 +37,7 @@ function render(overrides = {}, role = "HOUSEKEEPING_SUPERVISOR") {
     work: { fields: { title: "Incident", rowVersion: "v1", status: "OPEN" } },
     room: { code: "101", rowVersion: "r1" },
     stage: "ROOM_ISSUE_REPORTED",
+    canReadWorkflow: true,
     canIssueReusable: true,
     store: true,
     reusableRemedy: { issuedQuantity: 0, returnedQuantity: 0 },
@@ -77,6 +78,7 @@ function render(overrides = {}, role = "HOUSEKEEPING_SUPERVISOR") {
       if (id === "./ui")
         return {
           Badge: ui.Badge,
+          label: ui.label,
           Dialog: pass,
           State: pass,
           Empty: pass,

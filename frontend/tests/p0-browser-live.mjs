@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +21,7 @@ const fixture = JSON.parse(
 const base = "http://127.0.0.1:5174";
 assert.equal(fixture.database, "HotelOpsCompactWorkdayTestP0261124");
 assert.equal(new URL(fixture.baseUrl).port, "5774");
-const out = path.join(root, "artifacts/p0-workflow/browser");
+const out = browserArtifactPath("p0-workflow/browser");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath:

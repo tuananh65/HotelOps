@@ -1,4 +1,5 @@
 import test from "node:test";
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
@@ -60,10 +61,33 @@ for (const status of [400, 403]) test(`terminal ${status} clears loading and nev
   } finally { await f.browser.close(); }
 });
 
+test("warehouse batches show local calendar dates and keep ISO dates for editing", async () => {
+  const f = await fixture("inventory-lifecycle", { branch: 7 }, route => route.fulfill({ json: {
+    total: 1, items: [{ batchId: 17, item: "Xà phòng", lotNumber: "A", expiresOn: "2026-12-31", status: "READY" }],
+  } }), "STOREKEEPER", ["INVENTORY_VIEW"]);
+  try {
+    await expect(f.page.locator('[data-label="Hạn dùng"]')).toHaveText("31/12/2026");
+    await f.page.getByRole("button", { name: "Xác minh lô" }).click();
+    await expect(f.page.locator('input[name="expiresOn"]')).toHaveValue("2026-12-31");
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("warehouse configuration identifies the employee who updated a revision", async () => {
+  const f = await fixture("supply-configuration", {}, route => route.fulfill({ json: [{
+    configurationId: 7, supplyGroup: "A", name: "Xà phòng", isActive: true, revision: 1,
+    updatedBy: 431, updatedByName: "Nguyễn Văn An", initialQuantity: 5, perGuestQuantity: 1, minimumStock: 1,
+  }] }), "STOREKEEPER", ["STAFF_SUPPLY_VIEW"]);
+  try {
+    await expect(f.page.locator('[data-label="Phiên bản"]')).toContainText("Người cập nhật: Nguyễn Văn An");
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
 test("counting shift returns isolates employees and resumes after an uncertain line", async () => {
-  const row = { userId: 10, employee: "An", assignmentId: 15, canConfirm: true, quantity: 5, confirmed: 2, condition: "GOOD" };
+  const row = { userId: 10, employee: "An", assignmentId: 15, shiftName: "Ca đêm", workDate: "2026-12-08", canConfirm: true, quantity: 5, confirmed: 2, condition: "GOOD" };
   const rows = [
-    { ...row, returnId: 51, itemName: "Dầu gội" },
+    { ...row, returnId: 51, itemName: "Dầu gội", reason: "Trả cuối ca #15" },
     { ...row, returnId: 52, itemName: "Khăn tắm", positionId: 19 },
     { ...row, returnId: 53, itemName: "Xà phòng", assignmentId: 16 },
     { ...row, returnId: 54, itemName: "Khăn mặt", userId: 11 },
@@ -78,8 +102,10 @@ test("counting shift returns isolates employees and resumes after an uncertain l
   }, "STOREKEEPER", ["STOCK_RETURN_POST"], "MaterialReturns");
   try {
     await f.page.locator("summary").click();
-    await f.page.getByRole("button", { name: /Xác nhận nhận đủ tất cả.*Ca #15 \(3\)/ }).click();
+    await expect(f.page.locator('[data-label="Lý do"]').first()).toHaveText("Trả cuối ca · Ca đêm · 08/12/2026");
+    await f.page.getByRole("button", { name: /Xác nhận nhận đủ tất cả.*Ca đêm · 08\/12\/2026 \(3\)/ }).click();
     const dialog = f.page.getByRole("dialog");
+    await expect(dialog).toContainText("Ca đêm · 08/12/2026");
     await expect(dialog.getByRole("spinbutton")).toHaveCount(3);
     const submit = dialog.getByRole("button", { name: "Xác nhận", exact: true });
     const counted = dialog.getByRole("checkbox", { name: /đã kiểm đếm thực tế/ });
@@ -280,7 +306,7 @@ test("mixed intent requires assigned room and keeper, retries the entire atomic 
   const f=await fixture("personal-material-request",{initial:false},(route,path)=>{
     if(path.endsWith("/refill-options"))return route.fulfill({json:expanded});
     if(path.endsWith("/materials/rooms"))return route.fulfill({json:expanded.coordination.rooms});
-    writes.push(route.request().postDataJSON());return writes.length===1?route.fulfill({status:500,json:{title:"INTERNAL_ERROR"}}):route.fulfill({json:{atomic:true,groups:[{purpose:"PERSONAL",id:100,resource:"document"},{purpose:"LINEN",id:101,resource:"work"},{purpose:"ROOM",id:102,resource:"document"}]}});
+    writes.push(route.request().postDataJSON());return writes.length===1?route.fulfill({status:500,json:{title:"INTERNAL_ERROR"}}):route.fulfill({json:{atomic:true,groups:[{purpose:"PERSONAL",id:100,resource:"document"},{purpose:"LINEN",id:101,resource:"document",documentId:101},{purpose:"ROOM",id:102,resource:"document"}]}});
   });
   try{
     await f.page.getByRole("checkbox",{name:"Chọn Dung dịch vệ sinh",exact:true}).check();
@@ -300,6 +326,9 @@ test("mixed intent requires assigned room and keeper, retries the entire atomic 
     await f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true}).click();
     await f.page.getByRole("button",{name:"Thử gửi lại",exact:true}).click();
     await expect(f.page.getByRole("status",{name:"Kết quả gửi yêu cầu"})).toContainText("#102");
+    const receipt = f.page.getByRole("status", { name: "Kết quả gửi yêu cầu" });
+    await expect(receipt.getByRole("link")).toHaveCount(3);
+    await expect(receipt.getByRole("link").nth(1)).toHaveAttribute("href", "#documents?kind=MATERIAL_REQUEST&id=101");
     assert.deepEqual(writes[0],writes[1]);assert.equal(writes[0].items.length,3);assert.equal(writes[0].roomWorkId,71);assert.equal(writes[0].roomRecipientId,undefined);
     await expect(f.page.getByRole("button",{name:"Gửi yêu cầu",exact:true})).toHaveCount(0);
     assert.equal(await f.page.evaluate(()=>window.saved),undefined);assert.deepEqual(f.errors,[]);
@@ -372,7 +401,7 @@ test("compact table has normal checkboxes and fits mobile without horizontal doc
     await f.page.setViewportSize({width:390,height:844});
     assert.ok(await f.page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
     await expect(f.page.getByRole("button",{name:"Hủy",exact:true})).toBeVisible();
-    await f.page.screenshot({path:(process.env.TEMP||"/tmp")+"/hotelops-kit-refinement/additional-mobile.png"});
+    await captureScreenshot(f.page, "hotelops-kit-refinement/additional-mobile.png");
   }finally{await f.browser.close();}
 });
 

@@ -1,16 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/reinspectionOriginal.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/reinspection-original.mjs",
-  define: { "import.meta.env": "{}" },
-});
+import { importTestModule } from "./import-test-module.mjs";
+
 const { readReinspectionOriginal, reinspectionOriginalEvidenceUrl } =
-  await import("../.test-output/reinspection-original.mjs");
+  await importTestModule("src/api/dev1/reinspectionOriginal.ts", {
+    define: { "import.meta.env": "{}" },
+  });
 const tag = '"0000000000000001"';
 const source = () => ({
   reinspectionId: 8,

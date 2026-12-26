@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 
@@ -30,9 +30,6 @@ before(async () => {
     executablePath:
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     headless: true,
-  });
-  mkdirSync("../artifacts/requests-maintenance-ui/screenshots", {
-    recursive: true,
   });
 });
 after(async () => browser?.close());
@@ -282,9 +279,10 @@ test("internal requests: compact table, readable detail, no denied command trigg
   fixture("/internal-requests", async (p) => {
     await p.getByRole("button", { name: "IR-20260914-001" }).waitFor();
     assert.equal(await p.locator("thead th").count(), 4);
-    await p.screenshot({
-      path: "../artifacts/requests-maintenance-ui/screenshots/internal-list.png",
-    });
+    await captureScreenshot(
+      p,
+      "requests-maintenance-ui/screenshots/internal-list.png",
+    );
     await p.getByRole("button", { name: "IR-20260914-001" }).click();
     await p
       .getByRole("heading", { name: "Xin cấp thêm xà phòng cho buồng phòng" })
@@ -303,9 +301,10 @@ test("internal requests: compact table, readable detail, no denied command trigg
       0,
     );
     assert.equal(await p.getByText("100000", { exact: false }).count(), 0);
-    await p.screenshot({
-      path: "../artifacts/requests-maintenance-ui/screenshots/internal-detail.png",
-    });
+    await captureScreenshot(
+      p,
+      "requests-maintenance-ui/screenshots/internal-detail.png",
+    );
   }));
 test("maintenance: auto branch, no naked request, compact table and safe read detail", () =>
   fixture("/operations/maintenance", async (p, calls) => {
@@ -317,9 +316,10 @@ test("maintenance: auto branch, no naked request, compact table and safe read de
     );
     assert.equal(await p.locator("thead th").count(), 5);
     assert.equal(await p.getByLabel("Thao tác", { exact: true }).count(), 0);
-    await p.screenshot({
-      path: "../artifacts/requests-maintenance-ui/screenshots/maintenance.png",
-    });
+    await captureScreenshot(
+      p,
+      "requests-maintenance-ui/screenshots/maintenance.png",
+    );
     await p.getByRole("link", { name: "MW-009", exact: true }).click();
     await p.getByRole("heading", { name: /MW-009 —/ }).waitFor();
     assert.equal(
@@ -351,9 +351,10 @@ test("materials: auto branch, quantities remain separate, readable detail and hi
       await p.getByRole("button", { name: /Duyệt yêu cầu/ }).count(),
       0,
     );
-    await p.screenshot({
-      path: "../artifacts/requests-maintenance-ui/screenshots/material-detail.png",
-    });
+    await captureScreenshot(
+      p,
+      "requests-maintenance-ui/screenshots/material-detail.png",
+    );
   }));
 test("multiple branches require selection before loading a list", () =>
   fixture(
@@ -391,9 +392,10 @@ test("maintenance table scrolls inside its container on mobile", () =>
     "/operations/maintenance",
     async (p) => {
       await p.getByRole("link", { name: "MW-009", exact: true }).waitFor();
-      await p.screenshot({
-        path: "../artifacts/requests-maintenance-ui/screenshots/maintenance-mobile.png",
-      });
+      await captureScreenshot(
+        p,
+        "requests-maintenance-ui/screenshots/maintenance-mobile.png",
+      );
     },
     { width: 390 },
   ));

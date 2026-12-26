@@ -1,8 +1,9 @@
 ﻿import assert from "node:assert/strict";
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 const origin = "http://127.0.0.1:5174";
-const out = "../artifacts/housekeeping-fulfillment";
+const out = browserArtifactPath("housekeeping-fulfillment");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const checks = [];

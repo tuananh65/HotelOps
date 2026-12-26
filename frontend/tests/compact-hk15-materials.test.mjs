@@ -174,6 +174,8 @@ test("rework accepts an empty consumables step and derives dirty linen from the 
     await f.next.click();
     await expect(actual).toHaveValue("0");
     await expect(damaged).toHaveValue("0");
+    await expect(f.form).toContainText("cột Thu hỏng");
+    await expect(f.form).not.toContainText(/thu bẩn/i);
     await expect(f.form.getByRole("spinbutton")).toHaveCount(2);
     await expect(f.form.getByRole("combobox")).toHaveCount(0);
     await actual.fill("2");
@@ -324,10 +326,23 @@ test("keeper waits, adds items and issues only outstanding quantities from an in
     const page=f.page;
     await page.getByRole("button",{name:"Chi tiết"}).click();
     const panel=page.locator(".initial-issue");
-    await expect(panel.getByRole("columnheader")).toHaveText(["Tên vật tư","Đơn vị","Số lượng","Tồn kho trước khi cấp","Xác nhận cấp","Còn thiếu"]);
+    const columns = ["Tên vật tư","Đơn vị","Số lượng yêu cầu","Tồn kho trước khi cấp","Xác nhận cấp","Còn thiếu"];
+    await expect(panel.getByRole("columnheader")).toHaveText(columns);
     await expect(panel).toContainText("Người nhận");
     await expect(page.getByText("Từ chối",{exact:true})).toHaveCount(0);
-    await page.setViewportSize({width:375,height:830});
+    const firstItem = panel.locator("tbody tr").first();
+    for (const width of [320, 375]) {
+      await page.setViewportSize({width,height:830});
+      const table = panel.locator(".initial-issue-table");
+      assert.ok(await table.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+      const labels = await firstItem.locator("td").evaluateAll(cells =>
+        cells.map(cell => getComputedStyle(cell, "::before").content.replaceAll('"', "")));
+      assert.deepEqual(labels, columns);
+      await panel.getByLabel("Giảm Ga giường").click();
+      await expect(panel.getByLabel("Xác nhận cấp Ga giường")).toHaveValue("3");
+      await panel.getByLabel("Tăng Ga giường").click();
+      await expect(panel.getByLabel("Xác nhận cấp Ga giường")).toHaveValue("4");
+    }
     const actions=panel.locator(".initial-issue-actions");
     assert.ok(await actions.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth));
     await panel.getByText("Thêm vật tư").click();
@@ -339,7 +354,7 @@ test("keeper waits, adds items and issues only outstanding quantities from an in
     assert.deepEqual(writes[0].lines,[]);
     await expect(panel.getByLabel("Xác nhận cấp Ga giường")).toHaveValue("4");
     await panel.getByLabel("Giảm Ga giường").click();
-    await expect(panel.getByRole("row").nth(1).getByRole("cell").last()).toHaveText("2");
+    await expect(firstItem.getByRole("cell").last()).toHaveText("2");
     await panel.getByText("Xác nhận cấp",{exact:true}).first().click();
     await page.getByRole("button",{name:"Xác nhận",exact:true}).click();
     await expect.poll(()=>writes.length).toBe(2);
@@ -415,6 +430,41 @@ test("keeper searches by d or đ without matching unrelated material codes", asy
     await expect(f.page.getByLabel("Chọn Xà phòng")).toBeVisible();
     assert.deepEqual(f.errors,[]);
   } finally { await f.browser.close(); }
+});
+
+test("supply configuration searches Vietnamese names and requires two characters for codes", async () => {
+  const rows = [
+    { name: "Khăn tắm", code: "DEMO-ITEM-3" },
+    { name: "Sữa tắm", code: "P0-FILL-BODYWASH" },
+    { name: "Dầu gội", code: "DEMO-ITEM-2" },
+    { name: "Nước suối", code: "DEMO-ITEM-4" },
+  ].map((item, i) => ({
+    ...item, configurationId: i + 1, itemId: i + 1, supplyGroup: "A",
+    isActive: true, perGuestQuantity: 1, minimumStock: 50, updatedAt: "2026-12-24T08:00:00Z",
+  }));
+  const f = await fixture("supply-configuration", {}, (route, path) => {
+    if (path.endsWith("/supplies/configuration")) return route.fulfill({ json: rows });
+    if (path.endsWith("/workspace/options")) return route.fulfill({ json: { warehouses: [] } });
+    return route.fulfill({ json: [] });
+  }, "OPERATION_MANAGER", ["ROOM_SUPPLY_CONFIG"]);
+  try {
+    const search = f.page.getByRole("textbox", { name: "Tìm vật tư", exact: true });
+    const names = f.page.locator(".supply-table tbody strong");
+    await expect(names).toHaveCount(rows.length);
+    for (const term of ["d", " Đ ", "dau goi", "DẦU GỘI"]) {
+      await search.fill(term);
+      await expect(names).toHaveText(["Dầu gội"]);
+    }
+    await search.fill("khan");
+    await expect(names).toHaveText(["Khăn tắm"]);
+    await search.fill("de");
+    await expect(names).toHaveText(["Khăn tắm", "Dầu gội", "Nước suối"]);
+    await search.clear();
+    await expect(names).toHaveCount(rows.length);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    await f.browser.close();
+  }
 });
 
 test("keeper selects a remote destination and derives only from the approved request", async () => {
@@ -502,17 +552,17 @@ test("receipt retains each selected expiry through search, edit and posting prev
     await page.getByLabel("Tìm vật tư").fill("Sữa");
     await page.getByLabel("Chọn Sữa tắm").check();
     await page.getByRole("button",{name:"Thêm 2 vật tư"}).click();
-    await expect(page.getByText("2099-06-09")).toBeVisible();
+    await expect(page.getByText("09/06/2099")).toBeVisible();
     assert.deepEqual(writes.map(x=>[x.itemId,x.expiresOn,x.rowVersion]),[[1,"2099-06-09","v1"],[2,null,"v2"]]);
     await page.getByRole("button",{name:"Sửa",exact:true}).first().click();
     const expiry = page.getByLabel("Hạn sử dụng",{exact:true});
     await expect(expiry).toHaveValue("2099-06-09");
     await expiry.fill("2099-08-09");
     await page.getByRole("button",{name:"Lưu vật tư"}).click();
-    await expect(page.getByText("2099-08-09")).toBeVisible();
+    await expect(page.getByText("09/08/2099")).toBeVisible();
     await page.getByRole("dialog").getByRole("button",{name:"Đóng",exact:true}).click();
     await page.getByRole("row").filter({hasText:"Nhập kho"}).getByRole("button",{name:"Xác nhận ghi sổ"}).click();
-    await expect(page.getByText(/Hạn sử dụng: 2099-08-09/)).toBeVisible();
+    await expect(page.getByText(/Hạn sử dụng: 09\/08\/2099/)).toBeVisible();
     assert.deepEqual(f.errors,[]);
   } finally {
     await f.browser.close();

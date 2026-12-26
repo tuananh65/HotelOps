@@ -217,6 +217,63 @@ test("Weekly and monthly assignments remove only full days and refresh eligible 
   }
 });
 
+test("Weekly assignment skips an overlap only for the busy employee and reports the date", async t => {
+  const writes = [];
+  const busy = "2026-12-30";
+  const page = await render(t, "workday", {
+    role: "OPERATION_MANAGER", grants: ["SHIFT_MANAGE"],
+    hash: "#workday?branch=1&date=2026-12-28&audience=1:4",
+    respond(path, req, params) {
+      if (path === "workday") return {
+        canManage: true, today: "2026-12-28", currentMinute: 600, weekStart: "2026-12-28",
+        shifts: [receptionShift], assignments: [],
+      };
+      if (path === "workday/calendar") return {
+        markers: params.get("year") === "2026" ? [{ date: busy, name: "Ngày lễ" }] : [],
+        notice: "",
+      };
+      if (path === "workday/candidates/batch") {
+        const dates = params.getAll("dates");
+        return {
+          slots: dates.map(workDate => ({ workDate, remaining: workDate === busy ? 1 : 2 })),
+          users: [
+            { userId: 5, fullName: "Nguyễn An", employeeCode: "NV01", skippedDates: dates.includes(busy) ? [busy] : [] },
+            { userId: 6, fullName: "Lê Thu Hà", employeeCode: "NV02" },
+          ],
+        };
+      }
+      if (path === "workday/assignments/batch") {
+        writes.push(req.postDataJSON());
+        return { count: 13, skipped: [{ userId: 5, workDate: busy, reason: "SHIFT_OVERLAP" }] };
+      }
+    },
+  });
+  await page.getByRole("button", { name: "Phân Lễ tân chiều ngày 2026-12-28" }).click();
+  await page.getByLabel("Phạm vi phân ca").selectOption("week");
+  const people = page.locator(".workday-people");
+  await expect(people).toContainText(/Nguyễn An.*Phân 6\/7 ngày.*Bỏ qua 30\/12\/2026 do trùng lịch/);
+  const everyone = page.getByRole("checkbox", { name: "Chọn tất cả (2)" });
+  await expect(everyone).toBeEnabled();
+  await people.getByLabel(/Nguyễn An/).check();
+  const submit = page.getByRole("button", { name: "Xác nhận phân ca" });
+  await expect(submit).toBeEnabled();
+  await expect(page.getByText(/Sẽ tạo 6 lượt phân công/)).toBeVisible();
+  await people.getByLabel(/Nguyễn An/).uncheck();
+  await people.getByLabel(/Lê Thu Hà/).check();
+  await expect(people.getByLabel(/Nguyễn An/)).toBeEnabled();
+  await everyone.check();
+  await expect(submit).toBeDisabled();
+  await page.getByRole("checkbox", { name: /Tôi đã xem 1 ngày có mốc lễ/ }).check();
+  await expect(page.getByText(/Sẽ tạo 13 lượt phân công.*Bỏ qua 1 lượt do trùng lịch/)).toBeVisible();
+  await submit.click();
+  await expect(page.locator(".alert-popup-body")).toContainText(/Đã tạo 13 lượt phân công.*trùng lịch.*Nguyễn An.*30\/12\/2026/);
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].userIds, [5, 6]);
+  assert.deepEqual(writes[0].expectedSkippedDates, { 5: [busy] });
+  assert.equal(writes[0].workDates.length, 7);
+  assert.ok(writes[0].workDates.includes(busy));
+});
+
 test("Managers preview only planned shifts in scope and must review again after a stale cancellation", async t => {
   const writes = [];
   const rows = [
@@ -406,6 +463,228 @@ const dispatchResult = (candidates) => ({candidates,timeZone:emptyBoard.timeZone
 const room = {roomId:1,room:"101",code:"101",floor:"Tầng 1",isRoom:true,status:"PENDING_CLEANING",rowVersion:"r1"};
 const queue = (items) => ({items,total:items.length,counts:[],pageSize:50,page:1});
 const workProps = { housekeeping:true,hideKindTabs:true,allowedKinds:["CLEANING","REWORK","INSPECTION"] };
+test("Reception room filters match the status names and colors on room cards", async t => {
+  const rooms = [
+    {readiness: "READY"},
+    {readiness: "READY", isReserved: true},
+    {readiness: "READY", isOccupied: true},
+    {readiness: "PENDING_CLEANING"},
+    {readiness: "BLOCKED"},
+  ].map((room, index) => ({ ...room, roomId: index + 1, code: String(101 + index) }));
+  const page = await render(t, "app", {
+    hash: "#rooms", role: "RECEPTION", grants: ["ROOM_VIEW", "ROOM_CHECKIN", "ROOM_CHECKOUT"],
+    respond(path) {
+      if (path === "rooms") return rooms;
+    },
+  });
+  await expect(page.locator(".reception-card")).toHaveCount(rooms.length);
+  const colors = node => [getComputedStyle(node).backgroundColor, getComputedStyle(node).color];
+  for (const state of ["READY", "RESERVED", "OCCUPIED", "TO_SERVICE", "BLOCKED"]) {
+    const filter = page.locator(`.reception-filters button[data-state="${state}"]`);
+    const badge = page.locator(`.reception-card[data-state="${state}"] .badge`);
+    await expect(filter).toContainText(await badge.innerText());
+    assert.deepEqual(await filter.evaluate(colors), await badge.evaluate(colors), state);
+  }
+});
+
+test("Reception menu matches the internal requests page on desktop and mobile", async t => {
+  const page = await render(t, "app", {
+    hash: "#rooms", role: "RECEPTION", grants: ["ROOM_VIEW", "IR_VIEW"],
+    respond(path) {
+      if (path === "rooms") return [];
+    },
+  });
+  const menu = page.getByRole("navigation", { name: "Điều hướng chính" });
+  const requests = menu.getByRole("button", { name: "Yêu cầu nội bộ", exact: true });
+  const heading = page.getByRole("heading", { level: 1 });
+  const openMenu = page.getByRole("button", { name: "Mở điều hướng" });
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.evaluate(() => { location.hash = "#rooms"; });
+    await expect(heading).toHaveText("Tình trạng phòng");
+    if (width === 360) await openMenu.click();
+    await expect(requests).toBeVisible();
+    await requests.click();
+    await expect(page).toHaveURL(/#requests$/);
+    await expect(heading).toHaveText("Yêu cầu nội bộ");
+    if (width === 360) await openMenu.click();
+    await expect(requests).toHaveAttribute("aria-current", "page");
+  }
+  await menu.getByRole("button", { name: "Phòng", exact: true }).click();
+  await expect(heading).toHaveText("Tình trạng phòng");
+  await page.evaluate(() => { location.hash = "#work"; });
+  await expect(heading).toHaveText("Yêu cầu nội bộ");
+  await openMenu.click();
+  await expect(requests).toHaveAttribute("aria-current", "page");
+});
+
+test("The request inbox and room issue list and detail share one supervisor status", async t => {
+  const request = {
+    workId: 9, title: "Hỏng điều hòa phòng 201", requestType: "ROOM_EQUIPMENT_DAMAGE",
+    status: "PENDING_SUPERVISOR", queueRole: "HOUSEKEEPING_SUPERVISOR", structured: true,
+  };
+  const issue = {workId: 9, title: request.title, stage: "ROOM_ISSUE_REPORTED", status: "OPEN"};
+  const page = await render(t, "app", {
+    hash: "#requests",
+    grants: [...supervisor, "IR_VIEW", "IR_PROCESS", "INCIDENT_VIEW"],
+    respond(path) {
+      if (path === "requests") return list([request]);
+      if (path === "requests/9") return {request, actions: ["claim"], items: []};
+      if (path === "work/room-issues") return {items: [issue], total: 1};
+      if (path === "work/room-issues/9") return {
+        ...issue, canReadWorkflow: true, work: resource(issue), room: {code: "201"}, info: {kind: "BROKEN"},
+        maintenance: [], materials: [], events: [],
+      };
+    },
+  });
+  async function readStatus(selector) {
+    const badge = page.locator(selector).first();
+    await expect(badge).toHaveText("Chờ giám sát buồng phòng xác nhận");
+    return badge.evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.backgroundColor, style.color];
+    });
+  }
+  const colors = await readStatus(".request-list .request-status");
+  await page.getByRole("button", {name: request.title}).click();
+  assert.deepEqual(await readStatus(".room-issue-detail .badge"), colors);
+  await page.evaluate(() => { location.hash = "#room-issues"; });
+  assert.deepEqual(await readStatus(".room-issue-card .badge"), colors);
+  await page.setViewportSize({width: 375, height: 768});
+  await page.locator(".room-issue-card").first().click();
+  assert.deepEqual(await readStatus(".room-issue-detail .badge"), colors);
+});
+
+const repairChoices = [
+  { label: "Hoàn thành", title: "Xác nhận sửa chữa và đóng sự cố", approve: true },
+  { label: "Hoàn thành + Cần dọn lại phòng", approve: true, cleaning: true },
+  { label: "Từ chối", title: "Yêu cầu sửa lại", approve: false },
+];
+
+for (const canReadWorkflow of [false, undefined]) {
+  test(`Maintenance overview opens a reported incident without workflow access (${canReadWorkflow})`, async t => {
+    const issue = { workId: 9, title: "Hỏng đồ vật · Điều hòa phòng 106 · Phòng 106", kind: "INCIDENT", status: "OPEN", stage: "ROOM_ISSUE_REPORTED" };
+    const queries = [];
+    const page = await render(t, "app", {
+      hash: "#dashboard", role: "MAINTENANCE_SUPERVISOR",
+      grants: ["DASHBOARD_VIEW", "MAINTENANCE_VIEW", "INCIDENT_VIEW", "IR_VIEW"],
+      respond(path) {
+        queries.push(path);
+        if (path === "insights/maintenance") return { metrics: {}, incidents: [issue], progress: [] };
+        if (path === "work/maintenance-inbox") return { items: [], total: 0 };
+        if (path === "work/room-issues/9") return {
+          work: resource(issue), stage: issue.stage, canReadWorkflow,
+          room: {code: "106"}, info: {kind: "BROKEN"}, maintenance: [], materials: [], events: [],
+        };
+      },
+    });
+    await page.setViewportSize({width: 375, height: 768});
+    await page.getByRole("link", { name: /Điều hòa phòng 106/ }).click({timeout: 5000});
+    await expect(page.getByRole("dialog", {name: issue.title})).toBeVisible();
+    await expect(page.locator(".room-issue-detail")).toContainText("Chờ giám sát buồng phòng xác nhận");
+    assert.ok(!queries.includes("requests/9"));
+  });
+}
+
+test("Room repair review opens the parent issue from the technician job", async t => {
+  const page = await render(t, "app", {
+    hash: "#work?kind=MAINTENANCE&id=14",
+    role: "MAINTENANCE_SUPERVISOR",
+    grants: ["MAINTENANCE_VIEW", "MAINTENANCE_REVIEW", "INCIDENT_VIEW"],
+    respond(path) {
+      if (path === "work/14/related") return [resource({workId: 9, kind: "INCIDENT", title: "Quạt hỏng"})];
+      if (path === "work/14") return {
+        work: resource({workId: 14, roomIssueId: 9, title: "Sửa quạt", kind: "MAINTENANCE",
+          pendingRepairReview: true, status: "COMPLETED", result: "PASS", assigneeName: "Nguyễn An"}),
+        assignments: [], events: [], attachments: [], maintenance: {reviews: []},
+      };
+      if (path === "work/room-issues/9") return {
+        work: resource({workId: 9, title: "Quạt hỏng"}),
+        stage: "ROOM_ISSUE_REPAIR_REVIEW", canReviewRepair: false,
+        room: {code: "101"}, info: {kind: "BROKEN"}, maintenance: [], materials: [], events: [],
+      };
+    },
+  });
+  await expect(page.getByRole("dialog")).toContainText("Chờ trưởng đội xác nhận");
+  await expect(page.getByRole("dialog")).toContainText("Người thực hiện: Nguyễn An");
+  await page.getByRole("link", {name: "Xem kết quả sửa chữa"}).click({timeout: 5000});
+  const issue = page.getByRole("dialog", {name: "Quạt hỏng"});
+  await expect(issue).toContainText("Chờ trưởng đội xác nhận");
+  for (const {label} of repairChoices) {
+    await expect(issue.getByRole("button", {name: label, exact: true})).toHaveCount(0);
+  }
+});
+
+for (const {label, title, approve, cleaning} of repairChoices) {
+  test(`Room repair review: ${label}`, async t => {
+    const stage = "ROOM_ISSUE_REPAIR_REVIEW";
+    const issue = { workId: 9, title: "Điều hòa phòng 101", kind: "INCIDENT", stage, queue: "inspection" };
+    const actions = [];
+    const page = await render(t, "app", {
+      hash: approve ? "#notifications" : "#work",
+      role: "MAINTENANCE_SUPERVISOR",
+      grants: ["MAINTENANCE_VIEW", "MAINTENANCE_REVIEW", "INCIDENT_VIEW"],
+      respond(path, request) {
+        if (path === "notifications") return list([{notificationId: 7, notificationType: stage, workId: 9, title: issue.title}]);
+        if (path === "work/maintenance-inbox") return {items: [issue], total: 1};
+        if (path === "work/room-issues/9") return {
+          work: resource({...issue, rowVersion: "issue-version"}),
+          stage: !actions.length ? stage : approve ? "ROOM_ISSUE_REPAIR_APPROVED" : "ROOM_ISSUE_REPAIR_CREATED",
+          canReviewRepair: !actions.length,
+          repairReport: { technician: "Nguyễn An", attachmentIds: [12], note: "Đã thay quạt" },
+          currentReason: actions[0]?.body.note,
+          room: {code: "101", rowVersion: "room-version"}, info: {kind: "BROKEN"},
+          maintenance: [], materials: [], events: [],
+        };
+        if (path.startsWith("work/room-issues/9/")) {
+          actions.push({path, method: request.method(), body: request.postDataJSON()});
+          return {};
+        }
+      },
+    });
+    await page.setViewportSize({ width: approve ? 375 : 1366, height: 800 });
+    await page.getByRole("button", {name: approve ? "Xem" : "Xem kết quả sửa chữa", exact: true}).click({timeout: 5000});
+    const drawer = page.getByRole("dialog", {name: issue.title});
+    await expect(drawer).toContainText("Chờ trưởng đội xác nhận");
+    await expect(drawer).toContainText("Đã thay quạt");
+    await expect(drawer.getByRole("img", {name: "Ảnh bằng chứng hoàn thành"})).toHaveCount(1);
+    await expect(drawer).toContainText("Nguyễn An");
+    for (const width of approve ? [1366, 375] : [375, 1366]) {
+      await page.setViewportSize({width, height: 800});
+      for (const choice of repairChoices) {
+        const button = drawer.getByRole("button", {name: choice.label, exact: true});
+        await expect(button).toBeVisible();
+        assert.ok(await button.evaluate(el => el.scrollWidth <= el.clientWidth));
+      }
+      assert.ok(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth));
+    }
+    await drawer.getByRole("button", {name: label, exact: true}).click();
+    const confirm = page.getByRole("dialog", {name: title ?? label, exact: true});
+    const submit = confirm.getByRole("button", {name: "Xác nhận", exact: true});
+    if (!approve) {
+      await confirm.getByRole("textbox").fill("   ");
+      await expect(submit).toBeDisabled();
+      assert.equal(actions.length, 0);
+      await confirm.getByRole("textbox").fill("  Quạt còn kêu  ");
+    }
+    assert.equal(actions.length, 0);
+    await submit.click();
+    await expect(drawer).toContainText(approve ? "Trưởng đội đã xác nhận sửa chữa" : "Quạt còn kêu");
+    for (const choice of repairChoices) {
+      await expect(drawer.getByRole("button", {name: choice.label, exact: true})).toHaveCount(0);
+    }
+    assert.equal(actions.length, 1);
+    const [{path, method, body}] = actions;
+    assert.equal(method, "POST");
+    assert.equal(path, "work/room-issues/9/" + (approve ? "review-pass" : "review-fail"));
+    assert.equal(body.rowVersion, "issue-version");
+    assert.ok(body.operationKey);
+    assert.equal(body.roomRowVersion, "room-version");
+    assert.equal(body.requiresCleaning, cleaning);
+    if (!approve) assert.equal(body.note, "Quạt còn kêu");
+  });
+}
+
 test("Room issue details omit the muted preamble and retain the report and actions", async t => {
   const page = await render(t, "room-issues", {
     props: { detailOnly: true, selectedId: 9 },
@@ -413,7 +692,7 @@ test("Room issue details omit the muted preamble and retain the report and actio
     respond(path) {
       if (path === "work/room-issues/9") return {
         work: resource({workId: 9, title: "Điều hòa hỏng", description: "Máy không làm lạnh", status: "OPEN"}),
-        stage: "ROOM_ISSUE_REPORTED", room: {code: "101"}, info: {kind: "BROKEN", objectName: "Điều hòa phòng 101"},
+        stage: "ROOM_ISSUE_REPORTED", canReadWorkflow: true, room: {code: "101"}, info: {kind: "BROKEN", objectName: "Điều hòa phòng 101"},
         isOccupied: false, isBlocked: true, severity: "Nhẹ", priority: "Thấp",
         maintenance: [], materials: [], events: [],
       };
@@ -445,7 +724,8 @@ test("Action center omits missing times and keeps real deadlines", async t => {
   await expect(times.last()).toHaveText(/^Theo dõi · Hạn: 24\/12\/2026 \d\d:\d\d$/);
 });
 
-test("Ordinary request details hide cancellation and keep the separate conflict resolution step", async t => {
+test("Ordinary request details show the message below status and keep conflict resolution separate", async t => {
+  const description = "Hỗ trợ đóng đồ phòng 101.\nBàn giao tại quầy lễ tân.";
   for (const conflict of [false, true]) {
     const page = await render(t, "work", {
       props: { onlyKind: "INTERNAL_REQUEST", detailOnly: true },
@@ -453,9 +733,10 @@ test("Ordinary request details hide cancellation and keep the separate conflict 
       role: "STOREKEEPER",
       grants: ["IR_VIEW", "IR_PROCESS"],
       respond(path) {
+        if (path === "requests/9") return { request: { workId: 9, requestType: "GENERAL_INTERNAL_REQUEST" } };
         if (path === "work/9/related") return [];
         if (path === "work/9") return {
-          work: resource({ kind: "INTERNAL_REQUEST", workId: 9, status: "SUBMITTED", title: "Hỗ trợ bàn giao", description: "Nội dung gốc", createdBy: 12, rowVersion: "v1" }),
+          work: resource({ kind: "INTERNAL_REQUEST", workId: 9, status: "SUBMITTED", title: "Hỗ trợ bàn giao", description, createdBy: 12, rowVersion: "v1" }),
           assignments: [], events: [],
           capabilities: { requestAssignmentConflict: conflict, canHandleRequest: true },
         };
@@ -463,7 +744,10 @@ test("Ordinary request details hide cancellation and keep the separate conflict 
     });
     const dialog = page.getByRole("dialog", { name: "Hỗ trợ bàn giao" });
     await expect(dialog).toBeVisible();
-    await expect(dialog).not.toContainText(/#9|Nội dung gốc|Lịch sử xử lý/);
+    const message = dialog.locator(".status-actions + div p");
+    await expect(message).toHaveJSProperty("textContent", description);
+    await expect(message).toHaveCSS("white-space", "pre-wrap");
+    await expect(dialog).not.toContainText(/#9|Lịch sử xử lý/);
     await expect(dialog.getByRole("button", { name: /^Hủy/ })).toHaveCount(0);
     const resolve = dialog.getByRole("button", { name: "Xử lý phân công trùng" });
     await expect(resolve).toHaveCount(conflict ? 1 : 0);
@@ -473,6 +757,90 @@ test("Ordinary request details hide cancellation and keep the separate conflict 
       await expect(confirmation.getByRole("textbox")).toHaveJSProperty("required", true);
     }
   }
+});
+
+test("Ordinary request inbox links show only the submitted message, including on narrow phones", async t => {
+  const message = "Nhờ hỗ trợ phòng 101.\n" + "A".repeat(120);
+  for (const [role, requestType, description, visible] of [
+    ["HK_STAFF", "GENERAL_INTERNAL_REQUEST", message, true],
+    ["OPERATION_MANAGER", "GENERAL_INTERNAL_REQUEST", message, true],
+    ["HK_STAFF", "GENERAL_INTERNAL_REQUEST", "   ", false],
+    ["STOREKEEPER", "CONSUMABLE_REFILL_REQUEST", message, false],
+  ]) {
+    const page = await render(t, "app", {
+      role, grants: ["IR_VIEW"], hash: "#requests?tab=inbox&id=40",
+      setup: p => p.setViewportSize({ width: 320, height: 740 }),
+      respond(path) {
+        if (path === "reusable-inventory/write-offs") return [];
+        if (path === "requests/40") return {
+          request: { workId: 40, requestType, title: "Hỗ trợ phòng", createdBy: role === "HK_STAFF" ? 9 : 12, status: "SUBMITTED" },
+          description, actions: [], items: [], history: [],
+        };
+      },
+    });
+    const dialog = page.getByRole("dialog", { name: "Hỗ trợ phòng" });
+    await expect(dialog, role).toBeVisible();
+    await expect(dialog).not.toContainText("Đã kết thúc xử lý");
+    await expect(dialog.locator(".request-meta")).toHaveCount(0);
+    if (visible) {
+      await expect(dialog.locator(".status-actions + div p")).toHaveJSProperty("textContent", message);
+      await expect(dialog.getByText(message, { exact: true })).toHaveCount(1);
+      assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+    } else {
+      await expect(dialog).not.toContainText("Nội dung yêu cầu");
+      await expect(dialog).not.toContainText(message);
+    }
+  }
+});
+
+test("Request popup shows completion only for completed requests and keeps available handler details", async t => {
+  const finished = "Đã kết thúc xử lý";
+  for (const [status, details, expected] of [
+    ["IN_PROGRESS", { queueRole: "UNKNOWN", handlerUserId: 15, handlerName: "Lan" }, "Lan"],
+    ["PENDING_STOREKEEPER", { queueRole: "STOREKEEPER", handlerUserId: 16, handlerName: "An" }, "Thủ kho · An"],
+    ["REJECTED", {}, ""],
+    ["CANCELLED", {}, ""],
+    ["COMPLETED", {}, finished],
+    ["CLOSED", {}, finished],
+    ["FULFILLED", {}, finished],
+  ]) {
+    const structured = ["PENDING_STOREKEEPER", "FULFILLED"].includes(status);
+    const page = await render(t, "requests", {
+      role: "OPERATION_MANAGER", grants: ["IR_VIEW"], hash: "#requests?tab=inbox&id=40",
+      respond(path) {
+        if (path === "reusable-inventory/write-offs") return [];
+        if (path === "requests/40") return {
+          request: {
+            workId: 40, title: "Đơn hỗ trợ", status, structured, ...details,
+            requestType: structured ? "CONSUMABLE_REFILL_REQUEST" : "GENERAL_INTERNAL_REQUEST",
+          },
+          actions: [], items: [], history: [],
+        };
+      },
+    });
+    const dialog = page.getByRole("dialog", { name: "Đơn hỗ trợ" });
+    await expect(dialog, status).toBeVisible();
+    await expect(dialog.locator(".request-meta"), status).toHaveText(expected ? [expected] : []);
+  }
+});
+
+test("Ordinary request links keep warehouse replenishment descriptions hidden", async t => {
+  const request = { workId: 9, requestType: "WAREHOUSE_REPLENISHMENT_REQUEST", structured: true };
+  const page = await render(t, "app", {
+    role: "STOREKEEPER", grants: ["IR_VIEW"], hash: "#requests?tab=ordinary&id=9",
+    respond(path) {
+      if (path === "requests") return list([request]);
+      if (path === "requests/9") return { request };
+      if (path === "work/9/related") return [];
+      if (path === "work/9") return {
+        work: resource({ workId: 9, kind: "INTERNAL_REQUEST", title: "Bổ sung hàng", description: "Ghi chú kho", status: "SUBMITTED" }),
+        assignments: [], events: [],
+      };
+    },
+  });
+  const dialog = page.getByRole("dialog", { name: "Bổ sung hàng" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).not.toContainText(/Nội dung yêu cầu|Ghi chú kho/);
 });
 
 test("Work without a deadline has no orphan deadline label", async t => {
@@ -502,10 +870,8 @@ test("supervisor defaults to due order and excludes the accepted handover reques
       if (path === "work/9") return {
         work:resource({kind:"CLEANING",workId:9,roomId:1,title:"Dọn phòng 101",status:"PENDING_ASSIGNMENT",rowVersion:"v2"}),
         assignments:[resource({assignmentStatus:"REASSIGNED",assigneeUserId:2})],
-        events:[
-          resource({workEventId:5,eventType:"SUPERVISOR_HANDOVER_ACCEPTED",relatedEventId:4,actorUserId:9}),
-          resource({workEventId:4,eventType:"SUPERVISOR_HANDOVER_REQUESTED",actorUserId:2}),
-        ],
+        events:[],
+        handoverRequesterId:2,
       };
       if (path === "work/cleaning-dispatch" && params.get("support") === "true")
         return dispatchResult([person(2,true),person(3,true)]);
@@ -523,6 +889,25 @@ test("supervisor defaults to due order and excludes the accepted handover reques
   await expect(form.locator("option[value='3']")).toHaveCount(1);
   await expect(form.locator("option[value='2']")).toHaveCount(0);
 });
+
+for (const personal of [true, false]) {
+  test(`Repair cleaning is marked in the ${personal ? "employee" : "supervisor"} list`, async t => {
+    const row = {...room, isRoom:false, workId:91, kind:"REWORK", status:"PENDING_ACCEPTANCE",
+      title:"Dọn lại phòng 101 sau bảo trì", afterRepair:true, assignee:"Nguyễn An"};
+    const page = await render(t, personal ? "cleaning-personal" : "cleaning-queue", {
+      ...(personal ? {role:"HK_STAFF", grants:["CLEANING_VIEW","CLEANING_EXECUTE"]} : {props:{revision:0,search:""}}),
+      respond(path) {
+        if (path === "work") return list([row]);
+        if (path === "work/cleaning-queue") return queue([row]);
+        if (path.endsWith("dispatch-board")) return emptyBoard;
+      }
+    });
+    await page.setViewportSize({width:375,height:800});
+    const entry = page.locator("tbody tr").filter({hasText:row.title});
+    await expect(entry.getByText("Dọn dẹp lại",{exact:true})).toBeVisible();
+    await expect(entry.getByText("Chờ nhận",{exact:true})).toBeVisible();
+  });
+}
 
 test("cleaning staff defaults to due order and can request room order", async t => {
   const sorts = [];
@@ -639,6 +1024,7 @@ for (const width of [320, 390]) {
     }));
     const page = await render(t, "app", {
       hash, role: "HK_STAFF", grants: ["CLEANING_VIEW", "CLEANING_EXECUTE", "ATTENDANCE_RECORD"],
+      timezoneId: "Asia/Ho_Chi_Minh",
       setup: page => page.setViewportSize({ width, height: width === 320 ? 568 : 844 }),
       respond: (path, request) => {
         if (path === "workday/command-access") return { canOperate: true };
@@ -672,6 +1058,7 @@ for (const width of [320, 390]) {
         if (path === "evidence") return resource({ attachmentId: 91 });
         if (path === "work/71/actions/complete") {
           work.status = "PENDING_INSPECTION";
+          assignment.assignmentStatus = "COMPLETED";
           return resource(work);
         }
         return cleaningApi(path);
@@ -683,9 +1070,16 @@ for (const width of [320, 390]) {
     const prompt = "Xác nhận bắt đầu công việc?";
     const popup = page.getByRole("dialog", { name: prompt, exact: true });
     const detail = page.locator("dialog.room-drawer");
-    const assignmentInfo = /Chi nhánh A|Tầng 1|Hạn:|dự kiến|Người giao|Giám sát QA|Người nhận|Giờ nhận|Dọn phòng sau khi trả phòng/;
+    const deadline = kind === "REWORK" ? "20/12/2026 10:20" : "19/12/2026 10:20";
+    const receivedAt = kind === "REWORK" ? "19/12/2026 09:50" : "09:50";
+    async function expectAssignment(recipient) {
+      await expect(detail.locator(".work-status + .cleaning-assignment > div")).toHaveText([
+        `Hạn: ${deadline}`, `Người nhận: ${recipient}`,
+      ]);
+      await expect(detail).not.toContainText(/Chi nhánh A|Tầng 1|dự kiến|Người giao|Giám sát QA|Người nhận cũ|Dọn phòng sau khi trả phòng/);
+    }
     await expect(detail).toBeVisible();
-    await expect(detail).not.toContainText(assignmentInfo);
+    await expectAssignment("Nguyễn An");
     await start.click({ timeout: 5000 });
     await expect(popup.getByRole("heading")).toHaveText([prompt]);
     await expect(popup.getByRole("button")).toHaveText(["Xác nhận", "Hủy"]);
@@ -703,7 +1097,7 @@ for (const width of [320, 390]) {
     const open = button("Gửi hoàn thành");
     await expect(open).toBeVisible();
     await expect(detail).not.toContainText(/Báo cáo ảnh hoàn thành|Lần làm lại #/);
-    await expect(detail).not.toContainText(assignmentInfo);
+    await expectAssignment(`Nguyễn An · Giờ nhận: ${receivedAt}`);
     const status = page.locator("dialog .work-status");
     await expect(status.getByRole("link", { name: "Báo sự cố" })).toBeVisible();
     await expect(status.getByRole("button", { name: "Gửi hoàn thành" })).toBeVisible();
@@ -812,7 +1206,7 @@ for (const width of [320, 390]) {
       await button("Xác nhận hoàn thành").click();
       await expect(page).toHaveURL("https://operations.test/" + hash);
       await expect(page.getByRole("dialog").locator(".work-status")).toContainText("Chờ kiểm tra");
-      await expect(detail).not.toContainText(assignmentInfo);
+      await expectAssignment(`Nguyễn An · Giờ nhận: ${receivedAt}`);
       await expect(detail).not.toContainText("Công việc đã được gửi kiểm tra");
       await expect(detail.getByRole("heading", { name: "Kiểm tra phòng", exact: true })).toHaveCount(0);
       await expect(open).toHaveCount(0);
@@ -886,9 +1280,10 @@ test("paper review hides verified zero linen but keeps recovery and unknown quan
       capabilities:{canRecordPaperInspection:true},
       context:{room:"101"},
       assignmentDetails:[{assignmentId:274,assignee:"Nguyễn An"}],
-      events:[resource({workEventId:1,eventType:"COMPLETE",snapshotJson:{
-        assignmentId:274,executionEventId:472,materials:{preview:{Lines:lines},answers},
-      }})],
+      events:[],
+      completionReport:{eventType:"COMPLETE",content:{
+        assignmentId:274,materials:{preview:{lines},answers},
+      }},
     } : cleaningApi(path),
   });
   const report = page.locator(".cleaning-report-history");
@@ -1025,6 +1420,246 @@ test("10 · blocked shift lists the pending room and cannot end",async t=>{
   await expect(page).toHaveURL(/#cleaning\?kind=CLEANING&id=9/);
 });
 
+const transferRequest = {
+  documentId: 42, documentNo: "DC-0042", kind: "TRANSFER_REQUEST", status: "PENDING_APPROVAL",
+  branchId: 1, destinationBranchId: 2, createdBy: 8, creator: "Trần Bình",
+  sourceWarehouse: "Kho Huế", destinationWarehouse: "Kho Đà Nẵng",
+  reason: "Bổ sung khăn", createdAt: "2026-12-26T09:00:00Z", rowVersion: "transfer-v1",
+};
+
+function transferDetail(row, { canApprove = false, canCancel = false, shipped = 0 } = {}) {
+  const { sourceWarehouse, destinationWarehouse, creator, ...document } = row;
+  const approved = row.status === "APPROVED";
+  const progress = [
+    { lineId: 51, itemId: 71, name: "Khăn tắm", requestedQuantity: 10, approvedQuantity: approved ? 6 : null, shippedQuantity: shipped },
+    { lineId: 52, itemId: 72, name: "Khăn mặt", requestedQuantity: 4, approvedQuantity: approved ? 0 : null, shippedQuantity: 0 },
+  ].map(line => ({ ...line, receivedQuantity: line.shippedQuantity, pendingReconciliationQuantity: 0 }));
+  return {
+    document: resource(document),
+    lines: progress.map(line => resource({
+      lineId: line.lineId, itemId: line.itemId, requestedQty: line.requestedQuantity,
+      actualQty: line.requestedQuantity, approvedQty: line.approvedQuantity,
+    })),
+    transfer: {
+      sourceBranchId: row.branchId, destinationBranchId: row.destinationBranchId,
+      workflowStatus: row.workflowStatus ?? row.status, canApprove, canReject: canApprove, canCancel, progress,
+      children: shipped ? [resource({ documentId: 60, kind: "TRANSFER", status: "RECEIVED" })] : [],
+    },
+    inventory: {
+      sourceWarehouse, destinationWarehouse, creator,
+      // Older responses could still advertise TRANSFER after the last dispatch.
+      derivations: shipped ? ["TRANSFER"] : [],
+      lines: progress.map(line => ({
+        lineId: line.lineId, name: line.name, unit: "cái",
+        remaining: shipped ? { TRANSFER: line.approvedQuantity - line.shippedQuantity } : {},
+      })),
+    },
+  };
+}
+
+test("OM transfer review lists independent pending requests at the issuing branch and opens the transfer decision", async t => {
+  const grants = ["INVENTORY_VIEW", "TRANSFER_REQUEST_APPROVE"];
+  const transfer = transferRequest;
+  const pages = [];
+  const page = await render(t, "app", {
+    role: "OPERATION_MANAGER", grants: ["IR_VIEW", ...grants], hash: "#requests",
+    respond(path, request, params) {
+      if (path === "reusable-inventory/write-offs") return [{
+        writeOffId: 42, name: "Ga hỏng", quantity: 1, status: "PENDING", createdBy: 8,
+        createdAt: transfer.createdAt,
+      }];
+      if (path === "documents" && params.get("status") === "PENDING_APPROVAL") {
+        const page = Number(params.get("page"));
+        pages.push([params.get("branchId"), params.get("kind"), page]);
+        const rows = page === 1 ? Array.from({ length: 100 }, (_, i) => ({
+          ...transfer, documentId: 200 - i, branchId: 2, destinationBranchId: 1,
+        })) : [
+          { ...transfer, documentId: 44, createdBy: 9 },
+          { ...transfer, documentId: 43, status: "APPROVED" },
+          transfer,
+        ];
+        return { ...list(rows), page, total: 103 };
+      }
+      if (path === "documents/42") return transferDetail(transfer, { canApprove: true });
+    },
+  });
+  await page.getByRole("button", { name: "Duyệt đơn" }).click();
+  const rows = page.locator(".request-list tbody tr");
+  await expect(rows).toHaveCount(2);
+  assert.ok(pages.some(([branch, kind, page]) => branch === "1" && kind === "TRANSFER_REQUEST" && page === 2));
+  await expect(rows.filter({ hasText: "Ga hỏng" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Bộ lọc" }).click();
+  await page.getByLabel("Loại yêu cầu").selectOption("TRANSFER_REQUEST");
+  await expect(rows).toHaveCount(1);
+  for (const text of ["DC-0042", "Kho Huế → Kho Đà Nẵng", "Trần Bình", "Chờ duyệt", "Quản lý vận hành"]) {
+    await expect(rows).toContainText(text);
+  }
+  const search = page.getByLabel("Tìm yêu cầu");
+  await search.fill("không khớp");
+  await expect(page.getByText("Không có đơn chờ duyệt trong phạm vi đã chọn.")).toBeVisible();
+  await search.fill("bo sung khan");
+  await rows.getByRole("button", { name: "Chi tiết" }).click({ timeout: 5000 });
+  await expect(page).toHaveURL(/#documents\?kind=TRANSFER_REQUEST&id=42&transfer=1$/);
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Duyệt điều chuyển" })).toBeVisible();
+});
+
+test("Issuing OM opens a transfer notification and approves each requested quantity independently", async t => {
+  const page = await render(t, "app", {
+    role: "OPERATION_MANAGER", grants: ["INVENTORY_VIEW", "TRANSFER_REQUEST_APPROVE"], hash: "#notifications",
+    respond(path) {
+      if (path === "notifications") return list([{
+        notificationId: 7, notificationType: "TRANSFER_SUBMIT", documentId: 42, title: "Đề nghị điều chuyển",
+      }]);
+      if (path === "documents") return list([transferRequest]);
+      if (path === "documents/42") return transferDetail(transferRequest, { canApprove: true });
+      if (path === "documents/42/actions/approve") return resource({ ...transferRequest, status: "APPROVED" });
+    },
+  });
+  await page.getByRole("button", { name: "Xem", exact: true }).click({ timeout: 5000 });
+  await expect(page).toHaveURL(/#documents\?kind=TRANSFER_REQUEST&id=42&transfer=1$/);
+  const detail = page.getByRole("dialog");
+  await expect(detail.getByRole("button", { name: "Duyệt điều chuyển" })).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Hủy đề nghị" })).toHaveCount(0);
+  await detail.getByRole("button", { name: "Duyệt điều chuyển" }).click();
+  const confirm = page.getByRole("dialog", { name: "Duyệt điều chuyển" });
+  await confirm.getByRole("spinbutton", { name: /Khăn tắm/ }).fill("6");
+  await confirm.getByRole("spinbutton", { name: /Khăn mặt/ }).fill("0");
+  const [request] = await Promise.all([
+    page.waitForRequest("**/documents/42/actions/approve", { timeout: 5000 }),
+    confirm.getByRole("button", { name: "Xác nhận" }).click(),
+  ]);
+  assert.equal(request.method(), "POST");
+  assert.equal(request.postDataJSON().rowVersion, transferRequest.rowVersion);
+  assert.deepEqual(request.postDataJSON().approvedLines, [{ lineId: 51, quantity: 6 }, { lineId: 52, quantity: 0 }]);
+});
+
+test("Destination OM can cancel their transfer request with a reason when allowed", async t => {
+  const ownRequest = { ...transferRequest, branchId: 2, destinationBranchId: 1, createdBy: 9, creator: "Nguyễn An" };
+  const page = await render(t, "app", {
+    role: "OPERATION_MANAGER", grants: ["INVENTORY_VIEW", "TRANSFER_REQUEST_CREATE"], hash: "#documents?transfer=1",
+    respond(path) {
+      if (path === "documents") return list([ownRequest]);
+      if (path === "documents/transfer-catalog") return { warehouses: [], items: [], units: [], balances: [] };
+      if (path === "documents/42") return transferDetail(ownRequest, { canCancel: true });
+      if (path === "documents/42/actions/cancel") return resource({ ...ownRequest, status: "CANCELLED" });
+    },
+  });
+  await page.getByRole("button", { name: "DC-0042" }).click({ timeout: 5000 });
+  const detail = page.getByRole("dialog");
+  await expect(detail.getByRole("button", { name: "Hủy đề nghị" })).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Duyệt điều chuyển" })).toHaveCount(0);
+  await detail.getByRole("button", { name: "Hủy đề nghị" }).click();
+  const confirm = page.getByRole("dialog", { name: "Hủy đề nghị" });
+  const reason = confirm.getByRole("textbox", { name: "Lý do hủy" });
+  await expect(reason).toHaveAttribute("required", "");
+  await reason.fill("Kho nhận đã đủ khăn");
+  const [request] = await Promise.all([
+    page.waitForRequest("**/documents/42/actions/cancel", { timeout: 5000 }),
+    confirm.getByRole("button", { name: "Xác nhận" }).click(),
+  ]);
+  assert.equal(request.method(), "POST");
+  assert.equal(request.postDataJSON().reason, "Kho nhận đã đủ khăn");
+  assert.equal(request.postDataJSON().rowVersion, ownRequest.rowVersion);
+});
+
+test("Storekeeper transfer history shows both warehouses and approved quantities and limits dispatch to the remaining amount", async t => {
+  const complete = {
+    ...transferRequest, documentNo: "7e57ad2e78014e4fa69ac95c157ebd22",
+    status: "APPROVED", approvedBy: 7, workflowStatus: "COMPLETED",
+  };
+  const partial = { ...complete, documentId: 43, documentNo: "DC-0043", workflowStatus: "IN_TRANSIT" };
+  const page = await render(t, "app", {
+    role: "STOREKEEPER", grants: ["INVENTORY_VIEW", "STOCK_TRANSFER_POST"], hash: "#documents?transfer=1",
+    respond(path, request, params) {
+      if (path === "documents" && params.get("kind") === "TRANSFER_REQUEST") return list([complete, partial]);
+      if (path === "documents/42") return transferDetail(complete, { shipped: 6 });
+      if (path === "documents/43") return transferDetail(partial, { shipped: 2 });
+    },
+  });
+  await page.getByRole("button", { name: "Lịch sử điều chuyển" }).click({ timeout: 5000 });
+  const row = page.getByRole("row").filter({ hasText: "#42" });
+  for (const label of ["Kho Huế", "Kho Đà Nẵng", "Trần Bình", "Hoàn thành"]) await expect(row).toContainText(label);
+  await row.getByRole("button", { name: /#42/ }).click();
+  const detail = page.getByRole("dialog");
+  await expect(detail.getByText("Đề nghị: 10 · Được duyệt: 6")).toBeVisible();
+  await expect(detail.getByText("Đề nghị: 4 · Được duyệt: 0")).toBeVisible();
+  await expect(detail.getByRole("columnheader", { name: "Được duyệt" })).toBeVisible();
+  await expect(detail.getByRole("row").filter({ hasText: "Khăn tắm" }).getByRole("cell"))
+    .toHaveText(["Khăn tắm", "10", "6", "6", "6", "0"]);
+  await expect(detail.getByRole("row").filter({ hasText: "Khăn mặt" }).getByRole("cell"))
+    .toHaveText(["Khăn mặt", "4", "0", "0", "0", "0"]);
+  await expect(detail.getByRole("button", { name: "Chuẩn bị xuất kho" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "DC-0043" }).click();
+  await expect(detail).toContainText("Đang chuyển");
+  await expect(detail.getByRole("row").filter({ hasText: "Khăn tắm" }).getByRole("cell"))
+    .toHaveText(["Khăn tắm", "10", "6", "2", "2", "0"]);
+  await detail.getByRole("button", { name: "Chuẩn bị xuất kho" }).click({ timeout: 5000 });
+  const dispatch = page.getByRole("dialog", { name: "Chuẩn bị xuất kho" });
+  await expect(dispatch.getByRole("spinbutton")).toHaveCount(1);
+  await expect(dispatch.getByRole("spinbutton", { name: /Khăn tắm/ })).toHaveAttribute("max", "4");
+});
+
+test("OM transfer review requires inventory and approval grants independently of internal request access", async t => {
+  for (const grants of [
+    ["INVENTORY_VIEW", "TRANSFER_REQUEST_APPROVE"],
+    ["IR_VIEW", "INVENTORY_VIEW"],
+    ["IR_VIEW", "TRANSFER_REQUEST_APPROVE"],
+  ]) {
+    const transferOnly = !grants.includes("IR_VIEW");
+    const calls = [];
+    const page = await render(t, "app", {
+      role: "OPERATION_MANAGER", grants, hash: transferOnly ? "#requests" : "#requests?tab=review",
+      respond(path, request, params) {
+        if (path === "documents") calls.push(params.get("kind"));
+        if (path === "requests") calls.push(path);
+        if (path === "reusable-inventory/write-offs") return [];
+      },
+    });
+    await expect(page.getByRole("button", { name: "Duyệt đơn" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Không có đơn chờ duyệt trong phạm vi đã chọn.")).toBeVisible();
+    assert.deepEqual(calls, transferOnly ? ["TRANSFER_REQUEST"] : ["requests"]);
+  }
+});
+
+test("Request tabs explain the shift lock for visible actions and clear it when the shift starts", async t => {
+  for (const { role, permissions, actions } of [
+    { role: "HOUSEKEEPING_SUPERVISOR", permissions: ["IR_CREATE", "IR_PROCESS"], actions: ["Tạo đơn", "Duyệt đơn"] },
+    { role: "HK_STAFF", permissions: ["IR_CREATE"], actions: ["Tạo đơn"] },
+    { role: "HOUSEKEEPING_SUPERVISOR", permissions: ["IR_PROCESS"], actions: ["Duyệt đơn"] },
+  ]) {
+    let canOperate = false;
+    const page = await render(t, "app", {
+      role, hash: "#requests", grants: ["ATTENDANCE_RECORD", "IR_VIEW", ...permissions],
+      setup: p => p.setViewportSize({ width: 320, height: 740 }),
+      respond(path) {
+        if (path === "workday/command-access") return { canOperate, block: canOperate ? null : { code: "ACTIVE_SHIFT_REQUIRED" } };
+      },
+    });
+    const navigation = page.locator(".request-navigation");
+    const hint = navigation.getByRole("note");
+    const view = navigation.getByRole("button", { name: "Xem đơn" });
+    await expect(view).toBeEnabled();
+    await expect(navigation.getByRole("button")).toHaveCount(actions.length + 1);
+    for (const name of actions) {
+      const button = navigation.getByRole("button", { name });
+      await expect(button).toBeDisabled();
+      await expect(button).toHaveAccessibleDescription(/đang trong giờ ca/);
+    }
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText(`${actions.join(" và ")} chỉ mở trong ca làm việc tại chi nhánh này.`);
+    const noteBox = await hint.boundingBox();
+    const groupBox = await navigation.getByLabel("Nhóm đơn").boundingBox();
+    assert.ok(noteBox.y + noteBox.height <= groupBox.y);
+    assert.ok(await navigation.evaluate(el => el.scrollWidth <= el.clientWidth));
+
+    canOperate = true;
+    await page.evaluate(() => window.dispatchEvent(new Event("compact:shift-required")));
+    await expect(hint).toBeHidden();
+    for (const name of actions) await expect(navigation.getByRole("button", { name })).toBeEnabled();
+  }
+});
+
 test("Housekeeping requests keep search, balances and supply controls usable on a narrow phone", async t => {
   const item = { section: "ROOM", itemId: 3, name: "Dầu gội", quantity: 10, unit: "Chai" };
   const page = await render(t, "app", {
@@ -1097,6 +1732,46 @@ test("Housekeeping requests keep search, balances and supply controls usable on 
   await expect(page.getByRole("dialog", { name: "Yêu cầu vật tư đầu ca" })).toBeVisible();
 });
 
+test("Housekeeping material history hides warehouse creation even with a create link", async t => {
+  const page = await render(t, "documents", {
+    role: "HK_STAFF", grants: ["MR_VIEW", "MR_CREATE"],
+    props: { materialOnly: true }, hash: "#documents?kind=MATERIAL_REQUEST&create=1",
+    respond(path) {
+      if (path === "workspace/options") return { departments: [], warehouses: [] };
+    },
+  });
+  await expect(page.getByLabel("Tìm yêu cầu vật tư")).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Tạo chứng từ", exact: true, includeHidden: true })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Tạo chứng từ" })).toHaveCount(0);
+});
+
+test("Material requesters can use the request catalog without a warehouse creation button", async t => {
+  const page = await render(t, "app", {
+    role: "MAINTENANCE_STAFF", grants: ["IR_VIEW", "MR_VIEW", "MR_CREATE", "INVENTORY_VIEW"],
+    hash: "#requests?tab=materials",
+    respond(path) {
+      if (path === "workspace/options") return { departments: [], warehouses: [] };
+    },
+  });
+  await expect(page.getByLabel("Tìm yêu cầu vật tư")).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Tạo chứng từ", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Tạo đơn", exact: true }).click();
+  await page.getByRole("button", { name: "Tạo yêu cầu vật tư", exact: true }).click();
+  await expect(page.locator('dialog select[name="departmentId"]')).toBeVisible();
+});
+
+test("Storekeepers can still create a warehouse receipt with the matching grant", async t => {
+  const page = await render(t, "documents", {
+    role: "STOREKEEPER", grants: ["INVENTORY_VIEW", "STOCK_RECEIPT_POST"],
+    hash: "#documents?kind=RECEIPT",
+    respond(path) {
+      if (path === "workspace/options") return { departments: [], warehouses: [] };
+    },
+  });
+  await page.getByRole("button", { name: "+ Tạo chứng từ", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Tạo chứng từ" })).toBeVisible();
+});
+
 test("Housekeeping can open and correct a material request from a legacy notification without IR_VIEW", async t => {
   const doc = { documentId: 61, branchId: 1, createdBy: 9, kind: "MATERIAL_REQUEST", status: "NEEDS_INFORMATION" };
   const paths = [];
@@ -1112,6 +1787,7 @@ test("Housekeeping can open and correct a material request from a legacy notific
   await expect(page).toHaveURL(/#documents\?kind=MATERIAL_REQUEST&id=61$/);
   const dialog = page.getByRole("dialog", { name: "Yêu cầu vật tư", exact: true });
   await expect(dialog.getByRole("button", { name: "Gửi duyệt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Tạo chứng từ", exact: true, includeHidden: true })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Yêu cầu nội bộ" })).toHaveCount(0);
   assert.ok(paths.includes("documents/61"));
   assert.ok(!paths.some(path => path.startsWith("requests")));

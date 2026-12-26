@@ -1,7 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
+const out = browserArtifactPath("shift-expiry");
+fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath:
     "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
@@ -124,13 +127,12 @@ try {
   await expect(
     page.getByRole("button", { name: "Bắt đầu ca", exact: true }),
   ).toHaveCount(0);
-  fs.mkdirSync("../artifacts/shift-expiry", { recursive: true });
   await page.screenshot({
-    path: "../artifacts/shift-expiry/personal-workday.png",
+    path: `${out}/personal-workday.png`,
   });
   assert.deepEqual(errors, []);
   fs.writeFileSync(
-    "../artifacts/shift-expiry/browser.json",
+    `${out}/browser.json`,
     JSON.stringify(
       {
         passed: true,

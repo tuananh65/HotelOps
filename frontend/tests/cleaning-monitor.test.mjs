@@ -1,16 +1,11 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/cleaningMonitor.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/fs005/monitor.mjs",
-  define: { "import.meta.env": "{}" },
-});
-const { listCleaning, readCleaning } =
-  await import("../.test-output/fs005/monitor.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { listCleaning, readCleaning } = await importTestModule(
+  "src/api/dev1/cleaningMonitor.ts",
+  { define: { "import.meta.env": "{}" } },
+);
 const item = {
   kind: "cleaning",
   id: 12,

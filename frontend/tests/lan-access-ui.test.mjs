@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 
@@ -92,9 +92,6 @@ before(async () => {
     executablePath:
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     headless: true,
-  });
-  mkdirSync("../artifacts/lan-dang-access-review/screenshots", {
-    recursive: true,
   });
 });
 after(async () => browser?.close());
@@ -276,8 +273,7 @@ test("Lan menu includes exactly authorized entries and no manager/warehouse/insp
       .locator("a")
       .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("href")));
     assert.deepEqual(actual.sort(), [...paths].sort());
-    await p.screenshot({
-      path: "../artifacts/lan-dang-access-review/screenshots/menu.png",
+    await captureScreenshot(p, "lan-dang-access-review/screenshots/menu.png", {
       fullPage: true,
     });
   }));
@@ -307,8 +303,7 @@ test("own rework loads immediately and returns to rework instead of cleaning", (
       .getByText("Vết bẩn trên bàn cần làm sạch", { exact: true })
       .waitFor();
     assert.equal(await p.getByRole("alert").count(), 0);
-    await p.screenshot({
-      path: "../artifacts/lan-workflow-demo/archived-rework.png",
+    await captureScreenshot(p, "lan-workflow-demo/archived-rework.png", {
       fullPage: true,
     });
     await p.getByRole("link", { name: "Danh sách công việc làm lại" }).click();
@@ -323,8 +318,7 @@ test("legacy task progress is readable without red alert; permission denial rema
     await p
       .getByRole("heading", { name: "Hồ sơ công việc cũ · Chỉ xem" })
       .waitFor();
-    await p.screenshot({
-      path: "../artifacts/lan-workflow-demo/archived-task.png",
+    await captureScreenshot(p, "lan-workflow-demo/archived-task.png", {
       fullPage: true,
     });
     assert.equal(await p.getByRole("alert").count(), 0);
@@ -422,10 +416,11 @@ test("OWN incident source detail is permitted without exposing incident queue or
         .count(),
       0,
     );
-    await p.screenshot({
-      path: "../artifacts/lan-dang-access-review/screenshots/own-incident.png",
-      fullPage: true,
-    });
+    await captureScreenshot(
+      p,
+      "lan-dang-access-review/screenshots/own-incident.png",
+      { fullPage: true },
+    );
   }));
 test("foreign incident denial clears detail and presents no mutation", () =>
   fixture(

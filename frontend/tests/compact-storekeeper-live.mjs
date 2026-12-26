@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -12,7 +13,7 @@ const base = process.env.STORE_TEST_BASE;
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
 const warehouse = Number(process.env.STORE_TEST_WAREHOUSE),
   requestId = Number(process.env.STORE_TEST_REQUEST);
-const out = "../artifacts/storekeeper";
+const out = browserArtifactPath("storekeeper");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath:

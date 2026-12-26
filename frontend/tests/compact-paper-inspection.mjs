@@ -1,8 +1,11 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
-const out = process.env.PAPER_INSPECTION_OUT || "../artifacts/paper-inspection-ui";
+const out =
+  process.env.PAPER_INSPECTION_OUT ||
+  browserArtifactPath("paper-inspection-ui");
 fs.mkdirSync(out, { recursive: true });
 const base = process.env.UX_BASE || "https://127.0.0.1:5082";
 const browser = await chromium.launch({

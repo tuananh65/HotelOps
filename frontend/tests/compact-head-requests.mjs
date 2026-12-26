@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -10,7 +11,7 @@ const browser = await chromium.launch({
   headless: true,
 });
 const errors = [];
-const out = "../artifacts/production-261124-dashboard-requests";
+const out = browserArtifactPath("production-261124-dashboard-requests");
 fs.mkdirSync(out, { recursive: true });
 let debugPage;
 const permissions = ["TASK_VIEW", "IR_VIEW", "MR_VIEW"];

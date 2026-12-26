@@ -1,8 +1,9 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
-const out = "../artifacts/pms-integrated";
+const out = browserArtifactPath("pms-integrated");
 fs.mkdirSync(out, { recursive: true });
 const rooms = [
   { roomId: 1, code: "101", readiness: "READY", operationalStatus: "READY" },

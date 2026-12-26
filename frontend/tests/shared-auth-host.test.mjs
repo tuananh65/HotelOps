@@ -1,20 +1,13 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
+import { importTestModule } from "./import-test-module.mjs";
 import { chromium } from "@playwright/test";
 import { createServer } from "node:http";
-import { mkdir } from "node:fs/promises";
-await mkdir(".test-output/shared-host", { recursive: true });
-await build({
-  entryPoints: ["src/shared-host/returnUrl.ts"],
-  outbase: "src",
-  outdir: ".test-output/shared-host",
-  platform: "node",
-  format: "esm",
-  bundle: true,
-});
-const { validateReturnUrl, approvedReturnDestination } =
-  await import("../.test-output/shared-host/shared-host/returnUrl.js");
+
+const { validateReturnUrl, approvedReturnDestination } = await importTestModule(
+  "src/shared-host/returnUrl.ts",
+);
 
 test("incident return destinations admit reads only after fresh authentication", () => {
   for (const path of [

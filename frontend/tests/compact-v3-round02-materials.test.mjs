@@ -83,7 +83,11 @@ test("maintenance request sends only positive maintenance quantities together fo
           { itemId: 5, name: "Remote", unit: "Cái", categoryCode: "MAINTENANCE" },
           { itemId: 6, name: "Pin AA", unit: "Viên", categoryCode: "MAINTENANCE" },
         ],
-        requests: writes.length ? [{ documentId: 12, documentNo: "MR-12", status: "PENDING_APPROVAL" }] : [],
+        requests: writes.length ? [{
+          documentId: 12, documentNo: "08c1961547414c279c76c74265b4a438",
+          reason: "Yêu cầu vật tư bảo trì cho công việc Sửa đèn", status: "PENDING_APPROVAL",
+          lines: [{ lineId: 9, name: "Bóng đèn", quantity: 2, unit: "Cái" }, { lineId: 10, name: "Remote", quantity: 1, unit: "Cái" }],
+        }] : [],
         holdings: [], requirements: [],
       } });
     }
@@ -111,6 +115,10 @@ test("maintenance request sends only positive maintenance quantities together fo
     await form.getByRole("button", { name: "Tăng Remote" }).click();
     await send.click();
     await expect(page.getByText("Chờ duyệt", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Yêu cầu vật tư bảo trì cho công việc Sửa đèn/)).toBeVisible();
+    await expect(page.getByText("Bóng đèn · Yêu cầu 2 Cái")).toBeVisible();
+    await expect(page.getByText("Remote · Yêu cầu 1 Cái")).toBeVisible();
+    await expect(page.getByText(/08c19615/)).toHaveCount(0);
     assert.equal(writes.length, 1);
     assert.deepEqual(writes[0].lines, [{ itemId: 3, quantity: 2 }, { itemId: 5, quantity: 1 }]);
     assert.ok(writes[0].operationKey);
@@ -144,8 +152,8 @@ for (const availableAfterRefresh of [5, 1]) {
         holdings: [{ balanceId: 11, itemId: 8, itemName: "Dung dịch", available: received ? availableAfterRefresh : 4 }],
         requirements: [{ itemId: 8, quantity: 1 }],
       } });
-      if (path.endsWith("/workspace/options")) return route.fulfill({ json: { items: [{ itemId: 8, name: "Dung dịch" }] } });
-      if (path.endsWith("/handovers")) return route.fulfill({ json: [{ documentId: 21, documentNo: "ISS-21", postedAt: "2026-12-04T08:00:00Z", lines: [{ lineId: 31, itemId: 8, issued: 1, received: received ? 1 : 0, outstanding: received ? 0 : 1 }] }] });
+      if (path.endsWith("/workspace/options")) return route.fulfill({ json: { items: [] } });
+      if (path.endsWith("/handovers")) return route.fulfill({ json: [{ documentId: 21, documentNo: "ISS-21", postedAt: "2026-12-04T08:00:00Z", lines: [{ lineId: 31, itemId: 8, itemName: "Dung dịch", issued: 1, received: received ? 1 : 0, outstanding: received ? 0 : 1 }] }] });
       return route.fulfill({ json: [] });
     }, false, true);
     try {
@@ -234,14 +242,15 @@ test("V3 additional actual use is explicit and a business rejection permits edit
   } finally { await browser.close(); }
 });
 
-test("validation failure keeps the handover editable and preserves every entered quantity", async () => {
+test("validation failure keeps handover counts and each short line's own reason, including zero receipts", async () => {
   const writes = [];
   const { browser, page, errors } = await fixture("material-handovers", { branch: 1 }, route => {
     const request = route.request();
     if (request.url().includes("workspace/options")) return route.fulfill({json:{items:[]}});
     if (request.method() === "GET") return route.fulfill({json:[{
       documentId: 77, postedAt: "2026-12-04T08:00:00Z",
-      lines: [8,9].map(id => ({lineId:id, itemId:id, issued:3, received:0, outstanding:3})),
+      lines: ["Khăn lau", "Ga giường", "Chổi"].map((itemName, i) =>
+        ({lineId:8+i, itemId:8+i, itemName, issued:3, received:0, outstanding:3})),
     }]});
     writes.push(request.postDataJSON());
     if (writes.length === 1) return route.fulfill({ status:400, json:{title:"INVALID_RECEIPT_QUANTITIES"} });
@@ -251,16 +260,33 @@ test("validation failure keeps the handover editable and preserves every entered
     await page.locator("summary").click();
     await page.getByRole("button", { name:"Xác nhận thực nhận" }).click();
     await page.locator('[name="line-8"]').fill("2.5");
-    await page.locator('[name="line-9"]').fill("1");
-    await page.locator('[name="reason"]').fill("Chưa giao đủ số lượng");
+    const clothReason = page.getByLabel(/Lý do chênh lệch · Khăn lau/);
+    const sheetReason = page.getByLabel(/Lý do chênh lệch · Ga giường/);
+    await clothReason.fill("Thiếu khăn lau");
+    await page.locator('[name="line-9"]').fill("0");
+    await expect(page.locator('textarea[name="reason"]')).toHaveCount(2);
+    await sheetReason.fill("   ");
     const submit = page.getByRole("button", {name:"Xác nhận", exact:true});
     await submit.click();
+    await expect(page.getByText(/chưa nhận đủ Ga giường/)).toBeVisible();
+    await expect(sheetReason).toBeFocused();
     await page.getByRole("button", {name:"Đóng thông báo"}).click();
-    await expect(page.locator('[name="line-9"]')).toHaveValue("1");
+    assert.equal(writes.length, 0);
+    await sheetReason.fill("  Chưa giao ga  ");
+    await submit.click();
+    await page.getByRole("button", {name:"Đóng thông báo"}).click();
+    await expect(page.locator('[name="line-9"]')).toHaveValue("0");
+    await expect(clothReason).toHaveValue("Thiếu khăn lau");
+    await expect(sheetReason).toHaveValue("  Chưa giao ga  ");
     await page.locator('[name="line-8"]').fill("2");
     await submit.click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    assert.deepEqual(writes[1].lines, [{lineId:8,quantity:2},{lineId:9,quantity:1}]);
+    assert.deepEqual(writes[1].lines, [
+      {lineId:8, quantity:2, discrepancyReason:"Thiếu khăn lau"},
+      {lineId:9, quantity:0, discrepancyReason:"Chưa giao ga"},
+      {lineId:10, quantity:3},
+    ]);
+    assert.equal(writes[1].discrepancyReason, null);
     assert.notEqual(writes[0].operationKey, writes[1].operationKey);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

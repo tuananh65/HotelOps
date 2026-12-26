@@ -1,15 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/notifications/inboxApi.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/rework-notification/inbox.mjs",
-});
-const { resolveInboxSource, openInboxSource } =
-  await import("../.test-output/rework-notification/inbox.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { resolveInboxSource, openInboxSource } = await importTestModule(
+  "src/notifications/inboxApi.ts",
+);
 
 test("incident closure resolves room and existing participant targets without arbitrary action URLs", async () => {
   const signal = new AbortController().signal;

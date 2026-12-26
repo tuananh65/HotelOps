@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -6,11 +7,13 @@ import { chromium, expect } from "@playwright/test";
 const dir = "../deployment/private/",
   f = JSON.parse(fs.readFileSync(dir + "cleaning-bf03-http-session.json")),
   base = "http://127.0.0.1:5082";
+const out = browserArtifactPath("cleaning-bf03");
+fs.mkdirSync(out, { recursive: true });
 const results = [];
 function pass(name) {
   results.push({ name, status: "PASS" });
   fs.writeFileSync(
-    dir + "rework-results.json",
+    out + "/rework-results.json",
     JSON.stringify(results, null, 2),
   );
   console.log("PASS " + name);
@@ -70,7 +73,7 @@ function supply() {
 let browser;
 try {
   const before = supply();
-  fs.writeFileSync(dir + "rework-supply-before.txt", before);
+  fs.writeFileSync(out + "/rework-supply-before.txt", before);
   const original = (await detail(690, f.supervisorToken)).attachments;
   assert.ok(original.length);
   await act("accept");
@@ -84,7 +87,12 @@ try {
   assert.equal(no.status, 400);
   assert.equal(no.body.title, "CLEANING_PHOTO_REQUIRED");
   pass("Rework photo required");
-  const png = fs.readFileSync("../artifacts/cleaning-bf03/proof-photo.png"),
+  const proof = out + "/proof-photo.png";
+  const png = fs.readFileSync(
+      fs.existsSync(proof)
+        ? proof
+        : "../artifacts/cleaning-bf03/proof-photo.png",
+    ),
     form = new FormData();
   form.set("branchId", String(f.branchId));
   form.set("workId", "694");
@@ -102,7 +110,7 @@ try {
   );
   pass("Original photos retained after rework");
   const after = supply();
-  fs.writeFileSync(dir + "rework-supply-after.txt", after);
+  fs.writeFileSync(out + "/rework-supply-after.txt", after);
   assert.equal(after, before);
   pass("All supply ledger reservations balances unchanged");
   browser = await chromium.launch({
@@ -132,7 +140,7 @@ try {
     await page.goto(`http://127.0.0.1:5173/#work?kind=${kind}&id=${id}`);
     await expect(page.getByRole("dialog")).toBeVisible();
     fs.writeFileSync(
-      dir + `rework-supervisor-${id}.txt`,
+      out + `/rework-supervisor-${id}.txt`,
       await page.locator("body").innerText(),
     );
     await expect(
@@ -150,7 +158,7 @@ try {
       )
       .toBe(true);
     await page.screenshot({
-      path: dir + `rework-supervisor-${id}.png`,
+      path: out + `/rework-supervisor-${id}.png`,
       fullPage: true,
     });
     pass("Supervisor renders photos " + id);
@@ -191,7 +199,7 @@ try {
 } catch (e) {
   results.push({ name: e.message, status: "FAIL" });
   fs.writeFileSync(
-    dir + "rework-results.json",
+    out + "/rework-results.json",
     JSON.stringify(results, null, 2),
   );
   throw e;

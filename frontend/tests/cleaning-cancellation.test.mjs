@@ -1,16 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/cleaningCancellation.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/fs018/cancellation.mjs",
-  define: { "import.meta.env": "{}" },
-});
+import { importTestModule } from "./import-test-module.mjs";
+
 const { cancellationCommand, cancelCleaning, readCancellation } =
-  await import("../.test-output/fs018/cancellation.mjs");
+  await importTestModule("src/api/dev1/cleaningCancellation.ts", {
+    define: { "import.meta.env": "{}" },
+  });
 const tag = '"0000000000000001"',
   next = '"0000000000000002"',
   key = "12c44400-7ca4-4da1-8990-8d2fc258f211";

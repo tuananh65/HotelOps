@@ -1,6 +1,7 @@
-﻿import { test, before, after } from "node:test";
+import { captureScreenshot } from "./browser-artifacts.mjs";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
@@ -20,7 +21,6 @@ before(async () => {
     headless: true,
     ...(existsSync(edge) ? { executablePath: edge } : {}),
   });
-  mkdirSync("../artifacts/design-system-v2/screenshots", { recursive: true });
 });
 after(async () => browser?.close());
 const dashboard = {
@@ -221,10 +221,11 @@ test("V2 dashboard uses API metrics and never replaces null by zero", async () =
     await expect(page.locator(".ds-readiness-heading")).toContainText(
       "12 phòng",
     );
-    await page.screenshot({
-      path: "../artifacts/design-system-v2/screenshots/dashboard-desktop.png",
-      fullPage: true,
-    });
+    await captureScreenshot(
+      page,
+      "design-system-v2/screenshots/dashboard-desktop.png",
+      { fullPage: true },
+    );
   }));
 test("P1 dashboard filters defer requests, preserve applied values and clear chips", async () =>
   fixture("/dashboard", {}, async (page, calls) => {
@@ -347,10 +348,11 @@ test("V2 tablet and mobile navigation remain usable without page overflow", asyn
         });
         await expect(dialog).toBeVisible();
         await page.keyboard.press("Escape");
-        await page.screenshot({
-          path: `../artifacts/design-system-v2/screenshots/dashboard-${width}.png`,
-          fullPage: true,
-        });
+        await captureScreenshot(
+          page,
+          `design-system-v2/screenshots/dashboard-${width}.png`,
+          { fullPage: true },
+        );
       },
       width,
     );

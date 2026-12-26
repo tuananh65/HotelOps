@@ -1,5 +1,8 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs";
+const out = browserArtifactPath("actor-lists");
+fs.mkdirSync(out, { recursive: true });
 const credentials = JSON.parse(
   fs
     .readFileSync(
@@ -40,7 +43,7 @@ async function check(name, run) {
   } catch (e) {
     results.push({ name, pass: false, error: e.message });
     await page.screenshot({
-      path: "../artifacts/actor-lists/admin-failure.png",
+      path: `${out}/admin-failure.png`,
       fullPage: true,
     });
     throw e;
@@ -141,9 +144,6 @@ try {
     },
   );
 } finally {
-  fs.writeFileSync(
-    "../artifacts/actor-lists/admin-tests.json",
-    JSON.stringify(results, null, 2),
-  );
+  fs.writeFileSync(`${out}/admin-tests.json`, JSON.stringify(results, null, 2));
   await browser.close();
 }

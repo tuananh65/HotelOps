@@ -1,12 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 const root = path.resolve(".."),
-  out = path.join(
-    root,
-    process.env.V10_VISUAL
-      ? "artifacts/actor-lists/visual"
-      : "artifacts/workday/visual",
+  out = browserArtifactPath(
+    process.env.V10_VISUAL ? "actor-lists/visual" : "workday/visual",
   );
 fs.mkdirSync(out, { recursive: true });
 const credentials = JSON.parse(

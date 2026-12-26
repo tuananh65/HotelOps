@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -8,7 +9,7 @@ const checks = [],
   errors = [];
 const origin = process.env.SUPPLY_UI_ORIGIN || "http://127.0.0.1:5174";
 assert(["127.0.0.1", "localhost"].includes(new URL(origin).hostname));
-const out = "../artifacts/supply-config-validation";
+const out = browserArtifactPath("supply-config-validation");
 fs.mkdirSync(out, { recursive: true });
 try {
   for (const branchId of [1, 2]) {

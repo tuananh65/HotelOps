@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 
 const base = process.env.UX_BASE || "http://127.0.0.1:5173";
-const out = "../.artifacts/personal-overview-layout";
+const out = browserArtifactPath("personal-overview-layout");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath:
@@ -40,6 +41,8 @@ try {
           (code) => ({ code, branchId: 1, dataScope: "OWN" }),
         ),
       };
+    else if (["supplies/allocations", "supplies/handovers", "supplies/returns"].includes(path))
+      json = [];
     else if (path === "work" && url.searchParams.get("kind") === "MAINTENANCE")
       json = {
         items: [
@@ -102,6 +105,9 @@ try {
         }),
       );
     assert.equal(result.length, 2);
+    const cards = page.locator(".personal-work-card");
+    assert.equal(await cards.getByText("Công việc do bạn tạo, được giao hoặc đang chờ nhận bàn giao").count(), 0);
+    assert.deepEqual(await cards.locator(".metric").allTextContents(), ["1", "0"]);
     for (const card of result) {
       assert.ok(card.headingAboveContent, `${width}: heading overlaps content`);
       assert.ok(

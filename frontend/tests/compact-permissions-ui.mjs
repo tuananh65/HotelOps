@@ -1,7 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 import { permissionCopy } from "../src/compact/permission-copy.ts";
+const out = browserArtifactPath("admin-ux");
+fs.mkdirSync(out, { recursive: true });
 
 const base = process.env.UX_BASE || "http://127.0.0.1:5186";
 const approval = fs.readFileSync(process.env.STAFFING_APPROVAL_FILE, "utf8");
@@ -57,7 +60,7 @@ try {
     "PASS Permission catalog hidden from dropdown and legacy direct URL falls back to visible settings",
   );
   await page.screenshot({
-    path: "../artifacts/admin-ux/permissions-1440.png",
+    path: `${out}/permissions-1440.png`,
     fullPage: true,
   });
   await expect(
@@ -96,13 +99,13 @@ try {
       ),
     );
     await page.screenshot({
-      path: `../artifacts/admin-ux/permissions-${width}.png`,
+      path: `${out}/permissions-${width}.png`,
       fullPage: true,
     });
   }
   assert.deepEqual(errors, []);
   fs.writeFileSync(
-    "../artifacts/admin-ux/permission-results.json",
+    `${out}/permission-results.json`,
     JSON.stringify(
       {
         at: new Date().toISOString(),

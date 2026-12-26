@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
@@ -41,7 +42,7 @@ const browser = await chromium.launch({
 });
 const errors = [],
   observations = [];
-const out = "../artifacts/role-cleanup";
+const out = browserArtifactPath("role-cleanup");
 fs.mkdirSync(out, { recursive: true });
 try {
   const context = await browser.newContext({

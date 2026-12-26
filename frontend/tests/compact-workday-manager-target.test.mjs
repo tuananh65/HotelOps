@@ -34,6 +34,7 @@ test(
       hasHistory: false,
       rowVersion: "staff-v1",
     };
+    let weekStart = "2026-12-07";
     const configuration = {
       departments: [{ departmentId: 32, name: "Vận hành" }],
       roles: [
@@ -111,13 +112,18 @@ test(
         if (url.pathname === "/api/v2/workday/configuration")
           return route.fulfill({ json: configuration });
         if (url.pathname === "/api/v2/workday/calendar")
-          return route.fulfill({ json: { markers: [], notice: "" } });
+          return route.fulfill({
+            json: {
+              markers: [{ date: "2027-01-01", name: "Tết Dương lịch" }],
+              notice: "",
+            },
+          });
         if (url.pathname === "/api/v2/workday")
           return route.fulfill({
             json: {
               canManage: true,
               today: "2026-12-10",
-              weekStart: "2026-12-07",
+              weekStart,
               currentMinute: 500,
               shifts: configuration.shifts,
               assignments: [
@@ -126,6 +132,7 @@ test(
                   shiftId: 41,
                   userId: 7,
                   fullName: "Quản lý lịch sử",
+                  floorPairLabel: "Chưa ghi nhận tầng phụ trách",
                   status: "PLANNED",
                   workDate: "2026-12-10",
                   rowVersion: "assignment-v1",
@@ -144,6 +151,7 @@ test(
           });
         if (url.pathname === "/api/v2/workday/candidates/batch") {
           candidateReads.push(url.searchParams.get("shiftId"));
+          const dates = url.searchParams.getAll("dates");
           return route.fulfill({
             json: {
               users: [
@@ -152,10 +160,31 @@ test(
                   fullName: "Nhân viên nhiều vai trò",
                   employeeCode: "NV08",
                   roles: ["TECH_STAFF", "OPERATION_MANAGER"],
-                  hourWarnings: [],
+                  hourWarnings: dates.length === 7
+                    ? [
+                        {
+                          period: "DAY",
+                          from: "2027-01-01",
+                          to: "2027-01-01",
+                          existingMinutes: 180,
+                          addedMinutes: 360,
+                          totalMinutes: 540,
+                          limitMinutes: 480,
+                        },
+                        {
+                          period: "WEEK",
+                          from: "2026-12-28",
+                          to: "2027-01-03",
+                          existingMinutes: 180,
+                          addedMinutes: 2520,
+                          totalMinutes: 2700,
+                          limitMinutes: 2400,
+                        },
+                      ]
+                    : [],
                 },
               ],
-              slots: [{ workDate: "2026-12-10", remaining: 3 }],
+              slots: dates.map((workDate) => ({ workDate, remaining: 3 })),
             },
           });
         }
@@ -224,6 +253,7 @@ test(
       await page.getByRole("button", { name: /Quản lý lịch sử/ }).click();
       dialog = page.getByRole("dialog");
       await expect(dialog).toContainText("Quản lý lịch sử");
+      await expect(dialog).not.toContainText("Cặp tầng phụ trách");
       await expect(dialog.locator(".history")).toContainText(/Phân ca.*Hệ thống/);
       await expect(
         dialog.getByRole("button", { name: "Hủy phân công" }),
@@ -258,6 +288,53 @@ test(
         new URL(page.url()).hash,
         "#configuration?tab=shifts&branch=27&date=2026-12-10&audience=32%3A92",
       );
+      const legacy = {
+        ...staffShift,
+        shiftId: 43,
+        startMinute: 960,
+        endMinute: 1320,
+        rowVersion: "staff-v2",
+      };
+      weekStart = "2026-12-28";
+      configuration.shifts.push(legacy);
+      await open(false);
+      await page.locator(".workday-audience select").selectOption("32:92");
+      await expect(page.getByText(/trùng tên với/)).toHaveCount(0);
+      await page
+        .getByRole("button", {
+          name: "Phân Ca kỹ thuật (16:00–22:00) ngày 2026-12-28",
+          exact: true,
+        })
+        .click();
+      dialog = page.getByRole("dialog").first();
+      await dialog.getByLabel("Phạm vi phân ca").selectOption("week");
+      await expect(
+        dialog.getByText("Tết Dương lịch", { exact: true }),
+      ).toHaveCount(1);
+      await dialog
+        .getByLabel("Nhân viên nhiều vai trò · NV08", { exact: true })
+        .check();
+      const warning = page.getByRole("dialog", { name: "Cảnh báo vượt giờ" });
+      await expect(warning).toContainText("Ngày 01/01/2027");
+      await expect(warning).toContainText("Tuần 28/12/2026 – 03/01/2027");
+      assert.equal(candidateReads.at(-1), "43");
+      legacy.startMinute = 900;
+      await open(false);
+      await page.locator(".workday-audience select").selectOption("32:92");
+      await expect(
+        page.getByText(/08:00–16:00.*trùng.*15:00–22:00/),
+      ).toBeVisible();
+      await open(true);
+      await expect(page.getByText(/trùng tên với/)).toBeVisible();
+      weekStart = "2026-12-07";
+      for (const roleCode of ["RECEPTION", "HK_STAFF"]) {
+        managerShift.roleCode = roleCode;
+        await open(false);
+        await page.locator(".workday-audience select").selectOption("32:91");
+        await page.getByRole("button", { name: /Quản lý lịch sử/ }).click();
+        const floorPair = page.getByRole("dialog").getByText(/Cặp tầng phụ trách/);
+        await expect(floorPair).toHaveCount(roleCode === "HK_STAFF" ? 1 : 0);
+      }
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();

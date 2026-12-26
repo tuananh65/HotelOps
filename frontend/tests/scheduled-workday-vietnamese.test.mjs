@@ -1,6 +1,7 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 const bundle = await build({
@@ -133,9 +134,7 @@ test("Lan auto-loads her branch, today's shifts and Vietnamese layout without ex
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         );
-        mkdirSync("../artifacts/scheduled-workday-ui", { recursive: true });
-        await p.screenshot({
-          path: `../artifacts/scheduled-workday-ui/lan-${width}.png`,
+        await captureScreenshot(p, `scheduled-workday-ui/lan-${width}.png`, {
           fullPage: true,
         });
       },

@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -14,7 +15,7 @@ const work = Number(process.env.LEAD_TEST_WORK),
   review = Number(process.env.LEAD_TEST_REVIEW),
   tech = Number(process.env.LEAD_TEST_TECH),
   asset = Number(process.env.LEAD_TEST_ASSET);
-const out = "../artifacts/maintenance-lead";
+const out = browserArtifactPath("maintenance-lead");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath:

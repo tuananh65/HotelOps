@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
 const base = process.env.BASE_URL || "https://127.0.0.1:5082";
-const out = "../artifacts/alert-modal";
+const out = browserArtifactPath("alert-modal");
 fs.mkdirSync(out, { recursive: true });
 const profile = {
   user: { fields: { userId: 1, fullName: "Lễ tân kiểm thử" } },

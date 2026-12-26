@@ -1,41 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
-import ts from "typescript";
-const cache = path.resolve("node_modules/.cache/fe05-fast017");
-fs.mkdirSync(cache, { recursive: true });
-function compile(p, name, replace = (s) => s) {
-  const code = ts.transpileModule(fs.readFileSync(p, "utf8"), {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-    },
-  }).outputText;
-  fs.writeFileSync(path.join(cache, name), replace(code));
-  return pathToFileURL(path.join(cache, name)).href;
-}
-compile("src/api/dev1/client.ts", "transport.mjs", (s) =>
-  s.replaceAll("import.meta.env", "({})"),
-);
-compile(
-  "src/features/inspectionReinspection/candidateClient.ts",
-  "reinspection.mjs",
-  (s) => s.replace("../../api/dev1/client", "./transport.mjs"),
-);
-const { InspectionAssignmentClient } = await import(
-  compile(
-    "src/features/inspectionAssignment/client.ts",
-    "assignment.mjs",
-    (s) =>
-      s
-        .replace("../../api/dev1/client", "./transport.mjs")
-        .replace(
-          "../inspectionReinspection/candidateClient",
-          "./reinspection.mjs",
-        ),
-  )
+import { importTestModule } from "./import-test-module.mjs";
+
+const { InspectionAssignmentClient } = await importTestModule(
+  "src/features/inspectionAssignment/client.ts",
+  { define: { "import.meta.env": "{}" } },
 );
 const api = new InspectionAssignmentClient();
 const operationId = "20261111-0000-4000-8000-000000000019";
@@ -271,8 +240,8 @@ for (const value of [
     },
   );
 
-const { parseAssignmentContext } = await import(
-  compile("src/features/inspectionAssignment/navigation.ts", "navigation.mjs")
+const { parseAssignmentContext } = await importTestModule(
+  "src/features/inspectionAssignment/navigation.ts",
 );
 for (const search of [
   "",

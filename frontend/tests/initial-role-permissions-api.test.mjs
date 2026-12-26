@@ -1,17 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-import { mkdir } from "node:fs/promises";
-await mkdir(".test-output/initial-grants", { recursive: true });
-await build({
-  entryPoints: ["src/roles/initialRolePermissionsApi.ts"],
-  bundle: true,
-  format: "esm",
-  platform: "node",
-  outdir: ".test-output/initial-grants",
-});
-const { createInitialRolePermissionsApi } =
-  await import("../.test-output/initial-grants/initialRolePermissionsApi.js");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { createInitialRolePermissionsApi } = await importTestModule(
+  "src/roles/initialRolePermissionsApi.ts",
+);
 const grant = { permissionId: 10, dataScope: "BRANCH" };
 const token = { headerName: "X-CSRF-TOKEN", csrfToken: "SYNTHETIC-TOKEN" };
 const success = { contractVersion: 1, roleId: 7, grants: [grant] };

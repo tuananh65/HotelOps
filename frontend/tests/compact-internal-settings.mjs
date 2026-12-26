@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 const base = process.env.UX_BASE || "https://127.0.0.1:5082";
@@ -192,7 +193,9 @@ try {
     "aria-label",
     "Cấu hình nội bộ",
   );
-  await page.screenshot({ path: "../artifacts/internal-settings-desktop.png" });
+  await page.screenshot({
+    path: browserArtifactPath("internal-settings-desktop.png"),
+  });
   role = "HK_STAFF";
   await page.reload();
   await expect(
@@ -208,7 +211,7 @@ try {
       console.log("ERRORS", errors);
       console.log((await p.locator("body").innerText()).slice(-6000));
       await p.screenshot({
-        path: "../artifacts/internal-settings-failure.png",
+        path: browserArtifactPath("internal-settings-failure.png"),
       });
     }
   throw e;

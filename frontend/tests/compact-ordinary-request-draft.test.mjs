@@ -106,12 +106,31 @@ test("ordinary request restores eligible fields after reload and clears the draf
           ? route.fulfill({ status: 400, json: { title: "INVALID_REQUEST" } })
           : route.fulfill({ json: { fields: { workId: 42 } } });
       }
-      if (path.endsWith("/requests/types")) return route.fulfill({ json: [] });
+      if (path.endsWith("/work/42"))
+        return route.fulfill({
+          json: {
+            work: {
+              fields: {
+                ...submissions.at(-1),
+                workId: 42,
+                createdBy: userId,
+                status: "DRAFT",
+              },
+            },
+            assignments: [],
+            events: [],
+          },
+        });
+      if (path.endsWith("/work/42/related") || path.endsWith("/requests/types"))
+        return route.fulfill({ json: [] });
       return route.fulfill({ json: { items: [], total: 0 } });
     });
 
     const field = (name) => page.locator(`dialog [name="${name}"]`);
-    const submit = page.getByRole("button", { name: "Tạo công việc" });
+    const saveDraft = page.getByRole("button", {
+      name: "Lưu đơn nháp",
+      exact: true,
+    });
     const close = page.getByRole("button", { name: "Đóng", exact: true });
     const values = {
       categoryId: "8",
@@ -179,13 +198,16 @@ test("ordinary request restores eligible fields after reload and clears the draf
     active = true;
     await page.reload();
     await field("requestRecipient").selectOption("user:11");
-    await submit.click();
+    await saveDraft.click();
     await expect(page.getByRole("alert")).toBeVisible();
     await page.reload();
     await expect(field("title")).toHaveValue(values.title);
     await expect(field("requestRecipient")).toHaveValue("user:11");
-    await submit.click();
+    await saveDraft.click();
     await expect(field("title")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Gửi đơn", exact: true }),
+    ).toBeEnabled();
     assert.equal(submissions[1].assigneeUserId, 11);
     assert.equal(submissions[1].dueAt, "2030-06-30T16:59:00.000Z");
     await page.reload();

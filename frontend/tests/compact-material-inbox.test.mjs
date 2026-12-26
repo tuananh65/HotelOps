@@ -85,10 +85,12 @@ test(
         permissions = grants,
         role = "STOREKEEPER",
         documentList = false,
+        requestHash,
         canApprove = false,
         canApproveAndIssue = false,
         detailBranchId,
         hasLines = true,
+        requestLine = { lineId: 5, itemId: 8, requestedQty: 3, conversionFactor: 1 },
         issueError,
         includeWorkflow = true,
         workflowRows = includeWorkflow ? [workflow] : [],
@@ -173,6 +175,13 @@ test(
                   row.title.includes(url.searchParams.get("search"))),
             );
             json = { items: rows, total: rows.length, page: 1, pageSize: 100 };
+          } else if (path === "requests/51" || path === "work/51") {
+            const request = workflowRows.find(row => row.workId === 51);
+            json = path === "requests/51"
+              ? { request, items: [], actions: ["claim"], history: [] }
+              : { work: { fields: { ...request, kind: "INTERNAL_REQUEST" } }, assignments: [], events: [] };
+          } else if (path === "work/51/related") {
+            json = [];
           } else if (path === "work" && url.searchParams.get("kind") === "INTERNAL_REQUEST") {
             const items = workflowRows.map(row => ({ fields: { ...row, kind: "INTERNAL_REQUEST" } }));
             json = { items, total: items.length, page: 1, pageSize: 100 };
@@ -209,9 +218,8 @@ test(
               "detail resolves the document id, not its source work id",
             );
             const issued = row.status === "FULLY_ISSUED";
-            const lines = hasLines
-              ? [{ lineId: 5, itemId: 8, requestedQty: 3, conversionFactor: 1 }]
-              : [];
+            const lines = hasLines ? [requestLine] : [];
+            const approved = issued || row.status === "APPROVED" ? 3 : null;
             json = {
               document: resource({
                 ...row,
@@ -237,14 +245,14 @@ test(
               transfer: null,
               lines: lines.map((line) => ({
                 type: "InventoryDocumentLine",
-                fields: { ...line, approvedQty: issued || row.status === "APPROVED" ? 3 : null },
+                fields: { ...line, approvedQty: approved },
               })),
-              fulfillment: lines.map(({ lineId }) => ({
+              fulfillment: lines.map(({ lineId, conversionFactor }) => ({
                 type: "VMaterialFulfillment",
                 fields: {
                   lineId,
-                  issuedBaseQty: issued ? 3 : 0,
-                  missingBaseQty: issued ? 0 : 3,
+                  issuedBaseQty: issued ? 3 * conversionFactor : 0,
+                  missingBaseQty: issued ? 0 : (approved ?? 0) * conversionFactor,
                 },
               })),
               events: [],
@@ -286,10 +294,10 @@ test(
           }
           await route.fulfill({ json }).catch(() => {});
         });
-        const hash = documentList ? "#documents?kind=MATERIAL_REQUEST" : "#requests?tab=inbox";
+        const hash = requestHash || (documentList ? "#documents?kind=MATERIAL_REQUEST" : "#requests?tab=inbox");
         await page.goto("https://material-inbox.test/" + hash);
         await page.addScriptTag({ content: result.outputFiles[0].text });
-        await expect(
+        if (!requestHash) await expect(
           documentList ? page.getByLabel("Tìm yêu cầu vật tư") : page.getByRole("navigation", { name: "Trạng thái xử lý" }),
         ).toBeVisible();
         return { page, state, calls, errors, unexpected };
@@ -307,6 +315,24 @@ test(
       const writes = (calls) => calls.filter((call) => call.method !== "GET");
       const decisions = (drawer) =>
         drawer.getByRole("button", { name: /^(Duyệt|Từ chối)/i });
+
+      await t.test("pending maintenance request shows its original quantity before approval", async () => {
+        const request = document(79);
+        const { page, calls, errors } = await open({
+          documents: [request],
+          requestLine: { lineId: 7, itemId: 8, requestedQty: null, actualQty: 5, conversionFactor: 12 },
+        });
+        try {
+          await row(page, request.documentNo).getByRole("button", { name: "Chi tiết", exact: true }).click();
+          const drawer = page.locator("dialog.inventory-document");
+          await expect(drawer.locator('td[data-label="Số lượng"]')).toHaveText("5");
+          await expect(drawer.getByRole("cell", { name: "0 / 5" })).toBeVisible();
+          assert.deepEqual(writes(calls), []);
+          assert.deepEqual(errors, []);
+        } finally {
+          await page.close();
+        }
+      });
 
       for (const { action, issueError, expected } of [
         { action: "approve-and-issue", expected: /đã cấp đủ/i },
@@ -450,7 +476,13 @@ test(
         [
           "an approved request on the staff screen",
           document(88, "APPROVED", { createdBy: 11 }),
-          { role: "HK_STAFF", permissions: ["MR_VIEW", "MR_CREATE"], canApprove: false, canApproveAndIssue: false },
+          {
+            role: "HK_STAFF",
+            permissions: ["MR_VIEW", "MR_CREATE"],
+            canApprove: false,
+            canApproveAndIssue: false,
+            requestLine: { lineId: 5, itemId: 8, requestedQty: 5, conversionFactor: 12 },
+          },
         ],
         ["no lines", document(85), { hasLines: false }],
         ["another branch", document(86), { detailBranchId: 2 }],
@@ -498,7 +530,7 @@ test(
               await expect(drawer.getByRole("columnheader").first()).toBeVisible();
               await expect(drawer.getByRole("table")).toHaveCSS("display", "table");
               assert.ok(await drawer.locator(".table-scroll").evaluate(el => el.scrollWidth <= el.clientWidth));
-              await expect(drawer.locator("td")).toHaveText(["Bóng đèn", "3", "0", "3"]);
+              await expect(drawer.locator("td")).toHaveText(["Bóng đèn", approved ? "5" : "3", "0", "3"]);
             }
             await expect(decisions(drawer)).toHaveCount(0);
             assert.deepEqual(writes(calls), []);
@@ -574,6 +606,30 @@ test(
           await expect(page.locator(".pager")).toContainText("1–1 / 1");
           assert.deepEqual(errors, []);
         } finally { await page.close(); }
+      });
+
+      await t.test("old linen notification links cannot open the work or request dialog", async () => {
+        const submission = [{ purpose: "LINEN", resource: "work", id: 51, documentId: 62 }];
+        for (const [requestHash, path] of [
+          ["#requests?tab=inbox&id=51", "requests/51"],
+          ["#requests?tab=ordinary&id=51&legacy=1", "work/51"],
+        ]) {
+          const { page, calls, errors } = await open({
+            requestHash, documents: [document(62, "PENDING_APPROVAL", { submission })],
+            workflowRows: [{
+              workId: 51, branchId: 1, createdBy: 21, requestType: "GENERAL_INTERNAL_REQUEST",
+              title: "Yêu cầu đồ vải — phối hợp bàn giao", status: "PENDING_ACCEPTANCE", structured: false,
+            }],
+          });
+          try {
+            await expect.poll(() => calls.some(call => call.path === path)).toBe(true);
+            await expect.poll(() => calls.some(call => call.path === "documents")).toBe(true);
+            await expect(page.getByRole("dialog")).toHaveCount(0);
+            await expect(page.getByRole("button", { name: "Nhận việc" })).toHaveCount(0);
+            assert.deepEqual(writes(calls), []);
+            assert.deepEqual(errors, []);
+          } finally { await page.close(); }
+        }
       });
 
       await t.test("legacy submission hides only linked linen work and opens the second document on mobile", async () => {

@@ -1,16 +1,11 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/cleaningAssignment.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/fs006/assignment.mjs",
-  define: { "import.meta.env": "{}" },
-});
-const { readAssignmentPlan, buildAssignmentDraft } =
-  await import("../.test-output/fs006/assignment.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { readAssignmentPlan, buildAssignmentDraft } = await importTestModule(
+  "src/api/dev1/cleaningAssignment.ts",
+  { define: { "import.meta.env": "{}" } },
+);
 const plan = {
   task: {
     id: 12,

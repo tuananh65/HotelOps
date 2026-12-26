@@ -1,7 +1,8 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
-const out = "../artifacts/reception-access-ui";
+const out = browserArtifactPath("reception-access-ui");
 fs.mkdirSync(out, { recursive: true });
 const profile = {
   user: { fields: { userId: 7, fullName: "Lễ tân kiểm thử" } },

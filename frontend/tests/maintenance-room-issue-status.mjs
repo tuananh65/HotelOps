@@ -58,6 +58,7 @@ try {
     else if (path === "work/2/related") json = [];
     else if (path === "work/room-issues/1")
       json = {
+        canReadWorkflow: true,
         work: {
           fields: {
             workId: 1,
@@ -97,7 +98,7 @@ try {
   const drawer = page.locator("dialog.room-drawer");
   await page.goto("http://127.0.0.1:5173/#work?kind=INCIDENT&id=1");
   await expect(
-    drawer.getByText(/Yêu cầu đang chờ giám sát buồng phòng xử lý/),
+    drawer.getByText("Sự cố đang chờ giám sát buồng phòng xử lý."),
   ).toBeVisible();
   await expect(
     drawer.getByText(/Dữ liệu đã thay đổi hoặc đang được sử dụng/),

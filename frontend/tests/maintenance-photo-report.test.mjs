@@ -1,45 +1,41 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/compact/cleaning-completion-report.tsx"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  jsx: "automatic",
-  external: ["react/jsx-runtime", "lucide-react"],
-  outfile: ".test-output/maintenance-photo-report.mjs",
-  plugins: [
-    {
-      name: "component-harness",
-      setup(b) {
-        b.onResolve({ filter: /^react$/ }, () => ({
-          path: "react",
-          namespace: "test",
-        }));
-        b.onResolve({ filter: /^\.\/api$/ }, () => ({
-          path: "api",
-          namespace: "test",
-        }));
-        b.onResolve({ filter: /^\.\/ui$/ }, () => ({
-          path: "ui",
-          namespace: "test",
-        }));
-        b.onLoad({ filter: /.*/, namespace: "test" }, ({ path }) => ({
-          contents:
-            path === "react"
-              ? 'export { Fragment } from "react/jsx-runtime"; export const useRef=x=>({current:x}), useState=x=>[x,()=>{}], useEffect=()=>{};'
-              : path === "api"
-                ? 'export const api=(...args)=>globalThis.photoHarness.api(...args), action=(rowVersion,body)=>({rowVersion,...body}), message=e=>e.message, fields=x=>x||[], sessionToken=()=>"", timestamp=x=>x; export class ApiError extends Error {}'
-                : "export const ConfirmationActions=()=>null, State=()=>null, useQuery=()=>({}), personName=(name,id)=>name || ('#'+id);",
-        }));
+import { importTestModule } from "./import-test-module.mjs";
+
+const { default: Report, CleaningReportHistory } = await importTestModule(
+  "src/compact/cleaning-completion-report.tsx",
+  {
+    jsx: "automatic",
+    plugins: [
+      {
+        name: "component-harness",
+        setup(b) {
+          b.onResolve({ filter: /^react$/ }, () => ({
+            path: "react",
+            namespace: "test",
+          }));
+          b.onResolve({ filter: /^\.\/api$/ }, () => ({
+            path: "api",
+            namespace: "test",
+          }));
+          b.onResolve({ filter: /^\.\/ui$/ }, () => ({
+            path: "ui",
+            namespace: "test",
+          }));
+          b.onLoad({ filter: /.*/, namespace: "test" }, ({ path }) => ({
+            contents:
+              path === "react"
+                ? 'export { Fragment } from "react/jsx-runtime"; export const useRef=x=>({current:x}), useState=x=>[x,()=>{}], useEffect=()=>{};'
+                : path === "api"
+                  ? 'export const api=(...args)=>globalThis.photoHarness.api(...args), action=(rowVersion,body)=>({rowVersion,...body}), message=e=>e.message, fields=x=>x||[], sessionToken=()=>"", timestamp=x=>x; export class ApiError extends Error {}'
+                  : "export const ConfirmationActions=()=>null, State=()=>null, useQuery=()=>({}), personName=(name,id)=>name || ('#'+id);",
+          }));
+        },
       },
-    },
-  ],
-});
-const { default: Report, CleaningReportHistory } =
-  await import("../.test-output/maintenance-photo-report.mjs");
+    ],
+  },
+);
 function nodes(root) {
   return !root || typeof root !== "object"
     ? []
@@ -48,6 +44,7 @@ function nodes(root) {
 test("unsuccessful maintenance history binds photos to the persisted outcome event", () => {
   const tree = CleaningReportHistory({
     detail: {
+      work: { fields: { kind: "MAINTENANCE" } },
       attachments: [
         { attachmentId: 81, mimeType: "image/png", originalName: "repair.png" },
       ],
@@ -69,6 +66,11 @@ test("unsuccessful maintenance history binds photos to the persisted outcome eve
     "the outcome must render as a report rather than an unbound historical photo",
   );
   assert.ok(nodes(report).some((n) => n.props?.file?.attachmentId === 81));
+  assert.ok(
+    !nodes(report).some(
+      (n) => n.props?.children === "Báo cáo này chưa ghi checklist vật tư.",
+    ),
+  );
 });
 async function run(
   outcome,
@@ -170,7 +172,10 @@ test("retry reuses uploaded IDs and operation key instead of uploading duplicate
 });
 test("housekeeping cannot reach photo upload or submit without its material checklist", async () => {
   const { calls, saved, tree } = await run(undefined);
-  assert.equal(nodes(tree).some(n => n.type === "input" && n.props.multiple), false);
+  assert.equal(
+    nodes(tree).some((n) => n.type === "input" && n.props.multiple),
+    false,
+  );
   assert.equal(saved, 0);
   assert.equal(calls.length, 0);
 });

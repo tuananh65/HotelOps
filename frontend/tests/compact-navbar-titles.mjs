@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -5,7 +6,7 @@ import { permissionCopy } from "../src/compact/permission-copy.ts";
 
 // UI-only fixtures: every API request is intercepted; no login or DB writes.
 const base = process.env.UX_BASE || "http://127.0.0.1:5186";
-const out = "../artifacts/navbar-page-titles";
+const out = browserArtifactPath("navbar-page-titles");
 fs.mkdirSync(out, { recursive: true });
 const hotel = { branchId: 1, name: "Khách sạn Bùi Viện", isActive: true };
 const profile = {

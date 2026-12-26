@@ -1,7 +1,8 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
-const out = "../artifacts/production-261124-room-alerts";
+const out = browserArtifactPath("production-261124-room-alerts");
 const browser = await chromium.launch({
   executablePath:
     "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",

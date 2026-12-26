@@ -1,16 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/turnoverHistory.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/fs017/history.mjs",
-  define: { "import.meta.env": "{}" },
-});
-const { listTurnovers, readTurnover } =
-  await import("../.test-output/fs017/history.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { listTurnovers, readTurnover } = await importTestModule(
+  "src/api/dev1/turnoverHistory.ts",
+  { define: { "import.meta.env": "{}" } },
+);
 const coverage = {
   cleaning: "PERSISTED_SOURCE",
   inspection: "NOT_ACCEPTED",

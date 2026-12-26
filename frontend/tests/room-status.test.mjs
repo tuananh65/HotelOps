@@ -1,17 +1,12 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
+import { importTestModule } from "./import-test-module.mjs";
 import { room, board, detail, history } from "./room-status-fixtures.mjs";
-await build({
-  entryPoints: ["src/api/dev1/roomBoard.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/fe03/board.mjs",
-  define: { "import.meta.env": "{}" },
-});
+
 const { listRoomBoard, readRoomDetail, readRoomHistory, roomBoardError } =
-  await import("../.test-output/fe03/board.mjs");
+  await importTestModule("src/api/dev1/roomBoard.ts", {
+    define: { "import.meta.env": "{}" },
+  });
 const query = () => new URLSearchParams({ branchId: "7" });
 test("scoped filters, cookies, GET and cancellation; untrusted extra params omitted", async () => {
   const abort = new AbortController();

@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 
@@ -38,9 +38,6 @@ before(async () => {
     executablePath:
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     headless: true,
-  });
-  mkdirSync("../artifacts/mai-tran-access-review/screenshots", {
-    recursive: true,
   });
 });
 after(async () => browser?.close());
@@ -299,10 +296,11 @@ test("inspection menu entry selects authorized branch and reaches existing assig
         () => document.documentElement.scrollWidth <= innerWidth + 1,
       ),
     );
-    await p.screenshot({
-      path: "../artifacts/mai-tran-access-review/screenshots/inspection-mobile.png",
-      fullPage: true,
-    });
+    await captureScreenshot(
+      p,
+      "mai-tran-access-review/screenshots/inspection-mobile.png",
+      { fullPage: true },
+    );
   }));
 test("denied assignment entry has no task links or queue request", async () =>
   fixture("/inspections/assignment", { denied: true }, async (p, calls) => {

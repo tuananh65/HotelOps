@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
 // UI fixtures only. SQL-backed workflow/RBAC checks run in Test-Backend -HousekeepingSupervisor.
-const out = "../artifacts/housekeeping-supervisor";
+const out = browserArtifactPath("housekeeping-supervisor");
 fs.mkdirSync(out, { recursive: true });
 const grants =
   "ATTENDANCE_RECORD CHECKLIST_MANAGE CLEANING_ASSIGN CLEANING_VIEW DASHBOARD_VIEW DEFECT_RESOLVE INCIDENT_CREATE INCIDENT_VIEW INSPECTION_PERFORM INSPECTION_VIEW ROOM_VIEW".split(

@@ -1,21 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: [
-    "src/features/inspectionChecklists/api.ts",
-    "src/features/inspectionChecklists/collection.ts",
-  ],
-  outdir: ".test-output/fe05-collection",
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outExtension: { ".js": ".mjs" },
-});
-const { createChecklistApi, ChecklistApiError } =
-  await import("../.test-output/fe05-collection/api.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { createChecklistApi, ChecklistApiError } = await importTestModule(
+  "src/features/inspectionChecklists/api.ts",
+);
 const { defaultCollectionQuery, collectionParams, collectionQuery } =
-  await import("../.test-output/fe05-collection/collection.mjs");
+  await importTestModule("src/features/inspectionChecklists/collection.ts");
 const version = {
   id: 10,
   number: 1,

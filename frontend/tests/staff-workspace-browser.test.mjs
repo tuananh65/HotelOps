@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { build } from "esbuild";
 
@@ -49,9 +49,6 @@ before(async () => {
     executablePath:
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     headless: true,
-  });
-  mkdirSync("../artifacts/staff-workspace-fix/screenshots", {
-    recursive: true,
   });
 });
 after(async () => browser?.close());
@@ -115,8 +112,7 @@ test("tasks auto-load own branch without raw branch ID or unauthorized creation"
       calls.some((c) => c.url.startsWith("/api/branches/1/operational-tasks?")),
     );
     assert(!calls.some((c) => c.method === "POST"));
-    await p.screenshot({
-      path: "../artifacts/staff-workspace-fix/screenshots/tasks.png",
+    await captureScreenshot(p, "staff-workspace-fix/screenshots/tasks.png", {
       fullPage: true,
     });
   }));
@@ -141,8 +137,7 @@ test("history displays names, Vietnam time and clears rows after denied refresh"
       .waitFor();
     assert.match(await p.locator("tbody").innerText(), /Kỹ thuật/);
     assert.match(await p.locator("tbody").innerText(), /14:00/);
-    await p.screenshot({
-      path: "../artifacts/staff-workspace-fix/screenshots/history.png",
+    await captureScreenshot(p, "staff-workspace-fix/screenshots/history.png", {
       fullPage: true,
     });
     await p.evaluate(() => (window.scenario.revoked = true));
@@ -172,8 +167,7 @@ test("intake uses assigned branch and named room, sends correct IDs and UTC time
       .getByLabel("Thời hạn mong muốn (UTC+7)", { exact: true })
       .fill("2099-01-01T14:00");
     await p.getByLabel("Vị trí (không bắt buộc)").selectOption("room:2");
-    await p.screenshot({
-      path: "../artifacts/staff-workspace-fix/screenshots/intake.png",
+    await captureScreenshot(p, "staff-workspace-fix/screenshots/intake.png", {
       fullPage: true,
     });
     await p.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click();
@@ -234,10 +228,11 @@ test("mobile form fits viewport", () =>
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      await p.screenshot({
-        path: "../artifacts/staff-workspace-fix/screenshots/intake-mobile.png",
-        fullPage: true,
-      });
+      await captureScreenshot(
+        p,
+        "staff-workspace-fix/screenshots/intake-mobile.png",
+        { fullPage: true },
+      );
     },
     390,
   ));

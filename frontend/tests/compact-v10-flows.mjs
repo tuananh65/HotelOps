@@ -1,8 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs";
 const base = "http://127.0.0.1:5179",
   apiBase = "http://127.0.0.1:5770/api/v2",
-  out = "../artifacts/actor-lists";
+  out = browserArtifactPath("actor-lists");
+fs.mkdirSync(out, { recursive: true });
 const creds = JSON.parse(
   fs
     .readFileSync(

@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
 const base = process.env.UX_BASE || "https://127.0.0.1:5082";
-const out = "../artifacts/personal-workday-days";
+const out = browserArtifactPath("personal-workday-days");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath:

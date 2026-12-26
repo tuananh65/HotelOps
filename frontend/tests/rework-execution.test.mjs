@@ -1,16 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
-await build({
-  entryPoints: ["src/api/dev1/reworkExecution.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: ".test-output/fs016/rework.mjs",
-  define: { "import.meta.env": "{}" },
-});
-const { readRework, mutateRework } =
-  await import("../.test-output/fs016/rework.mjs");
+import { importTestModule } from "./import-test-module.mjs";
+
+const { readRework, mutateRework } = await importTestModule(
+  "src/api/dev1/reworkExecution.ts",
+  { define: { "import.meta.env": "{}" } },
+);
 
 test("canonical mutation cannot cross a changed session during CSRF bootstrap", async () => {
   let current = true;

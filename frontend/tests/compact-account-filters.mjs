@@ -1,10 +1,11 @@
 // Live API/browser checks; back up SQL before running (login writes a session).
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { chromium, expect as baseExpect } from "@playwright/test";
 const expect = baseExpect.configure({ timeout: 30000 });
 const base = process.env.UX_BASE || "http://127.0.0.1:5186";
-const out = "../artifacts/account-filters";
+const out = browserArtifactPath("account-filters");
 fs.mkdirSync(out, { recursive: true });
 const approval = fs.readFileSync(process.env.STAFFING_APPROVAL_FILE, "utf8");
 const password = approval
@@ -107,7 +108,10 @@ try {
     async () => {
       const sql = JSON.parse(
         fs
-          .readFileSync(out + "/sql-directory.json", "utf8")
+          .readFileSync(
+            "../artifacts/account-filters/sql-directory.json",
+            "utf8",
+          )
           .replace(/^\uFEFF/, ""),
       );
       assert.equal(users.length, sql.length);

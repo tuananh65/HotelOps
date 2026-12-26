@@ -1,6 +1,9 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
+const out = browserArtifactPath("workday-role-validation");
+fs.mkdirSync(out, { recursive: true });
 const origin = process.env.WORKDAY_UI_ORIGIN || "http://127.0.0.1:5174";
 assert(["127.0.0.1", "localhost"].includes(new URL(origin).hostname));
 const browser = await chromium.launch({ channel: "msedge", headless: true });
@@ -188,15 +191,14 @@ try {
           `Reception ${width}: outside hidden, working shown, direct URL denied`,
         );
       }
-      fs.mkdirSync("../artifacts/workday-role-validation", { recursive: true });
       await page.screenshot({
-        path: `../artifacts/workday-role-validation/${role}-${width}.png`,
+        path: `${out}/${role}-${width}.png`,
       });
       await context.close();
     }
   assert.deepEqual(errors, []);
   fs.writeFileSync(
-    "../artifacts/workday-role-validation/browser-results.json",
+    `${out}/browser-results.json`,
     JSON.stringify({ origin, checks, errors }, null, 2),
   );
   console.log("PASS " + checks.join("; "));

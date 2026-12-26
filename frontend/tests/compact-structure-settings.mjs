@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
 const base = process.env.UX_BASE || "http://127.0.0.1:5186";
-const out = "../artifacts/structure-settings";
+const out = browserArtifactPath("structure-settings");
 fs.mkdirSync(out, { recursive: true });
 const branches = [
   { branchId: 1, name: "Khách sạn Bùi Viện", isActive: true },

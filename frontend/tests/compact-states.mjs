@@ -1,6 +1,7 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs";
-const out = "../artifacts/workday/states";
+const out = browserArtifactPath("workday/states");
 fs.mkdirSync(out, { recursive: true });
 const credentials = JSON.parse(
   fs

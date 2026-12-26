@@ -1,6 +1,7 @@
-﻿import { test, before, after } from "node:test";
+import { captureScreenshot } from "./browser-artifacts.mjs";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
@@ -34,7 +35,6 @@ createRoot(document.getElementById('root')).render(<AuthProvider><BrowserRouter>
 });
 let browser;
 before(async () => {
-  mkdirSync("../artifacts/ui-p1/screenshots", { recursive: true });
   const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
   browser = await chromium.launch({
     headless: true,
@@ -251,10 +251,11 @@ for (const width of [390, 800])
       async (page) => {
         const dialog = await fillItem(page),
           box = await dialog.boundingBox();
-        await page.screenshot({
-          path: "../artifacts/ui-p1/screenshots/item-modal-" + width + ".png",
-          fullPage: true,
-        });
+        await captureScreenshot(
+          page,
+          "ui-p1/screenshots/item-modal-" + width + ".png",
+          { fullPage: true },
+        );
         assert.ok(box.x >= 0 && box.x + box.width <= width);
         assert.ok(
           await dialog

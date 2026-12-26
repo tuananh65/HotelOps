@@ -194,7 +194,7 @@ test(
                 endMinute: 900,
               },
             ],
-            pendingReconciliations: [],
+            pendingReconciliations: state.pendingReconciliations ?? [],
           };
         else if (path === "supplies/returns") {
           json = [{ returnId: 101, itemName: "Khăn tắm", employee: "Mai", quantity: 3,
@@ -301,6 +301,7 @@ test(
           json = { balanceId: 71, alreadyApplied: false };
         } else if (path === "workday/assignments/501/end") {
           state.active = null;
+          state.pendingReconciliations = [{ assignmentId: 501, name: "Ca sáng" }];
           json = { fields: { assignmentId: 501, status: "ENDED" } };
         } else {
           unexpected.push(path);
@@ -406,6 +407,10 @@ test(
             assert.deepEqual(uses[0].body, uses[1].body);
             assert.equal(uses[0].body.quantity, 3);
             assert.equal(uses[0].body.rowVersion, rowVersion);
+            const remaining = state.rows[0];
+            remaining.reusableItems.push({
+              positionId: 82, code: "LIN-SHEET", name: "Ga giường", status: "DIRTY", quantity: 2,
+            });
             await page
               .getByRole("button", { name: "Kết thúc ca", exact: true })
               .click();
@@ -419,6 +424,25 @@ test(
             await ending
               .getByRole("button", { name: "Xác nhận", exact: true })
               .click();
+            const pending = holdings.getByRole("table", { name: "Vật tư chờ trả · Ca sáng" });
+            const pendingSoap = pending.getByRole("row").filter({ hasText: "Dung dịch vệ sinh" });
+            await expect(pendingSoap.getByRole("cell").last()).toHaveText("4");
+            await expect(pending.getByText("Cây lau sàn")).toBeVisible();
+            await expect(holdings.getByRole("button")).toHaveText(["Tải lại số dư"]);
+            await expect(pending.getByRole("row")).toHaveCount(4);
+            assert.deepEqual(calls.filter(call => call.path === "supplies/allocations").at(-1).query,
+              { branchId: "1", userId: "11", assignmentId: "501" });
+            remaining.items[0].remaining = 1;
+            remaining.reusableItems[0].quantity = 0;
+            await page.setViewportSize({ width: 390, height: 844 });
+            await holdings.getByRole("button", { name: "Tải lại số dư" }).click();
+            await expect(pendingSoap.getByRole("cell").last()).toHaveText("1");
+            await expect(pending.getByText("Cây lau sàn")).toHaveCount(0);
+            await expect(pending.getByText("Ga giường (bẩn)")).toBeVisible();
+            await expect(pending.getByText("Ga giường (bẩn)")).toBeInViewport();
+            remaining.status = "CLOSED";
+            state.pendingReconciliations = [];
+            await page.evaluate(() => window.dispatchEvent(new Event("compact:notification-change")));
             await expect(holdings).toContainText(
               "Danh sách vật tư của tôi đang trống",
             );

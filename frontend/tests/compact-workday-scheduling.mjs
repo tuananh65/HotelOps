@@ -1,9 +1,10 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
 
 const base = process.env.UX_BASE || "http://127.0.0.1:5186";
-const out = "../artifacts/workday-scheduling";
+const out = browserArtifactPath("workday-scheduling");
 fs.mkdirSync(out, { recursive: true });
 const shift = {
   shiftId: 10,

@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 
@@ -28,9 +28,6 @@ before(async () => {
     executablePath:
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     headless: true,
-  });
-  mkdirSync("../artifacts/workspace-usability-fix/screenshots", {
-    recursive: true,
   });
 });
 after(async () => browser?.close());
@@ -119,10 +116,11 @@ for (const width of [1280, 390])
         ),
       );
       assert.match(await p.locator("time").last().innerText(), /09:00/);
-      await p.screenshot({
-        path: `../artifacts/workspace-usability-fix/screenshots/notifications-${width}.png`,
-        fullPage: true,
-      });
+      await captureScreenshot(
+        p,
+        `workspace-usability-fix/screenshots/notifications-${width}.png`,
+        { fullPage: true },
+      );
       await p
         .getByLabel("Chọn thông báo Phòng 201 cần kiểm tra", { exact: true })
         .check();

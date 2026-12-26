@@ -1,4 +1,5 @@
 ﻿import assert from "node:assert/strict";
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import { chromium, expect } from "@playwright/test";
@@ -14,7 +15,7 @@ assert.equal(new URL(base).port, "5082", "Use isolated API only");
 const workId = Number(
   process.env.HOTELOPS_CLEANING_WORK_ID || fixture.workId || 690,
 );
-const out = "../artifacts/cleaning-bf03";
+const out = browserArtifactPath("cleaning-bf03");
 fs.mkdirSync(out, { recursive: true });
 const results = [];
 function pass(name) {

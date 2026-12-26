@@ -30,7 +30,7 @@ async function fixture({ canManage = false, noOp = false, fail = 0, component = 
     if (path.endsWith("/assets/registration-preview")) {
       const p = req.postDataJSON(); previews.push(p); const type = types.find(t => t.referenceId === p.assetTypeId);
       const rows = p.roomIds.map(id => { const room = rooms.find(r => r.roomId === id), add = noOp ? 0 : p.quantity;
-        return { roomId: id, roomCode: room.code, department: "Buồng phòng", name: p.name || `${type.name} phòng ${room.code}`, existing: noOp ? 2 : 0, add, after: noOp ? 2 : add, codes: Array.from({ length: add }, (_, i) => `TS-DVBV-P${room.code}-${type.code}-0${i + 1}`) }; });
+        return { roomId: id, roomCode: room.code, department: "Buồng phòng", name: p.name || type.name, existing: noOp ? 2 : 0, add, after: noOp ? 2 : add, codes: Array.from({ length: add }, (_, i) => `TS-DVBV-P${room.code}-${type.code}-0${i + 1}`) }; });
       return route.fulfill({ json: { version: "reviewed-v1", typeName: type.name, condition: p.condition, rooms: rows, total: rows.reduce((sum, r) => sum + r.add, 0), selectedRooms: rows.length, roomsNeedingAssets: noOp ? 0 : rows.length, coveredRooms: noOp ? rows.length : 0 } });
     }
     if (path.endsWith("/assets/register")) {
@@ -53,7 +53,8 @@ async function single(page) { await page.getByLabel("Loại tài sản", { exact
 test("Asset unified modal generates name, preserves override and leaves optional metadata null", async () => {
   const f = await fixture(); try {
     await expect(f.page.getByRole("heading", { name: "Thêm tài sản cố định" })).toBeVisible(); await single(f.page);
-    await expect(f.page.getByLabel("Tên tài sản", { exact: true })).toHaveValue("Tivi phòng 101");
+    await expect(f.page.getByLabel("Tên tài sản", { exact: true })).toHaveValue("Tivi");
+    await expect(f.page.getByLabel("Phòng", { exact: true })).toHaveValue("4");
     await expect(f.page.getByLabel("Tình trạng ban đầu")).toHaveValue("GOOD");
     await expect(f.page.getByLabel("Số sê-ri")).not.toBeVisible();
     await f.page.getByLabel("Tên tài sản", { exact: true }).fill("Thiết bị thực tế"); await f.page.getByLabel("Phòng", { exact: true }).selectOption("5");
@@ -80,6 +81,22 @@ test("Asset inline dynamic type creation refreshes selection and preserves room 
 test("Asset ordinary branch OM cannot see inline global catalog creation", async () => {
   const f = await fixture(); try { await single(f.page); await expect(f.page.getByRole("button", { name: "+ Loại mới", exact: true })).toHaveCount(0); } finally { await f.browser.close(); }
 });
+for (const canManage of [false, true]) {
+  test(`Asset type action column follows catalog management permission (${canManage})`, async () => {
+    const f = await fixture({ component: "assets", canManage });
+    try {
+      await f.page.getByRole("button", { name: "Loại tài sản", exact: true }).click();
+      const dialog = f.page.getByRole("dialog");
+      await expect(dialog.locator("tbody tr")).toHaveCount(2);
+      await expect(dialog.getByRole("columnheader", { name: "Thao tác" })).toHaveCount(canManage ? 1 : 0);
+      await expect(dialog.locator('td[data-label="Thao tác"]')).toHaveCount(canManage ? 2 : 0);
+      await expect(dialog.getByRole("button", { name: "Sửa tên" })).toHaveCount(canManage ? 2 : 0);
+      assert.deepEqual(f.errors, []);
+    } finally {
+      await f.browser.close();
+    }
+  });
+}
 test("Asset quantity bulk filters and current select-all retain hidden selections", async () => {
   const f = await fixture(); try {
     await f.page.getByRole("button", { name: "Nhiều phòng", exact: true }).click(); await f.page.getByLabel("Loại tài sản", { exact: true }).selectOption("7");
@@ -89,6 +106,8 @@ test("Asset quantity bulk filters and current select-all retain hidden selection
     await expect(f.page.getByText(/Đã chọn 2 phòng/)).toBeVisible(); await f.page.getByLabel("Số lượng mỗi phòng").fill("2");
     await f.page.getByRole("button", { name: "Xem trước", exact: true }).click(); await expect.poll(() => f.previews.length).toBe(1); assert.deepEqual(f.previews[0].roomIds, [4, 6]); assert.equal(f.previews[0].quantity, 2);
     await expect(f.page.getByRole("status")).toContainText("4 tài sản mới"); assert.equal(f.writes.length, 0);
+    await expect(f.page.locator("tbody tr")).toHaveCount(2);
+    await expect(f.page.locator("tbody")).not.toContainText("Tivi phòng");
     await f.page.getByRole("button", { name: "Quay lại", exact: true }).click(); await expect(f.page.getByRole("checkbox", { name: "Phòng 201", exact: true })).toBeChecked(); assert.deepEqual(f.errors, []);
   } finally { await f.browser.close(); }
 });

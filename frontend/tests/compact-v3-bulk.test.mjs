@@ -49,11 +49,51 @@ async function fixture(component, respond) {
   });
   // localhost is a secure context, as required by crypto.randomUUID in the production forms.
   await page.goto("http://localhost:4173");
+  await page.addStyleTag({ path: "src/compact/compact.css" });
+  for (const file of bundle.outputFiles.filter((f) => f.path.endsWith(".css"))) {
+    await page.addStyleTag({ content: file.text });
+  }
   await page.addScriptTag({
     content: bundle.outputFiles.find((f) => f.path.endsWith(".js")).text,
   });
   return { browser, page, errors };
 }
+
+test("Room allocation keeps compact checkboxes with tappable room labels on mobile and desktop", async () => {
+  const { browser, page, errors } = await fixture("room-allocation", (route) =>
+    route.fulfill({
+      json: {
+        items: [],
+        warehouses: [],
+        departments: [],
+        rooms: ["101", "102", "103", "104"].map((code, roomId) => ({ code, roomId: roomId + 1 })),
+      },
+    }),
+  );
+  try {
+    const first = page.getByRole("checkbox", { name: "Phòng 101" });
+    const labels = page.locator('label:has(input[type="checkbox"])');
+    await expect(labels).toHaveCount(4);
+    for (const width of [375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 810 });
+      const box = await first.boundingBox();
+      assert.ok(box.width <= 20 && box.height <= 20, `${width}px checkbox ${box.width}×${box.height}`);
+      const firstRoom = await labels.first().boundingBox();
+      const secondRoom = await labels.nth(1).boundingBox();
+      assert.ok(firstRoom.height >= 44);
+      assert.equal(firstRoom.y, secondRoom.y);
+      assert.ok(firstRoom.x + firstRoom.width <= secondRoom.x);
+      assert.ok(await page.locator("dialog").evaluate((el) => el.scrollWidth <= el.clientWidth));
+      await labels.first().click();
+      await expect(first).toBeChecked();
+      await first.press("Space");
+      await expect(first).not.toBeChecked();
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
 
 test("V3 room allocation filters reusable stock and retries an uncertain request with identical key and payload", async () => {
   const writes = [];

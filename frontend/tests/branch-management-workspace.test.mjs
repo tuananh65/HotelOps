@@ -1,6 +1,6 @@
+import { captureScreenshot } from "./browser-artifacts.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
@@ -48,9 +48,6 @@ createRoot(document.getElementById('root')).render(<StrictMode><AuthProvider fal
 });
 let browser;
 before(async () => {
-  mkdirSync("../artifacts/branch-management-fix/screenshots", {
-    recursive: true,
-  });
   browser = await chromium.launch({
     headless: true,
     executablePath:
@@ -499,10 +496,11 @@ for (const width of [390, 1280])
             .getByRole("dialog")
             .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
         );
-        await p.screenshot({
-          path: `../artifacts/branch-management-fix/screenshots/edit-${width}.png`,
-          fullPage: true,
-        });
+        await captureScreenshot(
+          p,
+          `branch-management-fix/screenshots/edit-${width}.png`,
+          { fullPage: true },
+        );
       },
       { width },
     ));

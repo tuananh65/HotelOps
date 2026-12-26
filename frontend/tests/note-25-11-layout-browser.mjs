@@ -1,7 +1,8 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { chromium, expect } from "@playwright/test";
-const output = "../.artifacts/note-25-11-layout";
+const output = browserArtifactPath("note-25-11-layout");
 await fs.mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const results = [];

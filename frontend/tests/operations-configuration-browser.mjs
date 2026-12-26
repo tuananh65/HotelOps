@@ -1,3 +1,4 @@
+import { browserArtifactPath } from "./browser-artifacts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, expect } from "@playwright/test";
@@ -5,7 +6,7 @@ import { chromium, expect } from "@playwright/test";
 const origin = process.env.CONFIG_UI_ORIGIN || "http://127.0.0.1:5174";
 assert(["127.0.0.1", "localhost"].includes(new URL(origin).hostname));
 const browser = await chromium.launch({ channel: "msedge", headless: true });
-const out = "../artifacts/configuration-validation";
+const out = browserArtifactPath("configuration-validation");
 const housekeepingRoles = [
   { roleId: 2, roleCode: "HK_STAFF", name: "Nhân viên buồng phòng" },
   {
