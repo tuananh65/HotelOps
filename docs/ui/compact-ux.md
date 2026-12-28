@@ -38,7 +38,7 @@
 Quy ước này thay thế các mô tả ngăn trượt bên dưới. Chi tiết và biểu mẫu mở giữa màn hình. Escape đóng lớp trên cùng. Giờ hiển thị theo hệ 24 giờ, các ô nhập ngày giờ dùng danh sách giờ và phút riêng. Bảng đơn chuyển thành thẻ có nhãn trên điện thoại.
 
 - **Xem đơn** có bộ chọn nhóm đơn theo quyền. Chọn **Chi tiết** để mở từng phiếu, kể cả khi nhiều phiếu cũ nằm chung một dòng. Các công việc phối hợp bàn giao đồ vải tự sinh trước đây được ẩn khỏi danh sách và thông báo, đồng thời bị chặn khi mở bằng liên kết cũ. Phiếu cấp đồ vải vẫn xem được. Bộ lọc **Cần xử lý** gồm cả việc được giao, sửa phiếu của mình và cấp phát.
-- Với nhân viên buồng phòng, **Xem đơn** và **Tạo đơn** ẩn nhóm, bộ lọc và phiếu yêu cầu vật tư đầu ca hoặc bổ sung giữa ca. Nhân viên mở **Vật tư của tôi** để tạo yêu cầu và **Xem phiếu vật tư** để theo dõi hoặc bổ sung thông tin. Liên kết cũ từ thông báo mở đúng phiếu.
+- Với nhân viên buồng phòng, **Xem đơn** hiển thị các phiếu vật tư đầu ca và bổ sung giữa ca do chính mình đã gửi. Chọn **Chi tiết** để xem từng phiếu. Nhân viên tạo yêu cầu tại **Vật tư của tôi** và có thể mở lại phiếu từ thông báo.
 - Nút **+ Tạo chứng từ** chỉ hiện với người có quyền lập chứng từ kho tại chi nhánh đang chọn và được phép tạo loại phiếu đang xem. Người có quyền yêu cầu cấp vật tư có thể tạo phiếu từ biểu mẫu dành cho vai trò của mình.
 - Khi **Tạo đơn** hoặc **Duyệt đơn** bị khóa theo ca, dòng ngay dưới thanh tab nêu tên các tab bị khóa và điều kiện làm việc trong ca tại chi nhánh đang chọn. **Xem đơn** vẫn dùng được theo quyền.
 - **Tạo đơn** cho phép tìm theo tên hoặc mục đích và mở đúng biểu mẫu. Mục này chỉ hiện khi có loại đơn được phép tạo ở chi nhánh đang chọn. Với **Yêu cầu thông thường**, chọn **Lưu đơn nháp** để xem lại nội dung, sau đó chọn **Gửi đơn** trong chi tiết đơn.
@@ -86,7 +86,7 @@ Nút **Tích tất cả** ở bước 1 và ô chọn đầu bảng **Đồ vả
 
 ## Thủ kho duyệt và xuất vật tư trong Yêu cầu nội bộ
 
-Với **phiếu đầu ca** của nhân viên buồng phòng, thủ kho có thể **Thêm vật tư** từ danh mục của kho xuất trong lúc duyệt. **Chờ** ghi nhận duyệt phiếu và các dòng bổ sung, hiển thị **Chờ cấp đồ** (`APPROVED`) và giữ nguyên tồn kho. **Duyệt** kèm xác nhận sẽ xuất theo số thực cấp. Thủ kho nhập trực tiếp hoặc dùng nút tăng giảm trong cột **Xác nhận cấp**. Hệ thống gợi ý số lượng dựa trên phần còn thiếu và tồn khả dụng. Mở lại phiếu để cấp tiếp khi đã có hàng. Lệnh `POST /api/v2/documents/{id}/initial-issue` ghi nhận quyết định và các dòng trong một giao dịch.
+Với **phiếu đầu ca** của nhân viên buồng phòng, thủ kho có thể **Thêm vật tư** từ danh mục của kho xuất trong lúc duyệt. **Chờ** ghi nhận duyệt phiếu và các dòng bổ sung, hiển thị **Chờ cấp đồ** (`APPROVED`) và giữ nguyên tồn kho. **Duyệt** kèm xác nhận sẽ xuất theo số thực cấp. Thủ kho nhập trực tiếp hoặc dùng nút tăng giảm trong cột **Xác nhận cấp**. Hệ thống gợi ý số lượng dựa trên phần còn thiếu và tồn khả dụng. Trong **Duyệt đơn**, thủ kho có quyền cấp tiếp tục thấy phiếu đầu ca đang chờ cấp hoặc đã cấp một phần cho đến khi cấp đủ. Phiếu khác đã được duyệt hiển thị **Đã duyệt**. Lệnh `POST /api/v2/documents/{id}/initial-issue` ghi nhận quyết định và các dòng trong một giao dịch.
 
 Với **các yêu cầu vật tư khác**, phiếu `PENDING_APPROVAL` có dòng hàng chỉ cho thủ kho đúng chi nhánh, khác người tạo, xử lý theo quyền API trả về. **Từ chối** dùng `canApprove`, bắt buộc nhập lý do và giữ nguyên tồn kho. **Duyệt** dùng `canApproveAndIssue`, yêu cầu cả quyền duyệt, cấp vật tư và ghi sổ xuất.
 
