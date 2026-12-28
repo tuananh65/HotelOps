@@ -24,6 +24,42 @@ public sealed class ShiftAccessNoticeDatabaseFactAttribute : FactAttribute
 [Collection("Note2511 SQL")]
 public sealed class ShiftAccessNoticeDatabaseTests
 {
+    [Fact]
+    public void NoticeUsesTheEmployeesLocalWorkDateAndNextAssignment()
+    {
+        var today = new DateOnly(2026, 12, 28);
+        const string timezone = "Asia/Ho_Chi_Minh";
+        var midnight = ShiftExpiryService.Boundary(today, 0, timezone);
+        var now = midnight.AddHours(5);
+        var shifts = new[]
+        {
+            new WorkdayShift { ShiftId = 1, BranchId = 3, StartMinute = 0, EndMinute = 480, IsActive = true },
+            new WorkdayShift { ShiftId = 2, BranchId = 3, StartMinute = 480, EndMinute = 960, IsActive = true }
+        };
+        var completed = new WorkdayAssignment
+        {
+            AssignmentId = 10, ShiftId = 1, UserId = 7, WorkDate = today, Status = "ENDED",
+            StartedAt = midnight, EndedAt = now
+        };
+        var next = new WorkdayAssignment { AssignmentId = 11, ShiftId = 2, UserId = 7, WorkDate = today };
+        var rows = new List<WorkdayAssignment> { completed };
+        ShiftAccessBlock? Notice(DateTime at, long user = 7, long branch = 3) =>
+            WorkdayService.ScheduledShiftNotices(rows.AsQueryable(), shifts.AsQueryable(), user, branch, at, timezone)
+                .FirstOrDefault();
+
+        Assert.Equal("SHIFT_ENDED_TODAY", Notice(now)?.Code);
+        Assert.Null(Notice(now, user: 8));
+        Assert.Null(Notice(now, branch: 4));
+        Assert.Null(Notice(midnight.AddDays(1)));
+        rows.Add(next);
+        Assert.Equal("SHIFT_NOT_STARTED", Notice(now)?.Code);
+        Assert.Equal(11L, Notice(now)?.AssignmentId);
+        next.Status = "CANCELLED";
+        Assert.Equal("SHIFT_ENDED_TODAY", Notice(now)?.Code);
+        rows.Remove(completed);
+        Assert.Null(Notice(now));
+    }
+
     private sealed class TestClock : TimeProvider
     {
         public DateTime Now;
@@ -34,7 +70,7 @@ public sealed class ShiftAccessNoticeDatabaseTests
     public async Task OldShiftAndPendingReturnAreExplainedWithoutChangingCommandAuthorization()
     {
         var connection = Environment.GetEnvironmentVariable("HOTELOPS_SHIFT_NOTICE_TEST")!;
-        Assert.StartsWith("HotelOpsCompactWorkdayTestAudit", new SqlConnectionStringBuilder(connection).InitialCatalog);
+        Assert.Matches(@"^HotelOpsCompact(?:WorkdayTestAudit|V3Test)[0-9]+$", new SqlConnectionStringBuilder(connection).InitialCatalog);
         await using var db = new HotelOpsCompactDbContext(new DbContextOptionsBuilder<HotelOpsCompactDbContext>().UseSqlServer(connection).Options);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         var ct = timeout.Token;
@@ -99,6 +135,15 @@ public sealed class ShiftAccessNoticeDatabaseTests
         result = await Read();
         Assert.True(result.GetProperty("canOperate").GetBoolean());
         Assert.Equal(JsonValueKind.Null, result.GetProperty("block").ValueKind);
+        var current = await db.WorkdayAssignments.SingleAsync(a => a.UserId == candidate.UserId
+            && a.WorkDate == date && a.Status == "WORKING", ct);
+        current.Status = "ENDED";
+        current.EndedAt = clock.Now;
+        await db.SaveChangesAsync(ct);
+        result = await Read();
+        Assert.False(result.GetProperty("canOperate").GetBoolean());
+        Assert.Equal("SHIFT_ENDED_TODAY", result.GetProperty("block").GetProperty("code").GetString());
+        Assert.Equal(current.AssignmentId, result.GetProperty("block").GetProperty("assignmentId").GetInt64());
         await transaction.RollbackAsync(ct);
     }
 }

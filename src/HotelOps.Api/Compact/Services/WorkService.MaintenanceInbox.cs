@@ -17,7 +17,7 @@ public sealed partial class WorkService
                 (e.EventType == "ROOM_ISSUE_REPAIR_REQUESTED" || e.EventType == "ROOM_ISSUE_REPAIR_CREATED"))) ||
              (w.Kind == "MAINTENANCE" && (w.ParentWorkId == null || !issues.Contains(w.ParentWorkId.Value)))));
         var rows = work.Select(w => new {
-            w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.DueAt, w.RowVersion,
+            w.WorkId, w.Kind, w.Title, w.Status, w.Result, w.RoomId, w.DueAt, w.RowVersion,
             needsAssignment = w.Kind == "MAINTENANCE" && w.Status == "PENDING" && w.ParentWorkId == null
                 && w.WorkTemplateId == null && w.OccurrenceAt == null
                 && !db.WorkAssignments.Any(a => a.WorkId == w.WorkId && a.AssignmentStatus == "ACTIVE"),
@@ -30,7 +30,9 @@ public sealed partial class WorkService
             priorityOrder = db.ReferenceValues.Where(v => v.ReferenceId == w.PriorityId).Select(v => (int?)v.SortOrder).FirstOrDefault(),
             severity = db.ReferenceValues.Where(v => v.ReferenceId == w.SeverityId).Select(v => v.Name).FirstOrDefault(),
             room = db.Rooms.Where(r => r.RoomId == w.RoomId).Select(r => r.Code).FirstOrDefault(),
-            replacementState = db.WorkItems.Where(m => m.ParentWorkId == w.WorkId && m.Kind == "MAINTENANCE" && m.Status != "CANCELLED")
+            repairStatus = db.WorkItems.Where(m => m.ParentWorkId == w.WorkId && m.BranchId == w.BranchId && m.Kind == "MAINTENANCE" && m.Status != "CANCELLED")
+                .OrderByDescending(m => m.WorkId).Select(m => m.Status).FirstOrDefault(),
+            replacementState = db.WorkItems.Where(m => m.ParentWorkId == w.WorkId && m.BranchId == w.BranchId && m.Kind == "MAINTENANCE" && m.Status != "CANCELLED")
                 .OrderByDescending(m => m.WorkId)
                 .Select(m => db.WorkEvents.Where(e => e.WorkId == m.WorkId && e.EventType.StartsWith("REPLACEMENT_"))
                     .OrderByDescending(e => e.WorkEventId).Select(e => e.EventType).FirstOrDefault()).FirstOrDefault(),
@@ -39,11 +41,13 @@ public sealed partial class WorkService
             updatedAt = db.WorkEvents.Where(e => e.WorkId == w.WorkId).Max(e => (DateTime?)e.OccurredAt) ?? w.CreatedAt
         }).Select(w => new {
             w.WorkId, w.Kind, w.Title, w.Status, w.RoomId, w.room, w.stage, w.replacementState, w.updatedAt, w.DueAt, w.priority, w.priorityOrder, w.severity,
-            w.RowVersion, w.assigneeName, w.needsAssignment,
-            queue = w.Status == "CLOSED" || w.Status == "CANCELLED" || w.Status == "REJECTED" || w.stage == "ROOM_ISSUE_INSPECTION_PASSED" ? "done" :
+            w.RowVersion, w.assigneeName, w.needsAssignment, w.Result,
+            queue = w.Status == "CLOSED" || w.Status == "CANCELLED" || w.Status == "REJECTED" || w.stage == "ROOM_ISSUE_INSPECTION_PASSED" ||
+                (w.Kind == "MAINTENANCE" && w.Status == "COMPLETED" && w.Result == "PASS") ? "done" :
                 w.stage == "ROOM_ISSUE_REPAIR_REVIEW" || w.stage == "ROOM_ISSUE_REMEDY_REPORTED" ||
                     w.stage == "ROOM_ISSUE_INSPECTION_REQUESTED" || (w.Kind == "MAINTENANCE" && w.Status == "COMPLETED") ? "inspection" :
-                w.stage == "ROOM_ISSUE_REPAIR_CREATED" || (w.Kind == "MAINTENANCE" && (w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD")) ? "doing" : "waiting"
+                (w.stage == "ROOM_ISSUE_REPAIR_CREATED" && w.repairStatus != "PENDING") ||
+                    (w.Kind == "MAINTENANCE" && (w.Status == "IN_PROGRESS" || w.Status == "ON_HOLD")) ? "doing" : "waiting"
         });
         Output.Require(new[] { "all", "waiting", "doing", "inspection", "done" }.Contains(queue), "INVALID_QUEUE", 400);
         var counts = await rows.GroupBy(w => w.queue).Select(g => new { queue = g.Key, count = g.Count() }).ToArrayAsync(ct);

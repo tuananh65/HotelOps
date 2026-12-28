@@ -46,13 +46,13 @@ public sealed partial class DocumentService
         return Math.Max(0,line.ActualQty-used/line.ConversionFactor);
     }
 
-    private async Task<object?> InventoryContext(InventoryDocument d,IReadOnlyDictionary<long,string> workflows,CancellationToken ct)
+    private async Task<object?> InventoryContext(InventoryDocument d,IReadOnlyDictionary<long,string> workflows,bool initial,CancellationToken ct)
     {
         if(!await access.Allows("INVENTORY_VIEW",d.BranchId,ct:ct)&&!(TransferKind(d.Kind)&&await CanReadTransfer(db,access,d,ct)))return null;
         var derivations=await Derivations(d,ct);
         var lines=await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==d.DocumentId).OrderBy(l=>l.LineNo).ToArrayAsync(ct);
         var itemIds=lines.Select(l=>l.ItemId).Distinct().ToArray();
-        var isInitial = await IsInitialRequest(d,ct) && await access.HasRole("STOREKEEPER",d.BranchId,ct);
+        var isInitial = initial && await access.HasRole("STOREKEEPER",d.BranchId,ct);
         var extraItems = isInitial && d.Status=="PENDING_APPROVAL" && d.CreatedBy!=actor.Id
             ? await InitialOptions(d,itemIds,ct) : [];
         var classifications = isInitial ? await db.ItemLifecycleProfiles.AsNoTracking()

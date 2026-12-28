@@ -64,7 +64,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
     }
     private async Task<WorkService> Service(HotelOpsCompactDbContext db,long userId,DateTime now,CancellationToken ct)
         =>(await Services(db,userId,now,ct)).Work;
-    private async Task<(WorkService Work,AssetService Assets)> Services(HotelOpsCompactDbContext db,long userId,DateTime now,CancellationToken ct)
+    private async Task<(WorkService Work,AssetService Assets,InsightService Insights)> Services(HotelOpsCompactDbContext db,long userId,DateTime now,CancellationToken ct)
     {
         var user=await db.Users.SingleAsync(u=>u.UserId==userId,ct);
         var session=new UserSession{UserId=userId,TokenHash=RandomNumberGenerator.GetBytes(32),SecurityStamp=user.SecurityStamp,CreatedAt=now,ExpiresAt=now.AddHours(2)};
@@ -77,7 +77,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         var requests=new RequestWorkflowService(db,access,actor,atomic,audit,clock,supplies,documents,notify);
         var work=new WorkService(db,access,actor,atomic,audit,clock,notify,documents,new RoomReadinessService(db,actor,clock),supplies,requests,
             new FixtureEnvironment(evidenceRoot),new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{{"Compact:EvidenceDirectory",evidenceRoot}}).Build());
-        return (work,new AssetService(db,access,actor,atomic,audit,clock,work));
+        return (work,new AssetService(db,access,actor,atomic,audit,clock,work),new InsightService(db,access,actor,clock,notify));
     }
     private async Task<long> Photo(HotelOpsCompactDbContext db,WorkItem work,long user,DateTime now,CancellationToken ct)
     {
@@ -117,8 +117,15 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var staff = await Attendance(db, "MAINTENANCE_STAFF", null, ct);
         var lead = await Attendance(db, "MAINTENANCE_SUPERVISOR", staff.Branch, ct);
-        var worker = await Service(db, staff.User, staff.Now, ct);
-        var supervisor = await Service(db, lead.User, staff.Now, ct);
+        var (worker, _, personal) = await Services(db, staff.User, staff.Now, ct);
+        var (supervisor, _, overview) = await Services(db, lead.User, staff.Now, ct);
+        async Task<JsonElement> Overview() => JsonSerializer.SerializeToElement(
+            await overview.Maintenance(staff.Branch, ct), JsonSerializerOptions.Web).GetProperty("metrics");
+        async Task<int> MyReviews() => JsonSerializer.SerializeToElement(
+            await personal.Personal(staff.Branch, ct, maintenance: true), JsonSerializerOptions.Web)
+            .GetProperty("metrics").GetProperty("pendingReview").GetInt32();
+        var before = await Overview();
+        var initialReviews = await MyReviews();
         var title = $"Bảo trì máy bơm {Guid.NewGuid():N}";
         var created = Assert.IsType<ResourceDto>(await supervisor.Create(new CreateWorkRequest(
             staff.Branch, "MAINTENANCE", title, null, staff.Department, null, null, null, null,
@@ -151,6 +158,21 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         await worker.Act(workId, "accept", accept, ct);
         Assert.Equal("IN_PROGRESS", (await InboxRow("doing")).GetProperty("status").GetString());
         Assert.Equal(1, await db.WorkIntervals.CountAsync(t => t.WorkId == workId && t.UserId == staff.User && t.ClosedAt == null, ct));
+        var work = await db.WorkItems.SingleAsync(w => w.WorkId == workId, ct);
+        var photo = await Photo(db, work, staff.User, staff.Now, ct);
+        await worker.Act(workId, "complete", new(Convert.ToBase64String(work.RowVersion), Guid.NewGuid(),
+            "Đã bảo trì và chạy thử", AttachmentIds: [photo]), ct);
+        var completed = await InboxRow("done");
+        Assert.Equal("COMPLETED", completed.GetProperty("status").GetString());
+        Assert.Equal("PASS", completed.GetProperty("result").GetString());
+        Assert.Equal(assigned.GetProperty("assigneeName").GetString(), completed.GetProperty("assigneeName").GetString());
+        var review = Assert.IsType<PageDto<ResourceDto>>(await worker.List(staff.Branch, "MAINTENANCE", null,
+            1, 50, ct, search: title, assignedToMe: true, queue: "review"));
+        Assert.Empty(review.Items);
+        var after = await Overview();
+        Assert.Equal(before.GetProperty("open").GetInt32(), after.GetProperty("open").GetInt32());
+        Assert.Equal(before.GetProperty("pendingReview").GetInt32(), after.GetProperty("pendingReview").GetInt32());
+        Assert.Equal(initialReviews, await MyReviews());
         await tx.RollbackAsync(ct);
     }
 
@@ -214,6 +236,9 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         await service.Act(work.WorkId,"complete",completion,ct);
         Assert.Equal(1,await db.WorkEvents.CountAsync(e=>e.WorkId==work.WorkId&&e.EventType=="COMPLETE",ct));
         Assert.Equal("COMPLETED",work.Status);Assert.Equal("PASS",work.Result);Assert.Equal("IN_PROGRESS",incident.Status);
+        var review = Assert.IsType<PageDto<ResourceDto>>(await service.List(staff.Branch, "MAINTENANCE", null,
+            1, 50, ct, search: work.WorkNo, assignedToMe: true, queue: "review"));
+        Assert.True(Assert.IsType<bool>(Assert.Single(review.Items).Fields["pendingRepairReview"]));
         var flow=await db.RequestWorkflows.SingleAsync(r=>r.WorkId==incident.WorkId,ct);
         Assert.Equal("PENDING_MAINTENANCE_SUPERVISOR",flow.Status);
         Assert.Equal("MAINTENANCE_SUPERVISOR",await db.Roles.Where(r=>r.RoleId==flow.QueueRoleId).Select(r=>r.Code).SingleAsync(ct));
@@ -304,7 +329,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         await supervisor.ReplaceAsset(work.WorkId,"propose",new(Convert.ToBase64String(work.RowVersion),Guid.NewGuid(),"Hỏng không thể khắc phục","Thay thiết bị cùng loại"),ct);
         var managerId=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId
             where r.Code=="OPERATION_MANAGER"&&ur.BranchId==staff.Branch&&ur.RevokedAt==null&&u.AccountStatus=="ACTIVE" select u.UserId).FirstAsync(ct);
-        var (manager,managerAssets)=await Services(db,managerId,staff.Now,ct);
+        var (manager,managerAssets,_)=await Services(db,managerId,staff.Now,ct);
         await manager.ReplaceAsset(work.WorkId,"approve",new(Convert.ToBase64String(work.RowVersion),Guid.NewGuid()),ct);
         Assert.False(await db.WorkLinks.AnyAsync(l=>l.TargetWorkId==work.WorkId&&l.Relation=="SOURCE",ct));
         Assert.Equal("COMPLETED",work.Status);Assert.Equal("FAIL",work.Result);

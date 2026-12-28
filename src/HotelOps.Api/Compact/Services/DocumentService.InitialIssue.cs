@@ -8,6 +8,9 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class DocumentService
 {
+    internal static bool IsInitialDuty(string? json) =>
+        ReadDuty(json) is { Initial: true, AssignmentId: > 0 };
+
     private async Task<bool> IsInitialRequest(InventoryDocument request, CancellationToken ct)
     {
         if (request.Kind != "MATERIAL_REQUEST" || request.SourceWorkId != null ||
@@ -16,7 +19,7 @@ public sealed partial class DocumentService
             && a.Action == "REQUESTED" && a.BranchId == request.BranchId
             && a.ActorUserId == request.CreatedBy && a.EntityKey == request.DocumentId.ToString())
             .Select(a => a.AfterJson).SingleOrDefaultAsync(ct);
-        return ReadDuty(json) is { Initial: true, AssignmentId: > 0 };
+        return IsInitialDuty(json);
     }
 
     private async Task<PersonalMaterialOption[]> InitialExtras(InventoryDocument request, long[] existing, CancellationToken ct)

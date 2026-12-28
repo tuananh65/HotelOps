@@ -40,7 +40,7 @@ public sealed partial class InsightService
             completedToday=await own.CountAsync(w=>w.CompletedAt>=start&&w.CompletedAt<end,ct),
             pendingInspection=await active.CountAsync(w=>w.Status=="PENDING_INSPECTION"||w.Status=="PENDING_REINSPECTION",ct),
             rework=await active.CountAsync(w=>w.Kind=="REWORK",ct),
-            pendingReview=maintenance?(int?)await own.CountAsync(w=>w.Status=="COMPLETED",ct):null,
+            pendingReview=maintenance?(int?)await MaintenanceQueries.Open(own,db.WorkEvents).CountAsync(w=>w.Status=="COMPLETED",ct):null,
             accepted=maintenance?(int?)await own.CountAsync(w=>w.Status=="CLOSED"&&w.VerifiedAt!=null,ct):null,
             maintenanceRework=maintenance?(int?)await active.CountAsync(w=>db.WorkEvents.Any(e=>e.WorkId==w.WorkId
                 &&(e.EventType=="REOPEN"||e.EventType=="REPAIR_REWORK_REQUIRED")),ct):null,

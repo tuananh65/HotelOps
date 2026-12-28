@@ -41,10 +41,8 @@ public sealed partial class WorkService
         var roomIssues=issueIds.Length==0?[]:await db.WorkEvents.AsNoTracking()
             .Where(e=>issueIds.Contains(e.WorkId)&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"))
             .Select(e=>e.WorkId).Distinct().ToArrayAsync(ct);
-        var pendingReview=roomIssues.Length==0?[]:await db.WorkEvents.AsNoTracking()
-            .Where(e=>roomIssues.Contains(e.WorkId)&&e.EventType=="ROOM_ISSUE_REPAIR_REVIEW"
-                &&!db.WorkEvents.Any(next=>next.WorkId==e.WorkId&&next.WorkEventId>e.WorkEventId&&next.EventType.StartsWith("ROOM_ISSUE_")))
-            .Select(e=>e.WorkId).ToArrayAsync(ct);
+        var pendingReview=roomIssues.Length==0?[]:await MaintenanceQueries.PendingRepairIssues(db.WorkEvents)
+            .Where(id=>roomIssues.Contains(id)).ToArrayAsync(ct);
         return rows.Select(w=>new ResourceDto(nameof(Entities.WorkItem),new Dictionary<string,object?>(Output.Record(w).Fields){
             ["roomIssueId"]=roomIssues.Contains(w.ParentWorkId??w.WorkId)?w.ParentWorkId??w.WorkId:null,
             ["pendingRepairReview"]=pendingReview.Contains(w.ParentWorkId??w.WorkId)

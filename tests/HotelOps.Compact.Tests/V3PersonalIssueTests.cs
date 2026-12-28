@@ -120,26 +120,39 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(movements,await f.Db.StockMovements.CountAsync());
     }
 
-    [PersonalKitDatabaseFact]
-    public async Task PersonalIssueConfirmationCreditsBatchesImmediatelyAndReplaysWithoutAnotherMovement()
+    private static async Task<(InventoryDocumentLine Line, StaffSupplyLedger Entry)> ReceivePersonalConsumable(
+        Fixture f, InventoryDocument request, decimal quantity)
     {
-        await using var f=await Open();var request=await ApprovedPersonalRequest(f,3);var keeper=f.Actor.Id;
+        var issue = await f.Db.InventoryDocuments.SingleAsync(d => d.SourceDocumentId == request.DocumentId && d.Kind == "ISSUE", Ct);
+        Assert.Equal(f.Actor.Id, issue.PostedBy);
+        var line = await f.Db.InventoryDocumentLines.SingleAsync(l => l.DocumentId == issue.DocumentId, Ct);
+        Assert.Equal(quantity, line.BaseQty);
+        Assert.False(await f.Db.StaffSupplyLedgers.AnyAsync(l => l.DocumentLineId == line.LineId, Ct));
+
+        await f.Login("HK_STAFF");
+        await f.Supplies.Receive(issue.DocumentId, new(Guid.NewGuid(), [new(line.LineId, quantity)]), Ct);
+        var entry = await f.Db.StaffSupplyLedgers.SingleAsync(l => l.DocumentLineId == line.LineId && l.Kind == "ADDITIONAL", Ct);
+        Assert.Equal(request.CreatedBy, entry.ActorUserId);
+        Assert.Equal(quantity, entry.Quantity);
+        return (line, entry);
+    }
+
+    [PersonalKitDatabaseFact]
+    public async Task PersonalIssueConfirmationReplaysOnceAndCreditsBatchesOnlyOnEmployeeReceipt()
+    {
+        await using var f=await Open();var request=await ApprovedPersonalRequest(f,3);
         var before=await f.Db.StockMovements.CountAsync();
         Assert.True(JsonSerializer.SerializeToElement(await f.Documents.Detail(request.DocumentId,Ct)).GetProperty("inventory").GetProperty("canConfirmIssue").GetBoolean());
         var input=new ActionRequest(Convert.ToBase64String(request.RowVersion),Guid.NewGuid());
         await f.Documents.Act(request.DocumentId,"confirm-issue",input,Ct);
         await f.Documents.Act(request.DocumentId,"confirm-issue",input,Ct);
         Assert.Equal("FULLY_ISSUED",request.Status);Assert.Equal(before+1,await f.Db.StockMovements.CountAsync());
-        var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.SourceDocumentId==request.DocumentId&&d.Kind=="ISSUE");
-        Assert.Equal(keeper,issue.PostedBy);
-        var line=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==issue.DocumentId);
-        var entry=await f.Db.StaffSupplyLedgers.SingleAsync(l=>l.DocumentLineId==line.LineId&&l.Kind=="ADDITIONAL");
-        Assert.Equal(3,entry.Quantity);Assert.Equal(keeper,entry.ActorUserId);
-        Assert.Equal(3,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==entry.BalanceId).SumAsync(h=>h.Quantity));
         Assert.True(await f.Db.Notifications.AnyAsync(n=>n.RecipientUserId==request.CreatedBy&&n.DocumentId==request.DocumentId&&n.EventKey==input.OperationKey));
         Assert.False(JsonSerializer.SerializeToElement(await f.Documents.Detail(request.DocumentId,Ct)).GetProperty("inventory").GetProperty("canConfirmIssue").GetBoolean());
-        await f.Login("HK_STAFF");
-        Assert.Equal("RECEIPT_EXCEEDS_OUTSTANDING",(await Assert.ThrowsAsync<ApiException>(()=>f.Supplies.Receive(issue.DocumentId,
+        var (line, entry) = await ReceivePersonalConsumable(f, request, 3);
+        Assert.Equal(3,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==entry.BalanceId).SumAsync(h=>h.Quantity));
+        Assert.Equal(before + 1, await f.Db.StockMovements.CountAsync(Ct));
+        Assert.Equal("RECEIPT_EXCEEDS_OUTSTANDING",(await Assert.ThrowsAsync<ApiException>(()=>f.Supplies.Receive(line.DocumentId,
             new(Guid.NewGuid(),[new(line.LineId,3)]),Ct))).Code);
     }
 
@@ -148,29 +161,46 @@ public sealed partial class V3IntegrationTests
     {
         await using var f=await Open();var first=await ApprovedPersonalRequest(f,2);
         await f.Documents.Act(first.DocumentId,"confirm-issue",new(Convert.ToBase64String(first.RowVersion),Guid.NewGuid()),Ct);
+        var firstReceipt = await ReceivePersonalConsumable(f, first, 2);
         var second=await ApprovedPersonalRequest(f,3);
         await f.Documents.Act(second.DocumentId,"confirm-issue",new(Convert.ToBase64String(second.RowVersion),Guid.NewGuid()),Ct);
+        var secondReceipt = await ReceivePersonalConsumable(f, second, 3);
+        Assert.Equal(firstReceipt.Entry.BalanceId, secondReceipt.Entry.BalanceId);
         var allocation=await f.Db.StaffSupplyAllocations.SingleAsync(a=>a.UserId==first.CreatedBy&&a.Status!="CLOSED");
         var balance=await f.Db.StaffSupplyBalances.SingleAsync(b=>b.AllocationId==allocation.AllocationId);
+        Assert.Equal(firstReceipt.Entry.BalanceId, balance.BalanceId);
         Assert.Equal(5,balance.AdditionalIssued);
         Assert.Equal(5,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==balance.BalanceId).SumAsync(h=>h.Quantity));
     }
 
     [PersonalKitDatabaseFact]
-    public async Task PersonalIssueReusableMovesDirectlyIntoEmployeeHoldingWithKeeperAudit()
+    public async Task PersonalIssueReusableTracksKeeperHandoverAndEmployeeReceipt()
     {
         await using var f=await Open();var request=await ApprovedPersonalRequest(f,1,true);var keeper=f.Actor.Id;
         var item=await f.Db.InventoryDocumentLines.Where(l=>l.DocumentId==request.DocumentId).Select(l=>l.ItemId).SingleAsync();
-        var before=await f.Db.ReusablePositions.Where(p=>p.BranchId==f.Branch&&p.UserId==request.CreatedBy&&p.ItemId==item&&p.Status=="STAFF_HOLDING").SumAsync(p=>(decimal?)p.Quantity)??0;
+        var holdings = f.Db.ReusablePositions.Where(p => p.BranchId == f.Branch && p.UserId == request.CreatedBy
+            && p.ItemId == item && p.Status == "STAFF_HOLDING");
+        var before = await holdings.SumAsync(p => p.Quantity, Ct);
         await f.Documents.Act(request.DocumentId,"confirm-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
-        Assert.Equal(before+1,await f.Db.ReusablePositions.Where(p=>p.BranchId==f.Branch&&p.UserId==request.CreatedBy&&p.ItemId==item&&p.Status=="STAFF_HOLDING").SumAsync(p=>p.Quantity));
+        Assert.Equal(before, await holdings.SumAsync(p => p.Quantity, Ct));
         var issue=await f.Db.InventoryDocuments.SingleAsync(d=>d.SourceDocumentId==request.DocumentId&&d.Kind=="ISSUE");
-        var movement=await f.Db.ReusableMovements.SingleAsync(m=>m.Kind=="RECEIPT"&&f.Db.InventoryDocumentLines.Any(l=>l.LineId==m.DocumentLineId&&l.DocumentId==issue.DocumentId));
-        Assert.Equal(keeper,movement.ActorUserId);
+        var line = await f.Db.InventoryDocumentLines.SingleAsync(l => l.DocumentId == issue.DocumentId, Ct);
+        var movements = f.Db.ReusableMovements.Where(m => m.DocumentLineId == line.LineId);
+        var handover = await movements.SingleAsync(m => m.Kind == "HANDOVER", Ct);
+        Assert.Equal(keeper, handover.ActorUserId);
+        Assert.Equal(1, handover.Quantity);
+        Assert.False(await movements.AnyAsync(m => m.Kind == "RECEIPT", Ct));
+
+        await f.Login("HK_STAFF");
+        await f.Supplies.Receive(issue.DocumentId, new(Guid.NewGuid(), [new(line.LineId, 1)]), Ct);
+        Assert.Equal(before + 1, await holdings.SumAsync(p => p.Quantity, Ct));
+        var receipt = await movements.SingleAsync(m => m.Kind == "RECEIPT", Ct);
+        Assert.Equal(request.CreatedBy, receipt.ActorUserId);
+        Assert.Equal(handover.DestinationPositionId, receipt.SourcePositionId);
     }
 
     [PersonalKitDatabaseFact]
-    public async Task PersonalIssueGenericPostCreditsImmediatelyAndRejectsOverIssue()
+    public async Task PersonalIssueGenericPostCreditsOnEmployeeReceiptAndRejectsOverIssue()
     {
         await using var f=await Open();var request=await ApprovedPersonalRequest(f,4);
         var sourceLine=await f.Db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==request.DocumentId);
@@ -180,7 +210,9 @@ public sealed partial class V3IntegrationTests
         var input=new ActionRequest(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid());
         await f.Documents.Act(issue.DocumentId,"post",input,Ct);await f.Documents.Act(issue.DocumentId,"post",input,Ct);
         Assert.Equal("PARTIALLY_ISSUED",request.Status);
-        Assert.Equal(2,await f.Db.StaffSupplyLedgers.Where(l=>l.Kind=="ADDITIONAL"&&f.Db.InventoryDocumentLines.Any(s=>s.LineId==l.DocumentLineId&&s.DocumentId==issue.DocumentId)).SumAsync(l=>l.Quantity));
+        var receipt = await ReceivePersonalConsumable(f, request, 2);
+        Assert.Equal(issue.DocumentId, receipt.Line.DocumentId);
+        await f.Login("STOREKEEPER");
         await f.Documents.Act(request.DocumentId,"confirm-issue",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),Ct);
         Assert.Equal("FULLY_ISSUED",request.Status);
         Assert.Equal(4,await f.Db.VMaterialFulfillments.Where(v=>v.DocumentId==request.DocumentId).Select(v=>v.IssuedBaseQty).SingleAsync());

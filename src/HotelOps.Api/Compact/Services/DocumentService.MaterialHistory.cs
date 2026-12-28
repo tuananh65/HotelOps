@@ -123,12 +123,20 @@ public sealed partial class DocumentService
     {
         var query=await MaterialHistoryScope(branch,ct);if(ownOnly)query=query.Where(d=>d.CreatedBy==actor.Id);
         page=Math.Max(1,page);const int size=20;
-        var documents=await query.OrderByDescending(d=>d.DocumentId).Skip((page-1)*size).Take(size).ToArrayAsync(ct);
+        var documents=await query.OrderByDescending(d=>d.DocumentId).Skip((page-1)*size).Take(size)
+            .Select(d => new {
+                Document = d,
+                Duty = db.AuditLogs.Where(a => a.BranchId == d.BranchId && a.EntityType == "PersonalMaterialRequest"
+                    && a.EntityKey == d.DocumentId.ToString() && a.Action == "REQUESTED" && a.ActorUserId == d.CreatedBy)
+                    .Select(a => a.AfterJson).FirstOrDefault()
+            }).ToArrayAsync(ct);
         var canViewHistory=await access.HasRole("OPERATION_MANAGER",branch,ct);
-        var rows=new List<object>();foreach(var d in documents)rows.Add(await MaterialHistoryRecord(d,canViewHistory,ct));
+        var rows=new List<object>();
+        foreach(var row in documents)
+            rows.Add(await MaterialHistoryRecord(row.Document,canViewHistory,IsInitialDuty(row.Duty),ct));
         return new{items=rows,total=await query.CountAsync(ct),page,pageSize=size};
     }
-    private async Task<object> MaterialHistoryRecord(InventoryDocument d,bool canViewHistory,CancellationToken ct)
+    private async Task<object> MaterialHistoryRecord(InventoryDocument d,bool canViewHistory,bool initial,CancellationToken ct)
     {
         var lines=await (from l in db.InventoryDocumentLines.AsNoTracking() join i in db.InventoryItems on l.ItemId equals i.ItemId
             join u in db.ReferenceValues on l.UnitId equals u.ReferenceId where l.DocumentId==d.DocumentId
@@ -172,7 +180,7 @@ public sealed partial class DocumentService
             where e.EventType=="REJECT" orderby e.DocumentEventId descending
             select new{actor=u.FullName,e.OccurredAt,e.Reason}).FirstOrDefaultAsync(ct) : null;
         return new{d.DocumentId,d.DocumentNo,d.Status,Reason=originalReason??d.Reason,d.CreatedAt,d.BranchId,d.DepartmentId,d.CreatedBy,d.ApprovedBy,d.ApprovedAt,d.ReceivingRoomId,d.SourceWorkId,
-            purpose=d.ReceivingRoomId==null?"PERSONAL":"ROOM",lines=rows,issues,events,rejection,
+            purpose=d.ReceivingRoomId==null?"PERSONAL":"ROOM",initial,lines=rows,issues,events,rejection,
             requester=await db.Users.Where(u=>u.UserId==d.CreatedBy).Select(u=>u.FullName).SingleAsync(ct),
             approver=await db.Users.Where(u=>u.UserId==d.ApprovedBy).Select(u=>u.FullName).SingleOrDefaultAsync(ct),
             room=await db.Rooms.Where(r=>r.RoomId==d.ReceivingRoomId&&r.BranchId==d.BranchId).Select(r=>r.Code).SingleOrDefaultAsync(ct),

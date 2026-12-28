@@ -48,8 +48,18 @@ public sealed partial class InsightService
         var start=clock.GetUtcNow().UtcDateTime.Date.AddDays(-29);
         var canMr=await access.Allows("MR_VIEW",branchId,ct:ct);
         var canReplenishment=await access.Allows("REPLENISHMENT_VIEW",branchId,ct:ct);
-        var pending=canMr?await documents.Where(d=>d.Kind=="MATERIAL_REQUEST"&&(d.Status=="APPROVED"||d.Status=="PARTIALLY_ISSUED"))
-            .OrderBy(d=>d.CreatedAt).Take(10).Select(d=>new{d.DocumentId,d.DocumentNo,d.Kind,d.Status,d.CreatedAt}).ToArrayAsync(ct):null;
+        var pending = canMr ? await documents
+            .Where(d => d.Kind == "MATERIAL_REQUEST" && (d.Status == "APPROVED" || d.Status == "PARTIALLY_ISSUED"))
+            .OrderBy(d => d.CreatedAt).Take(10)
+            .Select(d => new
+            {
+                d.DocumentId, d.DocumentNo, d.Kind, d.Status, d.CreatedAt,
+                initial = DocumentService.IsInitialDuty(d.SourceWorkId == null && d.ReceivingRoomId == null && d.SourceWarehouseId != null
+                    ? db.AuditLogs.Where(a => a.BranchId == d.BranchId && a.EntityType == "PersonalMaterialRequest"
+                        && a.Action == "REQUESTED" && a.ActorUserId == d.CreatedBy && a.EntityKey == d.DocumentId.ToString())
+                        .Select(a => a.AfterJson).FirstOrDefault()
+                    : null)
+            }).ToArrayAsync(ct) : null;
         var recent=await documents.Where(d=>d.PostedAt!=null).OrderByDescending(d=>d.PostedAt).Take(10)
             .Select(d=>new{d.DocumentId,d.DocumentNo,d.Kind,d.Status,d.PostedAt}).ToArrayAsync(ct);
         var timeline=await documents.Where(d=>d.PostedAt>=start&&(d.Kind=="RECEIPT"||d.Kind=="ISSUE"))

@@ -67,7 +67,7 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
             query=queue switch{
                 "awaiting"=>query.Where(w=>w.Status=="PENDING"&&db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssignmentStatus=="ACTIVE"&&a.AcceptedAt==null)),
                 "active"=>query.Where(w=>w.Status=="IN_PROGRESS"||w.Status=="ON_HOLD"),
-                "review"=>query.Where(w=>w.Status=="COMPLETED"),
+                "review"=>MaintenanceQueries.Open(query,db.WorkEvents).Where(w=>w.Status=="COMPLETED"),
                 "rework"=>query.Where(w=>!WorkRules.Terminal.Contains(w.Status)&&db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&(e.EventType=="REOPEN"||e.EventType=="REPAIR_REWORK_REQUIRED"))),
                 "scheduled"=>query.Where(w=>w.WorkTemplateId!=null),
                 _=>throw new ApiException(400,"INVALID_MAINTENANCE_QUEUE")};

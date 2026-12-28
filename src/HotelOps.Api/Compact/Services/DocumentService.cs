@@ -124,7 +124,8 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         }
         var expiries=await ReceiptExpiries(d,ct);
         var canViewHistory=await access.HasRole("OPERATION_MANAGER",d.BranchId,ct);
-        return new{history=d.Kind=="MATERIAL_REQUEST"?await MaterialHistoryRecord(d,canViewHistory,ct):null,document=TransferStatusProjection.Document(d,workflows),canApprove,canApproveAndIssue,transfer=TransferKind(d.Kind)?await TransferContext(d,workflows,ct):null,inventory=await InventoryContext(d,workflows,ct),
+        var initial=await IsInitialRequest(d,ct);
+        return new{history=d.Kind=="MATERIAL_REQUEST"?await MaterialHistoryRecord(d,canViewHistory,initial,ct):null,document=TransferStatusProjection.Document(d,workflows),canApprove,canApproveAndIssue,transfer=TransferKind(d.Kind)?await TransferContext(d,workflows,ct):null,inventory=await InventoryContext(d,workflows,initial,ct),
         lines=(await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct))
             .Select(line=>LineRecord(d,line,expiries.GetValueOrDefault(line.LineId))),
         fulfillment=(await db.VMaterialFulfillments.AsNoTracking().Where(f=>f.DocumentId==id).ToArrayAsync(ct)).Select(Output.Record),

@@ -338,8 +338,20 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(incident.PriorityId,repair.PriorityId);
         Assert.Equal(severity,repair.SeverityId);
         Assert.Equal(incident.DueAt,repair.DueAt);
+        async Task AssertRepairQueue(string queue)
+        {
+            var result = ABJson(await f.Work.MaintenanceInbox(f.Branch, queue, 1, incident.Title, Ct));
+            var row = Assert.Single(result.GetProperty("items").EnumerateArray());
+            Assert.Equal(incident.WorkId, row.GetProperty("workId").GetInt64());
+            Assert.Equal("ROOM_ISSUE_REPAIR_CREATED", row.GetProperty("stage").GetString());
+        }
+        await AssertRepairQueue("waiting");
         await f.Login("MAINTENANCE_STAFF");var services=storage.Services(f);
         await services.Work.Act(repair.WorkId,"accept",ExecutionAction(repair),Ct);
+        await f.Login("MAINTENANCE_SUPERVISOR");
+        await AssertRepairQueue("doing");
+        await f.Login("MAINTENANCE_STAFF");
+        services=storage.Services(f);
         var item=await StockedMaintenanceItem(f);
         var requestJson=JsonSerializer.SerializeToElement(await f.Supplies.RequestWorkMaterials(repair.WorkId,new(Guid.NewGuid(),f.Warehouse,await f.Department(),item,5,"Materials for initial and remedial repair"),Ct));
         var request=await f.Db.InventoryDocuments.SingleAsync(d=>d.DocumentId==requestJson.GetProperty("documentId").GetInt64());
@@ -393,6 +405,7 @@ public sealed partial class V3IntegrationTests
         }
         Assert.Equal(worker,(await f.Db.WorkAssignments.SingleAsync(a=>a.WorkId==repair.WorkId&&a.AssignmentStatus=="ACTIVE")).AssigneeUserId);
         Assert.True(await f.Db.WorkEvents.AnyAsync(e=>e.WorkId==repair.WorkId&&e.EventType=="REPAIR_REWORK_REQUIRED"&&e.ActorUserId==lead&&e.Reason==rejection.Note));
+        await AssertRepairQueue("waiting");
         Assert.Equal(2,balance.Used);
         Assert.Equal(stock,await f.Db.StockMovements.CountAsync());
         await f.Login("MAINTENANCE_STAFF");services=storage.Services(f);

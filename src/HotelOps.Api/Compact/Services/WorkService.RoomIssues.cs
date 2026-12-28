@@ -314,7 +314,9 @@ public sealed partial class WorkService
         query=query.OrderByDescending(w=>w.WorkId);
         if(page!=null)query=query.Skip((page.Value-1)*25).Take(25);
         var rows=await query.Select(w=>new{w.WorkId,w.Title,w.Status,w.RoomId,
-                replacementState=db.WorkItems.Where(m=>m.ParentWorkId==w.WorkId&&m.Kind=="MAINTENANCE"&&m.Status!="CANCELLED")
+                repairStatus=db.WorkItems.Where(m=>m.ParentWorkId==w.WorkId&&m.BranchId==w.BranchId&&m.Kind=="MAINTENANCE"&&m.Status!="CANCELLED")
+                    .OrderByDescending(m=>m.WorkId).Select(m=>m.Status).FirstOrDefault(),
+                replacementState=db.WorkItems.Where(m=>m.ParentWorkId==w.WorkId&&m.BranchId==w.BranchId&&m.Kind=="MAINTENANCE"&&m.Status!="CANCELLED")
                     .OrderByDescending(m=>m.WorkId)
                     .Select(m=>db.WorkEvents.Where(e=>e.WorkId==m.WorkId&&e.EventType.StartsWith("REPLACEMENT_"))
                         .OrderByDescending(e=>e.WorkEventId).Select(e=>e.EventType).FirstOrDefault()).FirstOrDefault(),

@@ -137,14 +137,6 @@ public sealed partial class InsightService(HotelOpsCompactDbContext db,Access ac
             .OrderBy(w=>w.WorkId).Take(10000).Select(w=>new{w.WorkId,w.WorkNo,w.Status,w.Title,w.CreatedAt,w.CompletedAt,w.VerifiedAt,w.DueAt,
                 completedSeconds=db.VWorkDurations.Where(t=>t.WorkId==w.WorkId).Sum(t=>t.CompletedSeconds)}).ToArrayAsync(ct);
     }
-    public async Task<object> Audit(long branchId,int page,CancellationToken ct,string? search=null){await access.Require("AUDIT_VIEW",branchId,ct:ct);
-        var global=await access.Allows("AUDIT_VIEW",ct:ct);
-        var query=db.AuditLogs.AsNoTracking().Where(x=>x.BranchId==branchId||(global&&x.BranchId==null));
-        if(!string.IsNullOrWhiteSpace(search)){
-            var term=search.Trim();query=query.Where(x=>x.EntityType.Contains(term)||x.EntityKey.Contains(term)||x.Action.Contains(term));
-        }
-        return await query.OrderByDescending(x=>x.AuditId).Skip((Math.Max(1,page)-1)*100).Take(100)
-            .Select(x=>new{x.AuditId,x.BranchId,x.ActorUserId,x.EntityType,x.EntityKey,x.Action,x.OccurredAt,x.OperationKey}).ToArrayAsync(ct);}
     public async Task<object> Time(long branchId,long? userId,CancellationToken ct){var user=userId??actor.Id;
         await access.Require("TASK_VIEW",branchId,user==actor.Id,ct);return (await db.WorkIntervals.AsNoTracking().Where(x=>x.BranchId==branchId&&x.UserId==user).OrderByDescending(x=>x.IntervalId).Take(500).ToArrayAsync(ct)).Select(Output.Record);}
 }
