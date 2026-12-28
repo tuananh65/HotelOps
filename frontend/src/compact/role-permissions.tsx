@@ -57,7 +57,7 @@ export default function RolePermissions({
             }}
           >
             <div className="table-scroll">
-              <table>
+              <table className="role-permissions mobile-records">
                 <thead>
                   <tr>
                     <th>Cấp quyền</th>
@@ -76,6 +76,7 @@ export default function RolePermissions({
                         <td>
                           <input
                             type="checkbox"
+                            id={`grant-${p.permissionId}`}
                             aria-label={`Cấp quyền ${text.name}`}
                             name={`grant-${p.permissionId}`}
                             defaultChecked={!!grant}
@@ -83,10 +84,12 @@ export default function RolePermissions({
                           />
                         </td>
                         <td>
-                          <strong>{text.name}</strong>
+                          <label htmlFor={`grant-${p.permissionId}`}>
+                            <strong>{text.name}</strong>
+                          </label>
                           <small>{text.description}</small>
                         </td>
-                        <td>
+                        <td data-label="Phạm vi">
                           <select
                             aria-label={`Phạm vi ${text.name}`}
                             name={`scope-${p.permissionId}`}

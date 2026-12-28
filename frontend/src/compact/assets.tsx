@@ -503,6 +503,9 @@ export default function Assets({
                             </>
                           )}
                           <h3>Kế hoạch bảo trì</h3>
+                          {!detail.data.plans?.length && (
+                            <Empty>Chưa có kế hoạch bảo trì trong phạm vi xem.</Empty>
+                          )}
                           {readScope !== undefined &&
                             can("REPORT_VIEW") &&
                             can("MAINTENANCE_VIEW") && (

@@ -4,9 +4,9 @@ import { useAuth } from "./auth";
 import { timestamp } from "./api";
 import { State, useQuery } from "./ui";
 import StatChart from "./stat-chart";
+import "./dashboard-colors.css";
 
 type Summary = {
-  timezone: string;
   updatedAt: string;
   periods: {
     period: string;
@@ -110,10 +110,7 @@ function AttendanceSummaryContent() {
                 </small>
               </div>
             </div>
-            <small>
-              Cập nhật {timestamp(query.data!.updatedAt)} ·{" "}
-              {query.data!.timezone}
-            </small>
+            <small>Cập nhật {timestamp(query.data!.updatedAt)}</small>
           </>
         )}
       </State>

@@ -143,6 +143,7 @@ function Shell() {
   const maintenanceSupervisor =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "MAINTENANCE_SUPERVISOR");
+  const teamMaintenance = maintenanceSupervisor && can("MAINTENANCE_VIEW", false) && can("INCIDENT_VIEW", false);
   const maintenanceStaff =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "MAINTENANCE_STAFF");
@@ -332,7 +333,7 @@ function Shell() {
               ? [
                   {
                     id: "dashboard",
-                    name: "Tổng quan Housekeeping",
+                    name: "Tổng quan buồng phòng",
                     icon: LayoutDashboard,
                     show: can("DASHBOARD_VIEW", false),
                   },
@@ -586,7 +587,7 @@ function Shell() {
   )
     nav.push({
       id: "configuration",
-      name: "Cấu hình checklist",
+      name: "Cấu hình danh mục kiểm tra",
       icon: ListChecks,
       show: true,
     });
@@ -1002,22 +1003,15 @@ function Shell() {
                     technicalStaff
                     title="Công việc sửa chữa"
                   />
-                ) : maintenanceStaff && active === "history" ? (
+                ) : teamMaintenance && active === "history" ? (
+                  <MaintenanceWorkspace historyPage />
+                ) : (maintenanceStaff || maintenanceSupervisor) && active === "history" ? (
                   <Work
                     onlyKind="MAINTENANCE"
                     personal
                     technicalStaff
                     historyMine
                     initialStatus="CLOSED"
-                    title="Lịch sử sửa chữa"
-                  />
-                ) : maintenanceSupervisor && active === "history" ? (
-                  <Work
-                    onlyKind="MAINTENANCE"
-                    personal
-                    technicalStaff
-                    initialStatus="CLOSED"
-                    historyMine
                     title="Lịch sử sửa chữa"
                   />
                 ) : housekeepingStaff && active === "history" ? (

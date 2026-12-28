@@ -304,9 +304,6 @@ export default function Workday() {
       {calendar.error && (
         <AlertPopup>Chưa tải được mốc lễ. {message(calendar.error)}</AlertPopup>
       )}
-      {data?.canManage && calendar.data?.notice && (
-        <p className="muted">{calendar.data.notice}</p>
-      )}
       {data?.canManage && (
         <label className="checkbox-label">
           <input
@@ -398,10 +395,6 @@ export default function Workday() {
                 {calendarDate(data.canManage ? data.weekStart : date)}
               </span>
             </div>
-            <p className="muted">
-              Ngày lịch là ngày bắt đầu ca. Ca qua đêm tiếp tục sang ngày hôm
-              sau.
-            </p>
             {(incompleteHousekeepingCycle || shiftConflicts.length > 0) && (
               <div role="alert">
                 {incompleteHousekeepingCycle && <p>{housekeepingCycleRequired}</p>}

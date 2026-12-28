@@ -200,7 +200,15 @@ export default function Requests() {
     (role.code === "OPERATION_MANAGER" && can("MR_VIEW", false)) ||
     (role.code === "HOUSEKEEPING_SUPERVISOR" && can("CLEANING_ASSIGN", false))
   ));
-  const canReviewMaterials = can("MR_VIEW") && hasRole("STOREKEEPER") && can("MR_APPROVE_L1", false);
+  const materialStorekeeper = can("MR_VIEW") && hasRole("STOREKEEPER");
+  const materialActions = {
+    userId: profile.user.fields.userId,
+    canCreate: can("MR_CREATE"),
+    canApprove: materialStorekeeper && can("MR_APPROVE_L1", false),
+    canFulfill: materialStorekeeper && can("MR_FULFILL", false) &&
+      can("STOCK_ISSUE_POST", false) && can("INVENTORY_VIEW", false),
+  };
+  const canReviewMaterials = materialActions.canApprove || materialActions.canFulfill;
   const canReviewSupply = requestAccess && manager && can("REPLENISHMENT_APPROVE", false);
   const canReviewRooms = requestAccess && !manager && hasRole("HOUSEKEEPING_SUPERVISOR") && can("IR_PROCESS", false);
   const repairLead = requestAccess && !manager && hasRole("MAINTENANCE_SUPERVISOR");
@@ -277,7 +285,7 @@ export default function Requests() {
   const representedRequests = needsWorkflowIndex
     ? workflowIndex.data || []
     : list.data || [];
-  const domains = useDomainRequests(revision, queue, querySearch, reviewing && canReviewTransfers);
+  const domains = useDomainRequests(revision, queue, querySearch, reviewing && canReviewTransfers, materialActions);
   const [replacement, setReplacement] = useState<number | null>(
     params.get("domain") === "replacement"
       ? Number(params.get("id")) || null
@@ -307,7 +315,11 @@ export default function Requests() {
   // The action queue also contains draft corrections and fulfilment tasks.
   function needsReview(row: Row) {
     if (row.domain === "transfers") return canReviewTransfers && row.actionable;
-    if (row.domain === "materials") return canReviewMaterials && row.status === "PENDING_APPROVAL" && row.actionable;
+    if (row.domain === "materials") {
+      return row.actionable &&
+        (row.status === "PENDING_APPROVAL" ||
+          (row.initial && ["APPROVED", "PARTIALLY_ISSUED"].includes(row.status)));
+    }
     if (row.domain === "write-offs") return canReviewWriteOffs && row.status === "PENDING" && row.actionable;
     if (row.domain === "replacement") return row.canDecide === true;
     if (row.domain === "missing-assets") return row.canDecide !== false && row.status === "ROOM_ISSUE_ASSET_PURCHASE_REQUESTED";
@@ -332,7 +344,9 @@ export default function Requests() {
     ...domains.data.filter(
       (row) =>
         row.domain !== "materials" ||
-        (!housekeeping && !materialRequestRepresented(row, representedRequests)),
+        (housekeeping
+          ? row.createdBy === profile.user.fields.userId && row.status !== "DRAFT"
+          : !materialRequestRepresented(row, representedRequests)),
     ),
   ]
     .filter((row) => !keeperTerm || searchText(row.title).includes(keeperTerm) ||
@@ -475,6 +489,10 @@ export default function Requests() {
       return;
     }
     if (row.domain === "materials") {
+      if (housekeeping) {
+        location.hash = `documents?kind=MATERIAL_REQUEST&id=${row.documentId}`;
+        return;
+      }
       location.hash = `requests?tab=materials&kind=MATERIAL_REQUEST&id=${row.documentId}`;
       setId(0);
       setTab("materials");

@@ -5,7 +5,7 @@ import { useAuth } from "./auth";
 import { AlertPopup } from "./alert-popup";
 import { Badge, Dialog, Empty, State, useQuery } from "./ui";
 import { categoryLabels } from "./inventory-categories";
-import { documentNumber } from "./inventory-document-model";
+import { documentNumber, initialIssueLabel } from "./inventory-document-model";
 import { materialRequestFormOpened } from "./shift-reminders";
 import "./personal-material-request.css";
 
@@ -79,7 +79,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
       <section aria-label="Kết quả gửi yêu cầu" role="status">
         {results.map(g => <p key={g.purpose}>
           {initial && results.length === 1 ? "Vật tư đầu ca" : purposes[g.purpose]} · <strong>{g.documentId ? documentNumber(g) : `#${g.id}`}</strong>{" "}
-          <Badge value={g.status || (g.documentId ? "PENDING_APPROVAL" : "SUBMITTED")} />{" "}
+          <Badge value={g.status || (g.documentId ? "PENDING_APPROVAL" : "SUBMITTED")} text={initialIssueLabel(g.status, initial)} />{" "}
           {g.documentId && <a onClick={finish} href={`#documents?kind=MATERIAL_REQUEST&id=${g.documentId}`}>Xem phiếu</a>}
         </p>)}
       </section>
@@ -146,7 +146,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
           } finally { locked.current = false; setPending(false); }
         }}>
           {initial ? <>
-            {kit?.pendingDocumentId && <p role="status">Yêu cầu đầu ca #{kit.pendingDocumentId}: <Badge value={kit.pendingStatus}/></p>}
+            {kit?.pendingDocumentId && <p role="status">Yêu cầu đầu ca #{kit.pendingDocumentId}: <Badge value={kit.pendingStatus} text={initialIssueLabel(kit.pendingStatus, true)}/></p>}
             {required.length > 0 && <table className="initial-kit" aria-label="Vật tư cần cấp đầu ca">
               <thead><tr>
                 <th scope="col">Tên vật tư</th><th scope="col">Loại vật tư</th>

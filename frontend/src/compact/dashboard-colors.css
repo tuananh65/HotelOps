@@ -115,6 +115,10 @@
   align-self: flex-start;
   margin-top: auto;
 }
+.overview-updated {
+  display: block;
+  margin-bottom: 12px;
+}
 .attendance-chart-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr);

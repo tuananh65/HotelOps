@@ -16,6 +16,7 @@ import OperationsMetrics, {
 import StatChart from "./stat-chart";
 import { assetConditionLabel } from "./asset-presentation";
 import { downloadReportCsv } from "./report-csv";
+import { documentNames, documentNumber } from "./inventory-document-model";
 const reportLabels: Record<string, string> = {
   category: "Nhóm sự việc",
   occurredAt: "Thời điểm",
@@ -63,8 +64,10 @@ const reportLabels: Record<string, string> = {
   warehouseId: "Kho",
   itemId: "Vật tư",
   baseQty: "Tồn cơ sở",
-  documentId: "Mã yêu cầu",
-  documentNo: "Số yêu cầu",
+  documentNo: "Số phiếu",
+  branchId: "Chi nhánh",
+  lineCount: "Số dòng",
+  totalCost: "Tổng chi phí",
   approvedAt: "Ngày duyệt",
   closedAt: "Ngày đóng",
   assignmentId: "Mã phân ca",
@@ -76,6 +79,14 @@ const reportLabels: Record<string, string> = {
   startedAt: "Vào ca",
   endedAt: "Ra ca",
 };
+
+function documentReportRow(record: Row) {
+  const { documentId, documentNo, ...row } = record;
+  if (row.kind) row.kind = documentNames[row.kind] || "Chứng từ kho";
+  if (row.sourceDocumentId != null)
+    row.sourceDocumentId = `#${row.sourceDocumentId}`;
+  return { documentNo: documentNumber({ documentId, documentNo }), ...row };
+}
 
 function reportValue(key: string, value: unknown) {
   if (value == null || value === "") return null;
@@ -165,11 +176,11 @@ export default function Insights({
   const raw = Array.isArray(query.data) ? query.data : query.data?.items || [],
     rows: Row[] = raw.flatMap((r: Row) => {
       const record = r.fields || r;
-      if (mode !== "reports" || report !== "transfers") return [record];
+      if (mode !== "reports" || record.documentId == null) return [record];
       const { lines, ...header } = record;
       return lines?.length
-        ? lines.map((line: Row) => ({ ...header, ...line }))
-        : [header];
+        ? lines.map((line: Row) => documentReportRow({ ...header, ...line }))
+        : [documentReportRow(header)];
     });
   async function openNotification(row: Row, target: string) {
     if (!row.readAt && !row.requiresAcknowledgment) {
@@ -188,12 +199,6 @@ export default function Insights({
           <h1>{titles[mode]}</h1>
         </PageTitle>
       </div>
-      {mode === "reports" && report === "operations-events" && (
-        <p className="hint">
-          Sự việc được ghi nhận theo ngày tại chi nhánh. Hiển thị tối đa 10.000
-          sự kiện gần nhất; chọn khoảng ngày ngắn hơn để xem chi tiết.
-        </p>
-      )}
       {mode === "reports" && (
         <PageToolbar className="report-controls">
           <label className="search">
@@ -266,7 +271,7 @@ export default function Insights({
           <label className="search">
             Tìm nhật ký
             <input
-              placeholder="Hành động, loại hoặc mã đối tượng…"
+              placeholder="Hành động, đối tượng hoặc người thực hiện…"
               value={auditSearch}
               onChange={(e) => {
                 setAuditSearch(e.target.value);
@@ -445,12 +450,12 @@ export default function Insights({
                   {rows.map((r) => (
                     <tr key={r.auditId}>
                       <td data-label="Thời điểm">{auditTime(r.occurredAt)}</td>
-                      <td data-label="Hành động">{r.action}</td>
-                      <td data-label="Đối tượng">
-                        {r.entityType} · {r.entityKey}
-                      </td>
+                      <td data-label="Hành động">{r.actionLabel}</td>
+                      <td data-label="Đối tượng">{r.entityLabel}</td>
                       <td data-label="Người thực hiện">
-                        {r.actorUserId ?? "Hệ thống"}
+                        {r.actorUserId == null
+                          ? "Hệ thống"
+                          : r.actorName || "Chưa rõ người thực hiện"}
                       </td>
                     </tr>
                   ))}
@@ -555,7 +560,7 @@ export default function Insights({
         )}
       {mode === "reports" && !query.loading && !query.error && (
         <>
-          {rows.length === 10000 && (
+          {raw.length === 10000 && (
             <p className="hint">
               Báo cáo đạt giới hạn 10.000 bản ghi. Thu hẹp khoảng ngày để xem đủ
               dữ liệu.

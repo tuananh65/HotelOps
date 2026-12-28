@@ -18,6 +18,24 @@ const groups = [
   ["incidents", "Kiểm tra phòng gặp sự cố", ["INCIDENT_INSPECTION"]],
   ["rework", "Cần dọn lại", ["REWORK_REQUIRED"]],
 ] as const;
+
+function overdueLabel(row: Row, now: number) {
+  if (!row.dueAt || ["PENDING_INSPECTION", "REWORK_REQUIRED", "PENDING_REINSPECTION"].includes(row.status))
+    return "";
+  const elapsed = now - instant(row.dueAt);
+  if (!Number.isFinite(elapsed) || elapsed <= 0) return "";
+  const minutes = Math.floor(elapsed / 60000);
+  if (!minutes) return "Quá hạn dưới 1 phút";
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes / 60) % 24;
+  return [
+    "Quá hạn",
+    days && `${days} ngày`,
+    hours && `${hours} giờ`,
+    minutes % 60 && `${minutes % 60} phút`,
+  ].filter(Boolean).join(" ");
+}
+
 export default function CleaningQueue({
   revision,
   open,
@@ -54,11 +72,12 @@ export default function CleaningQueue({
   useEffect(() => setPage(1), [search, sort, branch]);
   useEffect(() => { setFloor(""); setBoard(false); }, [branch]);
   const rooms = new Map<number | string, Row>();
+  const now = Date.now();
   for (const row of query.data?.items ?? []) {
     const key = row.roomId ?? `work-${row.workId}`;
     const previous = rooms.get(key);
     if (!previous || (row.workId && (!previous.workId || row.workId > previous.workId)))
-      rooms.set(key, row);
+      rooms.set(key, { ...row, overdueLabel: overdueLabel(row, now) });
   }
   const alerts: Row[] = query.data?.overloadAlerts ?? [];
   const branchTime = (value: string) => timestamp(value, false, query.data?.timeZone);
@@ -174,8 +193,7 @@ export default function CleaningQueue({
                       {r.status === "REWORK_REQUIRED" && <small className="cleaning-round">Lượt dọn gốc đã kết thúc</small>}
                       {r.floor && <small>{r.floor}</small>}
                       {r.supportFloors && <small><strong>Hỗ trợ khác tầng</strong> · Phụ trách {r.supportFloors}</small>}
-                      {r.dueAt && !["PENDING_INSPECTION", "REWORK_REQUIRED", "PENDING_REINSPECTION"].includes(r.status) && instant(r.dueAt) < Date.now() &&
-                        <strong className="queue-overdue">Quá hạn</strong>}
+                      {r.overdueLabel && <strong className="queue-overdue">{r.overdueLabel}</strong>}
                       <small>
                         {r.isRoom
                           ? [r.roomType, r.capacity != null && `${r.capacity} người`].filter(Boolean).join(" · ")
@@ -184,10 +202,10 @@ export default function CleaningQueue({
                     </td>
                     <td data-label="Người dọn">
                       {r.assignee || "Chưa giao"}
-                      {r.workload && (
+                      {r.workload && (!r.overdueLabel || r.workload.remainingMinutes > 0) && (
                         <small className={r.workload.overCapacity ? "queue-overdue" : undefined}>
                           Tổng còn {r.workload.remainingMinutes} phút
-                          {r.workload.expectedEndAt && ` · Dự kiến xong ${branchTime(r.workload.expectedEndAt)}`}
+                          {!r.overdueLabel && r.workload.expectedEndAt && ` · Dự kiến xong ${branchTime(r.workload.expectedEndAt)}`}
                         </small>
                       )}
                     </td>

@@ -32,6 +32,7 @@ import {
   documentItemName,
   documentPermission,
   documentHref,
+  initialIssueLabel,
   inventoryGroups,
   materialRequestProgress,
   type InventoryGroup,
@@ -41,7 +42,7 @@ import TransferCreateForm from "./transfer-create-form";
 import BatchAdjustment from "./batch-adjustment";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
 import MaterialRequestDecision from "./material-request-decision";
-import InitialIssue, { initialIssueLabel } from "./initial-issue";
+import InitialIssue from "./initial-issue";
 
 const staffIssueKind = "STAFF_ISSUE";
 const kindName = (kind: string) =>
@@ -447,7 +448,7 @@ export default function InventoryDocuments({
                     <small>{detailText(d.reason) || kindName(d.kind)}</small>
                   </td>
                   <td data-label="Trạng thái">
-                    <Badge value={d.workflowStatus || d.status} text={initialIssueLabel(d)} />
+                    <Badge value={d.workflowStatus || d.status} text={initialIssueLabel(d.status, d.initial)} />
                   </td>
                   <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
                   <td data-label="Thao tác" className="document-list-actions">
@@ -583,7 +584,7 @@ export default function InventoryDocuments({
               {doc && (
                 <>
                   <div className="status-actions">
-                    <Badge value={doc.workflowStatus || doc.status} />
+                    <Badge value={doc.workflowStatus || doc.status} text={initialIssueLabel(doc.status, detail.data?.history?.initial ?? doc.initial)} />
                     {context && (
                       <>
                         {doc.kind === "MATERIAL_REQUEST" && <ConfirmPersonalIssue key={doc.documentId} doc={doc} allowed={context.canConfirmIssue === true} saved={() => { setActionDetail(null); bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}

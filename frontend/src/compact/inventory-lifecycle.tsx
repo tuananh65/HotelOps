@@ -3,11 +3,27 @@ import { matchesMaterial, searchText } from "./inventory-search";
 import { api, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
 import { canViewDetailHistory } from "./detail-history";
-import { calendarDate } from "./date-display";
+import { calendarDate, instant } from "./date-display";
 import { Badge, Dialog, Empty, Pager, State, useQuery } from "./ui";
 import { AlertPopup } from "./alert-popup";
 import LocalDateTimeField from "./local-date-time-field";
 import "./inventory-button-colors.css";
+
+function receiptMinute(value?: string) {
+  if (!value) return "";
+  return new Date(instant(value) + 7 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
+
+function receiptUtc(minute: string, original?: string) {
+  // Keep SQL subsecond precision when only the batch metadata changed.
+  if (original && minute === receiptMinute(original)) {
+    const utcSeconds = new Date(instant(original)).toISOString().slice(0, 19);
+    const fraction = original.match(/\.\d+/)?.[0] ?? "";
+    return utcSeconds + fraction + "Z";
+  }
+  return new Date(minute + "+07:00").toISOString();
+}
+
 const classes: Record<string, string> = {
   CONSUMABLE: "Tiêu hao",
   REUSABLE: "Tái sử dụng",
@@ -162,7 +178,7 @@ export default function InventoryLifecycle({
                       <td data-label="Lô / Kho">
                         {row.lotNumber}
                         {row.warehouse && <small>{row.warehouse}</small>}
-                        {row.receivedAt && <small>Nhập: {timestamp(row.receivedAt)}</small>}
+                        {row.receivedAt && <small>Nhập: {timestamp(row.receivedAt, false, "Asia/Ho_Chi_Minh")}</small>}
                       </td>
                       <td data-label="Hạn dùng">
                         {calendarDate(row.expiresOn) || "Chưa có"}
@@ -309,9 +325,7 @@ export default function InventoryLifecycle({
                   : {
                       rowVersion: edit.rowVersion,
                       lotNumber: f.get("lotNumber"),
-                      receivedAt: new Date(
-                        String(f.get("receivedAt")),
-                      ).toISOString(),
+                      receivedAt: receiptUtc(String(f.get("receivedAt")), edit.receivedAt),
                       expiresOn: f.get("expiresOn") || null,
                       status: f.get("status"),
                       reason: f.get("reason"),
@@ -378,16 +392,7 @@ export default function InventoryLifecycle({
                   label="Thời điểm nhập thực tế"
                   name="receivedAt"
                   required
-                  defaultValue={
-                    edit.receivedAt
-                      ? new Date(
-                          new Date(edit.receivedAt).getTime() -
-                            new Date().getTimezoneOffset() * 60000,
-                        )
-                          .toISOString()
-                          .slice(0, 16)
-                      : ""
-                  }
+                  defaultValue={receiptMinute(edit.receivedAt)}
                 />
                 <label>
                   Hạn dùng

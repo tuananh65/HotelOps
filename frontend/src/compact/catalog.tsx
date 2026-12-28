@@ -993,7 +993,9 @@ export default function Catalog({
                 className="primary"
                 disabled={pending || lookups.some((f) => !lookupReady[f.key])}
               >
-                Lưu thay đổi
+                {!editing[spec.key] && (spec.id === "branches" || spec.id === "roles")
+                  ? `Thêm ${spec.name.toLocaleLowerCase()}`
+                  : "Lưu thay đổi"}
               </button>
             </form>
           )}

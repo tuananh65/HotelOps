@@ -297,7 +297,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
               <option value="quantity">Tồn tăng dần</option>
             </select>
           </label>
-          <label>
+          <label className="stock-minimum-filter">
             <input
               type="checkbox"
               checked={low}
@@ -305,7 +305,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
                 setLow(e.target.checked);
                 setPage(1);
               }}
-            />{" "}
+            />
             Dưới định mức
           </label>
           <button

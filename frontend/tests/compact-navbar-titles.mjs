@@ -242,7 +242,7 @@ try {
     await expect(page.locator(".topbar h1")).toHaveText("Khách sạn");
     await expect(page.locator(".topbar-heading p")).toHaveCount(0);
     await page
-      .getByRole("button", { name: "+ Thêm khách sạn", exact: true })
+      .getByRole("button", { name: "+ Thêm chi nhánh", exact: true })
       .click();
     await expect(page.locator("dialog")).toBeVisible();
     // Padding inside a dialog is not the backdrop and must not lose a draft.
@@ -257,7 +257,7 @@ try {
     await expect(page.locator("h1")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(
-      page.getByRole("button", { name: "+ Thêm khách sạn", exact: true }),
+      page.getByRole("button", { name: "+ Thêm chi nhánh", exact: true }),
     ).toBeFocused();
     assert.notEqual(
       await page.evaluate(() => getComputedStyle(document.body).overflow),

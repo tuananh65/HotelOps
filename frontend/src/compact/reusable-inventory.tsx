@@ -150,16 +150,6 @@ export default function ReusableInventory({
           Số vật tư cấp được tính theo sức chứa và định mức mỗi khách.
         </p>
       )}
-      <p>
-        Cấp, thu hồi và giặt không làm giảm tổng sở hữu. OM duyệt đề nghị ghi
-        giảm; thủ kho xác nhận xử lý thực tế để ghi giảm số lượng.
-      </p>
-      {store && (
-        <p>
-          Cấp vật tư từ kho vào phòng hoặc cho nhân viên cần yêu cầu vật tư được
-          duyệt và chứng từ xuất kho.
-        </p>
-      )}
       {(store || manager) && (
         <div className="actions">
           {[
@@ -314,7 +304,7 @@ export default function ReusableInventory({
                         : <Badge
                             value={r.physicallyApplied && r.status === "APPROVED" ? "WRITTEN_OFF" : r.status}
                             text={({
-                              PENDING: "Chờ OM xác nhận",
+                              PENDING: "Chờ quản lý vận hành xác nhận",
                               APPROVED: r.physicallyApplied
                                 ? "Đã ghi giảm"
                                 : "Đã duyệt · Chờ thủ kho xử lý",

@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
-async function fixture(component, props, respond, role = "HK_STAFF", granted = null, exportName = "default") {
+async function fixture(component, props, respond, role = "HK_STAFF", granted = null, exportName = "default", timezoneId) {
   const bundle = await build({
     stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {Auth} from './src/compact/auth';import {useVietnameseValidation} from './src/compact/form-validation';import {${exportName} as Component} from './src/compact/${component}';function Fixture(){useVietnameseValidation(); const [revision,reopen] = React.useState(0); return <Auth><Component key={revision} {...${JSON.stringify(props)}} close={()=>{}} saved={id=>{window.saved=id;reopen(n=>n+1)}}/></Auth>;}createRoot(document.getElementById('root')).render(<Fixture/>);` },
     bundle: true, write: false, outfile: "test.js", format: "iife", jsx: "automatic",
@@ -13,7 +13,7 @@ async function fixture(component, props, respond, role = "HK_STAFF", granted = n
   });
   const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
   const browser = await chromium.launch({ headless: true, ...(existsSync(edge) ? { executablePath: edge } : {}) });
-  const page = await browser.newPage(), errors = [];
+  const page = await browser.newPage({ timezoneId }), errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.addInitScript(() => sessionStorage.setItem("hotelops.compact.session", "mock-session"));
   await page.route("**/*", route => {
@@ -57,6 +57,98 @@ for (const status of [400, 403]) test(`terminal ${status} clears loading and nev
     await expect(f.page.getByText(/Bạn cần được phân ca và đang trong giờ ca/)).toBeVisible();
     await f.page.getByRole("button", { name: "Thử lại", exact: true }).click();
     await expect.poll(() => reads).toBe(2);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("warehouse verification preserves SQL receipt time and edits Vietnam time outside Vietnam", async () => {
+  let receivedAt = "2026-12-27T17:11:58.1234567";
+  const writes = [];
+  const f = await fixture("inventory-lifecycle", { branch: 7 }, route => {
+    if (route.request().method() === "PUT") {
+      receivedAt = route.request().postDataJSON().receivedAt;
+      writes.push(receivedAt);
+      return route.fulfill({ json: { status: "READY" } });
+    }
+    return route.fulfill({ json: {
+      total: 1, items: [{ batchId: 17, item: "Xà phòng", lotNumber: "A", receivedAt, status: "READY" }],
+    } });
+  }, "STOREKEEPER", ["INVENTORY_VIEW"], "default", "America/Los_Angeles");
+  try {
+    const { page } = f;
+    const open = page.getByRole("button", { name: "Xác minh lô" });
+    const hour = page.getByLabel("Thời điểm nhập thực tế — giờ");
+    const save = page.getByRole("button", { name: "Lưu", exact: true });
+    await expect(page.getByText("Nhập: 28/12/2026 00:11")).toBeVisible();
+    await open.click();
+    await expect(page.getByLabel("Thời điểm nhập thực tế — ngày")).toHaveValue("2026-12-28");
+    await expect(hour).toHaveValue("00");
+    await expect(page.getByLabel("Thời điểm nhập thực tế — phút")).toHaveValue("11");
+    await captureScreenshot(page.getByRole("dialog"), "receipt-time.png");
+    await page.getByLabel("Hạn dùng").fill("2026-12-31");
+    await page.getByLabel("Căn cứ xác minh / lý do").fill("Kiểm đếm");
+    await save.click();
+    await expect(save).toBeHidden();
+    assert.deepEqual(writes, ["2026-12-27T17:11:58.1234567Z"]);
+    await open.click();
+    await hour.selectOption("11");
+    await page.getByLabel("Căn cứ xác minh / lý do").fill("Đổi giờ");
+    await save.click();
+    await expect(page.getByText("Nhập: 28/12/2026 11:11")).toBeVisible();
+    assert.equal(writes[1], "2026-12-28T04:11:00.000Z");
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("warehouse stock filter aligns the checkbox and its label with sorting", async () => {
+  const f = await fixture("stock", {}, (route, path) =>
+    route.fulfill({ json: path.endsWith("/warehouses") ? { items: [] } : [] }),
+    "STOREKEEPER", ["INVENTORY_VIEW"]);
+  try {
+    const { page } = f;
+    await page.addStyleTag({ content: readFileSync("src/compact/task-ux.css", "utf8") });
+    await page.getByRole("button", { name: "Bộ lọc" }).click();
+    const checkbox = page.getByRole("checkbox", { name: "Dưới định mức" });
+    const box = await checkbox.boundingBox();
+    const sort = await page.getByLabel("Sắp xếp").boundingBox();
+    const text = await checkbox.evaluate(input => {
+      const range = document.createRange();
+      range.selectNodeContents(input.parentElement.lastChild);
+      return range.getBoundingClientRect().toJSON();
+    });
+    assert.ok(box.width <= 20 && box.height <= 20 && text.x >= box.x + box.width);
+    for (const rect of [box, text])
+      assert.ok(Math.abs(rect.y + rect.height / 2 - sort.y - sort.height / 2) <= 2);
+    await captureScreenshot(checkbox.locator("../.."), "stock-filters.png");
+    await checkbox.check();
+    await page.getByRole("button", { name: "Đặt lại" }).click();
+    await expect(checkbox).not.toBeChecked();
+    assert.deepEqual(f.errors, []);
+  } finally { await f.browser.close(); }
+});
+
+test("warehouse dashboard shortens generated reusable return numbers and distinguishes partial issues", async () => {
+  const f = await fixture("inventory-dashboard", {}, route => route.fulfill({ json: {
+    metrics: {}, timeline: [], lowStock: [],
+    pending: [
+      { documentId: 589, kind: "MATERIAL_REQUEST", status: "APPROVED", initial: true },
+      { documentId: 590, kind: "MATERIAL_REQUEST", status: "PARTIALLY_ISSUED", initial: true },
+      { documentId: 591, kind: "MATERIAL_REQUEST", status: "APPROVED", initial: false },
+      { documentId: 592, kind: "MATERIAL_REQUEST", status: "APPROVED" },
+    ],
+    recent: [
+      { documentId: 608, documentNo: "RU-" + "a".repeat(32), kind: "REUSABLE_RETURN", status: "POSTED" },
+      { documentId: 609, documentNo: "RU-2026", kind: "REUSABLE_RETURN", status: "POSTED" },
+    ],
+  } }), "STOREKEEPER", ["INVENTORY_VIEW"]);
+  try {
+    const links = f.page.getByRole("link");
+    await expect(links.filter({ hasText: "#608" })).toContainText("Thu hồi vật tư tái sử dụng");
+    await expect(links.filter({ hasText: "RU-2026" })).toBeVisible();
+    await expect(links.filter({ hasText: "#589" })).toContainText("Chờ cấp đồ");
+    await expect(links.filter({ hasText: "#590" })).toContainText("Đã cấp một phần");
+    await expect(links.filter({ hasText: "#591" })).toContainText("Đã duyệt");
+    await expect(links.filter({ hasText: "#592" })).toContainText("Đã duyệt");
     assert.deepEqual(f.errors, []);
   } finally { await f.browser.close(); }
 });

@@ -7,6 +7,7 @@ import { useAuth } from "./auth";
 import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 import { Badge, Dialog, Empty, Pager, State, useQuery } from "./ui";
+import "./workday.css";
 
 type PersonnelRow = {
   userId: number;
@@ -153,7 +154,7 @@ export default function SchedulingStaff() {
       </PageToolbar>
       <State {...query} retry={() => refresh((n) => n + 1)}>
         <div className="table-scroll">
-          <table>
+          <table className="mobile-records">
             <thead>
               <tr>
                 <th>Nhân viên</th>
@@ -173,17 +174,21 @@ export default function SchedulingStaff() {
                       <Users size={16} aria-hidden="true" /> {u.fullName}
                     </strong>
                     <small>{u.employeeCode}</small>
-                    {u.working && <Badge value="WORKING" />}
+                    {u.working ? (
+                      <Badge value="WORKING" />
+                    ) : (
+                      <small>Không trong ca</small>
+                    )}
                   </td>
-                  <td>
+                  <td data-label="Bộ phận / Vai trò">
                     {u.department || "Chưa cập nhật"}
                     <small>{u.roles.join(", ")}</small>
                   </td>
-                  <td>
+                  <td data-label="Liên hệ">
                     {u.phone || "Chưa có số điện thoại"}
                     <small>{u.email || "Chưa có email"}</small>
                   </td>
-                  <td>
+                  <td data-label="Thao tác">
                     <button
                       onClick={() => {
                         setEmployee(u);
@@ -226,20 +231,27 @@ export default function SchedulingStaff() {
             {currentEmployee.working ? "Đang trong ca" : "Không trong ca"}
           </p>
           <h3>Lịch làm việc</h3>
-          <div className="toolbar">
-            <button onClick={() => moveWeek(-7)}>Tuần trước</button>
+          <div className="toolbar workday-controls staff-week-controls">
+            <button className="workday-nav" onClick={() => moveWeek(-7)}>
+              Tuần trước
+            </button>
             <input
               type="date"
+              aria-label="Ngày trong tuần"
               value={date}
               onChange={(e) => setDate(e.target.value || dateKey())}
             />
-            <button onClick={() => setDate(dateKey())}>Tuần này</button>
-            <button onClick={() => moveWeek(7)}>Tuần sau</button>
+            <button className="workday-nav" onClick={() => setDate(dateKey())}>
+              Tuần này
+            </button>
+            <button className="workday-nav" onClick={() => moveWeek(7)}>
+              Tuần sau
+            </button>
           </div>
           <State {...week}>
             {assigned.length ? (
               <div className="table-scroll">
-                <table>
+                <table className="mobile-records">
                   <thead>
                     <tr>
                       <th>Ngày</th>
@@ -254,15 +266,15 @@ export default function SchedulingStaff() {
                       );
                       return (
                         <tr key={a.assignmentId}>
-                          <td>{calendarDate(a.workDate)}</td>
-                          <td>
+                          <td data-label="Ngày">{calendarDate(a.workDate)}</td>
+                          <td data-label="Ca / Giờ">
                             {shift?.name}
                             <small>
                               {shift &&
                                 `${shiftTime(shift.startMinute)}–${shiftTime(shift.endMinute)}`}
                             </small>
                           </td>
-                          <td>
+                          <td data-label="Trạng thái">
                             <Badge value={a.status} />
                           </td>
                         </tr>

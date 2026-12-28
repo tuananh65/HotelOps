@@ -11,6 +11,7 @@ import {
 } from "./api";
 import { ConfirmationActions, State, useQuery, personName } from "./ui";
 import "./cleaning-completion-report.css";
+import CleaningMaterialReportTable from "./cleaning-material-report-table";
 import CleaningMaterialChecklist, {
   materialIssue,
   useCleaningMaterials,
@@ -573,25 +574,35 @@ export function CleaningReportHistory({ detail, reviewing = false }: { detail: R
   );
 }
 
-export function MaterialReportRows({materials, compact = false}:{materials:Row; compact?:boolean}) {
-  const rows=materials.preview?.Lines || materials.preview?.lines || [];
-  const answers = (materials.answers || []).filter((answer: Row) => {
-    if (!compact || (answer.Actual ?? answer.actual) !== 0 || !(answer.Checked ?? answer.checked)) return true;
-    const row = rows.find((r: Row) => (r.ItemId ?? r.itemId) === (answer.ItemId ?? answer.itemId));
-    const purpose = row?.Purpose ?? row?.purpose;
-    if (purpose === "CONSUMABLE") return false;
-    return purpose !== "LINEN" ||
-      (answer.RecoveredDirty ?? answer.recoveredDirty) !== 0 ||
-      (answer.RecoveredDamaged ?? answer.recoveredDamaged) !== 0;
+export function MaterialReportRows({ materials, compact = false }: { materials: Row; compact?: boolean }) {
+  const rows: Row[] = materials.preview?.Lines ?? materials.preview?.lines ?? [];
+  const answers: Row[] = materials.answers ?? [];
+  const lines = answers.map((answer) => {
+    const itemId = answer.ItemId ?? answer.itemId;
+    const row = rows.find((r) => (r.ItemId ?? r.itemId) === itemId);
+    return {
+      itemId,
+      name: row?.Name ?? row?.name,
+      unit: row?.Unit ?? row?.unit,
+      purpose: row?.Purpose ?? row?.purpose,
+      checked: answer.Checked ?? answer.checked,
+      actual: answer.Actual ?? answer.actual,
+      recoveredDirty: answer.RecoveredDirty ?? answer.recoveredDirty,
+      recoveredDamaged: answer.RecoveredDamaged ?? answer.recoveredDamaged,
+    };
+  }).filter((line) => {
+    if (!compact || line.actual !== 0 || !line.checked) return true;
+    if (line.purpose === "CONSUMABLE") return false;
+    return line.purpose !== "LINEN" || line.recoveredDirty !== 0 || line.recoveredDamaged !== 0;
   });
-  if (!answers.length && materials.answers?.length)
+  if (!lines.length && answers.length)
     return <p>Đã kiểm tra. Không phát sinh sử dụng vật tư hoặc thu hồi đồ vải.</p>;
-  return <table><thead><tr><th>Vật tư</th><th>Đã kiểm tra</th><th>Thực tế</th></tr></thead><tbody>
-    {answers.map((answer:Row)=>{
-      const id=answer.ItemId ?? answer.itemId, row=rows.find((r:Row)=>(r.ItemId ?? r.itemId)===id);
-      return <tr key={id}><td>{row?.Name || row?.name || `#${id}`}</td><td>{(answer.Checked ?? answer.checked) ? "Đã kiểm tra" : "Chưa kiểm tra"}</td><td>{answer.Actual ?? answer.actual} {row?.Unit || row?.unit}{(row?.Purpose || row?.purpose)==="LINEN" && <small>{answer.RecoveredDirty == null && answer.recoveredDirty == null ? "Báo cáo cũ chưa ghi thu hồi" : `Thu hồi bẩn: ${answer.RecoveredDirty ?? answer.recoveredDirty} · hỏng: ${answer.RecoveredDamaged ?? answer.recoveredDamaged}`}</small>}</td></tr>;
-    })}
-  </tbody></table>;
+  return (
+    <>
+      <CleaningMaterialReportTable lines={lines.filter((line) => line.purpose !== "LINEN")} />
+      <CleaningMaterialReportTable lines={lines.filter((line) => line.purpose === "LINEN")} linen />
+    </>
+  );
 }
 export function RelatedCleaningReport({ workId, reviewing }: { workId: number; reviewing?: boolean }) {
   const [revision, refresh] = useState(0);

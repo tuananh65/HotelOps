@@ -1,10 +1,10 @@
 import Transfers from "./transfers";
 import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
-import { documentNames, documentItemName, documentTitle, materialRequestProgress } from "./inventory-document-model";
+import { documentNames, documentItemName, documentTitle, initialIssueLabel, materialRequestProgress } from "./inventory-document-model";
 import MaterialRequestHistory, { MaterialRejection } from "./material-request-history";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
 import MaterialRequestDecision from "./material-request-decision";
-import InitialIssue, { initialIssueLabel } from "./initial-issue";
+import InitialIssue from "./initial-issue";
 import RoomAllocation from "./room-allocation";
 import { MaterialReturns } from "./material-handovers";
 import { AlertPopup } from "./alert-popup";
@@ -425,7 +425,7 @@ function DocumentList({
                     </td>
                   )}
                   <td data-label="Trạng thái">
-                    <Badge value={d.workflowStatus || d.status} text={initialIssueLabel(d)} />
+                    <Badge value={d.workflowStatus || d.status} text={initialIssueLabel(d.status, d.initial)} />
                   </td>
                   <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
                   <td data-label="Thao tác">
@@ -615,7 +615,7 @@ function DocumentList({
             {doc && (
               <>
                 <div className="status-actions">
-                  <Badge value={doc.workflowStatus || doc.status} />
+                  <Badge value={doc.workflowStatus || doc.status} text={initialIssueLabel(doc.status, detail.data?.history?.initial ?? doc.initial)} />
                   {kind === "MATERIAL_REQUEST" && readScope === undefined && <ConfirmPersonalIssue key={doc.documentId} doc={doc} linen={detail.data?.inventory?.isLinenSupply === true} allowed={detail.data?.inventory?.canConfirmIssue === true} saved={() => { bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                   {actions.map(([a, n]) => (
                     <button

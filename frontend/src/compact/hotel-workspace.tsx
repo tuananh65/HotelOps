@@ -394,7 +394,7 @@ export default function HotelWorkspace() {
               </PageTitle>
               {canGlobal("MASTER_DATA_MANAGE") && (
                 <button className="primary" onClick={() => setCreating(true)}>
-                  + Thêm khách sạn
+                  + Thêm chi nhánh
                 </button>
               )}
             </div>

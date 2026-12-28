@@ -317,7 +317,7 @@ try {
       assert.equal(writes.length, 2);
       assert.equal(writes[1].body.rowVersion, "version-WORKING");
       await nav
-        .getByRole("button", { name: "Tổng quan Housekeeping", exact: true })
+        .getByRole("button", { name: "Tổng quan buồng phòng", exact: true })
         .click();
       await expect(
         summary.getByRole("row").filter({ hasText: "Tuần này" }),

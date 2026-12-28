@@ -46,10 +46,11 @@ dialog.cleaning-start .confirmation-actions > button {
   outline-offset: -2px;
 }
 @media (max-width: 600px) {
-  .staff-work-list {
+  .table-scroll.staff-work-list {
+    max-height: none;
     overflow: visible;
   }
-  .staff-work-list table {
+  .table-scroll.staff-work-list table {
     width: 100%;
     min-width: 0;
     table-layout: fixed;

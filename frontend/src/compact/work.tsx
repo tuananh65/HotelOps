@@ -61,6 +61,16 @@ import {
   permission,
   terminal,
 } from "./workflow";
+
+export function maintenanceStatus(work: Row, supervisor: boolean) {
+  if (supervisor && work.status === "PENDING") return "Chờ tiếp nhận";
+  if (work.status === "COMPLETED")
+    return work.result === "FAIL"
+      ? "Không thể sửa chữa — Cần thay thế"
+      : "Đã sửa chữa thành công";
+  return work.status;
+}
+
 function InspectionReason({ reviews = [], before }: { reviews?: Row[]; before?: number }) {
   const failure = reviews.find((review) => review.result === "FAIL" && (!before || review.workId < before));
   if (!failure) return null;
@@ -1335,11 +1345,8 @@ export default function Work({
                             value={
                               r.pendingRepairReview ? "ROOM_ISSUE_REPAIR_REVIEW" :
                               decisions.has(r.workId) ? "Chờ OM xử lý" :
-                              r.kind === "MAINTENANCE" &&
-                              r.status === "COMPLETED"
-                                ? r.result === "FAIL"
-                                  ? "Không thể sửa chữa — Cần thay thế"
-                                  : "Đã sửa chữa thành công"
+                              r.kind === "MAINTENANCE"
+                                ? maintenanceStatus(r, maintenanceSupervisor)
                                 : housekeepingStaff &&
                                     ["ASSIGNED", "PENDING_ACCEPTANCE"].includes(
                                       r.status,
@@ -1864,10 +1871,8 @@ export default function Work({
                   <Badge
                     value={
                       pendingRepairReview ? "ROOM_ISSUE_REPAIR_REVIEW" :
-                      w.kind === "MAINTENANCE" && w.status === "COMPLETED"
-                        ? w.result === "FAIL"
-                          ? "Không thể sửa chữa · Cần thay thế"
-                          : "Đã sửa chữa thành công"
+                      w.kind === "MAINTENANCE"
+                        ? maintenanceStatus(w, maintenanceSupervisor)
                         : housekeepingStaff &&
                             ["ASSIGNED", "PENDING_ACCEPTANCE"].includes(
                               w.status,
@@ -2207,7 +2212,6 @@ export default function Work({
                             setError("");
                           }}
                         >
-                          {r.kind === "REWORK" ? `Làm lại #${r.workId} · ` : r.kind === "CLEANING" ? `Việc gốc #${r.workId} · ` : ""}
                           {r.title} · <Badge value={cleaningStatus(r.kind, r.status)} />
                         </button>
                       ))}
@@ -2259,7 +2263,7 @@ export default function Work({
                 {command && (
                   <Dialog
                     className={startingCleaning ? "confirmation-popup cleaning-start" : "confirmation-popup"}
-                    title={startingCleaning ? "Xác nhận bắt đầu công việc?" : commandText(command)}
+                    title={startingCleaning ? "Bạn có chắc chắn muốn bắt đầu công việc dọn phòng không?" : commandText(command)}
                     hideCloseButton={startingCleaning}
                     close={() => {
                       if (!pending) setCommand("");

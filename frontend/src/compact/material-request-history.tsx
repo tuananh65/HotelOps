@@ -2,7 +2,7 @@ import { useState } from "react";
 import { auditTime } from "./date-display";
 import { timestamp, type Row } from "./api";
 import { Badge, Empty, Pager, State, useQuery, itemName, personName } from "./ui";
-import { documentNumber } from "./inventory-document-model";
+import { documentNumber, initialIssueLabel } from "./inventory-document-model";
 
 const eventLabels: Record<string,string> = { CREATED:"Tạo yêu cầu", LINE_SAVED:"Cập nhật vật tư", SUBMIT:"Gửi thủ kho duyệt", APPROVE:"Thủ kho duyệt", REJECT:"Từ chối", "REQUEST-INFORMATION":"Yêu cầu bổ sung thông tin", CANCEL:"Hủy yêu cầu", CLOSE:"Đóng phần còn lại", POST:"Ghi sổ kho", DERIVED:"Tạo phiếu liên quan", ROOM_ALLOCATION_TARGET:"Ghi mục tiêu cấp phòng" };
 
@@ -15,7 +15,7 @@ export function MaterialRejection({ history }: { history?: Row }) {
 
 export function MaterialHistoryEntry({ request: d }: { request: Row }) {
   return <article className="panel">
-    <h3>{documentNumber(d)} · <Badge value={d.status}/></h3>
+    <h3>{documentNumber(d)} · <Badge value={d.status} text={initialIssueLabel(d.status, d.initial)}/></h3>
     <p>{[d.room ? `Cấp đồ dùng phòng ${d.room}` : "Vật tư cá nhân", d.requester, d.department, d.warehouse].filter(Boolean).join(" · ")}</p>
     {(d.reason || d.createdAt) && <p>{[d.reason, timestamp(d.createdAt)].filter(Boolean).join(" · ")}</p>}
     {d.approvedAt && <p>{d.approver && `Người duyệt: ${d.approver} · `}{timestamp(d.approvedAt)}</p>}

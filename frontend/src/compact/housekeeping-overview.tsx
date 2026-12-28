@@ -47,7 +47,7 @@ export default function HousekeepingOverview() {
   return (
     <>
       <PageTitle>
-        <h1>Tổng quan Housekeeping</h1>
+        <h1>Tổng quan buồng phòng</h1>
       </PageTitle>
       <PageToolbar>
         {can("CLEANING_ASSIGN") && (
@@ -90,9 +90,7 @@ export default function HousekeepingOverview() {
       <State {...query} retry={() => bump((x) => x + 1)}>
         {data && (
           <>
-            <small>
-              Cập nhật {timestamp(data.updatedAt)} · Phòng đã dọn sạch vẫn có thể có khách hoặc đang bảo trì.
-            </small>
+            <small className="overview-updated">Cập nhật {timestamp(data.updatedAt)}</small>
             <div className="branch-metrics">
               {metrics
                 .filter(([key]) => data.metrics[key] != null)

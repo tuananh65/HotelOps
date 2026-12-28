@@ -843,7 +843,37 @@ test(
         },
       );
 
-      await t.test("review shows only pending decisions in the active branch", async () => {
+      await t.test("issue-only storekeepers review waiting and partial initial requests within their branch", async () => {
+        const initial = { initial: true, sourceWorkId: null };
+        const { page, errors, unexpected } = await open({
+          permissions: ["MR_VIEW", "INVENTORY_VIEW", "MR_FULFILL", "STOCK_ISSUE_POST"],
+          documents: [
+            document(101, "PENDING_APPROVAL", initial),
+            document(102, "APPROVED", initial),
+            document(103, "PARTIALLY_ISSUED", initial),
+            document(104, "APPROVED"),
+            document(105, "PARTIALLY_ISSUED", { ...initial, branchId: 2 }),
+          ],
+        });
+        try {
+          const review = page.getByRole("button", { name: "Duyệt đơn", exact: true });
+          await expect(review).toBeVisible();
+          await review.click();
+          await expect(row(page, "MR-TEST-102")).toContainText("Chờ cấp đồ");
+          await expect(row(page, "MR-TEST-103")).toContainText("Đã cấp một phần");
+          await expect(page.locator("tr.request-row")).toHaveCount(2);
+          await page.getByRole("button", { name: "Switch branch" }).click();
+          await expect(row(page, "MR-TEST-105")).toBeVisible();
+          await expect(page.locator("tr.request-row")).toHaveCount(1);
+          assert.deepEqual(unexpected, []);
+          assert.deepEqual(errors, []);
+        } finally {
+          await page.close();
+        }
+      });
+
+      await t.test("review keeps initial requests until issued and excludes ordinary approvals", async () => {
+        const kit = document(15, "APPROVED", { initial: true, sourceWorkId: null });
         const { page, calls, errors } = await open({
           permissions: [...grants, "IR_CREATE"],
           documents: [
@@ -851,6 +881,8 @@ test(
             document(12, "PENDING_APPROVAL", { createdBy: 11 }),
             document(13, "APPROVED"),
             document(14, "FULLY_ISSUED"),
+            kit,
+            document(16, "APPROVED", { initial: true, closedAt: "2026-12-28T08:00:00Z" }),
           ],
         });
         try {
@@ -858,6 +890,14 @@ test(
           await expect(tabs.getByRole("button")).toHaveText(["Xem đơn", "Tạo đơn", "Duyệt đơn"]);
           await tabs.getByRole("button", { name: "Duyệt đơn" }).click();
           await expect(row(page, "MR-TEST-10")).toBeVisible();
+          await expect(row(page, kit.documentNo)).toContainText("Chờ cấp đồ");
+          await expect(page.locator("tr.request-row")).toHaveCount(2);
+          kit.status = "PARTIALLY_ISSUED";
+          await page.evaluate(() => window.dispatchEvent(new Event("compact:materials-changed")));
+          await expect(row(page, kit.documentNo)).toContainText("Đã cấp một phần");
+          kit.status = "FULLY_ISSUED";
+          await page.evaluate(() => window.dispatchEvent(new Event("compact:materials-changed")));
+          await expect(row(page, kit.documentNo)).toHaveCount(0);
           await expect(page.locator("tr.request-row")).toHaveCount(1);
           assert.ok(calls.some((call) => call.path === "requests" && call.query.queue === "action"));
           await row(page, "MR-TEST-10").getByRole("button", { name: "Chi tiết", exact: true }).click();

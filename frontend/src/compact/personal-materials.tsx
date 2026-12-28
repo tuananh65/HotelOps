@@ -40,8 +40,6 @@ export default function PersonalMaterials() {
       </>}
       {can("MR_VIEW") && <a className="button-link" href="#documents?kind=MATERIAL_REQUEST">Xem phiếu vật tư</a>}
     </div>}
-    {maintenance && !hk && <p>Yêu cầu vật tư tại công việc bảo trì được giao khi cần sử dụng. Công việc không cần vật tư vẫn thực hiện bình thường.</p>}
-    {!hk && <p>Chỉ lượng đã xác nhận thực nhận mới được sử dụng. Đề nghị trả cần thủ kho xác nhận.</p>}
     {form && canRequest && <PersonalMaterialRequest key={`${branch}:${form}`} initial={form === "initial"} close={() => setForm(null)} saved={() => { setForm(null); setPage(1); refresh(n => n + 1); }}/>}
     <ShiftSupplyBalances key={`${branch}:${profile.user.fields.userId}`} branch={branch} userId={profile.user.fields.userId} assignmentIds={[]} revision={revision} currentShift={hk}/>
     {hk && <details><summary>Lịch sử yêu cầu vật tư và đồ dùng phòng</summary>

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { type Row, timestamp } from "./api";
 import { Badge, Empty, History, Pager, State, useQuery } from "./ui";
 import PageTitle from "./page-title";
+import CleaningMaterialReportTable from "./cleaning-material-report-table";
 
 export default function RoomOperationalDetail({ roomId, close, actions }: { roomId: number; close: () => void; actions?: ReactNode }) {
   const [page, setPage] = useState(1), [revision, refresh] = useState(0);
@@ -10,7 +11,13 @@ export default function RoomOperationalDetail({ roomId, close, actions }: { room
   const positions = (linen: boolean) => (detail?.positions || []).filter((p: Row) => (p.categoryCode === "LINEN") === linen);
   const reports=(purpose:string)=>(detail?.reports || []).map((report:Row)=><div key={report.workEventId}><p>#{report.workId} · {report.fullName} · Lượt phòng {report.turnoverNo} · {timestamp(report.occurredAt)}</p>
     <p>{report.turnoverNo === detail?.overview.turnoverNo ? "Lượt phòng hiện tại" : "Lượt phòng trước"}</p>
-    {!report.materials ? <p>Báo cáo cũ chưa ghi checklist vật tư.</p> : <div className="table-scroll"><table><thead><tr><th>Vật tư</th><th>Tham chiếu khi báo cáo</th><th>Đã kiểm tra</th><th>Thực tế</th></tr></thead><tbody>{report.materials.lines.filter((r:Row)=>r.purpose===purpose).map((r:Row)=><tr key={r.itemId}><td>{r.name}</td><td>{r.reference == null ? "Chưa có định mức" : `${r.reference} ${r.unit}`}</td><td>{r.checked ? "Đã kiểm tra" : "Chưa kiểm tra"}</td><td>{r.actual} {r.unit}{r.purpose==="LINEN" && <small>{r.recoveredDirty == null ? "Báo cáo cũ chưa ghi thu hồi" : `Thu hồi bẩn: ${r.recoveredDirty} · hỏng: ${r.recoveredDamaged}`}</small>}</td></tr>)}</tbody></table></div>}</div>);
+    {!report.materials ? <p>Báo cáo cũ chưa ghi checklist vật tư.</p> : (
+      <CleaningMaterialReportTable
+        lines={report.materials.lines.filter((line: Row) => line.purpose === purpose)}
+        linen={purpose === "LINEN"}
+        showReference
+      />
+    )}</div>);
   return <article aria-label="Chi tiết phòng">
     <div className="toolbar"><button className="back-navigation" onClick={close}>← Danh sách phòng</button>{actions}</div>
     <State {...query} retry={() => refresh(n => n + 1)}>{detail && <>

@@ -13,6 +13,19 @@ const { shiftAccessNotice } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`
 );
 
+test("completed and upcoming shifts have distinct notices without suggesting reassignment", () => {
+  const ended = { code: "SHIFT_ENDED_TODAY" };
+  assert.equal(
+    shiftAccessNotice({ canOperate: false, block: ended }),
+    "Bạn đã kết thúc ca hôm nay.",
+  );
+  assert.equal(shiftAccessNotice({ canOperate: true, block: ended }), "");
+  assert.equal(
+    shiftAccessNotice({ canOperate: false, block: { code: "SHIFT_NOT_STARTED" } }),
+    "Ca làm việc của bạn chưa bắt đầu.",
+  );
+});
+
 test("an expired open shift explains manual closure instead of asking for another assignment", () => {
   const message = shiftAccessNotice({
     canOperate: false,

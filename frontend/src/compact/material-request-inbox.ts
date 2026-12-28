@@ -1,7 +1,7 @@
 import { type Row } from "./api";
-import { documentTitle } from "./inventory-document-model";
+import { documentTitle, initialIssueLabel } from "./inventory-document-model";
 
-type MaterialRequestAccess = {
+export type MaterialRequestAccess = {
   userId: number;
   canCreate: boolean;
   canApprove: boolean;
@@ -26,7 +26,7 @@ export function materialRequestInboxRow(
     DRAFT: "Bản nháp",
     NEEDS_INFORMATION: "Cần bổ sung thông tin",
     PENDING_APPROVAL: "Chờ duyệt",
-    APPROVED: document.initial ? "Chờ cấp đồ" : "Đã duyệt · Chờ cấp phát",
+    APPROVED: initialIssueLabel(document.status, document.initial) ?? "Đã duyệt · Chờ cấp phát",
     PARTIALLY_ISSUED: "Đã cấp một phần",
     FULLY_ISSUED: "Đã cấp đủ",
     REMAINDER_CLOSED: "Đã đóng phần còn lại",

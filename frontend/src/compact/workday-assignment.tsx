@@ -391,42 +391,33 @@ export default function WorkdayAssignment({
             </select>
           </label>
           {period !== "day" && (
-            <>
-              <p>
-                {period === "week"
-                  ? "Chọn các ngày trong tuần chứa ngày đã chọn, từ thứ Hai đến Chủ nhật."
-                  : "Chọn các ngày trong tháng đã chọn."}{" "}
-                Chỉ chọn ngày còn chỗ và ca chưa hết giờ.
-              </p>
-              <div
-                className="workday-weekdays"
-                role="group"
-                aria-label="Thứ áp dụng"
-              >
-                {[1, 2, 3, 4, 5, 6, 0].map((day) => (
-                  <label key={day} className="workday-check">
-                    <input
-                      type="checkbox"
-                      checked={weekdays.includes(day)}
-                      onChange={() =>
-                        setWeekdays((old) =>
-                          old.includes(day)
-                            ? old.filter((d) => d !== day)
-                            : [...old, day],
-                        )
-                      }
-                    />
-                    {day ? `Thứ ${day + 1}` : "Chủ nhật"}
-                  </label>
-                ))}
-              </div>
-            </>
+            <div
+              className="workday-weekdays"
+              role="group"
+              aria-label="Thứ áp dụng"
+            >
+              {[1, 2, 3, 4, 5, 6, 0].map((day) => (
+                <label key={day} className="workday-check">
+                  <input
+                    type="checkbox"
+                    checked={weekdays.includes(day)}
+                    onChange={() =>
+                      setWeekdays((old) =>
+                        old.includes(day)
+                          ? old.filter((d) => d !== day)
+                          : [...old, day],
+                      )
+                    }
+                  />
+                  {day ? `Thứ ${day + 1}` : "Chủ nhật"}
+                </label>
+              ))}
+            </div>
           )}
           {(period !== "day" || calendar.loading || !!calendar.error) && (
             <State {...calendar} retry={() => refresh((x) => x + 1)}>
               {period !== "day" && (
                 <>
-                  <p className="muted">{calendar.data?.notice}</p>
                   {markers.some((m) => allDates.includes(m.date)) && (
                     <button
                       type="button"
@@ -523,11 +514,13 @@ export default function WorkdayAssignment({
             </p>
           ) : (
             <State {...candidates}>
-              <p>
-                {hasPartialSchedules
-                  ? `Phân ca trong ${dates.length} ngày · Tự bỏ qua ngày trùng của từng người.`
-                  : `Nhân viên đủ điều kiện trên tất cả ${dates.length} ngày · Còn ít nhất ${capacity} chỗ mỗi ngày.`}
-              </p>
+              {!hasPartialSchedules && (
+                <p>
+                  {dates.length === 1
+                    ? `Còn ${capacity} chỗ.`
+                    : `Còn ít nhất ${capacity} chỗ mỗi ngày.`}
+                </p>
+              )}
               {conflicts.length > 0 && (
                 <details open={!available.length || !!error}>
                   <summary>Trùng lịch ({conflicts.length} lượt)</summary>

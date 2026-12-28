@@ -2,6 +2,7 @@ import { displayTime } from "./date-display";
 
 export interface ShiftAccess {
   canOperate: boolean;
+  checkedAt?: string;
   block?: {
     code: string;
     assignmentId?: number;
@@ -36,6 +37,10 @@ export function shiftAccessNotice(
       return "Vật tư của ca trước còn chờ xác minh. Liên hệ bộ phận phụ trách để hoàn tất xác minh trước khi kích hoạt ca mới.";
     case "SHIFT_NOT_ELIGIBLE":
       return "Bạn có ca đang mở nhưng chưa đủ điều kiện thao tác tại chi nhánh này. Liên hệ quản lý vận hành kiểm tra vai trò, bộ phận và giờ ca.";
+    case "SHIFT_ENDED_TODAY":
+      return "Bạn đã kết thúc ca hôm nay.";
+    case "SHIFT_NOT_STARTED":
+      return "Ca làm việc của bạn chưa bắt đầu.";
     default:
       return "Bạn cần được phân ca và đang trong giờ ca để thực hiện thao tác này. Liên hệ quản lý vận hành nếu cần kiểm tra phân ca.";
   }

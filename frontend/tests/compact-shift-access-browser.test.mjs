@@ -12,7 +12,16 @@ test("shift notice follows backend reasons, keeps continuation and closes stale 
       contents: `
       import React from 'react';import {createRoot} from 'react-dom/client';
       import Guard from './src/compact/shift-command-guard';
-      createRoot(document.getElementById('root')).render(<><Guard page="dashboard"/><main id="main-content"><button>Tạo yêu cầu</button><div data-cleaning-continuation="true"><button>Gửi hoàn thành</button></div><button>Kết thúc ca</button></main></>);
+      const root = createRoot(document.getElementById('root'));
+      window.navigateTo = page => root.render(
+        <main key={page} id="main-content">
+          <Guard page={page}/>
+          <button>Tạo yêu cầu</button>
+          <div data-cleaning-continuation="true"><button>Gửi hoàn thành</button></div>
+          <button>Kết thúc ca</button>
+        </main>
+      );
+      window.navigateTo("dashboard");
     `,
     },
     bundle: true,
@@ -78,6 +87,7 @@ test("shift notice follows backend reasons, keeps continuation and closes stale 
           });
     });
     await page.goto("http://fixture.test/");
+    await page.addStyleTag({ path: "src/compact/shift-status.css" });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     const command = page.getByRole("button", { name: "Tạo yêu cầu" });
     await expect(page.getByRole("status")).toContainText("29/11/2026");
@@ -111,7 +121,30 @@ test("shift notice follows backend reasons, keeps continuation and closes stale 
       window.dispatchEvent(new CustomEvent("compact:shift-ended", { detail: { branch: 1, userId: 9 } }));
       window.dispatchEvent(new Event("compact:shift-required"));
     });
-    await expect(page.getByRole("status")).toContainText("Bạn đã kết thúc ca");
+    await expect(page.getByRole("status")).toHaveText("Bạn đã kết thúc ca hôm nay.");
+    await expect(command).toBeDisabled();
+    reply = {
+      canOperate: false,
+      checkedAt: "2026-12-28T03:00:00Z",
+      block: { code: "SHIFT_ENDED_TODAY" },
+    };
+    for (const route of ["work", "requests", "dashboard"]) {
+      const refreshed = page.waitForResponse(response => response.url().includes("workday/command-access"));
+      await page.evaluate(name => window.navigateTo(name), route);
+      await refreshed;
+      const notice = page.getByRole("status");
+      await expect(notice).toHaveText("Bạn đã kết thúc ca hôm nay.");
+      await expect(command).toBeDisabled();
+      await expect(command).toHaveAttribute("title", "Bạn đã kết thúc ca hôm nay.");
+      const box = await notice.boundingBox();
+      assert.ok((await command.boundingBox()).y > box.y + box.height);
+    }
+    reply = { canOperate: false, checkedAt: "2026-12-28T17:00:00Z", block: null };
+    await page.evaluate(() => window.dispatchEvent(new Event("compact:shift-required")));
+    await expect(page.getByRole("status")).toContainText("Bạn cần được phân ca");
+    reply = { canOperate: false, block: { code: "SHIFT_NOT_STARTED" } };
+    await page.evaluate(() => window.dispatchEvent(new Event("compact:shift-required")));
+    await expect(page.getByRole("status")).toHaveText("Ca làm việc của bạn chưa bắt đầu.");
     await expect(command).toBeDisabled();
     reply = { canOperate: true };
     await page.evaluate(() => window.dispatchEvent(new Event("compact:shift-required")));

@@ -586,6 +586,121 @@ for (const canReadWorkflow of [false, undefined]) {
   });
 }
 
+test("Maintenance supervisor history and the history tab show the same team repairs", async t => {
+  const repairs = [
+    {workId: 9, kind: "INCIDENT", title: "Quạt phòng 501", stage: "ROOM_ISSUE_REPAIR_APPROVED", status: "CLOSED"},
+    {workId: 14, kind: "MAINTENANCE", title: "Bảo dưỡng điều hòa", result: "PASS", status: "COMPLETED"},
+  ];
+  const page = await render(t, "app", {
+    hash: "#history", role: "MAINTENANCE_SUPERVISOR", grants: ["MAINTENANCE_VIEW", "INCIDENT_VIEW"],
+    respond(path, request, params) {
+      if (path === "work/maintenance-inbox" && params.get("branchId") === "1" && params.get("queue") === "done")
+        return {items: repairs.map(row => ({...row, queue: "done"})), total: repairs.length};
+      if (path === "work/14") return {work: resource(repairs[1]), assignments: [], events: [], attachments: []};
+      if (path === "work/14/related") return [];
+    },
+  });
+  const titles = page.locator("tbody tr td:first-child");
+  await expect(titles).toHaveText(repairs.map(row => row.title));
+  await page.getByRole("button", {name: "Xem chi tiết"}).last().click();
+  await expect(page.getByRole("dialog")).toContainText("Đã sửa chữa thành công");
+  await page.getByRole("button", {name: "Đóng", exact: true}).click();
+  await expect(page).toHaveURL(/#history$/);
+  await page.getByRole("button", {name: "Công việc bảo trì"}).click({timeout: 5000});
+  await page.getByRole("group", {name: "Trạng thái bảo trì"}).getByRole("button", {name: /^Lịch sử/}).click({timeout: 5000});
+  await expect(titles).toHaveText(repairs.map(row => row.title));
+});
+
+test("Maintenance supervisor sees matching status text and colors in the inbox and detail", async t => {
+  const work = {workId: 14, kind: "MAINTENANCE", title: "Bảo dưỡng điều hòa định kỳ", status: "PENDING"};
+  const page = await render(t, "app", {
+    hash: "#work", role: "MAINTENANCE_SUPERVISOR", grants: ["MAINTENANCE_VIEW", "INCIDENT_VIEW"],
+    respond(path) {
+      if (path === "work/maintenance-inbox") return {items: [{...work, queue: "waiting"}], total: 1};
+      if (path === "work/14") return {work: resource(work), assignments: [], events: [], attachments: []};
+      if (path === "work/14/related") return [];
+    },
+  });
+  const row = page.locator("tbody .badge");
+  await expect(row).toHaveText("Chờ tiếp nhận");
+  await page.getByRole("button", {name: "Xem chi tiết"}).click();
+  const detail = page.locator("dialog .work-status .badge");
+  await expect(detail).toHaveText("Chờ tiếp nhận");
+  for (const property of ["background-color", "color"])
+    await expect(detail).toHaveCSS(property, await row.evaluate((el, key) => getComputedStyle(el).getPropertyValue(key), property));
+});
+
+test("Maintenance asset detail explains an empty maintenance plan", async t => {
+  const page = await render(t, "assets", {
+    props: {maintenance: true}, hash: "#assets?id=2", role: "MAINTENANCE_SUPERVISOR", grants: ["ASSET_VIEW"],
+    respond(path) {
+      if (path === "assets/types") return [];
+      if (path === "assets/2") return {asset: resource({name: "Điều hòa", isActive: true, conditionCode: "GOOD"}), plans: []};
+    },
+  });
+  await expect(page.getByRole("dialog", {name: "Điều hòa"})).toContainText("Chưa có kế hoạch bảo trì");
+});
+
+test("A supervisor with personal maintenance access only reads their own repair history", async t => {
+  const calls = [];
+  const page = await render(t, "app", {
+    hash: "#history", role: "MAINTENANCE_SUPERVISOR", grants: ["MAINTENANCE_VIEW"],
+    setup: page => page.evaluate(() => {
+      window.session.can = (code, own = true) => code === "MAINTENANCE_VIEW" && own;
+      window.session.profile.grants[0].dataScope = "OWN";
+    }),
+    respond(path) {
+      calls.push(path);
+      if (path === "work") return list([{workId: 11, kind: "MAINTENANCE", title: "Sửa đèn bàn", status: "CLOSED", result: "PASS"}]);
+    },
+  });
+  await expect(page.getByText("Sửa đèn bàn", {exact: true}).first()).toBeVisible();
+  assert.ok(!calls.includes("work/maintenance-inbox"));
+});
+
+test("A newly assigned room repair is waiting for acceptance in both list and detail", async t => {
+  const issue = { workId: 9, title: "Quạt phòng 505", stage: "ROOM_ISSUE_REPAIR_CREATED", repairStatus: "PENDING" };
+  const page = await render(t, "room-issues", {
+    role: "RECEPTION", grants: ["IR_VIEW"],
+    respond(path) {
+      if (path === "work/room-issues") return {items: [issue], total: 1};
+      if (path === "requests/9") return {
+        actions: [], request: {queueRole: "MAINTENANCE_SUPERVISOR"}, actionBlockedReason: "ROLE_PERMISSION_PATH_REQUIRED",
+      };
+      if (path === "work/room-issues/9") return {
+        work: resource({...issue, status: "IN_PROGRESS"}), stage: issue.stage, canReadWorkflow: true,
+        room: {code: "505"}, info: {kind: "BROKEN"}, materials: [], events: [],
+        maintenance: [{workId: 14, title: "Sửa quạt", status: issue.repairStatus}],
+      };
+    },
+  });
+  await expect(page.locator(".room-issue-card .badge")).toHaveText("Chờ tiếp nhận");
+  await page.locator(".room-issue-card").click();
+  const dialog = page.getByRole("dialog", {name: issue.title});
+  await expect(dialog.locator(".badge")).toHaveText(["Chờ tiếp nhận", "Chờ tiếp nhận"]);
+  await expect(dialog).toContainText("Đang chờ kỹ thuật viên tiếp nhận công việc.");
+});
+
+test("Reception sees the active repair stage even when a supervisor owns the request queue", async t => {
+  const page = await render(t, "room-issues", {
+    props: {detailOnly: true, selectedId: 9}, role: "RECEPTION", grants: ["IR_VIEW"],
+    respond(path) {
+      if (path === "work/room-issues/9") return {
+        work: resource({workId: 9, title: "Quạt phòng 505", status: "IN_PROGRESS"}),
+        stage: "ROOM_ISSUE_REPAIR_CREATED", canReadWorkflow: true, room: {code: "505"}, info: {kind: "BROKEN"},
+        maintenance: [{workId: 14, title: "Sửa quạt", status: "IN_PROGRESS"}], materials: [], events: [],
+      };
+      if (path === "requests/9") return {
+        actions: [], request: {queueRole: "MAINTENANCE_SUPERVISOR"}, actionBlockedReason: "ROLE_PERMISSION_PATH_REQUIRED",
+      };
+    },
+  });
+  const dialog = page.getByRole("dialog", {name: "Quạt phòng 505"});
+  await expect(dialog.getByRole("status")).toContainText("Kỹ thuật viên đang khắc phục sự cố");
+  await expect(dialog.locator(".badge")).toHaveText(["Đang khắc phục", "Đang khắc phục"]);
+  await expect(dialog).not.toContainText(/chờ trưởng đội|Đang thực hiện/);
+});
+
 test("Room repair review opens the parent issue from the technician job", async t => {
   const page = await render(t, "app", {
     hash: "#work?kind=MAINTENANCE&id=14",
@@ -706,6 +821,11 @@ test("Room issue details omit the muted preamble and retain the report and actio
     await expect(dialog).toContainText("Máy không làm lạnh");
     await expect(dialog).not.toContainText(/Điều hòa phòng 101|Chưa có khách|Mức độ Nhẹ|Ưu tiên Thấp|Chưa có hạn xử lý|Người đang xử lý/);
   }
+  await dialog.getByRole("button", {name: "Xác nhận báo cáo"}).click();
+  const confirmation = page.getByRole("dialog", {name: "Xác nhận xử lý báo cáo"});
+  await expect(confirmation).toContainText("Phòng 101");
+  await expect(confirmation).toContainText("Đang chặn phòng");
+  await expect(confirmation).not.toContainText("Hệ thống tự giao theo tầng");
 });
 
 test("Action center omits missing times and keeps real deadlines", async t => {
@@ -909,6 +1029,66 @@ for (const personal of [true, false]) {
   });
 }
 
+test("Cleaning pagination follows the last card across phone sizes", async t => {
+  const jobs = [301, 302, 303, 304].map(roomId => ({
+    roomId, workId: roomId, kind: "CLEANING", status: "ASSIGNED",
+    title: `Dọn phòng ${roomId}`, dueAt: "2026-12-28T05:00:00Z",
+  }));
+  const page = await render(t, "app", {
+    hash: "#cleaning", role: "HK_STAFF", grants: ["CLEANING_VIEW", "CLEANING_EXECUTE"],
+    respond: path => path === "work" ? list(jobs) : cleaningApi(path),
+  });
+  const cards = page.locator(".staff-work-list tbody tr");
+  const pager = page.locator(".staff-work-list + .pager");
+  await expect(cards).toHaveCount(jobs.length);
+  await expect(pager).toContainText("Hiển thị 1–4 / 4");
+  for (const [width, height] of [[390, 844], [320, 568], [375, 812], [600, 740]]) {
+    await page.setViewportSize({ width, height });
+    await pager.scrollIntoViewIfNeeded();
+    const last = await cards.last().boundingBox();
+    const bar = await pager.boundingBox();
+    assert.ok(bar.y >= last.y + last.height,
+      `${width}px: pager starts at ${bar.y}, last card ends at ${last.y + last.height}`);
+  }
+  await expect(page.locator(".cleaning-dispatch-board")).toContainText("Chưa có cặp tầng");
+  await expect(page.locator(".cleaning-dispatch-board")).not.toContainText("Phòng trả được tự động");
+});
+
+test("Cleaning history uses branch time and compact task links and badges", async t => {
+  const job = {
+    workId: 754, kind: "CLEANING", title: "Dọn phòng 401", status: "PENDING_INSPECTION",
+    completedAt: "2026-12-28T02:15:00", room: "401", performer: "Nguyễn An",
+  };
+  const page = await render(t, "app", {
+    hash: "#cleaning?section=history", role: "HK_STAFF", grants: ["CLEANING_VIEW", "CLEANING_EXECUTE"],
+    timezoneId: "UTC", setup: page => page.setViewportSize({ width: 390, height: 844 }),
+    respond(path) {
+      if (path === "work/housekeeping-history")
+        return { date: "2026-12-28", timezone: "Asia/Ho_Chi_Minh", items: [job], total: 1 };
+      if (path === "work/754/related")
+        return [resource({workId: 755, kind: "REWORK", title: "Dọn lại phòng 401", status: "COMPLETED"})];
+    },
+  });
+  const history = page.locator(".housekeeping-history");
+  const title = history.locator("tbody a").first();
+  await expect(title).toHaveText(job.title);
+  await expect(title).toHaveAttribute("href", "#cleaning?kind=CLEANING&id=754");
+  await expect(title).toHaveCSS("text-decoration-line", "none");
+  await expect(title).toHaveCSS("color", await page.evaluate(() => getComputedStyle(document.body).color));
+  await expect(history).not.toContainText("Asia/Ho_Chi_Minh");
+  await expect(history).toContainText("28/12/2026 09:15");
+  const badge = history.locator("td[data-label='Trạng thái'] .badge");
+  await expect(badge).toHaveText("Chờ kiểm tra");
+  assert.ok(await badge.evaluate(el => {
+    const style = getComputedStyle(el);
+    return el.offsetHeight <= Math.ceil(parseFloat(style.lineHeight) + parseFloat(style.paddingBlockStart) + parseFloat(style.paddingBlockEnd));
+  }));
+  await history.locator("summary").click();
+  await expect(history.locator("details a")).toContainText("Dọn lại phòng 401");
+  await expect(history).not.toContainText(/#754|#755/);
+  assert.ok(await history.evaluate(el => el.scrollWidth <= el.clientWidth));
+});
+
 test("cleaning staff defaults to due order and can request room order", async t => {
   const sorts = [];
   const page = await render(t, "cleaning-personal", {
@@ -1067,7 +1247,7 @@ for (const width of [320, 390]) {
     const button = name => page.getByRole("button", { name, exact: true });
     const checks = page.getByRole("checkbox", { name: /^Đã kiểm tra / });
     const start = button("Bắt đầu");
-    const prompt = "Xác nhận bắt đầu công việc?";
+    const prompt = "Bạn có chắc chắn muốn bắt đầu công việc dọn phòng không?";
     const popup = page.getByRole("dialog", { name: prompt, exact: true });
     const detail = page.locator("dialog.room-drawer");
     const deadline = kind === "REWORK" ? "20/12/2026 10:20" : "19/12/2026 10:20";
@@ -1268,11 +1448,14 @@ test("room creation verifies the new recipient after an uncertain response", asy
 });
 
 test("paper review hides verified zero linen but keeps recovery and unknown quantities", async t => {
-  const lines = ["Ga giường","Khăn tắm","Vỏ gối"].map((Name, ItemId) => ({ItemId,Name,Purpose:"LINEN"}));
+  const lines = ["Ga giường","Khăn tắm","Vỏ gối"].map((Name, ItemId) => ({ItemId,Name,Unit:"Cái",Purpose:"LINEN"}));
+  lines.push({itemId:3,name:"Chăn",unit:"Cái",purpose:"LINEN"}, {itemId:4,name:"Sữa tắm",unit:"Chai",purpose:"CONSUMABLE"});
   const answers = [
     {ItemId:0,Actual:0,Checked:true,RecoveredDirty:0,RecoveredDamaged:0},
     {ItemId:1,Actual:0,Checked:true,RecoveredDirty:1,RecoveredDamaged:0},
     {ItemId:2,Actual:0,Checked:true},
+    {itemId:3,actual:3,checked:true,recoveredDirty:2,recoveredDamaged:1},
+    {itemId:4,actual:1,checked:true},
   ];
   const page = await render(t,"work",{props:workProps,hash:"#work?kind=CLEANING&id=9",
     respond:path => path === "work/9" ? {
@@ -1289,9 +1472,59 @@ test("paper review hides verified zero linen but keeps recovery and unknown quan
   const report = page.locator(".cleaning-report-history");
   await expect(report.getByText("Phòng 101 · Nguyễn An", { exact:true })).toBeVisible();
   await expect(report).not.toContainText(/Phân công #|Lần thực hiện #|#274|#472/);
-  await expect(report).toContainText("Khăn tắm");
   await expect(report).toContainText("Báo cáo cũ chưa ghi thu hồi");
   await expect(report).not.toContainText("Ga giường");
+  await expect(report).not.toContainText("Thu hồi bẩn");
+  const linen = report.locator("table").filter({hasText:"Chăn"});
+  await expect(linen.locator("th")).toHaveText(["Vật tư", "Đã kiểm tra", "Thay", "Thu hỏng"]);
+  const towels = linen.getByRole("row").filter({hasText:"Khăn tắm"});
+  await expect(towels.getByText("Đã thu về 1 Cái", {exact:true})).toBeVisible();
+  await expect(towels.locator("td").nth(2)).toHaveText("0 Cái");
+  await expect(towels.locator("td").nth(3)).toHaveText("0 Cái");
+  await expect(linen.locator("tr").filter({hasText:"Chăn"}).locator("td")).toHaveText(["Chăn", "Đã kiểm tra", "3 Cái", "1 Cái"]);
+  await expect(report.locator("table").filter({hasText:"Sữa tắm"}).locator("th")).toHaveText(["Vật tư", "Đã kiểm tra", "Thực tế"]);
+});
+
+test("Room linen history keeps the reference and shows replacements and damaged returns", async t => {
+  const lines = [
+    {itemId: 1, name: "Ga giường", purpose: "LINEN", unit: "Cái", actual: 2, checked: true, recoveredDirty: 2, recoveredDamaged: 0},
+    {itemId: 2, name: "Sữa tắm", purpose: "CONSUMABLE", unit: "Chai", actual: 1, checked: true, reference: 2},
+  ];
+  const page = await render(t, "room-operational-detail", {
+    props: {roomId: 1},
+    respond: path => path === "rooms/1/operational-detail" ? {
+      overview: {code: "101", turnoverNo: 2, operationalStatus: "AVAILABLE", readiness: "READY"},
+      blocks: [], openIncidents: [], assets: [], assetEvents: [], workHistory: [], movements: [], events: [],
+      reports: [{workEventId: 7, workId: 9, turnoverNo: 2, materials: {lines}}], workTotal: 1, pageSize: 25,
+    } : undefined,
+  });
+  const linen = page.getByRole("table", {name: "Đồ vải"});
+  await expect(linen.locator("th")).toHaveText(["Vật tư", "Tham chiếu khi báo cáo", "Đã kiểm tra", "Thay", "Thu hỏng"]);
+  await expect(linen.locator("td")).toHaveText(["Ga giường", "Chưa có định mức", "Đã kiểm tra", "2 Cái", "0 Cái"]);
+  await expect(page.getByRole("table", {name: "Vật tư tiêu hao"}).locator("td")).toHaveText(["Sữa tắm", "2 Chai", "Đã kiểm tra", "1 Chai"]);
+});
+
+test("Cleaning queue replaces stale forecasts with elapsed time only for overdue work", async t => {
+  const job = {
+    ...room, isRoom:false, workId:9, kind:"CLEANING", title:"Dọn phòng 106", status:"IN_PROGRESS",
+    dueAt:"2026-12-21T08:14:00", workload:{remainingMinutes:0,expectedEndAt:"2026-12-28T05:37:00Z"},
+  };
+  const page = await render(t, "cleaning-queue", {
+    props:{revision:0,search:""}, timezoneId:"UTC",
+    setup: page => page.clock.setFixedTime(new Date("2026-12-28T05:37:00Z")),
+    respond: () => ({...queue([
+      job,
+      {...job, roomId:2, workId:10, dueAt:"2026-12-28T06:00:00Z", workload:{remainingMinutes:20,expectedEndAt:"2026-12-28T05:57:00Z"}},
+      {...job, roomId:3, workId:11, status:"PENDING_INSPECTION", workload:null},
+      {...job, roomId:4, workId:12, dueAt:"2026-12-28T05:36:45Z", workload:null},
+    ]),timeZone:"Asia/Ho_Chi_Minh"}),
+  });
+  const rows = page.locator("tbody tr");
+  await expect(rows.nth(0)).toContainText("Quá hạn 6 ngày 21 giờ 23 phút");
+  await expect(rows.nth(0)).not.toContainText(/Dự kiến xong|Tổng còn 0 phút/);
+  await expect(rows.nth(1)).toContainText("Tổng còn 20 phút · Dự kiến xong 28/12/2026 12:57");
+  await expect(rows.nth(2)).not.toContainText("Quá hạn");
+  await expect(rows.nth(3)).toContainText("Quá hạn dưới 1 phút");
 });
 
 test("05 · floor filter precedes paging, one current room entry and compact board",async t=>{
@@ -1305,7 +1538,7 @@ test("05 · floor filter precedes paging, one current room entry and compact boa
       if(path.endsWith("dispatch-board"))return {...emptyBoard,groups:[{key:"1",label:"Tầng trống",waitingRooms:[],staff:[]}]};
     }});
   await expect(page.getByText("Phòng 101",{exact:true})).toHaveCount(1);
-  await expect(page.getByText("Quá hạn",{exact:true})).toBeVisible();
+  await expect(page.getByText(/^Quá hạn \d+ ngày/)).toBeVisible();
   await page.getByRole("combobox",{name:"Tầng"}).selectOption("5");
   await expect.poll(()=>paths.at(-1)).toBe("5");
   await page.getByText("Điều phối theo cặp tầng",{exact:true}).click();
@@ -1402,7 +1635,7 @@ test("09 · history links visible rework and the original cleaning",async t=>{
   const page=await render(t,"housekeeping-history",{props:{personal:true},
     respond:path=>path.endsWith("/related")?[resource(original),resource(rework)]:{date:"2026-12-18",items:[original],total:1}});
   await page.locator("summary").click({timeout:3000});
-  await expect(page.getByRole("link",{name:/Làm lại #9/})).toHaveAttribute("href","#cleaning?kind=REWORK&id=9");
+  await expect(page.getByRole("link",{name:/Dọn lại 101/})).toHaveAttribute("href","#cleaning?kind=REWORK&id=9");
   const detail=await render(t,"work",{props:workProps,hash:"#work?kind=REWORK&id=9",
     respond:path=>path==="work/9"?{work:resource(rework),reviews:[{workId:10,result:"FAIL",completionNote:"Sai lượt"},{workId:8,result:"FAIL",completionNote:"Sàn bẩn"}]}:cleaningApi(path)});
   await expect(detail.getByText("Lý do không đạt: Sàn bẩn")).toBeVisible();
@@ -1674,8 +1907,12 @@ test("Housekeeping requests keep search, balances and supply controls usable on 
       ]);
       if (path === "documents") return list([{
         documentId: 7, branchId: 1, createdBy: 9, kind: "MATERIAL_REQUEST", reason: "Vật tư ca sáng",
-        status: "PENDING_APPROVAL", submission: [{ resource: "work", id: 42, documentId: 7 }],
+        status: "APPROVED", initial: true, submission: [{ resource: "work", id: 42, documentId: 7 }],
       }]);
+      if (path === "documents/7") return {
+        document: resource({ documentId: 7, branchId: 1, createdBy: 9, kind: "MATERIAL_REQUEST", status: "APPROVED" }),
+        history: { initial: true, lines: [] }, inventory: null, lines: [], fulfillment: [],
+      };
       if (path === "requests/materials") return list();
       if (path === "workday" || path === "workday/me") return {
         shifts: [{ shiftId: 4, roleCode: "HK_STAFF" }], assignments: [],
@@ -1698,8 +1935,17 @@ test("Housekeeping requests keep search, balances and supply controls usable on 
   const field = await search.boundingBox();
   const filter = await page.getByRole("button", { name: "Bộ lọc", exact: true }).boundingBox();
   assert.ok(field.width >= 160 && field.x + field.width <= filter.x && Math.abs(field.y - filter.y) < 4);
-  await expect(page.locator("tr.request-row")).toHaveCount(1);
-  await expect(page.locator("tr.request-row")).toContainText("Hỗ trợ đổi ca");
+  const requests = page.locator("tr.request-row");
+  await expect(requests).toHaveCount(2);
+  await expect(requests.filter({ hasText: "Hỗ trợ đổi ca" })).toBeVisible();
+  const sent = requests.filter({ hasText: "Vật tư ca sáng" });
+  await expect(sent).toContainText("Chờ cấp đồ");
+  await sent.getByRole("button", { name: "Chi tiết" }).click();
+  const detail = page.getByRole("dialog", { name: "Yêu cầu vật tư", exact: true });
+  await expect(detail.locator(".badge")).toHaveText("Chờ cấp đồ");
+  await expect(detail.getByRole("button", { name: "Xác nhận cấp" })).toHaveCount(0);
+  await page.evaluate(() => { location.hash = "#requests"; });
+  await expect(sent).toBeVisible();
   await expect(page.getByLabel("Nhóm đơn").locator('option[value="materials"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Bộ lọc", exact: true }).click();
   await expect(page.getByLabel("Loại yêu cầu")).toBeVisible();

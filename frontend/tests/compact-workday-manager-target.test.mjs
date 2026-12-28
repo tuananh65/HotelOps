@@ -115,7 +115,7 @@ test(
           return route.fulfill({
             json: {
               markers: [{ date: "2027-01-01", name: "Tết Dương lịch" }],
-              notice: "",
+              notice: "Mốc lịch tham khảo, không tự ghi nhận nghỉ phép hay nghỉ bù.",
             },
           });
         if (url.pathname === "/api/v2/workday")
@@ -299,6 +299,10 @@ test(
       configuration.shifts.push(legacy);
       await open(false);
       await page.locator(".workday-audience select").selectOption("32:92");
+      await expect(page.locator(".calendar")).toContainText("Tết Dương lịch");
+      await expect(page.locator("body")).not.toContainText(
+        /Mốc lịch tham khảo|Ngày lịch là ngày bắt đầu ca/,
+      );
       await expect(page.getByText(/trùng tên với/)).toHaveCount(0);
       await page
         .getByRole("button", {
@@ -311,6 +315,10 @@ test(
       await expect(
         dialog.getByText("Tết Dương lịch", { exact: true }),
       ).toHaveCount(1);
+      await expect(dialog).toContainText("Còn 3 chỗ");
+      await expect(dialog).not.toContainText(
+        /Mốc lịch tham khảo|Chọn các ngày trong tuần|Chỉ chọn ngày còn chỗ|Nhân viên đủ điều kiện trên tất cả/,
+      );
       await dialog
         .getByLabel("Nhân viên nhiều vai trò · NV08", { exact: true })
         .check();

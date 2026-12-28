@@ -16,9 +16,13 @@ export const documentNames: Record<string, string> = {
   REUSABLE_RETURN: "Thu hồi vật tư tái sử dụng",
 };
 export function documentNumber(doc: Record<string, any>) {
-  return !doc.documentNo || /^[a-f0-9]{32}$/i.test(doc.documentNo)
+  return !doc.documentNo || /^(?:RU-)?[a-f0-9]{32}$/i.test(doc.documentNo)
     ? `#${doc.documentId}`
     : doc.documentNo;
+}
+
+export function initialIssueLabel(status: string, initial: boolean) {
+  return initial && status === "APPROVED" ? "Chờ cấp đồ" : undefined;
 }
 export function documentItemName(...sources: (Record<string, any> | undefined)[]) {
   for (const item of sources) {

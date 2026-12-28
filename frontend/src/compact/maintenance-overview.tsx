@@ -38,7 +38,7 @@ export default function MaintenanceOverview({
     `${staff ? "work/technicians" : "insights/maintenance"}?branchId=${branch}`,
     revision,
   );
-  const inbox = useQuery(!staff && supervisor && can("INCIDENT_VIEW") && can("MAINTENANCE_VIEW")
+  const inbox = useQuery(!staff && supervisor && can("INCIDENT_VIEW", false) && can("MAINTENANCE_VIEW", false)
     ? `work/maintenance-inbox?branchId=${branch}&queue=waiting&page=1` : null, revision);
   const data = query.data;
   const rows = (data?.items || []).filter((r: Row) =>
@@ -198,7 +198,7 @@ export default function MaintenanceOverview({
                           {r.title}
                           {(r.dueAt || r.completedAt) && <small>{timestamp(r.dueAt || r.completedAt)}</small>}
                         </span>
-                        <Badge value={r.stage ? stageName(r.stage, r.replacementState) : r.status} />
+                        <Badge value={r.stage ? stageName(r.stage, r.replacementState, r.repairStatus) : r.status} />
                       </a>
                     ))}
                     {!data[key as string].length && <Empty />}

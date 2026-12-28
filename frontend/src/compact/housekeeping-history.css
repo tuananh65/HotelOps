@@ -11,7 +11,13 @@
   white-space: normal;
 }
 .housekeeping-history td a {
+  color: var(--ink);
   font-weight: 600;
+  text-decoration: none;
+}
+.housekeeping-history td a:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
 }
 .housekeeping-history .history-day {
   margin: 1rem 0;
@@ -21,7 +27,7 @@
     overflow: visible;
     max-height: none;
   }
-  .housekeeping-history table,
+  .housekeeping-history .table-scroll table,
   .housekeeping-history tbody,
   .housekeeping-history tr,
   .housekeeping-history td {
@@ -38,6 +44,7 @@
   }
   .housekeeping-history td {
     display: flex;
+    align-items: center;
     gap: 0.75rem;
     justify-content: space-between;
     padding: 0.5rem 0;

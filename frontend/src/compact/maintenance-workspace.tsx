@@ -5,7 +5,7 @@ import { AlertPopup } from "./alert-popup";
 import { Badge, Dialog, Empty, Pager, State, useQuery } from "./ui";
 import PageTitle from "./page-title";
 import RoomIssues, { stageName } from "./room-issues";
-import Work from "./work";
+import Work, { maintenanceStatus } from "./work";
 import "./housekeeping-workspace.css";
 
 const tabs = [
@@ -15,15 +15,17 @@ const tabs = [
   ["inspection", "Chờ kiểm tra"],
   ["done", "Lịch sử"],
 ];
-export default function MaintenanceWorkspace() {
+export default function MaintenanceWorkspace({ historyPage = false }: { historyPage?: boolean }) {
   const { branch, can } = useAuth();
+  const route = historyPage ? "#history" : "#work";
   const [assigning, setAssigning] = useState<Row | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [queue, setQueue] = useState(
+  const [activeQueue, setQueue] = useState(
     location.hash.startsWith("#in-progress") ? "doing" :
       new URLSearchParams(location.hash.split("?")[1]).get("queue") === "waiting" ? "waiting" : "all",
   );
+  const queue = historyPage ? "done" : activeQueue;
   const [search, setSearch] = useState(""),
     [page, setPage] = useState(1),
     [revision, bump] = useState(0);
@@ -66,19 +68,19 @@ export default function MaintenanceWorkspace() {
   }, [branch, search, queue]);
   function open(row: Row) {
     setSelected(row);
-    history.replaceState(null, "", `#work?kind=${row.kind}&id=${row.workId}`);
+    history.replaceState(null, "", `${route}?kind=${row.kind}&id=${row.workId}`);
   }
   function close() {
     setSelected(null);
     bump((n) => n + 1);
-    history.replaceState(null, "", "#work");
+    history.replaceState(null, "", route);
   }
   return (
     <>
       <PageTitle>
-        <h1>Công việc bảo trì</h1>
+        <h1>{historyPage ? "Lịch sử sửa chữa" : "Công việc bảo trì"}</h1>
       </PageTitle>
-      <div
+      {!historyPage && <div
         className="tabs housekeeping-tabs"
         role="group"
         aria-label="Trạng thái bảo trì"
@@ -97,7 +99,7 @@ export default function MaintenanceWorkspace() {
             </button>
           );
         })}
-      </div>
+      </div>}
       <div className="housekeeping-filter-panel">
         <label>
           Tìm sự cố / phòng
@@ -145,6 +147,7 @@ export default function MaintenanceWorkspace() {
                   <td data-label="Trạng thái">
                     <Badge
                       value={
+                        r.kind === "MAINTENANCE" ? maintenanceStatus(r, true) :
                         ["ROOM_ISSUE_REPAIR_REVIEW", "ROOM_ISSUE_REPAIR_APPROVED"].includes(r.stage) ||
                         (r.stage === "ROOM_ISSUE_REPAIR_CREATED" && r.queue === "doing")
                           ? stageName(r.stage, r.replacementState)

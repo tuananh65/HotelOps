@@ -35,6 +35,11 @@ export default function CleaningDispatchBoard({
   }, []);
   const data = query.data;
   const duty = personal ? data?.groups.flatMap((group) => group.staff)[0] : null;
+  const hint = [
+    !personal && "Các phòng chưa có người dọn cần điều phối.",
+    duty && `${duty.floorPair.label} · ${duty.queuedCount ?? Number(duty.nextWorkId != null)} phòng chờ nhận.`,
+    data?.returnBufferMinutes != null && `Dành ${data.returnBufferMinutes} phút cuối ca để trả đồ về kho.`,
+  ].filter(Boolean).join(" ");
   const roomMatches = (room: WaitingRoom) =>
     `${room.code} ${room.name}`
       .toLocaleLowerCase()
@@ -114,14 +119,7 @@ export default function CleaningDispatchBoard({
           </div>
         )}
         {!personal && <h3>Hàng chờ theo cặp tầng</h3>}
-        <p className="hint">
-          {personal
-            ? duty
-              ? `${duty.floorPair.label} · ${duty.queuedCount ?? Number(duty.nextWorkId != null)} phòng chờ nhận.`
-              : "Phòng trả được tự động đưa vào danh sách Chờ nhận của bạn khi bạn đang trực đúng tầng."
-            : "Các phòng chưa có người dọn cần điều phối."}
-          {data?.returnBufferMinutes != null && ` Dành ${data.returnBufferMinutes} phút cuối ca để trả đồ về kho.`}
-        </p>
+        {hint && <p className="hint">{hint}</p>}
         {data?.groups.filter((group) => group.waitingRooms.some(roomMatches)).map((group) => (
           <section className="panel dispatch-floor-group" key={group.key}>
             <h3>

@@ -91,9 +91,9 @@ async function close() {
   await dialog().getByRole("button", { name: "Đóng", exact: true }).click();
   await expect(dialog()).toHaveCount(0);
 }
-async function save() {
+async function save(name = "Lưu thay đổi") {
   await expect(
-    dialog().getByRole("button", { name: "Lưu thay đổi", exact: true }),
+    dialog().getByRole("button", { name, exact: true }),
   ).toBeEnabled();
   const response = page.waitForResponse(
     (r) =>
@@ -101,7 +101,7 @@ async function save() {
       ["POST", "PUT"].includes(r.request().method()),
   );
   await dialog()
-    .getByRole("button", { name: "Lưu thay đổi", exact: true })
+    .getByRole("button", { name, exact: true })
     .click();
   expect((await response).status()).toBe(200);
   await expect(dialog()).toHaveCount(0);
@@ -148,7 +148,7 @@ try {
       await dialog()
         .getByLabel("Tên", { exact: true })
         .fill("Chi nhánh UX " + stamp);
-      await save();
+      await save("Thêm chi nhánh");
       const row = () =>
         page.locator("tbody tr").filter({ hasText: "UX" + stamp });
       await row()

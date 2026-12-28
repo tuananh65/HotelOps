@@ -1,11 +1,8 @@
 import { useRef, useState } from "react";
 import { api, ApiError, message, type Row } from "./api";
 import { Badge, ConfirmPopup } from "./ui";
+import { initialIssueLabel } from "./inventory-document-model";
 import "./initial-issue.css";
-
-export function initialIssueLabel(row: Row) {
-  return row.initial && row.status === "APPROVED" ? "Chờ cấp đồ" : undefined;
-}
 
 type Props = {
   detail: Row;
@@ -94,7 +91,7 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
 
   return <section className="initial-issue">
     <div className="initial-issue-actions">
-      <Badge value={doc.status} text={doc.status === "APPROVED" ? "Chờ cấp đồ" : undefined} />
+      <Badge value={doc.status} text={initialIssueLabel(doc.status, true)} />
       {canIssue && <button className="primary" disabled={busy || !issuable}
         onClick={() => setConfirming(true)}>{pending ? "Duyệt" : "Xác nhận cấp"}</button>}
       {canWait && <>

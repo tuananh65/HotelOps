@@ -294,7 +294,7 @@ try {
     page.on("pageerror", (e) => errors.push(`${width}: ${e.message}`));
     const base = process.env.UX_BASE || "http://127.0.0.1:5186";
     for (const [route, title] of [
-      ["dashboard", "Tổng quan Housekeeping"],
+      ["dashboard", "Tổng quan buồng phòng"],
       ["rooms", "Tình trạng phòng"],
       ["cleaning", "Phân công dọn phòng"],
       ["inspection", "Phòng chờ kiểm tra"],

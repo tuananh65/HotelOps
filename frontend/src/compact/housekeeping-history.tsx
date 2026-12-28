@@ -15,11 +15,11 @@ function CleaningLinks({ work, personal }: { work: Row; personal: boolean }) {
     row.workId !== work.workId && ["CLEANING", "REWORK"].includes(row.kind));
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>Việc gốc và các lần làm lại</summary>
+      <summary>Công việc liên quan</summary>
       {open && <State {...related}>
         {links.map((row) => (
           <a key={row.workId} href={`#${personal ? "cleaning" : "work"}?kind=${row.kind}&id=${row.workId}`}>
-            {row.kind === "REWORK" ? "Làm lại" : "Việc gốc"} #{row.workId} · <Badge value={cleaningStatus(row.kind, row.status)} />
+            {row.title} · <Badge value={cleaningStatus(row.kind, row.status)} />
           </a>
         ))}
         {!links.length && <small>Chưa có việc liên quan trong phạm vi được xem.</small>}
@@ -158,7 +158,6 @@ export default function HousekeepingHistory({
           {[
             [calendarDate(query.data?.date), period === "week" && calendarDate(query.data?.endDate)]
               .filter(Boolean).join(" – "),
-            query.data?.timezone,
             `${query.data?.total || 0} công việc`,
           ].filter(Boolean).join(" · ")}
         </p>
@@ -178,24 +177,24 @@ export default function HousekeepingHistory({
                 <tr key={r.workId}>
                   <td data-label="Công việc">
                     <div>
-                    <a
-                      href={`#${personal ? "cleaning" : "work"}?kind=${r.kind}&id=${r.workId}`}
-                    >
-                      {r.kind === "REWORK" ? "Làm lại" : "Việc gốc"} #{r.workId} · {r.title}
-                    </a>
-                    <CleaningLinks work={r} personal={personal} />
+                      <a href={`#${personal ? "cleaning" : "work"}?kind=${r.kind}&id=${r.workId}`}>
+                        {r.title}
+                      </a>
+                      <CleaningLinks work={r} personal={personal} />
                     </div>
                   </td>
                   <td data-label="Phòng">{r.room}</td>
                   <td data-label="Người hoàn thành">{r.performer}</td>
                   <td data-label="Thời điểm hoàn thành">
-                    {timestamp(r.completedAt)}
+                    {timestamp(r.completedAt, false, query.data?.timezone)}
                   </td>
                   <td data-label="Trạng thái">
-                    <Badge value={cleaningStatus(r.kind, r.status)} />
-                    {r.completedWithIncident && (
-                      <small>Hoàn thành vệ sinh có sự cố</small>
-                    )}
+                    <div>
+                      <Badge value={cleaningStatus(r.kind, r.status)} />
+                      {r.completedWithIncident && (
+                        <small>Hoàn thành vệ sinh có sự cố</small>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

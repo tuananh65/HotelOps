@@ -2,7 +2,7 @@ import { type Row } from "./api";
 import { useAuth } from "./auth";
 import { useQuery } from "./ui";
 import { usePagedRows } from "./use-paged-rows";
-import { linenCoordinationIndex, materialRequestInboxRow } from "./material-request-inbox";
+import { linenCoordinationIndex, materialRequestInboxRow, type MaterialRequestAccess } from "./material-request-inbox";
 import { documentNumber } from "./inventory-document-model";
 import { matchesDocumentNumber, searchText } from "./inventory-search";
 
@@ -22,6 +22,7 @@ export function useDomainRequests(
   queue: string,
   search: string,
   reviewTransfers: boolean,
+  materialActions: MaterialRequestAccess,
 ) {
   const { branch, profile, can } = useAuth();
   const role = (code: string) =>
@@ -61,11 +62,6 @@ export function useDomainRequests(
     revision,
   );
   const userId = profile.user.fields.userId;
-  const materialStorekeeper = profile.roles.some(
-    (r) =>
-      r.code === "STOREKEEPER" &&
-      (r.branchId === branch || r.branchId === null),
-  );
   const rows: Row[] = [
     // Both branches can read the document. Only the issuing branch decides.
     ...(transfers.data || [])
@@ -86,18 +82,9 @@ export function useDomainRequests(
         updatedAt: r.updatedAt || r.createdAt,
         actionable: true,
       })),
-    ...(materialRequests.data || []).map((document) =>
-      materialRequestInboxRow(document, {
-        userId,
-        canCreate: can("MR_CREATE"),
-        canApprove: materialStorekeeper && can("MR_APPROVE_L1", false),
-        canFulfill:
-          materialStorekeeper &&
-          can("MR_FULFILL", false) &&
-          can("STOCK_ISSUE_POST", false) &&
-          can("INVENTORY_VIEW", false),
-      }),
-    ),
+    ...(materialRequests.data || [])
+      .filter((document) => document.branchId === branch)
+      .map((document) => materialRequestInboxRow(document, materialActions)),
     ...(missingAssets.data || []).map((r) => ({
       ...r,
       requestKey: `missing-asset:${r.workId}`,

@@ -31,9 +31,10 @@ const stages: Record<string, string> = {
   REPLACEMENT_RECONCILED: "Đã đóng lệnh sửa cũ sau thay thế",
   MISSING_USED_VERIFIED: "Đã xác minh và ghi giảm đồ cũ bị thiếu",
 };
-export function stageName(value: string, replacement?: string) {
+export function stageName(value: string, replacement?: string, repairStatus?: string) {
   if (value === "ROOM_ISSUE_REPAIR_CREATED") {
     if (replacement === "REPLACEMENT_CONFIRMED" || replacement === "REPLACEMENT_APPROVED") return label(replacement);
+    if (repairStatus === "PENDING") return "Chờ tiếp nhận";
   }
   return value === "LEGACY_ROOM_ISSUE_RECOVERED"
     ? "Xác minh hồ sơ cũ và chuyển sửa chữa"
@@ -163,6 +164,15 @@ export default function RoomIssues({
   const currentReason = data?.currentReason ?? data?.events?.find((event: Row) => event.eventType === data.stage)?.reason;
   const currentRepair = data?.maintenance?.find((repair: Row) => repair.status !== "CANCELLED");
   const replacement = currentRepair?.replacementState;
+  const replacementPending = stage === "REPAIR_CREATED" &&
+    ["REPLACEMENT_CONFIRMED", "REPLACEMENT_APPROVED"].includes(replacement);
+  const waitingForTechnician = stage === "REPAIR_CREATED" && !replacementPending && currentRepair?.status === "PENDING";
+  const repairing = stage === "REPAIR_CREATED" && !replacementPending && currentRepair?.status === "IN_PROGRESS";
+  const showRepairStage = waitingForTechnician || repairing || replacementPending || reviewingRepair || stage === "REPAIR_APPROVED";
+  const repairLabel = stageName(data?.stage, replacement, currentRepair?.status);
+  const repairMessage = waitingForTechnician
+    ? "Đang chờ kỹ thuật viên tiếp nhận công việc."
+    : repairing ? "Kỹ thuật viên đang khắc phục sự cố." : null;
   const missingReusable =
     reusable &&
     data?.info?.kind === "MISSING" &&
@@ -298,7 +308,7 @@ export default function RoomIssues({
                   value={
                     r.legacy
                       ? "Sự cố cần xử lý theo hồ sơ gốc"
-                      : stageName(r.stage, r.replacementState)
+                      : stageName(r.stage, r.replacementState, r.repairStatus)
                   }
                 />
               </button>
@@ -456,7 +466,7 @@ export default function RoomIssues({
                     value={
                       reusable && !missingReusable && stage === "REPORTED"
                         ? "Chờ kho cấp thay thế"
-                        : stageName(data.stage, replacement)
+                        : repairLabel
                     }
                   />
                 </p>
@@ -858,7 +868,7 @@ export default function RoomIssues({
                 {workflow.data?.actionBlockedReason && (
                   <section className="panel" role="status">
                     <p>
-                      {roomIssueActionStatus(
+                      {repairMessage ?? roomIssueActionStatus(
                         workflow.data.actionBlockedReason,
                         workflow.data.request?.queueRole,
                         workflow.data.request?.handlerName,
@@ -1040,11 +1050,8 @@ export default function RoomIssues({
                           ·{" "}
                           <Badge
                             value={
-                              m === currentRepair && (reviewingRepair || stage === "REPAIR_APPROVED")
-                                ? data.stage
-                                : m === currentRepair && stage === "REPAIR_CREATED" &&
-                              ["REPLACEMENT_CONFIRMED", "REPLACEMENT_APPROVED"].includes(replacement)
-                                ? stageName(data.stage, replacement)
+                              m === currentRepair && showRepairStage
+                                ? repairLabel
                                 : m.result === "FAIL"
                                   ? "Không thể sửa chữa — Cần thay thế"
                                   : m.status === "CLOSED"
@@ -1325,9 +1332,6 @@ export default function RoomIssues({
             <label>
               {confirmation === "approve" && data && (
                 <span>Phòng {data.room.code} · {data.isOccupied ? "Đang có khách" : "Chưa có khách nhận phòng"}{data.severity && " · " + data.severity}{data.isBlocked && " · Đang chặn phòng"}<br /></span>
-              )}
-              {confirmation === "approve" && data?.info.kind === "BROKEN" && !reusable && (
-                <span>Hệ thống tự giao theo tầng cho kỹ thuật viên phù hợp đang trực. Nếu chưa có người phù hợp, trưởng đội bảo trì sẽ phân công.<br /></span>
               )}
               {confirmation === "review-fail"
                 ? "Lý do yêu cầu sửa lại (bắt buộc)"

@@ -17,6 +17,12 @@ import AccountFilters, {
   matchesAccountFilter,
 } from "./account-filters";
 
+function accountStatusLabel(status: string) {
+  if (status === "ACTIVE") return "Hoạt động";
+  if (status === "LOCKED") return "Đã khóa";
+  return "Không hoạt động";
+}
+
 function directoryLabels(rows: Row[] | undefined, key: string) {
   return [
     ...new Set<string>((rows ?? []).map((row) => row[key]).filter(Boolean)),
@@ -111,7 +117,7 @@ export default function Admin() {
           }
         />
         <div className="table-scroll" ref={tableScroll}>
-          <table className="account-directory">
+          <table className="account-directory mobile-records">
             <thead>
               <tr>
                 <th>STT</th>
@@ -127,31 +133,27 @@ export default function Admin() {
             <tbody>
               {pageUsers.map((u, index) => (
                 <tr key={u.userId}>
-                  <td>{(currentPage - 1) * pageSize + index + 1}</td>
+                  <td data-label="STT">
+                    {(currentPage - 1) * pageSize + index + 1}
+                  </td>
                   <td>
                     <div className="account-employee-name">
                       <strong>{u.fullName}</strong>
                       {!isAdmin && (
                         <StatusLight
                           active={u.accountStatus === "ACTIVE"}
-                          label={
-                            u.accountStatus === "ACTIVE"
-                              ? "Hoạt động"
-                              : u.accountStatus === "LOCKED"
-                                ? "Đã khóa"
-                                : "Không hoạt động"
-                          }
+                          label={accountStatusLabel(u.accountStatus)}
                         />
                       )}
                     </div>
                     <small>{u.employeeCode}</small>
                   </td>
-                  <td>
+                  <td data-label="Tài khoản">
                     {u.username}
                     {u.email && <small>{u.email}</small>}
                   </td>
-                  <td>{u.phone}</td>
-                  <td>
+                  <td data-label="Số điện thoại">{u.phone}</td>
+                  <td data-label="Chi nhánh">
                     {directoryLabels(u.branches ?? u.employments, "branchName")
                       .length ? (
                       directoryLabels(
@@ -162,7 +164,7 @@ export default function Admin() {
                       <span className="muted">Chưa gán chi nhánh</span>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Chức vụ">
                     {directoryLabels(u.roles, "name").length ? (
                       directoryLabels(u.roles, "name").map((name) => (
                         <div key={name}>{name}</div>
@@ -172,7 +174,10 @@ export default function Admin() {
                     )}
                   </td>
                   {isAdmin && (
-                    <td>
+                    <td data-label="Trạng thái">
+                      <small className="account-status-label">
+                        {accountStatusLabel(u.accountStatus)}
+                      </small>
                       <StatusSwitch
                         active={u.accountStatus === "ACTIVE"}
                         label={u.fullName}
@@ -192,7 +197,7 @@ export default function Admin() {
                       />
                     </td>
                   )}
-                  <td>
+                  <td data-label="Thao tác">
                     <button
                       onClick={() => {
                         setAccountCommand("");

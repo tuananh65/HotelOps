@@ -790,8 +790,63 @@ dialog.room-drawer {
 }
 .account-management-actions {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: var(--space);
+  padding-block: 6px;
   margin-bottom: 20px;
+}
+.account-status-label {
+  display: none;
+}
+@media (max-width: 760px) {
+  .staff-week-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space);
+  }
+  .staff-week-controls input[type="date"] {
+    width: 100%;
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .staff-week-controls button {
+    padding-inline: 4px;
+  }
+  .account-management-actions > button {
+    flex: 1 1 auto;
+    white-space: normal;
+  }
+  .account-directory tbody td[data-label="STT"] {
+    display: none;
+  }
+  .account-directory tbody td[data-label="Trạng thái"] {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .account-status-label {
+    display: block;
+    margin-left: auto;
+  }
+  .role-permissions.mobile-records tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space);
+    overflow-wrap: anywhere;
+  }
+  .role-permissions.mobile-records tbody td {
+    display: block;
+    border-bottom: 0;
+  }
+  .role-permissions tbody td[data-label="Phạm vi"] {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+  .role-permissions input[type="checkbox"] {
+    margin: 0;
+  }
+  .role-permissions label {
+    display: block;
+  }
 }
 .account-edit {
   background: #e8f0fc;
@@ -1271,7 +1326,6 @@ dialog.room-drawer {
 .workday-settings .shift-actions,
 .dispatch-room-list .actions,
 dialog :is(
-  .account-management-actions,
   .confirmation-actions,
   .personal-material-actions,
   .asset-registration-actions,
