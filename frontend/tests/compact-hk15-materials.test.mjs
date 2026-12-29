@@ -144,14 +144,13 @@ async function completionFixture(lines, { kind = "CLEANING", failFirst = false, 
   };
 }
 
-test("zero stock expands on validation and recoverable linen remains visible", async () => {
+test("zero stock stays visible on validation and recoverable linen remains visible", async () => {
   const f = await completionFixture([{...shampoo, available:0}, {...sheet, available:0}], {kind:"REWORK"});
   try {
-    await expect(f.form.getByRole("button", {name:/Hiện thêm 1 mục có số dư 0/})).toBeVisible();
     const check = f.form.getByLabel("Đã kiểm tra Dầu gội", {exact:true});
-    await expect(check).toHaveCount(0);
+    await expect(check).toBeVisible();
     await f.form.getByRole("button", { name: "Tích tất cả", exact: true }).click();
-    await expect(f.form.getByRole("button", { name: /Hiện thêm 1 mục có số dư 0 · Đã kiểm 1\/1/ })).toBeVisible();
+    await expect(check).toBeChecked();
     await f.form.getByRole("button", { name: "Bỏ tích tất cả" }).click();
     await f.expectBlocked(check);
     await check.check();
@@ -225,7 +224,7 @@ test("linen reports first placement, damaged-only recovery and a checked zero fr
     await table.getByRole("spinbutton", { name: "Thay Ga giường" }).fill("1");
     const damaged = table.getByRole("spinbutton", { name: "Thu hỏng Vỏ gối" });
     await damaged.fill("4");
-    await expect(table.getByLabel("Đã kiểm tra Khăn tắm")).toHaveCount(0);
+    await expect(table.getByLabel("Đã kiểm tra Khăn tắm")).toHaveCount(1);
     await table.getByRole("checkbox", { name: "Tích tất cả", exact: true }).check();
     await expect(f.form.getByText("Đã kiểm 3/3", { exact: true })).toBeVisible();
     await f.expectBlocked(damaged);
