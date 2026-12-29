@@ -51,7 +51,7 @@ test("Round02 generic room report requires a description and sends no object ide
     await expect(type.getByRole("option", { name: other })).toHaveCount(1);
     await type.selectOption({ label: other });
     await expect(page.getByRole("group", { name: "Nhóm đồ vật" })).toHaveCount(0);
-    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: "Yêu cầu xử lý khẩn cấp" })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Gửi báo cáo" })).toBeDisabled();
     await expect(page.getByRole("alert")).toContainText("phối hợp chuyển phòng");
     await page.getByLabel("Mô tả tình trạng").fill("  Nước rò từ trần cạnh cửa  ");
@@ -157,7 +157,7 @@ test("Supervisor reports hide asset codes and route unrecorded room spares to ve
     });
     await type.selectOption({ label: "Sự cố khác trong phòng" });
     await expect(page.getByLabel("Mức độ sự cố")).toHaveValue("");
-    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: "Yêu cầu xử lý khẩn cấp" })).toHaveCount(1);
     await expect(send).toBeDisabled();
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
