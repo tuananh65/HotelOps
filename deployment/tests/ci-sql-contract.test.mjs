@@ -18,7 +18,9 @@ test('all BF04 postimages match the independent API SchemaGate hash contract',()
   'E34112A36F1DC4C58008327C6CB77C53BAE429D22EF27A4626F0EEE46909BFDF',
   'C70BE3B48ABBFB7DF78466DE7770FB7D0AAE17C1A622A62E7C7439191D0B7DCD',
  ]);
- for(const row of bf04) assert.ok(gate.includes("='"+row.hash+"'"),row.name);
+ // SchemaGate accepts the authoritative postimage and compatible upgraded
+ // postimages, so the canonical contract hash may appear inside an IN list.
+ for(const row of bf04) assert.ok(gate.includes(row.hash),row.name);
  assert.deepEqual(indexes.map(x=>x.event),['BF04_DELIVERY','BF04_REQUIREMENT']);
  assert.match(lifecycle[0].definition,/work_id.*IS NOT NULL OR.*reservation_id.*IS NULL AND.*document_line_id.*IS NULL/);
 });
