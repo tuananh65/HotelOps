@@ -254,15 +254,25 @@ public sealed partial class WorkService
         var reporterRole = assetChange != null ? "OPERATION_MANAGER" : housekeeper ? "HK_STAFF"
             : receptionist ? "RECEPTION" : "HOUSEKEEPING_SUPERVISOR";
         var toStore = reusable && dirtySources == null;
+        var directMaintenance = generalOrDamage && !reusable;
+        if (directMaintenance)
+        {
+            // Damage reports enter the maintenance queue immediately. Keep a
+            // dedicated stage event so the maintenance lead can create the
+            // repair without a housekeeping approval step.
+            Event(work, "ROOM_ISSUE_REPAIR_REQUESTED", Guid.NewGuid(), request.Note, work.Status);
+        }
         // Loss of an asset or used stock requires a separate verifier. Reusable replacements go straight to the store.
-        var confirmOnReport = reporterRole == "HOUSEKEEPING_SUPERVISOR" && !reusable && spareName == null
+        var confirmOnReport = !directMaintenance && reporterRole == "HOUSEKEEPING_SUPERVISOR" && !reusable && spareName == null
             && (generalOrDamage || request.AssetId == null && dirtySources == null)
             && await CanConfirmOnReport(work.BranchId, ct);
         if (!confirmOnReport)
-            await NotifyIssueRole(work,toStore?"STOREKEEPER":"HOUSEKEEPING_SUPERVISOR","ROOM_ISSUE_REPORTED",request.OperationKey,ct);
+            await NotifyIssueRole(work,directMaintenance?"MAINTENANCE_SUPERVISOR":toStore?"STOREKEEPER":"HOUSEKEEPING_SUPERVISOR",
+                directMaintenance?"ROOM_ISSUE_REPAIR_REQUESTED":"ROOM_ISSUE_REPORTED",request.OperationKey,ct);
         await db.SaveChangesAsync(ct);
         await requests.RecordDomainTransition(work,generalOrDamage&&!reusable?"ROOM_EQUIPMENT_DAMAGE":"ROOM_DURABLE_ITEM_MISSING",
-            toStore?"PENDING_STOREKEEPER":"PENDING_SUPERVISOR",toStore?"STOREKEEPER":"HOUSEKEEPING_SUPERVISOR",
+            directMaintenance?"PENDING_MAINTENANCE_SUPERVISOR":toStore?"PENDING_STOREKEEPER":"PENDING_SUPERVISOR",
+            directMaintenance?"MAINTENANCE_SUPERVISOR":toStore?"STOREKEEPER":"HOUSEKEEPING_SUPERVISOR",
             "report",reporterRole,request.OperationKey,request.Note,ct);
         if (confirmOnReport)
             await ConfirmReportedIssue(work, "Giám sát buồng phòng trực tiếp báo sự cố khi kiểm tra phòng.", ct);

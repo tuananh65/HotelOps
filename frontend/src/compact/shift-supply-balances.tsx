@@ -3,7 +3,6 @@ import { dateKey, timestamp } from "./api";
 import { AlertPopup } from "./alert-popup";
 import { Empty, State, useQuery } from "./ui";
 import UsePersonalMaterial from "./use-personal-material";
-import CleanLinenCustody from "./clean-linen-custody";
 import {
   activeHousekeepingShift,
   type WorkdaySnapshot,
@@ -74,10 +73,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
   const consumables = rows.flatMap((row) =>
     row.items.filter((item) => item.remaining > 0 || item.used > 0 || item.returned > 0),
   );
-  const linenCodes=["LIN-SHEET","LIN-PILLOWCASE","DEMO-ITEM-3","LIN-BLANKET","LIN-PILLOW","P0-FILL-FACETOWEL"];
-  const reusable = rows.flatMap((row) =>
-    (row.reusableItems || []).filter((item) => !linenCodes.includes(item.code)),
-  );
+  const reusable = rows.flatMap((row) => row.reusableItems || []);
   useEffect(() => {
     setUsing(null);
   }, [active?.assignmentId]);
@@ -173,7 +169,6 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
           </State>
         )}
       </State>
-      {active && <CleanLinenCustody key={active.assignmentId} branch={branch} assignmentId={active.assignmentId} revision={revision+refresh}/>}
       {using && active && (
         <UsePersonalMaterial
           balance={using}

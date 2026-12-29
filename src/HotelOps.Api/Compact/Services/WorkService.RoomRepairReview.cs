@@ -117,7 +117,7 @@ public sealed partial class WorkService
                 item.CheckedAt=null;
                 item.CheckedBy=null;
             }
-            var assignee=await FloorTechnician(issue,ct);
+            var assignee=await MaintenanceTechnician(issue,ct);
             if(assignee==null){
                 Event(repair,"REPAIR_REWORK_REQUIRED",request.OperationKey,request.Note,"COMPLETED");
                 return "REPAIR_REQUESTED";

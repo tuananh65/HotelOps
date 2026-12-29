@@ -122,7 +122,7 @@ export default function CleaningIncidents({
               Xác nhận đã kiểm tra thực tế.{" "}
               {selected.kind === "MISSING"
                 ? "Báo cáo sẽ chuyển đến thủ kho để bổ sung vật dụng"
-                : "Hệ thống tự giao cho kỹ thuật viên phù hợp đang trực theo tầng. Nếu chưa có người phù hợp, trưởng đội bảo trì sẽ phân công"}
+                : "Hệ thống tự giao cho kỹ thuật viên phù hợp đang trực. Nếu chưa có người phù hợp, trưởng đội bảo trì sẽ phân công"}
               .
             </p>
             <label>

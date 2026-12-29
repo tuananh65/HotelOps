@@ -233,12 +233,6 @@ function Shell() {
               show: can("MAINTENANCE_VIEW"),
             },
             {
-              id: "assets",
-              name: "Tài sản & Thiết bị",
-              icon: HardDrive,
-              show: can("ASSET_VIEW"),
-            },
-            {
               id: "requests",
               name: "Yêu cầu nội bộ",
               icon: Inbox,
@@ -648,6 +642,7 @@ function Shell() {
     requestedPage = "stocktaking";
   if (maintenanceSupervisor && ["room-issues", "in-progress"].includes(page))
     requestedPage = "work";
+  if (maintenanceStaff && page === "assets") requestedPage = "work";
   if (
     operationsManager &&
     ["supply-config", "internal-settings"].includes(page)

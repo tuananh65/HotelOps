@@ -9,7 +9,7 @@ type Props = {
   supervisor?: boolean;
   pending: boolean;
   cleaningWorkId: number | null;
-  submit: (type: Row, lines: Row[], note: string, severityId: number | null, title: string, photo: string | null) => void;
+  submit: (type: Row, lines: Row[], note: string, severityId: number | null, title: string, photo: string | null, isEmergency: boolean) => void;
 };
 
 export default function RoomIssueReportForm({
@@ -24,6 +24,7 @@ export default function RoomIssueReportForm({
   const [typeId, setTypeId] = useState("");
   const [category, setCategory] = useState<"asset" | "reusable" | "general">("asset");
   const [severity, setSeverity] = useState("");
+  const [isEmergency, setIsEmergency] = useState(false);
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
   const [title, setTitle] = useState("");
@@ -92,6 +93,7 @@ export default function RoomIssueReportForm({
     });
   function changeType(value: string) {
     setSeverity("");
+    setIsEmergency(false);
     setSelected({});
     if (value === "general" && generalType) {
       setTypeId(String(generalType.referenceId));
@@ -130,6 +132,7 @@ export default function RoomIssueReportForm({
           showSeverity && severity ? Number(severity) : null,
           title.trim(),
           photo,
+          isEmergency,
         );
       }}
     >
@@ -306,6 +309,17 @@ export default function RoomIssueReportForm({
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="Ghi rõ vị trí và tình trạng thực tế…"
               />
+            </label>
+            <label className="room-report-emergency-choice">
+              <input
+                type="checkbox"
+                checked={isEmergency}
+                onChange={(event) => setIsEmergency(event.target.checked)}
+              />
+              <span>
+                <strong>Yêu cầu xử lý khẩn cấp</strong>
+                <small>Sự cố được hiển thị với nhãn ưu tiên màu đỏ cho người xử lý.</small>
+              </span>
             </label>
             <label>
               Ảnh sự cố (JPEG hoặc PNG, tối đa 10 MB)

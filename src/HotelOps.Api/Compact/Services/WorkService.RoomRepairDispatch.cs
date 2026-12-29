@@ -7,13 +7,10 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class WorkService
 {
-    private async Task<long?> FloorTechnician(WorkItem issue,CancellationToken ct)
+    private async Task<long?> MaintenanceTechnician(WorkItem issue,CancellationToken ct)
     {
-        if(issue.RoomId is not long roomId)return null;
-        var floor=await HousekeepingFloorPairs.ResolveRoomFloor(db,issue.BranchId,roomId,ct);
-        if(floor==null)return null;
         var candidates=await CandidateRows(issue.BranchId,"MAINTENANCE",ct,onShiftOnly:true,
-            excludeUserId:actor.Id,floorId:floor);
+            excludeUserId:actor.Id);
         // A missing or ambiguous duty goes to the lead for manual assignment.
         return candidates.Length==1 ? candidates[0].UserId : null;
     }

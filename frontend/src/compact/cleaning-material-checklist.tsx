@@ -232,7 +232,6 @@ export default function CleaningMaterialChecklist({
   disabled,
 }: ChecklistProps) {
   const { ready, lines, loading, error, update, reload } = materials;
-  const [showEmpty, setShowEmpty] = useState(false);
   const group = lines.filter(
     ({ row }) => row.purpose === (linen ? "LINEN" : "CONSUMABLE"),
   );
@@ -247,12 +246,6 @@ export default function CleaningMaterialChecklist({
       (!linen ||
         (answer.recoveredDirty === 0 && answer.recoveredDamaged === 0)),
   );
-  const checkedEmpty = empty.filter(({ answer }) => answer.checked).length;
-  const needsReview = validate && checkedEmpty < empty.length;
-  const revealEmpty = showEmpty || needsReview;
-  useEffect(() => {
-    if (needsReview) setShowEmpty(true);
-  }, [needsReview]);
   function suggestCombo() {
     for (const { row } of group) {
       if (["LIN-SHEET", "LIN-PILLOWCASE", "DEMO-ITEM-3"].includes(row.code))
@@ -311,17 +304,6 @@ export default function CleaningMaterialChecklist({
           </strong>
         </div>
       </div>
-      {empty.length > 0 && (
-        <button
-          type="button"
-          disabled={disabled || needsReview}
-          aria-expanded={revealEmpty}
-          onClick={() => setShowEmpty(!showEmpty)}
-        >
-          {revealEmpty ? "Thu gọn" : "Hiện thêm"} {empty.length} mục có số dư 0
-          · Đã kiểm {checkedEmpty}/{empty.length}
-        </button>
-      )}
       <table
         className={linen ? "completion-linen" : "completion-consumables"}
         aria-label={title}
@@ -354,7 +336,6 @@ export default function CleaningMaterialChecklist({
         </thead>
         <tbody>
           {group.map((line) => {
-            if (!revealEmpty && empty.includes(line)) return null;
             const { row, answer } = line;
             const issue = materialIssue(line, validate || answer.checked);
             const id = `material-error-${row.itemId}`;

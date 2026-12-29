@@ -195,7 +195,7 @@ public sealed partial class WorkService
             default:throw new ApiException(400,"UNKNOWN_ACTION");
         }
         var autoAssigned=false;
-        if(next=="REPAIR_REQUESTED" && command!="review-fail" && await FloorTechnician(work,ct) is long technician){
+        if(next=="REPAIR_REQUESTED" && command!="review-fail" && await MaintenanceTechnician(work,ct) is long technician){
             await AssignRoomRepair(work,technician,request,null,ct);
             autoAssigned=true;
             next="REPAIR_CREATED";
