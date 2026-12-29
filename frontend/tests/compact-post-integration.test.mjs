@@ -524,7 +524,7 @@ test("HK workspace exposes current shift holdings and request history without ma
     if(path.endsWith("/supplies/allocations"))return route.fulfill({json:[allocation,
       {...allocation,allocationId:2,assignmentId:14,items:[{...item,name:"Vật tư ca trước"}]},
       {...allocation,allocationId:3,status:"CLOSED",items:[{...item,name:"Lượt cấp đã đóng"}]}]});
-    return route.fulfill({json:path.endsWith("/requests/materials")?{items:[{documentId:44,documentNo:"MR-REAL",status:"PARTIALLY_ISSUED",lines:[{itemId:21,name:"Vật tư thật",unit:"Thùng",requested:2,approved:2,issued:1}]}],total:1}:[]});
+    return route.fulfill({json:path.endsWith("/requests/materials")?{items:[{documentId:44,documentNo:"MR-REAL",status:"FULFILLED",lines:[{itemId:21,name:"Vật tư thật",unit:"Thùng",requested:2,approved:2,issued:2,awaitingReceipt:2}]}],total:1}:[]});
   });
   try{
     await expect(f.page.getByRole("button",{name:"Yêu cầu vật tư đầu ca",exact:true})).toBeVisible();
@@ -547,7 +547,8 @@ test("HK workspace exposes current shift holdings and request history without ma
     await expect(f.page.getByRole("heading",{name:"Vật tư chờ nhận thực tế"})).toHaveCount(0);
     await expect(holdings.getByText(/Kiểm đếm trước khi xác nhận|Tải lại bàn giao|Không còn phiếu chờ nhận/)).toHaveCount(0);
     await f.page.getByText("Lịch sử yêu cầu vật tư và đồ dùng phòng",{exact:true}).click();
-    await expect(f.page.getByText(/Vật tư thật \(Thùng\): Yêu cầu 2 · Được duyệt 2 · Đã xuất 1/)).toBeVisible();
+    await expect(f.page.getByText(/Vật tư thật \(Thùng\): Yêu cầu 2 · Được duyệt 2 · Đã xuất 2/)).toBeVisible();
+    await expect(f.page.getByRole("region", {name: "Vật tư đã được duyệt"}).getByText("Chờ nhận", {exact: true})).toBeVisible();
     const allocations=paths.filter(p=>p.includes("supplies/allocations?"));
     assert.ok(allocations.length>0);
     for(const path of allocations)assert.deepEqual(Object.fromEntries(new URL(path).searchParams),{branchId:"7",userId:"10",assignmentId:"15"});

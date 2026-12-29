@@ -41,16 +41,35 @@ export default function PersonalMaterials() {
     ? `requests/materials?branchId=${branch}&page=${page}` : null, revision);
   if (!hk && !maintenance) return null;
   const approved = (history.data?.items || []).flatMap((request: Row) =>
-    ["APPROVED", "PARTIALLY_ISSUED"].includes(request.status)
-      ? (request.lines || [])
-          .filter((line: Row) => Number(line.outstanding || 0) > 0)
-          .map((line: Row) => ({
-            key: `${request.documentId}-${line.lineId || line.itemId}`,
-            name: line.name,
-            unit: line.unit,
-            quantity: line.outstanding,
-            request: request.documentNo,
-          }))
+    !["REJECTED", "CANCELLED"].includes(request.status)
+      ? (request.lines || []).flatMap((line: Row) => {
+          const waitingIssue = Number(line.outstanding || 0);
+          const waitingReceipt = Number(
+            line.awaitingReceipt ?? Math.max(0, Number(line.issued || 0) - Number(line.received || 0)),
+          );
+          const rows: Row[] = [];
+          if (waitingIssue > 0) {
+            rows.push({
+              key: `${request.documentId}-${line.lineId || line.itemId}-issue`,
+              name: line.name,
+              unit: line.unit,
+              quantity: waitingIssue,
+              state: "Chờ kho cấp",
+              request: request.documentNo,
+            });
+          }
+          if (waitingReceipt > 0) {
+            rows.push({
+              key: `${request.documentId}-${line.lineId || line.itemId}-receipt`,
+              name: line.name,
+              unit: line.unit,
+              quantity: waitingReceipt,
+              state: "Chờ nhận",
+              request: request.documentNo,
+            });
+          }
+          return rows;
+        })
       : [],
   );
   return <section className={hk ? "panel personal-materials housekeeping-requests" : "panel personal-materials"} aria-label="Vật tư cá nhân">
@@ -66,12 +85,13 @@ export default function PersonalMaterials() {
     <ShiftSupplyBalances key={`${branch}:${profile.user.fields.userId}`} branch={branch} userId={profile.user.fields.userId} assignmentIds={[]} revision={revision} currentShift={hk}/>
     {(hk || maintenance) && approved.length > 0 && <section className="approved-materials" aria-label="Vật tư đã được duyệt">
       <h3>Vật tư đã được duyệt</h3>
-      <p>Vật tư sẽ hiện trong danh sách này ngay sau khi thủ kho duyệt yêu cầu.</p>
+      <p>Vật tư còn chờ cấp hoặc đã xuất nhưng chưa nhận đều hiện trong danh sách này.</p>
       <div className="table-scroll"><table className="request-stock">
-        <thead><tr><th>Vật tư</th><th>Số lượng được duyệt</th><th>Phiếu</th></tr></thead>
+        <thead><tr><th>Vật tư</th><th>Trạng thái</th><th>Số lượng</th><th>Phiếu</th></tr></thead>
         <tbody>{approved.map((line: Row) => <tr key={line.key}>
           <td>{line.name}{line.unit && ` (${line.unit})`}</td>
-          <td data-label="Số lượng được duyệt">{line.quantity}</td>
+          <td data-label="Trạng thái">{line.state}</td>
+          <td data-label="Số lượng">{line.quantity}</td>
           <td data-label="Phiếu">{line.request}</td>
         </tr>)}</tbody>
       </table></div>
