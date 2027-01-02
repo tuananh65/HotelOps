@@ -1,3 +1,4 @@
+import { wholeStep } from "./whole-number";
 import { useRef, useState } from "react";
 import { api, ApiError, message, type Row } from "./api";
 import { useAuth } from "./auth";
@@ -54,10 +55,10 @@ export function Bf04Create({ close, saved }: { close: () => void; saved: (id: nu
           <div className="request-item-picker">
             {rows.map(r => <div className="request-picker-row" key={r.itemId}>
               <label className="request-item-choice"><input type="checkbox" aria-label={`Chọn ${r.name}`} checked={!!selected[r.itemId]} onChange={e => { setSelected(s => ({ ...s, [r.itemId]: e.target.checked })); setLink(""); }} /><span>{r.name}<small>{r.unit || "Đơn vị cơ sở"}</small></span></label>
-              <label className="request-item-quantity">Số lượng<input aria-label={`Số lượng ${r.name}`} type="number" min={0.0001} step={0.0001} disabled={!selected[r.itemId]} required={!!selected[r.itemId]} value={quantities[r.itemId] ?? ""} onChange={e => setQuantities(q => ({ ...q, [r.itemId]: e.target.value }))} /></label>
+              <label className="request-item-quantity">Số lượng<input aria-label={`Số lượng ${r.name}`} type="number" min={1} step={1} disabled={!selected[r.itemId]} required={!!selected[r.itemId]} value={quantities[r.itemId] ?? ""} onChange={e => setQuantities(q => ({ ...q, [r.itemId]: e.target.value }))} /></label>
             </div>)}
           </div>
-          {!!similar.error && <AlertPopup tone="error">{message(similar.error)}<button type="button" onClick={() => refresh(n => n + 1)}>Thử lại</button></AlertPopup>}
+          {!!similar.error && <AlertPopup tone="error" after={<p>Chưa tải được dữ liệu. <button type="button" onClick={() => refresh(n => n + 1)}>Thử lại</button></p>}>{message(similar.error)}<button type="button" onClick={() => refresh(n => n + 1)}>Thử lại</button></AlertPopup>}
           {candidates.length > 0 && <section className="panel" aria-label="Yêu cầu tương tự đang mở">
             <h3>Yêu cầu tương tự đang mở</h3>
             <label>Cách xử lý nhu cầu<select aria-label="Cách xử lý nhu cầu" required value={link} onChange={e => setLink(e.target.value)}><option value="">Chọn cách xử lý</option><option value="independent">Tạo yêu cầu cho nhu cầu độc lập</option>{candidates.map(r => <option key={r.workId} value={r.workId}>Liên kết {r.number} · {r.supplierName || "Nguồn chưa ghi"}</option>)}</select></label>
@@ -103,15 +104,15 @@ export function Bf04Command({ detail, command, close, saved }: { detail: Row; co
       <fieldset disabled={submit.pending || submit.uncertain}>
         {(planning || receiving) && <label>Nhà cung cấp / nguồn hàng<input name="supplierName" required maxLength={200} defaultValue={detail.replenishment.supplierName} readOnly={receiving} /></label>}
         {planning && <><p>Kế hoạch giao chưa làm tăng tồn kho.</p><label>Ngày dự kiến giao<input name="expectedOn" type="date" required defaultValue={detail.replenishment.plan?.expectedOn || ""} /></label></>}
-        {receiving && <><label>Mã chuyến giao của nhà cung cấp<input name="deliveryReference" required maxLength={100} /></label><p>Ghi lượng giao và lượng chấp nhận sau kiểm tra. Hàng bị từ chối được lưu vào lịch sử kiểm hàng, không nhập kho.</p>{!!options.error && <AlertPopup tone="error">{message(options.error)}<button type="button" onClick={() => refresh(n => n + 1)}>Thử lại</button></AlertPopup>}</>}
+        {receiving && <><label>Mã chuyến giao của nhà cung cấp<input name="deliveryReference" required maxLength={100} /></label><p>Ghi lượng giao và lượng chấp nhận sau kiểm tra. Hàng bị từ chối được lưu vào lịch sử kiểm hàng, không nhập kho.</p>{!!options.error && <AlertPopup tone="error" after={<p>Chưa tải được dữ liệu. <button type="button" onClick={() => refresh(n => n + 1)}>Thử lại</button></p>}>{message(options.error)}<button type="button" onClick={() => refresh(n => n + 1)}>Thử lại</button></AlertPopup>}</>}
         {(planning || receiving) && detail.items.map((i: Row) => {
           const remaining = Math.max(0, i.requestedQuantity - i.receivedQuantity), a = amounts[i.itemId] || {};
           return <section className="panel" key={i.itemId}><strong>{i.name} · Còn chờ {remaining}</strong>
-            {planning ? <label>Lượng dự kiến<input name={`qty-${i.itemId}`} type="number" min={0} max={remaining} step={0.0001} required defaultValue={remaining} /></label> : <>
+            {planning ? <label>Lượng dự kiến<input name={`qty-${i.itemId}`} type="number" min={0} max={remaining} step={wholeStep(remaining)} required defaultValue={remaining} /></label> : <>
               <label>Vật tư thực giao<select aria-label={`Vật tư thực giao ${i.name}`} value={a.actual ?? i.itemId} onChange={e => update(i.itemId, "actual", e.target.value)}><option value={i.itemId}>{i.name}</option>{(options.data?.items || []).filter((r: Row) => r.itemId !== i.itemId).map((r: Row) => <option key={r.itemId} value={r.itemId}>{r.name}</option>)}</select></label>
-              <label>Lượng giao<input aria-label={`Lượng giao ${i.name}`} type="number" min={0} step={0.0001} value={a.delivered ?? "0"} onChange={e => update(i.itemId, "delivered", e.target.value)} /></label>
+              <label>Lượng giao<input aria-label={`Lượng giao ${i.name}`} type="number" min={0} step={1} value={a.delivered ?? "0"} onChange={e => update(i.itemId, "delivered", e.target.value)} /></label>
               <label>Tình trạng<select aria-label={`Tình trạng ${i.name}`} value={a.condition || "UNVERIFIED"} onChange={e => update(i.itemId, "condition", e.target.value)}>{Object.entries(conditions).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
-              <label>Lượng chấp nhận<input aria-label={`Lượng chấp nhận ${i.name}`} type="number" min={0} max={Number(a.delivered || 0)} step={0.0001} value={a.accepted ?? "0"} onChange={e => update(i.itemId, "accepted", e.target.value)} /></label>
+              <label>Lượng chấp nhận<input aria-label={`Lượng chấp nhận ${i.name}`} type="number" min={0} max={Number(a.delivered || 0)} step={1} value={a.accepted ?? "0"} onChange={e => update(i.itemId, "accepted", e.target.value)} /></label>
               <p>Lượng từ chối: {Number(a.delivered || 0) - Number(a.accepted || 0)}</p>
               {Number(a.accepted || 0) > remaining && <label className="request-item-choice"><input type="checkbox" checked={!!a.excess} required onChange={e => update(i.itemId, "excess", e.target.checked)} />Xác nhận nhận dư {Number(a.accepted) - remaining}</label>}
               <label>Lý do chênh lệch / nhận dư<textarea aria-label={`Lý do kiểm hàng ${i.name}`} maxLength={2000} value={a.reason || ""} onChange={e => update(i.itemId, "reason", e.target.value)} /></label>

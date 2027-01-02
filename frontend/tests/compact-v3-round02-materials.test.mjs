@@ -4,6 +4,9 @@ import { existsSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium, expect } from "@playwright/test";
 
+// Use is recorded only after goods from this job's request were handed over.
+const receivedRequest = { documentId: 12, status: "COMPLETED", lines: [], handovers: [] };
+
 for (const continuation of [false, true]) {
   test(`V3 outside-shift use honors server continuation capability ${continuation} without enabling other commands`, async () => {
     const writes = [];
@@ -12,7 +15,7 @@ for (const continuation of [false, true]) {
       if (request.url().includes("/workday/command-access"))
         return route.fulfill({ json: { canOperate: false, reason: "ACTIVE_SHIFT_REQUIRED" } });
       if (request.method() === "GET")
-        return route.fulfill({ json: { confirmed: writes.length > 0, holdings: [], requirements: [] } });
+        return route.fulfill({ json: { confirmed: writes.length > 0, requests: [receivedRequest], holdings: [], requirements: [] } });
       assert.ok(request.url().endsWith("/supplies/work/7/use"));
       writes.push(request.postDataJSON());
       return route.fulfill({ json: { alreadyApplied: false } });
@@ -115,7 +118,9 @@ test("maintenance request sends only positive maintenance quantities together fo
     await form.getByRole("button", { name: "Tăng Remote" }).click();
     await send.click();
     await expect(page.getByText("Chờ duyệt", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Yêu cầu vật tư bảo trì cho công việc Sửa đèn/)).toBeVisible();
+    await expect(page.getByText(/Yêu cầu #12/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Huỷ yêu cầu" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Xác nhận sử dụng", exact: true })).toHaveCount(0);
     await expect(page.getByText("Bóng đèn · Yêu cầu 2 Cái")).toBeVisible();
     await expect(page.getByText("Remote · Yêu cầu 1 Cái")).toBeVisible();
     await expect(page.getByText(/08c19615/)).toHaveCount(0);
@@ -149,7 +154,8 @@ for (const availableAfterRefresh of [5, 1]) {
       }
       if (path.endsWith("/materials")) return route.fulfill({ json: {
         branchId: 1, confirmed: writes.length > 0,
-        holdings: [{ balanceId: 11, itemId: 8, itemName: "Dung dịch", available: received ? availableAfterRefresh : 4 }],
+        requests: [receivedRequest, { ...receivedRequest, documentId: 13, status: received ? "COMPLETED" : "FULLY_ISSUED", handovers: received ? [] : [{ documentId: 21, documentNo: "ISS-21", sourceDocumentId: 13,
+          lines: [{ lineId: 31, itemId: 8, itemName: "Dung dịch", issued: 1, received: 0, outstanding: 1 }] }] }], holdings: [{ balanceId: 11, itemId: 8, itemName: "Dung dịch", available: received ? availableAfterRefresh : 4 }],
         requirements: [{ itemId: 8, quantity: 1 }],
       } });
       if (path.endsWith("/workspace/options")) return route.fulfill({ json: { items: [] } });
@@ -161,10 +167,9 @@ for (const availableAfterRefresh of [5, 1]) {
       await use.fill("2");
       await page.locator('input[name="room-8"]').fill("1");
       await page.locator('textarea[name="note"]').fill("Lượng đã dùng thực tế");
-      await page.getByText("Nhận và trả vật tư cá nhân", { exact: true }).click();
-      await page.locator("summary").filter({ hasText: "Phiếu xuất #21" }).click();
-      await page.getByRole("button", { name: "Xác nhận thực nhận" }).click();
-      await page.getByRole("spinbutton", { name: "Thực nhận Dung dịch" }).fill("1");
+      await expect(page.getByText("Nhận và trả vật tư cá nhân", { exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "Xác nhận đã nhận" }).click();
+      await expect(page.getByRole("spinbutton", { name: "Thực nhận Dung dịch" })).toHaveValue("1");
       await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
       await expect.poll(() => detailReads).toBe(2);
       await expect(page.getByRole("button", { name: "Xác nhận sử dụng", exact: true })).toHaveCount(0);
@@ -196,7 +201,7 @@ test("V3 actual work use retries identical quantities and key after uncertain re
     const request = route.request();
     if (request.method() === "GET") {
       assert.ok(request.url().endsWith("/supplies/work/7/materials"));
-      return route.fulfill({ json: { confirmed: writes.length > 1, holdings: [{ balanceId: 11, itemId: 8, itemName: "Dung dịch", available: 4 }], requirements: [] } });
+      return route.fulfill({ json: { confirmed: writes.length > 1, requests: [receivedRequest], holdings: [{ balanceId: 11, itemId: 8, itemName: "Dung dịch", available: 4 }], requirements: [] } });
     }
     assert.ok(request.url().endsWith("/supplies/work/7/use"));
     writes.push(request.postDataJSON());
@@ -222,7 +227,7 @@ test("V3 additional actual use is explicit and a business rejection permits edit
   const writes = [];
   const { browser, page, errors } = await fixture("work-material-use", { workId: 7 }, route => {
     const request = route.request();
-    if (request.method() === "GET") return route.fulfill({ json: { confirmed: true, holdings: [{ balanceId: 11, itemId: 8, itemName: "Soap", available: 4 }], requirements: [] } });
+    if (request.method() === "GET") return route.fulfill({ json: { confirmed: true, requests: [receivedRequest], holdings: [{ balanceId: 11, itemId: 8, itemName: "Soap", available: 4 }], requirements: [] } });
     writes.push(request.postDataJSON());
     return writes.length === 1 ? route.fulfill({ status: 409, json: { title: "STAFF_SUPPLIES_INSUFFICIENT" } }) : route.fulfill({ json: { alreadyApplied: false } });
   });
@@ -259,7 +264,7 @@ test("validation failure keeps handover counts and each short line's own reason,
   try {
     await page.locator("summary").click();
     await page.getByRole("button", { name:"Xác nhận thực nhận" }).click();
-    await page.locator('[name="line-8"]').fill("2.5");
+    await page.locator('[name="line-8"]').fill("1");
     const clothReason = page.getByLabel(/Lý do chênh lệch · Khăn lau/);
     const sheetReason = page.getByLabel(/Lý do chênh lệch · Ga giường/);
     await clothReason.fill("Thiếu khăn lau");

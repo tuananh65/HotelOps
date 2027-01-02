@@ -24,6 +24,7 @@ public sealed partial class WorkService
         Output.Version(work.RowVersion,request.RowVersion);Output.Key(request.OperationKey);
         Output.Require(!await db.WorkEvents.AnyAsync(e=>e.WorkId==id&&e.ActorUserId==actor.Id&&e.OperationKey==request.OperationKey,ct),"OPERATION_ALREADY_APPLIED");
         var stage=await IssueStage(id,ct);var info=await IssueInfo(id,ct);var before=work.Status;
+        if(IsHousekeepingCommand(command))return await ActHousekeepingRemedy(work,info,stage,command,request,payloadHash,ct);
         if(info.Kind=="MISSING"&&(info.DirtySources!=null||work.AssetId!=null))
             return await ActVerifiedMissing(work,info,stage,command,request,payloadHash,ct);
         if(info.Reusable)return await ActReusableIncident(work,info,stage,command,request,payloadHash,ct);
@@ -72,14 +73,12 @@ public sealed partial class WorkService
                 break;
             case "approve":
                 await RequireRoomIssueSupervisor(work.BranchId,ct);
-                if(info.CleaningWorkId!=null){
-                    var cleaning=await db.WorkItems.SingleAsync(w=>w.WorkId==info.CleaningWorkId&&w.BranchId==work.BranchId,ct);
-                    Output.Require(cleaning.Kind=="INSPECTION"?cleaning.Status=="INSPECTING":cleaning.Status is "PENDING_INSPECTION" or "PENDING_REINSPECTION" or "REWORK_REQUIRED","CLEANING_NOT_READY_FOR_REVIEW");
-                    var cleaningRoot=cleaning.Kind=="CLEANING"?cleaning.WorkId:cleaning.ParentWorkId;
-                    Output.Require(!await db.WorkAssignments.AnyAsync(a=>a.AssigneeUserId==actor.Id&&(a.WorkId==cleaningRoot||db.WorkItems.Any(w=>w.WorkId==a.WorkId&&w.ParentWorkId==cleaningRoot&&w.Kind=="REWORK")),ct),"INSPECTOR_MUST_BE_INDEPENDENT",403);
-                }
-                Output.Require(stage is "ROOM_ISSUE_REPORTED" or "ROOM_ISSUE_INSPECTION_FAILED","ROOM_ISSUE_WRONG_STAGE");
+                await RequireReportReadyForReview(work,info,ct);
+                Output.Require(stage is "ROOM_ISSUE_REPORTED" or "ROOM_ISSUE_INSPECTION_FAILED" or HousekeepingAssigned or HousekeepingRework or HousekeepingDone,"ROOM_ISSUE_WRONG_STAGE");
                 Output.Reason(request.Note);
+                // A housekeeper could not resolve it, so maintenance takes over.
+                if(stage!="ROOM_ISSUE_REPORTED")work.DueAt=null;
+                await ReleaseHousekeepingAssignee(id,ct);
                 work.Status="IN_PROGRESS";
                 next=info.Kind=="BROKEN"?"REPAIR_REQUESTED":"APPROVED";
                 recipient=info.Kind=="BROKEN"?"MAINTENANCE_SUPERVISOR":"HOUSEKEEPING_SUPERVISOR";break;
@@ -96,11 +95,12 @@ public sealed partial class WorkService
                 Output.Require(!request.ExternalRepair,"MAINTENANCE_STAFF_EXECUTION_REQUIRED",400);
                 Output.Require(stage=="ROOM_ISSUE_REPAIR_REQUESTED","ROOM_ISSUE_WRONG_STAGE");
                 if(request.PriorityId!=null||request.DueAt!=null){
-                    Output.Require(request.DueAt?.UtcDateTime>Now&&request.PriorityId!=null,
+                    Output.Require(request.DueAt?.UtcDateTime>Now,
                         "PRIORITY_AND_FUTURE_DEADLINE_REQUIRED",400);
-                    Output.Require(await db.ReferenceValues.AsNoTracking().AnyAsync(v=>v.ReferenceId==request.PriorityId&&v.Kind=="PRIORITY"&&v.IsActive,ct),
+                    // Without a new choice, keep the priority derived from the reported severity.
+                    Output.Require(request.PriorityId==null||await db.ReferenceValues.AsNoTracking().AnyAsync(v=>v.ReferenceId==request.PriorityId&&v.Kind=="PRIORITY"&&v.IsActive,ct),
                         "INVALID_PRIORITY",400);
-                    work.PriorityId=request.PriorityId;
+                    work.PriorityId=request.PriorityId??work.PriorityId;
                     work.DueAt=request.DueAt!.Value.UtcDateTime;
                 }
                 Output.Require(request.UserId!=null&&request.UserId!=actor.Id,"MAINTENANCE_ASSIGNEE_REQUIRED",400);

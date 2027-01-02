@@ -1,5 +1,6 @@
 using System.Text.Json;
 using HotelOps.Api.Compact.Contracts;
+using HotelOps.Api.Compact.Data;
 using HotelOps.Api.Compact.Entities;
 using HotelOps.Api.Compact.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,20 @@ public sealed partial class DocumentService
             .Select(a => a.AfterJson).SingleOrDefaultAsync(ct);
         return IsInitialDuty(json);
     }
+
+    /// <summary>Requests with issued goods the requester has not counted in full.</summary>
+    internal static IQueryable<long> AwaitingReceipt(HotelOpsCompactDbContext db, long[] requestIds) =>
+        (from issue in db.InventoryDocuments.AsNoTracking()
+            join line in db.InventoryDocumentLines on issue.DocumentId equals line.DocumentId
+            where issue.SourceDocumentId != null && requestIds.Contains(issue.SourceDocumentId.Value)
+                && issue.Kind == "ISSUE" && issue.PostedAt != null
+                && !db.StockMovements.Any(m => m.LineId == line.LineId
+                    && db.StockMovements.Any(r => r.ReversalOfMovementId == m.MovementId))
+                && line.BaseQty > (db.StaffSupplyLedgers.Where(l => l.DocumentLineId == line.LineId && l.Kind == "ADDITIONAL")
+                        .Sum(l => (decimal?)l.Quantity) ?? 0)
+                    + (db.ReusableMovements.Where(m => m.DocumentLineId == line.LineId && m.Kind == "RECEIPT")
+                        .Sum(m => (decimal?)m.Quantity) ?? 0)
+            select issue.SourceDocumentId.Value).Distinct();
 
     private async Task<PersonalMaterialOption[]> InitialExtras(InventoryDocument request, long[] existing, CancellationToken ct)
     {

@@ -21,6 +21,7 @@ public sealed class SuppliesController(SupplyConfigurationService configuration,
     [HttpGet("room-assessments/{id:long}")] public Task<RoomSupplyAssessmentDto> RoomAssessment(long id,CancellationToken ct)=>supplies.RoomAssessment(id,ct);
     [HttpGet("work/{id:long}/materials")] public Task<object> WorkMaterials(long id,CancellationToken ct)=>supplies.WorkMaterials(id,ct);
     [HttpPost("work/{id:long}/requests")] public Task<object> RequestMaterials(long id,WorkMaterialRequest request,CancellationToken ct)=>supplies.RequestWorkMaterials(id,request,ct);
+    [HttpPut("work/{id:long}/requests/{documentId:long}")] public Task<object> UpdateRequest(long id,long documentId,UpdateWorkMaterialRequest request,CancellationToken ct)=>supplies.UpdateWorkMaterials(id,documentId,request,ct);
     [HttpPost("work/{id:long}/use")] public Task<object> Use(long id,RecordMaterialUseRequest request,CancellationToken ct)=>supplies.RecordUse(id,request,ct);
     [HttpPost("balances/{id:long}/use")] public Task<object> UsePersonal(long id,PersonalMaterialUseRequest request,CancellationToken ct)=>supplies.RecordPersonalUse(id,request,ct);
     [HttpGet("minimum")] public Task<object> Minimum(long branchId,long warehouseId,long itemId,CancellationToken ct)=>configuration.Minimum(branchId,warehouseId,itemId,ct);

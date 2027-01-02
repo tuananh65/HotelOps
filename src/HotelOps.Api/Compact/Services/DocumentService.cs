@@ -101,8 +101,8 @@ public sealed partial class DocumentService(HotelOpsCompactDbContext db,Access a
         var items = kind switch
         {
             "MATERIAL_REQUEST" => await MaterialRows(rows,ct),
-            _ when TransferKind(kind) => await TransferRows(rows,ct),
-            _ => rows.Select(Output.Record).ToArray()
+            _ when TransferKind(kind) => await WithRequestCodes(await TransferRows(rows,ct),rows,ct),
+            _ => await WithRequestCodes(rows.Select(Output.Record).ToArray(),rows,ct)
         };
         return new PageDto<ResourceDto>(items,await query.CountAsync(ct),page,pageSize);
     }

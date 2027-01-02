@@ -51,22 +51,22 @@
   margin-bottom: 18px;
 }
 @media (max-width: 640px) {
-  .request-workspace table:where(:not(.document-quantities, .personal-materials table)),
-  .request-workspace :where(table:not(.document-quantities, .personal-materials table)) :is(tbody, tr, td) {
+  .request-workspace table:where(:not(.document-quantities, .return-count table, .personal-materials table)),
+  .request-workspace :where(table:not(.document-quantities, .return-count table, .personal-materials table)) :is(tbody, tr, td) {
     display: block;
   }
-  .request-workspace :where(table:not(.document-quantities, .personal-materials table)) thead {
+  .request-workspace :where(table:not(.document-quantities, .return-count table, .personal-materials table)) thead {
     display: none;
   }
-  .request-workspace :where(table:not(.document-quantities, .personal-materials table)) tr {
+  .request-workspace :where(table:not(.document-quantities, .return-count table, .personal-materials table)) tr {
     padding: 12px;
     border-bottom: 1px solid #d6e4e1;
   }
-  .request-workspace :where(table:not(.document-quantities, .personal-materials table)) td {
+  .request-workspace :where(table:not(.document-quantities, .return-count table, .personal-materials table)) td {
     padding: 5px 0;
     border: 0;
   }
-  .request-workspace :where(table:not(.document-quantities, .personal-materials table)) td:before {
+  .request-workspace :where(table:not(.document-quantities, .return-count table, .personal-materials table)) td:before {
     content: attr(data-label);
     font-weight: 600;
     margin-right: 8px;
@@ -96,6 +96,37 @@
   width: min(100%, 260px);
   max-width: 100%;
   min-width: 0;
+}
+/* The list opens inside the page at the width of its box. Browsers without this keep their own list. */
+@supports (appearance: base-select) {
+  .request-workspace :is(.request-navigation, .request-filters) select,
+  .request-workspace :is(.request-navigation, .request-filters) select::picker(select) {
+    appearance: base-select;
+  }
+  .request-workspace :is(.request-navigation, .request-filters) select {
+    align-items: center;
+  }
+  .request-workspace :is(.request-navigation, .request-filters) select::picker(select) {
+    box-sizing: border-box;
+    width: anchor-size(width);
+    max-width: calc(100vw - 16px);
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 8px 24px #17332b26;
+  }
+  .request-workspace :is(.request-navigation, .request-filters) option {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    white-space: normal;
+  }
+  .request-workspace :is(.request-navigation, .request-filters) option:is(:hover, :focus-visible, :checked) {
+    background: var(--tint);
+    color: var(--accent);
+  }
 }
 .request-navigation .request-tabs {
   margin: 0;
@@ -147,13 +178,30 @@
 .request-panel > .toolbar {
   align-items: flex-end;
 }
-.request-panel .request-search label {
+.request-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.request-bar .request-search {
+  flex: 0 1 300px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 0 auto;
+}
+.request-bar .request-search input {
   flex: 1;
   min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+.request-bar .request-search button {
+  flex: none;
 }
 .request-panel label,
-.request-panel .request-queues,
-.request-panel > .request-context {
+.request-panel .request-queues {
   margin: 0;
 }
 .request-panel label input {
@@ -200,7 +248,7 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.request-list th:first-child {
+.request-list .request-col-content {
   width: 26%;
 }
 .request-panel .request-list {
@@ -209,11 +257,14 @@
 .request-list td:is([data-label="Ngày tạo"], [data-label="Cập nhật"]) {
   overflow-wrap: normal;
 }
-.request-list th:nth-child(3) {
+.request-list .request-col-status {
   width: 18%;
 }
-.request-list th:nth-child(4) {
+.request-list .request-col-handler {
   width: 16%;
+}
+.housekeeping-requests .request-list .request-col-handler {
+  width: 24%;
 }
 .request-list th:last-child,
 .request-list .request-detail {
@@ -248,13 +299,13 @@
   .request-panel .request-list :is(td, th) {
     padding-inline: 6px;
   }
-  .request-list th:nth-child(2) {
+  .request-list .request-col-type {
     min-width: 74px;
   }
-  .request-list th:nth-child(3) {
+  .request-list .request-col-status {
     width: 15%;
   }
-  .request-list th:nth-child(4) {
+  .request-list .request-col-handler {
     width: 14%;
   }
   .request-list th:last-child,
@@ -276,6 +327,12 @@
   .request-workspace .request-panel {
     gap: 12px;
     padding: 12px;
+  }
+  .request-bar > * {
+    flex: 1 0 100%;
+  }
+  .request-bar .request-search {
+    flex-basis: 100%;
   }
   .request-panel .request-queues {
     display: grid;
@@ -508,14 +565,6 @@
   }
 }
 
-.request-workspace .request-context {
-  color: var(--muted, #526663);
-  font-size: 0.9rem;
-  line-height: 1.6;
-  margin: 8px 0 16px;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 760px) {
   .housekeeping-requests {
     overflow-wrap: anywhere;
@@ -579,7 +628,84 @@
     padding: 12px;
   }
   .housekeeping-requests.personal-materials > .toolbar {
+    display: grid;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 6px;
     margin-bottom: 12px;
+  }
+  .housekeeping-requests.personal-materials > .toolbar > * {
+    justify-content: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 6px;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+  }
+  /* One line per item: short labels in the cells, full text for screen readers and wide screens. */
+  .housekeeping-requests .table-scroll:has(> .held-stock) {
+    max-height: none;
+    overflow: visible;
+  }
+  .housekeeping-requests .held-stock {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+  .housekeeping-requests .held-stock :is(th, td) {
+    min-height: 0;
+    height: auto;
+    padding: 5px 2px;
+    text-align: center;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+  }
+  .housekeeping-requests .held-stock th {
+    /* Below the page header and the pinned buttons. */
+    top: calc(var(--topbar-height, 88px) + 60px);
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .housekeeping-requests .held-stock :is(th, td):first-child {
+    padding-left: 8px;
+    text-align: left;
+  }
+  .housekeeping-requests .held-stock:has(th:nth-child(7)) {
+    table-layout: fixed;
+  }
+  .housekeeping-requests .held-stock:has(th:nth-child(7)) th:not(:first-child) {
+    width: 8.2%;
+    padding-inline: 0;
+    font-size: 9.5px;
+    letter-spacing: normal;
+    overflow-wrap: normal;
+  }
+  .housekeeping-requests .held-stock:has(th:nth-child(7)) th:nth-child(7):last-child {
+    width: 16%;
+  }
+  .housekeeping-requests .held-stock td:first-child {
+    font-weight: 600;
+  }
+  .housekeeping-requests .held-stock td:first-child small {
+    display: none;
+  }
+  .housekeeping-requests .held-stock [data-short] {
+    font-size: 0;
+  }
+  .housekeeping-requests .held-stock [data-short]::after {
+    content: attr(data-short);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .housekeeping-requests .held-stock button {
+    min-width: 0;
+    min-height: 30px;
+    margin: 0;
+    padding: 2px 10px;
   }
   .housekeeping-requests .table-scroll:has(> .request-stock) {
     overflow: visible;
@@ -657,4 +783,12 @@
   .housekeeping-requests .request-queues {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.personal-materials > .personal-material-actions {
+  position: sticky;
+  top: var(--topbar-height, 68px);
+  z-index: 11;
+  padding-block: 8px;
+  background: var(--surface, white);
 }

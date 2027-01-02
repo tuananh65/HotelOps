@@ -96,6 +96,7 @@ function render(overrides = {}, role = "HOUSEKEEPING_SUPERVISOR") {
                     : { items: [] },
           }),
         };
+      if (id === "./incident-fields") return { reportTitle: (title) => title };
       if (id === "./alert-popup") return { AlertPopup: pass };
       if (id === "./asset-replacement") return { ReplacementPanel: () => null };
       return { default: () => null };

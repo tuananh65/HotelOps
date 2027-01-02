@@ -180,7 +180,7 @@ export function StocktakeCount({
         aria-label="Số lượng thực đếm"
         type="number"
         min="0"
-        step="0.000001"
+        step={1}
         required
         disabled={pending}
         onBlur={(event) => {

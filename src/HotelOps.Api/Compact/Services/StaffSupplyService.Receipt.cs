@@ -15,13 +15,21 @@ public sealed partial class StaffSupplyService
     public async Task<object> Handovers(long branchId,CancellationToken ct)
     {
         await OwnHoldingAccess(branchId,ct);
+        return await OpenHandovers(branchId,null,ct);
+    }
+
+    private sealed record HandoverLine(long LineId,long ItemId,string ItemName,decimal? Issued,decimal Received,decimal? Outstanding);
+    private sealed record Handover(long DocumentId,string DocumentNo,long? SourceDocumentId,DateTime? PostedAt,HandoverLine[] Lines);
+
+    private async Task<Handover[]> OpenHandovers(long branchId,long? workId,CancellationToken ct)
+    {
         var rows=await (from issue in db.InventoryDocuments.AsNoTracking()
             join request in db.InventoryDocuments on issue.SourceDocumentId equals request.DocumentId
             join line in db.InventoryDocumentLines on issue.DocumentId equals line.DocumentId
             join item in db.InventoryItems on line.ItemId equals item.ItemId
             where issue.BranchId==branchId && request.BranchId==branchId && issue.Kind=="ISSUE"
                 && issue.PostedAt!=null && issue.ReceivingRoomId==null && request.Kind=="MATERIAL_REQUEST"
-                && request.CreatedBy==actor.Id && !db.StockMovements.Any(m=>m.LineId==line.LineId &&
+                && request.CreatedBy==actor.Id && (workId==null||request.SourceWorkId==workId) && !db.StockMovements.Any(m=>m.LineId==line.LineId &&
                     db.StockMovements.Any(r=>r.ReversalOfMovementId==m.MovementId))
             let received=(db.StaffSupplyLedgers.Where(l=>l.DocumentLineId==line.LineId && l.Kind=="ADDITIONAL")
                     .Sum(l=>(decimal?)l.Quantity)??0) +
@@ -30,10 +38,9 @@ public sealed partial class StaffSupplyService
             orderby issue.DocumentId descending,line.LineNo
             select new {issue.DocumentId,issue.DocumentNo,issue.SourceDocumentId,issue.PostedAt,
                 line.LineId,line.ItemId,itemName=item.Name,issued=line.BaseQty,received,outstanding=line.BaseQty-received}).ToArrayAsync(ct);
-        var result=rows.GroupBy(r=>new{r.DocumentId,r.DocumentNo,r.SourceDocumentId,r.PostedAt})
-            .Where(g=>g.Any(r=>r.outstanding>0)).Select(g=>new{g.Key.DocumentId,g.Key.DocumentNo,g.Key.SourceDocumentId,g.Key.PostedAt,
-                lines=g.Select(r=>new{r.LineId,r.ItemId,r.itemName,r.issued,r.received,r.outstanding})});
-        return result;
+        return rows.GroupBy(r=>new{r.DocumentId,r.DocumentNo,r.SourceDocumentId,r.PostedAt})
+            .Where(g=>g.Any(r=>r.outstanding>0)).Select(g=>new Handover(g.Key.DocumentId,g.Key.DocumentNo,g.Key.SourceDocumentId,g.Key.PostedAt,
+                g.Select(r=>new HandoverLine(r.LineId,r.ItemId,r.itemName,r.issued,r.received,r.outstanding)).ToArray())).ToArray();
     }
 
     private async Task<decimal> Received(long lineId,CancellationToken ct)
@@ -73,6 +80,7 @@ public sealed partial class StaffSupplyService
         {
             var outstanding = lines[selected.LineId].BaseQty - await Received(selected.LineId, ct);
             Output.Require(selected.Quantity <= outstanding, "RECEIPT_EXCEEDS_OUTSTANDING");
+            SupplyMath.RequireWhole(selected.Quantity, outstanding.GetValueOrDefault());
             if (selected.Quantity < outstanding)
             {
                 // Zero receipts have no movement, so the audit must also identify each short line.
@@ -89,7 +97,10 @@ public sealed partial class StaffSupplyService
             await CreditReceiptLine(issue, lines[selected.LineId], allocation, selected.Quantity, input.OperationKey, reason, ct);
         }
         audit.Add("MaterialReceipt",documentId,"RECEIVED",issue.BranchId,after:new ReceiptSnapshot(payload,allocation.AllocationId,shortages),key:input.OperationKey);
-        await db.SaveChangesAsync(ct);return new{allocationId=allocation.AllocationId,alreadyApplied=false};
+        await db.SaveChangesAsync(ct);
+        if(request.Status=="FULLY_ISSUED"&&!await DocumentService.AwaitingReceipt(db,[request.DocumentId]).AnyAsync(ct))
+            await documents.CompleteReceivedRequest(request,input.OperationKey,ct);
+        return new{allocationId=allocation.AllocationId,alreadyApplied=false};
     },ct);
 
     internal async Task ValidatePersonalIssue(InventoryDocument issue,InventoryDocument request,CancellationToken ct)

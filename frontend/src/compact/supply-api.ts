@@ -106,7 +106,7 @@ export function supplyMessage(error: unknown): string {
         : "";
   const labels: Record<string, string> = {
     INVALID_RECEIPT_QUANTITIES:
-      "Số lượng thực nhận phải không âm và có tối đa bốn chữ số thập phân.",
+      "Số lượng thực nhận phải là số nguyên, không âm.",
     ALL_RECEIPT_LINES_REQUIRED:
       "Phiếu xuất đã thay đổi. Tải lại để xác nhận tất cả dòng vật tư, kể cả dòng nhận bằng không.",
     RECEIPT_EXCEEDS_OUTSTANDING:
@@ -134,7 +134,9 @@ export function supplyMessage(error: unknown): string {
     STOCK_INSUFFICIENT:
       "Kho chưa đủ vật tư để cấp. Gửi yêu cầu bổ sung để được xử lý.",
     INVALID_SUPPLY_QUANTITY:
-      "Số lượng phải không âm và có tối đa bốn chữ số thập phân.",
+      "Số lượng phải là số nguyên, không âm.",
+    INTEGER_QUANTITY_REQUIRED:
+      "Chỉ nhập số lượng nguyên.",
     FILL_SUPPLY_CONFIGURATION_INCOMPLETE:
       "Chọn đơn vị và nhập định mức cho mỗi khách lớn hơn không.",
     BRANCH_REQUIRES_ONE_ACTIVE_WAREHOUSE:

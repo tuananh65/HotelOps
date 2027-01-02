@@ -151,7 +151,7 @@ const errors: Record<string, string> = {
     "Bạn đã đề nghị bàn giao công việc này. Vui lòng chờ giám sát xử lý.",
   USE_SUPERVISOR_HANDOVER:
     "Hãy dùng Đề nghị bàn giao để chuyển công việc cho giám sát xử lý.",
-  INTEGER_QUANTITY_REQUIRED: "Vật tư này chỉ chấp nhận số lượng nguyên.",
+  INTEGER_QUANTITY_REQUIRED: "Chỉ nhập số lượng nguyên.",
   SUPPLY_CONFIRMATION_SNAPSHOT_INVALID:
     "Không đọc được lịch sử xác nhận vật tư. Liên hệ quản lý để kiểm tra.",
 

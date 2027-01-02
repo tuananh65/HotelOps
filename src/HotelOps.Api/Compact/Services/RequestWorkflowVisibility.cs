@@ -23,6 +23,8 @@ internal static class RequestWorkflowVisibility
         if(await access.HasRole("OPERATION_MANAGER",flow.BranchId,ct))return flow.RequestType is "GENERAL_INTERNAL_REQUEST" or "WAREHOUSE_REPLENISHMENT_REQUEST" or "CONSUMABLE_REFILL_REQUEST";
         if(flow.RequestType=="MAINTENANCE_REMEDIATION"&&await access.Allows("MAINTENANCE_VIEW",flow.BranchId,true,ct:ct)
             &&await db.WorkAssignments.AnyAsync(a=>a.WorkId==workId&&a.AssigneeUserId==user&&(a.AssignmentStatus=="ACTIVE"||a.AssignmentStatus=="COMPLETED"),ct))return true;
+        // A housekeeper assigned to a room issue can read it before recording any workflow event.
+        if(flow.RequestType=="ROOM_EQUIPMENT_DAMAGE"&&await db.WorkAssignments.AnyAsync(a=>a.WorkId==workId&&a.AssigneeUserId==user&&(a.AssignmentStatus=="ACTIVE"||a.AssignmentStatus=="COMPLETED"),ct))return true;
         if(await db.WorkItems.AnyAsync(w=>w.WorkId==workId&&w.CreatedBy==user,ct)||flow.HandlerUserId==user)return true;
         if(await db.RequestWorkflowEvents.AnyAsync(e=>e.WorkId==workId&&(e.ActorUserId==user||e.NewHandlerUserId==user),ct))return true;
         return flow.QueueRoleId!=null&&await db.UserRoles.AnyAsync(ur=>ur.UserId==user&&ur.BranchId==flow.BranchId&&ur.RoleId==flow.QueueRoleId&&ur.AssignedAt<=now&&ur.RevokedAt==null&&(ur.ExpiresAt==null||ur.ExpiresAt>now)&&db.Roles.Any(r=>r.RoleId==ur.RoleId&&r.IsActive),ct);

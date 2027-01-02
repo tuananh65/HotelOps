@@ -1,11 +1,11 @@
-import { MaterialHistoryEntry } from "./material-request-history";
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth";
-import { type Row } from "./api";
-import { Empty, Pager, State, useQuery } from "./ui";
+import { dateKey, type Row } from "./api";
+import { instant } from "./date-display";
+import { useQuery } from "./ui";
 import ShiftSupplyBalances from "./shift-supply-balances";
 import PersonalMaterialRequest from "./personal-material-request";
-import { materialRequestCreateRoute, openMaterialRequestEvent } from "./shift-reminders";
+import { activeHousekeepingShift, materialRequestCreateRoute, openMaterialRequestEvent, type WorkdaySnapshot } from "./shift-reminders";
 import "./requests.css";
 
 export default function PersonalMaterials() {
@@ -27,7 +27,7 @@ export default function PersonalMaterials() {
       window.removeEventListener("hashchange", open);
     };
   }, [canRequest]);
-  const [revision, refresh] = useState(0), [page, setPage] = useState(1);
+  const [revision, refresh] = useState(0);
   useEffect(() => {
     const reload = () => refresh(value => value + 1);
     window.addEventListener("compact:materials-changed", reload);
@@ -37,10 +37,21 @@ export default function PersonalMaterials() {
       window.removeEventListener("compact:notification-change", reload);
     };
   }, []);
-  const history = useQuery((hk || maintenance) && can("MR_VIEW", true)
-    ? `requests/materials?branchId=${branch}&page=${page}` : null, revision);
+  const requests = useQuery((hk || maintenance) && can("MR_VIEW", true)
+    ? `requests/materials?branchId=${branch}&page=1` : null, revision);
+  const [today] = useState(dateKey);
+  const workday = useQuery<WorkdaySnapshot>(canRequest ? `workday?branchId=${branch}&date=${today}` : null, revision);
   if (!hk && !maintenance) return null;
-  const approved = (history.data?.items || []).flatMap((request: Row) =>
+  // One start-of-shift request per shift; a refused or withdrawn one can be sent again.
+  const shiftStart = activeHousekeepingShift(workday.data)?.startedAt;
+  const kits = (requests.data?.items || []).filter((request: Row) =>
+    request.initial && !["REJECTED", "CANCELLED"].includes(request.status) && request.createdAt);
+  // While the shift is still loading, any earlier kit keeps the button hidden so it does not flash.
+  const requestedKit = shiftStart
+    ? kits.some((request: Row) => instant(request.createdAt) >= instant(shiftStart))
+    : kits.length > 0 && workday.loading && !workday.data;
+  const kitKnown = !!requests.data || !!requests.error || !can("MR_VIEW", true);
+  const approved = (requests.data?.items || []).flatMap((request: Row) =>
     !["REJECTED", "CANCELLED"].includes(request.status)
       ? (request.lines || []).flatMap((line: Row) => {
           const waitingIssue = Number(line.outstanding || 0);
@@ -74,19 +85,19 @@ export default function PersonalMaterials() {
   );
   return <section className={hk ? "panel personal-materials housekeeping-requests" : "panel personal-materials"} aria-label="Vật tư cá nhân">
     <h2>Vật tư của tôi</h2>
-    {hk && (canRequest || can("MR_VIEW")) && <div className="toolbar">
+    {hk && (canRequest || can("MR_VIEW")) && <div className="toolbar personal-material-actions">
       {canRequest && <>
-        <button onClick={() => setForm("initial")}>Yêu cầu vật tư đầu ca</button>
+        {kitKnown && !requestedKit && <button onClick={() => setForm("initial")}>Yêu cầu vật tư đầu ca</button>}
         <button onClick={() => setForm("additional")}>Bổ sung vật tư giữa ca</button>
       </>}
       {can("MR_VIEW") && <a className="button-link" href="#documents?kind=MATERIAL_REQUEST">Xem phiếu vật tư</a>}
     </div>}
-    {form && canRequest && <PersonalMaterialRequest key={`${branch}:${form}`} initial={form === "initial"} close={() => setForm(null)} saved={() => { setForm(null); setPage(1); refresh(n => n + 1); }}/>}
+    {form && canRequest && <PersonalMaterialRequest key={`${branch}:${form}`} initial={form === "initial"} close={() => setForm(null)} saved={() => { setForm(null); refresh(n => n + 1); }}/>}
     <ShiftSupplyBalances key={`${branch}:${profile.user.fields.userId}`} branch={branch} userId={profile.user.fields.userId} assignmentIds={[]} revision={revision} currentShift={hk}/>
     {(hk || maintenance) && approved.length > 0 && <section className="approved-materials" aria-label="Vật tư đã được duyệt">
       <h3>Vật tư đã được duyệt</h3>
       <p>Vật tư còn chờ cấp hoặc đã xuất nhưng chưa nhận đều hiện trong danh sách này.</p>
-      <div className="table-scroll"><table className="request-stock">
+      <div className="table-scroll"><table className="held-stock">
         <thead><tr><th>Vật tư</th><th>Trạng thái</th><th>Số lượng</th><th>Phiếu</th></tr></thead>
         <tbody>{approved.map((line: Row) => <tr key={line.key}>
           <td>{line.name}{line.unit && ` (${line.unit})`}</td>
@@ -96,12 +107,5 @@ export default function PersonalMaterials() {
         </tr>)}</tbody>
       </table></div>
     </section>}
-    {hk && <details><summary>Lịch sử yêu cầu vật tư và đồ dùng phòng</summary>
-      <State {...history} retry={() => refresh(n => n + 1)}>
-        {(history.data?.items || []).map((d: Row) => <MaterialHistoryEntry key={d.documentId} request={d}/>)}
-        {!history.data?.items?.length && <Empty>Chưa có yêu cầu vật tư cá nhân.</Empty>}
-        <Pager page={page} total={history.data?.total || 0} pageSize={20} onPage={setPage}/>
-      </State>
-    </details>}
   </section>;
 }

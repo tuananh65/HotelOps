@@ -15,6 +15,7 @@ import "./housekeeping-workspace.css";
 import "./maintenance-detail.css";
 import PageToolbar from "./page-toolbar";
 import { useEffect, useRef, useState } from "react";
+import { issueTitle, Severity } from "./incident-fields";
 import { SlidersHorizontal } from "lucide-react";
 import {
   action,
@@ -66,7 +67,7 @@ export function maintenanceStatus(work: Row, supervisor: boolean) {
   if (supervisor && work.status === "PENDING") return "Chờ tiếp nhận";
   if (work.status === "COMPLETED")
     return work.result === "FAIL"
-      ? "Không thể sửa chữa — Cần thay thế"
+      ? "Không thể sửa"
       : "Đã sửa chữa thành công";
   return work.status;
 }
@@ -143,6 +144,7 @@ export default function Work({
   hideOrdinaryRequest,
   requestSummaries,
   onCloseDetail,
+  onRepairReported,
 }: {
   onlyKind?: string;
   allowedKinds?: string[];
@@ -162,6 +164,8 @@ export default function Work({
   hideOrdinaryRequest?: (work: Row) => boolean;
   requestSummaries?: Row[];
   onCloseDetail?: () => void;
+  /** Opens the room issue once the technician has reported, so the lead reads the result there. */
+  onRepairReported?: (roomIssueId: number) => void;
 }) {
   const { branch, can, profile } = useAuth();
   const currentHash = location.hash;
@@ -204,7 +208,7 @@ export default function Work({
     (r) =>
       r.code === "RECEPTION" && (r.branchId === null || r.branchId === branch),
   );
-  const [mine, setMine] = useState(
+  const [mine] = useState(
     readScope !== undefined
       ? false
       : personal ||
@@ -528,6 +532,11 @@ export default function Work({
   const canReassign = ["PENDING_ASSIGNMENT", "ASSIGNED", "PENDING_ACCEPTANCE", "ACCEPTED"].includes(w?.status) && !w?.actualStartAt;
   const assignmentBlocked = assigningCleaning && (detail.loading || !canReassign || !dispatchReady);
   const events = fields(detail.data?.events);
+  const reportedIssue = onRepairReported && w?.kind === "MAINTENANCE" && ["COMPLETED", "CLOSED"].includes(w.status)
+    ? w.roomIssueId : 0;
+  useEffect(() => {
+    if (reportedIssue) onRepairReported?.(reportedIssue);
+  }, [reportedIssue]);
   const acceptedHandover = assigningCleaning && !assignments.some((a) => a.assignmentStatus === "ACTIVE")
     ? events.find((event) => event.eventType === "SUPERVISOR_HANDOVER_ACCEPTED")
     : undefined;
@@ -705,6 +714,8 @@ export default function Work({
     !!ownAssignment &&
     can(permission(w.kind, "execute"), true);
   const canRecordMaintenanceUse = w?.kind === "MAINTENANCE" && ["IN_PROGRESS", "ON_HOLD"].includes(w.status);
+  const showWorkMaterials = w?.kind === "MAINTENANCE" && canExecute &&
+    (canRecordMaintenanceUse || (technicalStaff && !terminal.includes(w.status) && can("MR_CREATE")));
   if (
     canExecute &&
     !requestConflict &&
@@ -923,6 +934,10 @@ export default function Work({
     : fields(query.data?.items).filter((r) =>
         serverFilters || r.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
       );
+  // The technician's own list uses the same room and severity columns as the issue lists.
+  const repairList = technicalStaff && technical && readScope === undefined;
+  const roomCode = (r: Row) =>
+    r.roomCode || options.data?.rooms?.find((x: Row) => x.roomId === r.roomId)?.code || r.roomId;
   const showDeadline = visibleRows.some((row) => timestamp(row.dueAt));
   const clickableStaffRow = housekeepingStaff && kind !== "INTERNAL_REQUEST";
   const mayCreate =
@@ -1265,7 +1280,8 @@ export default function Work({
                     <tr>
                       <th>Công việc</th>
                       {readScope !== undefined && <th>Chi nhánh</th>}
-                      {technical && <th>Ưu tiên / Phụ trách</th>}
+                      {repairList && <th>Phòng</th>}
+                      {technical && <th>{repairList ? "Mức độ" : "Ưu tiên / Phụ trách"}</th>}
                       <th>Trạng thái</th>
                       {showDeadline && <th>Hạn xử lý</th>}
                       {!clickableStaffRow && <th>Thao tác</th>}
@@ -1305,24 +1321,15 @@ export default function Work({
                         }
                       >
                         <td data-label="Công việc">
-                          <strong>{r.title}</strong>
+                          <strong>{repairList ? issueTitle({ ...r, room: roomCode(r) }) : r.title}</strong>
                           {r.kind === "REWORK" && !r.afterRepair && <small className="cleaning-round">Lần làm lại #{r.workId}</small>}
                           {r.status === "REWORK_REQUIRED" && <small className="cleaning-round">Lượt dọn gốc đã kết thúc</small>}
                           {r.supportFloors && <small><strong>Hỗ trợ khác tầng</strong> · Phụ trách {r.supportFloors} → Phòng {r.roomCode || r.roomId}</small>}
                           {r.handoverRequestedAt && (
                             <small role="status">Đang chờ bàn giao · Chặn kết thúc ca</small>
                           )}
-                          <small>
-                            {r.roomId
-                              ? "Phòng " +
-                                (r.roomCode ||
-                                  options.data?.rooms?.find(
-                                    (x: Row) => x.roomId === r.roomId,
-                                  )?.code ||
-                                  r.roomId)
-                              : ""}
-                          </small>
-                          {technical && r.assetName && (
+                          {!repairList && r.roomId && <small>Phòng {roomCode(r)}</small>}
+                          {technical && !repairList && r.assetName && (
                             <small>{r.assetName}</small>
                           )}
                         </td>
@@ -1333,7 +1340,9 @@ export default function Work({
                             )?.name}
                           </td>
                         )}
-                        {technical && (
+                        {repairList && <td data-label="Phòng">{r.roomId ? roomCode(r) : "—"}</td>}
+                        {repairList && <td data-label="Mức độ"><Severity row={r} /></td>}
+                        {technical && !repairList && (
                           <td data-label="Ưu tiên / Phụ trách">
                             {r.priorityName}
                             <small>{r.assigneeName || "Chưa phân công"}</small>
@@ -1860,7 +1869,7 @@ export default function Work({
       )}
       {id && !hiddenRequest && (
         <Dialog
-          className={`room-drawer${w?.kind === "MAINTENANCE" ? " maintenance-detail" : ""}`}
+          className={`room-drawer${w?.kind === "MAINTENANCE" ? " maintenance-detail" : ""}${showWorkMaterials ? " with-work-materials" : ""}`}
           title={w?.title || "Chi tiết công việc"}
           close={close}
         >
@@ -2194,7 +2203,7 @@ export default function Work({
                     )}
                   <State {...related} retry={() => bump((n) => n + 1)}>
                     {fields(related.data)
-                      .filter((r) => r.workId !== id)
+                      .filter((r) => r.workId !== id && !(maintenanceSupervisor && w.kind === "MAINTENANCE" && r.kind === "INCIDENT"))
                       .map((r) => (
                         <button
                           key={r.workId}
@@ -2217,6 +2226,9 @@ export default function Work({
                       ))}
                   </State>
                 </section>
+                {maintenanceSupervisor && w.kind === "MAINTENANCE" && !hasMaintenanceReport && (
+                  <div>Nhân viên: <strong>{currentAssignee || "Chưa phân công"}</strong></div>
+                )}
                 {!isCleaning && housekeeping && currentAssignee && (
                   <div>Người nhận: {currentAssignee}</div>
                 )}
@@ -2277,6 +2289,7 @@ export default function Work({
                         pending={pending}
                         busy={setPending}
                         canReplace={choices.includes("unrepairable")}
+                        assets={detail.data?.maintenance?.repairAssets}
                         cancel={() => {
                           if (!pending) setCommand("");
                         }}
@@ -2556,7 +2569,9 @@ export default function Work({
                 )}
                 {technical && detail.data?.maintenance && (
                   <section>
-                    {detail.data.maintenance.asset && (
+                    {detail.data.maintenance.assetNames?.length > 1 ? (
+                      <p>Thiết bị: {detail.data.maintenance.assetNames.join(", ")}</p>
+                    ) : detail.data.maintenance.asset && (
                       <p>
                         Thiết bị: {detail.data.maintenance.asset.name} ·{" "}
                         {detail.data.maintenance.asset.assetCode}
@@ -2579,7 +2594,7 @@ export default function Work({
                             {pendingRepairReview
                               ? label("ROOM_ISSUE_REPAIR_REVIEW")
                               : w.result === "FAIL"
-                              ? "Không thể sửa chữa — Cần mua mới"
+                              ? "Không thể sửa"
                               : w.result === "PASS"
                                 ? "Đã sửa chữa thành công"
                                 : "Đã gửi báo cáo kết quả"}
@@ -2609,7 +2624,7 @@ export default function Work({
                         )}
                       </>
                     )}
-                    {detail.data.maintenance.materials?.map((d: Row) => (
+                    {!showWorkMaterials && detail.data.maintenance.materials?.map((d: Row) => (
                       <a
                         className="overview-task"
                         key={d.documentId}
@@ -2656,10 +2671,7 @@ export default function Work({
                         reviewing={detail.data.capabilities?.canRecordPaperInspection}
                       />
                     ))}
-                {w.kind === "MAINTENANCE" &&
-                  canExecute &&
-                  (canRecordMaintenanceUse ||
-                    (technicalStaff && !terminal.includes(w.status) && can("MR_CREATE"))) && (
+                {showWorkMaterials && (
                     <WorkMaterialUse
                       key={w.workId}
                       requestOnly={!canRecordMaintenanceUse}
@@ -2676,7 +2688,7 @@ export default function Work({
                     Vật tư đã được ghi nhận tiêu hao cho công việc này.
                   </p>
                 )}
-                {hasMaintenanceReport && w.result === "FAIL" && w.assetId && (
+                {hasMaintenanceReport && w.result === "FAIL" && w.assetId && !technicalStaff && (
                   <ReplacementPanel
                     id={w.workId}
                     showHistory={showHistory}
@@ -2963,8 +2975,8 @@ function workHistory(rows: Row[], kind: string) {
     PROGRESS: "Cập nhật tiến độ",
     COMPLETE:
       kind === "MAINTENANCE" ? "Đã sửa chữa thành công" : "Gửi hoàn thành",
-    UNREPAIRABLE: "Không thể sửa chữa · Cần thay thế",
-    MAINTENANCE_UNREPAIRABLE: "Không thể sửa chữa — Cần mua mới",
+    UNREPAIRABLE: "Không thể sửa",
+    MAINTENANCE_UNREPAIRABLE: "Không thể sửa",
     HANDOVER_REQUESTED: "Đề nghị giám sát tiếp nhận bàn giao",
     HANDOVER_REQUEST_ACCEPTED: "Giám sát đã tiếp nhận bàn giao",
     VERIFY: "Đã nghiệm thu",

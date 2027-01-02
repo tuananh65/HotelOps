@@ -34,7 +34,7 @@ test("workday explains remaining returns on successful HK end and preserves hist
   assert.match(workday, /Còn vật tư cần đối soát/);
   assert.match(workday, /<ShiftEndConfirmation/);
   const confirmation = await read("shift-end-confirmation.tsx");
-  assert.match(confirmation, /Thủ kho sẽ đếm và xác nhận số lượng thực trả trước khi ghi hoàn kho/);
+  assert.match(confirmation, /shift-held-items/);
   assert.doesNotMatch(workday, /không tự hoàn trả hoặc tiêu\s+hao/);
   assert.match(balances, /item.initialIssued \+ item.additionalIssued/);
   for (const value of ["used", "returned", "remaining"])

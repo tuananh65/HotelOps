@@ -14,7 +14,7 @@ export const commands: Record<string, string> = {
   pause: "Tạm dừng",
   resume: "Tiếp tục",
   complete: "Gửi hoàn thành",
-  unrepairable: "Không thể sửa chữa — Cần thay thế",
+  unrepairable: "Không thể sửa",
   verify: "Xác nhận hoàn tất",
   pass: "Kết luận đạt",
   fail: "Kết luận không đạt",

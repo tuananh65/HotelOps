@@ -1,4 +1,6 @@
-import { MaterialReturns } from "./material-handovers";
+import type { MaterialReturn } from "./material-handovers";
+import { mergeReturns, returnStatuses, returnTickets, ReturnTicketDialog, ReturnTicketRow, type MaterialRow } from "./material-return-tickets";
+import { usePagedRows } from "./use-paged-rows";
 import { MaterialRejection } from "./material-request-history";
 import { AlertPopup } from "./alert-popup";
 import { useRef, useState } from "react";
@@ -7,7 +9,7 @@ import ReceiptDraftHeader, {
 } from "./receipt-draft-header";
 import ReceiptMaterialPicker from "./receipt-material-picker";
 import DocumentListActions from "./document-list-actions";
-import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
+import { MaterialRequestCells, MaterialRequestHeadings, MaterialRequestStatusNote, MaterialStatuses, materialStatusFilter } from "./material-request-summary";
 import "./document-actions.css";
 import { compareStocktakeItems, StocktakeItems, StocktakeCount } from "./stocktake-items";
 import { SlidersHorizontal, Plus } from "lucide-react";
@@ -32,9 +34,10 @@ import {
   documentItemName,
   documentPermission,
   documentHref,
-  initialIssueLabel,
+  materialStatusLabel,
   inventoryGroups,
   materialRequestProgress,
+  requestNumber,
   type InventoryGroup,
 } from "./inventory-document-model";
 import InventoryDocumentForm from "./inventory-document-form";
@@ -57,8 +60,11 @@ const titles = {
 };
 export default function InventoryDocuments({
   group,
+  refresh = 0,
 }: {
   group: InventoryGroup;
+  /** Bumped by the page around it to re-read the list. */
+  refresh?: number;
 }) {
   const { branch, can, profile } = useAuth();
   const allowed = [
@@ -102,12 +108,45 @@ export default function InventoryDocuments({
   const [selectItems, setSelectItems] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [ticketNumber, setTicketNumber] = useState<string | null>(null);
+  // Staff returns are not RETURN documents: the storekeeper sees their tickets next to
+  // the requests and under the "Trả vật tư" stock documents.
+  const withReturns = (group === "fulfillment" || (group === "transactions" && kind === "RETURN")) && can("STOCK_RETURN_POST") &&
+    profile.roles.some((role) => role.code === "STOREKEEPER" &&
+      (role.branchId == null || role.branchId === branch));
+  const filter = `&search=${encodeURIComponent(search)}&status=${status}&sort=${sort}${from ? `&from=${encodeURIComponent(new Date(`${from}T00:00:00`).toISOString())}` : ""}${to ? `&to=${encodeURIComponent(new Date(`${to}T23:59:59.999`).toISOString())}` : ""}`;
   const query = useQuery<Page>(
-    kind
-      ? `documents${staffIssues ? "/staff-issues/documents" : ""}?branchId=${branch}&kind=${kind}&page=${page}&pageSize=25&search=${encodeURIComponent(search)}&status=${status}&sort=${sort}${from ? `&from=${encodeURIComponent(new Date(`${from}T00:00:00`).toISOString())}` : ""}${to ? `&to=${encodeURIComponent(new Date(`${to}T23:59:59.999`).toISOString())}` : ""}`
+    kind && !withReturns
+      ? `documents${staffIssues ? "/staff-issues/documents" : ""}?branchId=${branch}&kind=${kind}&page=${page}&pageSize=25${filter}`
       : null,
-    revision,
+    revision + refresh,
   );
+  // Two sources can only be ordered and paged together once both are complete.
+  const requests = usePagedRows(
+    withReturns && !returnStatuses[status] ? `documents?branchId=${branch}&kind=${kind}${filter}` : null,
+    revision + refresh,
+  );
+  const returns = useQuery<MaterialReturn[]>(
+    withReturns ? `supplies/returns?branchId=${branch}` : null,
+    revision + refresh,
+  );
+  const tickets = returnTickets(returns.data || []);
+  const ticket = tickets.find((t) => t.number === ticketNumber);
+  const merged = withReturns
+    ? mergeReturns(requests.data || [], tickets, { search, status, sort, from, to })
+    : [];
+  const total = withReturns ? merged.length : query.data?.total || 0;
+  const currentPage = withReturns ? Math.min(page, Math.max(1, Math.ceil(total / 25))) : page;
+  const rows: MaterialRow[] = withReturns
+    ? merged.slice((currentPage - 1) * 25, currentPage * 25)
+    : fields(query.data?.items).map((document) => ({ document }));
+  const listState = withReturns
+    ? {
+        loading: requests.loading || returns.loading,
+        error: requests.error || returns.error,
+        data: returns.data && (requests.data || returnStatuses[status]) ? merged : undefined,
+      }
+    : query;
   const detail = useQuery(
     !staffIssues && id ? `documents/${id}` : null,
     revision,
@@ -274,11 +313,6 @@ export default function InventoryDocuments({
           </a>
         </p>
       )}
-      {group === "fulfillment" && can("STOCK_RETURN_POST") &&
-        profile.roles.some((role) => role.code === "STOREKEEPER" &&
-          (role.branchId == null || role.branchId === branch)) && (
-          <MaterialReturns key={branch} branch={branch} revision={revision} storekeeper />
-        )}
       <PageToolbar>
         {allowed.length > 1 && (
           <label>
@@ -343,6 +377,9 @@ export default function InventoryDocuments({
               }}
             >
               <option value="">Tất cả trạng thái</option>
+              {withReturns && Object.entries(returnStatuses).map(([value, name]) => (
+                <option key={value} value={value}>{name}</option>
+              ))}
               {kind === "MATERIAL_REQUEST" ? <MaterialStatuses /> : (staffIssues
                 ? ["POSTED"]
                 : [
@@ -429,26 +466,32 @@ export default function InventoryDocuments({
       )}
       {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       {error && !form && <AlertPopup>{error}</AlertPopup>}
-      <State {...query} retry={() => bump((x) => x + 1)}>
+      <State {...listState} retry={() => bump((x) => x + 1)}>
         <div className="table-scroll">
-          <table className="mobile-records">
+          <table className={kind === "MATERIAL_REQUEST" ? "mobile-records material-requests" : "mobile-records"}>
             <thead>
               <tr>
-                <th>Chứng từ</th>
+                {group === "transactions" && <th>Mã phiếu</th>}
+                {kind === "MATERIAL_REQUEST" ? <MaterialRequestHeadings /> : <th>Chứng từ</th>}
                 <th>Trạng thái</th>
                 <th>Ngày tạo</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {fields(query.data?.items).map((d) => (
-                <tr key={d.documentId}>
-                  <td data-label="Chứng từ">
-                    {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> : <strong>{documentTitle(d)}</strong>}
+              {rows.map((row) => {
+                if ("ticket" in row)
+                  return <ReturnTicketRow key={row.ticket.number} ticket={row.ticket} stock={group === "transactions"} open={() => setTicketNumber(row.ticket.number)} />;
+                const d = row.document;
+                return <tr key={d.documentId}>
+                  {group === "transactions" && <td data-label="Mã phiếu">{requestNumber(d)}</td>}
+                  {kind === "MATERIAL_REQUEST" ? <MaterialRequestCells row={d} /> : <td data-label="Chứng từ">
+                    <strong>{documentTitle(d)}</strong>
                     <small>{detailText(d.reason) || kindName(d.kind)}</small>
-                  </td>
+                  </td>}
                   <td data-label="Trạng thái">
-                    <Badge value={d.workflowStatus || d.status} text={initialIssueLabel(d.status, d.initial)} />
+                    <Badge value={d.workflowStatus || d.status} text={materialStatusLabel(d.status, d)} />
+                    {kind === "MATERIAL_REQUEST" && <MaterialRequestStatusNote row={d} />}
                   </td>
                   <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
                   <td data-label="Thao tác" className="document-list-actions">
@@ -475,19 +518,27 @@ export default function InventoryDocuments({
                       />
                     )}
                   </td>
-                </tr>
-              ))}
+                </tr>;
+              })}
             </tbody>
           </table>
         </div>
-        {!query.data?.total && <Empty />}
+        {!total && <Empty />}
         <Pager
-          page={page}
-          total={query.data?.total || 0}
+          page={currentPage}
+          total={total}
           pageSize={25}
           onPage={setPage}
         />
       </State>
+      {ticket && (
+        <ReturnTicketDialog
+          key={ticket.number}
+          ticket={ticket}
+          close={() => setTicketNumber(null)}
+          saved={() => bump((n) => n + 1)}
+        />
+      )}
       {(staffIssues ? issueId : id) && (
         <Dialog
           title={kindName(staffIssues ? staffIssueKind : doc?.kind ?? kind) || "Chi tiết chứng từ"}
@@ -584,10 +635,10 @@ export default function InventoryDocuments({
               {doc && (
                 <>
                   <div className="status-actions">
-                    <Badge value={doc.workflowStatus || doc.status} text={initialIssueLabel(doc.status, detail.data?.history?.initial ?? doc.initial)} />
+                    <Badge value={doc.workflowStatus || doc.status} text={materialStatusLabel(doc.status, detail.data?.history ?? doc)} />
                     {context && (
                       <>
-                        {doc.kind === "MATERIAL_REQUEST" && <ConfirmPersonalIssue key={doc.documentId} doc={doc} allowed={context.canConfirmIssue === true} saved={() => { setActionDetail(null); bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
+                        {doc.kind === "MATERIAL_REQUEST" && <ConfirmPersonalIssue key={doc.documentId} doc={doc} work={detail.data?.history?.workRequest === true} allowed={context.canConfirmIssue === true} saved={() => { setActionDetail(null); bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                         {commands
                           .filter(([command]) => command !== "post")
                           .map(([command, name]) => (
@@ -696,7 +747,7 @@ export default function InventoryDocuments({
                           ) : doc.kind !== "STOCKTAKE" && <th>Số lượng</th>}
                           {showExpiration && <th>Hạn sử dụng</th>}
                           {doc.kind === "MATERIAL_REQUEST" ? (
-                            <th>Đã cấp / còn lại</th>
+                            <><th>Đã cấp</th><th>Còn lại</th></>
                           ) : doc.kind === "STOCKTAKE" ? (
                             <>
                               <th>Tồn hệ thống</th>
@@ -738,9 +789,10 @@ export default function InventoryDocuments({
                                 <td data-label="Hạn sử dụng">{calendarDate(line.expiresOn)}</td>
                               )}
                               {doc.kind === "MATERIAL_REQUEST" ? (
-                                <td data-label="Đã cấp / còn lại">
-                                  {fulfill?.issued} / {fulfill?.remaining}
-                                </td>
+                                <>
+                                  <td data-label="Đã cấp">{fulfill?.issued}</td>
+                                  <td data-label="Còn lại">{fulfill?.remaining}</td>
+                                </>
                               ) : doc.kind === "STOCKTAKE" ? (
                                 <>
                                   <td data-label="Tồn hệ thống">{line.expectedQty}</td>

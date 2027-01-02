@@ -1,3 +1,4 @@
+import { remainderRange } from "./whole-number";
 import { useRef, useState } from "react";
 import { api, ApiError } from "./api";
 import { AlertPopup } from "./alert-popup";
@@ -92,9 +93,7 @@ export default function UsePersonalMaterial({
           <input
             type="number"
             required
-            min="0.0001"
-            step="0.0001"
-            max={balance.available}
+            {...remainderRange(balance.available)}
             value={quantity}
             disabled={frozen}
             onChange={(event) => setQuantity(event.target.value)}

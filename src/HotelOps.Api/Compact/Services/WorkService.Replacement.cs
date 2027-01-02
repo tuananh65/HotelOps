@@ -68,7 +68,10 @@ public sealed partial class WorkService
             ?await db.Assets.AsNoTracking().Where(a=>a.AssetId==work.AssetId&&a.BranchId==work.BranchId).Select(a=>a.RowVersion).SingleAsync(ct)
             :null;
         var installs=InstallationAudits(work);
-        return new{workId=id,work.Title,assetId=work.AssetId,assetRowVersion,technicianReason=report?.Reason,technician=report?.actor,reportedAt=report?.OccurredAt,photos,rowVersion=Convert.ToBase64String(work.RowVersion),state,
+        // The ticket's shared title does not say which of its items need replacing.
+        var assetNames=await MergedAssetIds(work.ParentWorkId,ct)==null?null
+            :await AssetNames(work.BranchId,latest==null?await UnrepairableAssetIds(work,ct):latest.AssetIds??[latest.OriginalAssetId],ct);
+        return new{workId=id,work.Title,assetNames,assetId=work.AssetId,assetRowVersion,technicianReason=report?.Reason,technician=report?.actor,reportedAt=report?.OccurredAt,photos,rowVersion=Convert.ToBase64String(work.RowVersion),state,
             rejectionReason=state=="REPLACEMENT_REJECTED" ? last?.Reason : null,
             history=manager ? await db.WorkEvents.AsNoTracking().Where(e=>e.WorkId==id&&e.EventType.StartsWith("REPLACEMENT_"))
                 .OrderBy(e=>e.WorkEventId).Select(e=>new{e.EventType,e.Reason,e.OccurredAt,
@@ -103,15 +106,14 @@ public sealed partial class WorkService
                     .Select(a=>a.AfterJson).SingleOrDefaultAsync(ct);
                 var recorded=JsonSerializer.Deserialize<ReplacementSnapshot>(auditJson??prior.SnapshotJson!)!;
                 var serial=request.SerialNumber?.Trim();
-                var warranty=request.WarrantyUntil;
-                if(recorded.PurchaseCostVnd!=null){
-                    if(string.IsNullOrEmpty(serial))serial=recorded.PreviousSerialNumber;
-                    warranty??=recorded.PreviousWarrantyUntil;
-                }
+                // Blank details kept the recorded ones.
+                var sameSerial=recorded.SerialNumber==serial||string.IsNullOrEmpty(serial)&&recorded.SerialNumber==recorded.PreviousSerialNumber;
+                var sameWarranty=recorded.WarrantyUntil==request.WarrantyUntil
+                    ||request.WarrantyUntil==null&&recorded.WarrantyUntil==recorded.PreviousWarrantyUntil;
                 Output.Require(prior.Reason==(request.Reason?.Trim()??DefaultInstallationNote)&&recorded.ReplacementAssetId==request.ReplacementAssetId
                     &&recorded.SupplierName==request.SupplierName?.Trim()&&recorded.PurchaseCostVnd==request.PurchaseCostVnd
                     &&recorded.PurchaseDocumentNumber==request.PurchaseDocumentNumber?.Trim()
-                    &&recorded.SerialNumber==serial&&recorded.WarrantyUntil==warranty
+                    &&sameSerial&&sameWarranty
                     &&recorded.AssetRowVersion==request.AssetRowVersion,"IDEMPOTENCY_KEY_REUSED");
                 return (object)new{workId=id,state="REPLACEMENT_INSTALLED",rowVersion=Convert.ToBase64String(work.RowVersion)};
             }
@@ -134,10 +136,12 @@ public sealed partial class WorkService
             Output.Require(unrepairable,"UNREPAIRABLE_RESULT_REQUIRED");
             Output.Require(state is "NONE" or "REPLACEMENT_REJECTED","REPLACEMENT_ALREADY_OPEN");
             Output.Require(!string.IsNullOrWhiteSpace(request.Plan)&&request.Plan.Trim().Length<=2000,"REPLACEMENT_PLAN_REQUIRED",400);
-            var target=await db.Assets.AsNoTracking().SingleAsync(a=>a.AssetId==work.AssetId&&a.BranchId==work.BranchId,ct);
-            Output.Require(target.RoomId!=null||target.LocationId!=null,"ASSET_LOCATION_REQUIRED");
-            Output.Require(work.RoomId==null||target.RoomId==work.RoomId,"ASSET_LOCATION_CHANGED");
-            snapshot=new(work.AssetId!.Value,request.Reason!.Trim(),request.Plan!.Trim(),RoomId:target.RoomId,LocationId:target.LocationId);next="CONFIRMED";recipient="OPERATION_MANAGER";
+            var failed=await UnrepairableAssetIds(work,ct);
+            var targets=await db.Assets.AsNoTracking().Where(a=>failed.Contains(a.AssetId)&&a.BranchId==work.BranchId).ToArrayAsync(ct);
+            var target=targets.Single(a=>a.AssetId==work.AssetId);
+            Output.Require(targets.All(a=>a.RoomId!=null||a.LocationId!=null),"ASSET_LOCATION_REQUIRED");
+            Output.Require(work.RoomId==null||targets.All(a=>a.RoomId==work.RoomId),"ASSET_LOCATION_CHANGED");
+            snapshot=new(work.AssetId!.Value,request.Reason!.Trim(),request.Plan!.Trim(),RoomId:target.RoomId,LocationId:target.LocationId,AssetIds:failed.Length>1?failed:null);next="CONFIRMED";recipient="OPERATION_MANAGER";
         }else if(command=="confirm"||command=="reject"&&state=="REPLACEMENT_PROPOSED"){
             await access.RequireRolePermission("MAINTENANCE_SUPERVISOR","MAINTENANCE_REVIEW",work.BranchId,ct);
             await WorkdayAuthority.Require(db,access,actor,clock,work.BranchId,"MAINTENANCE_SUPERVISOR",ct);

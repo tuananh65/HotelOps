@@ -51,11 +51,6 @@
   height: 22px;
   accent-color: #246b65;
 }
-.catalog-scope-note {
-  margin: 0 0 12px;
-  color: #55716f;
-  font-size: 12px;
-}
 .inventory-document .overview-task {
   overflow-wrap: anywhere;
 }

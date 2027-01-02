@@ -133,7 +133,7 @@ public sealed partial class DocumentService
                     &&db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&e.EventType=="ROOM_ISSUE_REPORTED")
                 select u.FullName).SingleOrDefaultAsync(ct):null;
         var canConfirmIssue=d.Kind=="MATERIAL_REQUEST"&&d.Status is "APPROVED" or "PARTIALLY_ISSUED"&&d.ClosedAt==null
-            &&derivations.Contains("ISSUE")&&await IsPersonalRequest(d,ct)
+            &&derivations.Contains("ISSUE")&&(await IsPersonalRequest(d,ct)||await IsWorkRequest(d,ct))
             &&await db.VMaterialFulfillments.AnyAsync(f=>f.DocumentId==d.DocumentId&&f.MissingBaseQty>0,ct);
         var isLinenSupply=d.Kind=="MATERIAL_REQUEST" && (await LinenSource(d,ct)) is { PersonalLines: null or { Length: 0 } };
         return new{lines=rows,derivations,workflowLinked,canPost,canConfirmIssue,isLinenSupply,isInitial,extraItems,adjustmentBatches=await AdjustmentBatches(d,ct),
@@ -179,6 +179,7 @@ public sealed partial class DocumentService
             var remaining=await Remaining(source,line,r.Kind,ct);
             Output.Require(selected.Quantity>0&&selected.Quantity<=remaining,"SOURCE_QUANTITY_EXCEEDED");
             if(r.Kind is "ADJUSTMENT" or "REVERSAL")Output.Require(selected.Quantity==remaining,"EXACT_QUANTITY_REQUIRED");
+            SupplyMath.RequireWhole(selected.Quantity,remaining);
             var document=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==childId,ct);
             await Line(childId,null,new DocumentLineRequest(Convert.ToBase64String(document.RowVersion),line.ItemId,line.UnitId,
                 selected.Quantity,line.UnitCost,line.LineId,ExpiresOn:selected.ExpiresOn),ct);

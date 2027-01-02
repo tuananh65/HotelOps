@@ -8,32 +8,35 @@ namespace HotelOps.Api.Compact.Services;
 
 public sealed partial class WorkService
 {
-    private async Task SubmitRoomRepair(WorkItem repair,long issueId,ActionRequest request,CancellationToken ct)
+    private async Task SubmitRoomRepair(WorkItem repair,long issueId,ActionRequest request,CancellationToken ct,string actingRole)
     {
         var issue=await db.WorkItems.SingleAsync(w=>w.WorkId==issueId&&w.BranchId==repair.BranchId&&w.Kind=="INCIDENT",ct);
         var stage=await IssueStage(issueId,ct);
-        Output.Require(issue.Status=="IN_PROGRESS" && (stage is "ROOM_ISSUE_REPAIR_CREATED" or "ROOM_ISSUE_REPAIR_REQUESTED")
+        // Reception reports reach the maintenance lead directly, so older ones are still OPEN here.
+        Output.Require(issue.Status is "OPEN" or "IN_PROGRESS" && (stage is "ROOM_ISSUE_REPAIR_CREATED" or "ROOM_ISSUE_REPAIR_REQUESTED")
             &&(await CurrentRepair(issue,ct)).WorkId==repair.WorkId,"ROOM_ISSUE_WRONG_STAGE");
-        var key=Guid.NewGuid();
-        Event(issue,"ROOM_ISSUE_REPAIR_REVIEW",key,request.Reason,issue.Status);
-        if(repair.AssetId is long assetId){
-            var lastFault=await LastReportedFault(assetId,issue.BranchId,ct);
+        var key=Guid.NewGuid();var before=issue.Status;
+        issue.Status="IN_PROGRESS";
+        Event(issue,"ROOM_ISSUE_REPAIR_REVIEW",key,request.Reason,before);
+        if(repair.AssetId!=null){
+            var lastFault=await LastReportedFault(await RepairAssetIds(repair,ct),issue.BranchId,ct);
             db.WorkEvents.Local.Single(e=>e.WorkId==issueId&&e.OperationKey==key).SnapshotJson=
                 JsonSerializer.Serialize(new{lastFault});
         }
         // Each submission invalidates review dialogs for the previous attempt.
         db.Entry(issue).Property(w=>w.Title).IsModified=true;
-        await NotifyIssueRole(issue,"MAINTENANCE_SUPERVISOR","ROOM_ISSUE_REPAIR_REVIEW",key,ct);
+        await NotifyIssueRole(issue,"MAINTENANCE_SUPERVISOR","ROOM_ISSUE_REPAIR_REVIEW",key,ct,
+            actingRole=="OPERATION_MANAGER"?"REPLACEMENT_INSTALLED":null);
         await db.SaveChangesAsync(ct);
         await requests.RecordDomainTransition(issue,"ROOM_EQUIPMENT_DAMAGE","PENDING_MAINTENANCE_SUPERVISOR",
-            "MAINTENANCE_SUPERVISOR","submit-repair","MAINTENANCE_STAFF",key,request.Reason,ct);
+            "MAINTENANCE_SUPERVISOR","submit-repair",actingRole,key,request.Reason,ct);
         var input=new RoomIssueActionRequest(Convert.ToBase64String(issue.RowVersion),key,request.Reason);
-        await RecordRoomIssueChildren(issue,"BROKEN","submit-repair","MAINTENANCE_STAFF",input,null,ct);
+        await RecordRoomIssueChildren(issue,"BROKEN","submit-repair",actingRole,input,null,ct);
     }
 
     // A repeated FAULTY report may have the same condition and timestamp as the original.
-    private Task<long> LastReportedFault(long assetId,long branchId,CancellationToken ct)=>
-        db.AssetEvents.Where(e=>e.AssetId==assetId&&e.BranchId==branchId&&e.EventType=="CONDITION"&&e.NewCondition=="FAULTY")
+    private Task<long> LastReportedFault(long[] assetIds,long branchId,CancellationToken ct)=>
+        db.AssetEvents.Where(e=>assetIds.Contains(e.AssetId)&&e.BranchId==branchId&&e.EventType=="CONDITION"&&e.NewCondition=="FAULTY")
             .OrderByDescending(e=>e.AssetEventId).Select(e=>e.AssetEventId).FirstOrDefaultAsync(ct);
 
     private Task<bool> PerformedRoomRepair(long issueId,CancellationToken ct)=>
@@ -82,16 +85,36 @@ public sealed partial class WorkService
         await QueueFloorCleaning(room, key, actor.Id, ct, issue, parent);
     }
 
-    private async Task<object> RoomRepairReport(WorkItem issue,CancellationToken ct)
+    private async Task<object?> RoomRepairReport(WorkItem issue,CancellationToken ct)
     {
-        var repair=await CurrentRepair(issue,ct);
+        var repair=await db.WorkItems.AsNoTracking().Where(w=>w.ParentWorkId==issue.WorkId&&w.BranchId==issue.BranchId
+                &&w.Kind=="MAINTENANCE"&&w.Status!="CANCELLED")
+            .OrderByDescending(w=>w.WorkId).Select(w=>new{w.WorkId,w.Status}).FirstOrDefaultAsync(ct);
+        // A rejected attempt goes back to the technician, so its report is no longer the result.
+        if(repair?.Status is not ("COMPLETED" or "CLOSED"))return null;
         var report=await (from e in db.WorkEvents.AsNoTracking()
             join u in db.Users on e.ActorUserId equals u.UserId
-            where e.WorkId==repair.WorkId&&e.EventType=="COMPLETE"
+            where e.WorkId==repair.WorkId&&(e.EventType=="COMPLETE"||e.EventType=="MAINTENANCE_UNREPAIRABLE"||e.EventType=="REPLACEMENT_INSTALLED")
             orderby e.WorkEventId descending
-            select new{e.SnapshotJson,e.Reason,technician=u.FullName}).FirstAsync(ct);
-        var content=JsonSerializer.Deserialize<ReportContent>(report.SnapshotJson!,JsonSerializerOptions.Web);
-        return new{report.technician,note=report.Reason,attachmentIds=content?.AttachmentIds??[]};
+            select new{e.EventType,e.SnapshotJson,e.Reason,e.OccurredAt,technician=u.FullName}).FirstOrDefaultAsync(ct);
+        if(report==null)return null;
+        ReportContent? content=null;
+        if(report.SnapshotJson!=null){
+            try{content=JsonSerializer.Deserialize<ReportContent>(report.SnapshotJson,JsonSerializerOptions.Web);}
+            catch(JsonException){ /* Older completions may have no structured report. */ }
+        }
+        var used=await (from l in db.StaffSupplyLedgers.AsNoTracking()
+            join b in db.StaffSupplyBalances on l.BalanceId equals b.BalanceId
+            join i in db.InventoryItems on b.ItemId equals i.ItemId
+            join unit in db.ReferenceValues on b.UnitId equals unit.ReferenceId
+            where l.WorkId==repair.WorkId&&l.Kind=="USE"
+            select new{b.ItemId,i.Name,unit=unit.Name,l.Quantity}).ToArrayAsync(ct);
+        return new{report.technician,completedAt=report.OccurredAt,
+            replaced=report.EventType=="REPLACEMENT_INSTALLED",
+            result=report.EventType=="MAINTENANCE_UNREPAIRABLE"?"FAIL":"PASS",note=report.Reason==DefaultInstallationNote?null:report.Reason,
+            materials=used.GroupBy(m=>new{m.ItemId,m.Name,m.unit}).OrderBy(g=>g.Key.Name)
+                .Select(g=>new{g.Key.ItemId,g.Key.Name,g.Key.unit,quantity=g.Sum(m=>m.Quantity)}).ToArray(),
+            attachmentIds=content?.AttachmentIds??[]};
     }
 
     private async Task<string> ReviewRoomRepair(WorkItem issue,RoomIssueActionRequest request,bool passed,CancellationToken ct)
@@ -128,16 +151,17 @@ public sealed partial class WorkService
 
         Output.Require(request.RoomRowVersion!=null,"ROOM_VERSION_REQUIRED",400);
         var technician=await db.WorkEvents.AsNoTracking()
-            .Where(e=>e.WorkId==repair.WorkId&&e.EventType=="COMPLETE"&&e.SnapshotJson!=null)
+            .Where(e=>e.WorkId==repair.WorkId&&(e.EventType=="COMPLETE"||e.EventType=="REPLACEMENT_INSTALLED")&&e.SnapshotJson!=null)
             .OrderByDescending(e=>e.WorkEventId).Select(e=>e.ActorUserId).FirstAsync(ct);
         var room=await db.Rooms.SingleAsync(r=>r.RoomId==issue.RoomId&&r.BranchId==issue.BranchId,ct);
         Output.Version(room.RowVersion,request.RoomRowVersion!);
-        if(repair.AssetId is long assetId){
+        if(repair.AssetId!=null){
             var submission=await db.WorkEvents.Where(e=>e.WorkId==issue.WorkId&&e.EventType=="ROOM_ISSUE_REPAIR_REVIEW")
                 .OrderByDescending(e=>e.WorkEventId).Select(e=>e.SnapshotJson).FirstAsync(ct);
             using var snapshot=JsonDocument.Parse(submission??"{}");
-            var lastFault=await LastReportedFault(assetId,issue.BranchId,ct);
-            Output.Require(lastFault==0||snapshot.RootElement.TryGetProperty("lastFault",out var prior)&&prior.GetInt64()==lastFault,
+            var lastFault=await LastReportedFault(await RepairAssetIds(repair,ct),issue.BranchId,ct);
+            // An asset moved out after submission can only lower the latest fault.
+            Output.Require(lastFault==0||snapshot.RootElement.TryGetProperty("lastFault",out var prior)&&prior.GetInt64()>=lastFault,
                 "ROOM_ISSUE_ASSET_STILL_FAULTY");
         }
         await SetMaintenanceAssetCondition(repair,"GOOD",request.OperationKey,request.Note,ct);

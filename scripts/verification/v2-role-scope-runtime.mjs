@@ -79,9 +79,9 @@ try{
   const duplicate=await request('reception','/work/room-issues','POST',{...body,roomRowVersion:(await rooms()).find(r=>r.roomId===room.roomId).rowVersion});assert.equal(duplicate.status,409);assert.match(JSON.stringify(duplicate.data),/OPERATION_ALREADY_APPLIED/);
   assert.deepEqual(await issues(),before);assert.deepEqual(await ok('supervisor','/work/room-issues/'+report.workId),detail);
  });
- await test('Reception cannot report missing items or another branch; neither attempt mutates room or issue',async()=>{
+ await test('Reception cannot report missing custody items or another branch; neither attempt mutates room or issue',async()=>{
   const before={rooms:await rooms(),issues:await issues()};
-  const missingResult=await request('reception','/work/room-issues','POST',await reportBody({typeId:missing.referenceId}));assert.equal(missingResult.status,403);assert.match(JSON.stringify(missingResult.data),/RECEPTION_DAMAGE_REPORT_ONLY/);
+  const missingResult=await request('reception','/work/room-issues','POST',await reportBody({typeId:missing.referenceId,assetId:null,itemId:1}));assert.equal(missingResult.status,403);assert.match(JSON.stringify(missingResult.data),/RECEPTION_DAMAGE_REPORT_ONLY/);
   assert.equal((await request('reception','/work/room-issues','POST',await reportBody({branchId:inventoryFixture.otherBranch}))).status,403);
   assert.deepEqual({rooms:await rooms(),issues:await issues()},before);
  });

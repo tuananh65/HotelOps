@@ -132,6 +132,8 @@ public sealed partial class InsightService
         ["ROOM_ISSUE_APPROVED"] = "Xác nhận sự cố",
         ["ROOM_ISSUE_REPAIR_REQUESTED"] = "Chuyển sửa chữa", ["ROOM_ISSUE_REPAIR_CREATED"] = "Tạo việc sửa chữa",
         ["ROOM_ISSUE_REPAIR_REVIEW"] = "Chờ trưởng đội xác nhận", ["ROOM_ISSUE_REPAIR_APPROVED"] = "Trưởng đội đã xác nhận sửa chữa",
+        ["ROOM_ISSUE_HOUSEKEEPING_ASSIGNED"] = "Giao nhân viên dọn phòng khắc phục", ["ROOM_ISSUE_HOUSEKEEPING_REWORK"] = "Yêu cầu khắc phục lại",
+        ["ROOM_ISSUE_HOUSEKEEPING_DONE"] = "Nhân viên dọn phòng đã khắc phục",
         ["REPAIR_REWORK_REQUIRED"] = "Yêu cầu sửa lại",
         ["ROOM_ISSUE_REPAIR_COMPLETED"] = "Sửa chữa hoàn tất", ["ROOM_ISSUE_REINSPECTION_REQUIRED"] = "Chờ kiểm tra sau khắc phục",
         ["ROOM_ISSUE_CLOSED"] = "Đã xử lý sự cố", ["ROOM_ISSUE_REJECTED"] = "Từ chối báo cáo",

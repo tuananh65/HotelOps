@@ -498,7 +498,10 @@ export default function WorkdayAssignment({
                 : "Chọn ít nhất một ngày."}
             </Empty>
           ) : candidates.error || incomplete ? (
-            <AlertPopup tone="error">
+            <AlertPopup
+              tone="error"
+              after={<p>Chưa tải được danh sách phân ca. <button type="button" onClick={() => refresh((x) => x + 1)}>Thử lại</button></p>}
+            >
               {shiftLabel} ·{" "}
               {incomplete
                 ? "Chưa xác định được số chỗ trống cho từng ngày."
@@ -807,7 +810,10 @@ export default function WorkdayAssignment({
           </button>
         </fieldset>
         {staleShift && (
-          <AlertPopup tone="error" persistent>
+          <AlertPopup
+            tone="error"
+            after={<p>Cấu hình ca đã thay đổi. <button type="button" className="back-navigation" onClick={close}>Quay lại lịch</button></p>}
+          >
             Cấu hình {shiftLabel} đã thay đổi. Đóng biểu mẫu và chọn lại ca trên
             lịch mới.
             <button type="button" className="back-navigation" onClick={close}>

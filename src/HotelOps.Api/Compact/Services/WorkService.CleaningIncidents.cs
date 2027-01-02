@@ -18,7 +18,7 @@ public sealed partial class WorkService
             select new { issue.WorkId, Root = target.Kind == "REWORK" ? target.ParentWorkId!.Value : target.WorkId,
                 Stage = db.WorkEvents.Where(e => e.WorkId == issue.WorkId && e.EventType.StartsWith("ROOM_ISSUE_"))
                     .OrderByDescending(e => e.WorkEventId).Select(e => e.EventType).First() }).ToArrayAsync(ct);
-        string[] actionable = ["ROOM_ISSUE_REPORTED", "ROOM_ISSUE_INSPECTION_REQUESTED", "ROOM_ISSUE_INSPECTION_FAILED", "ROOM_ISSUE_REMEDY_REPORTED"];
+        string[] actionable = ["ROOM_ISSUE_REPORTED", "ROOM_ISSUE_INSPECTION_REQUESTED", "ROOM_ISSUE_INSPECTION_FAILED", "ROOM_ISSUE_REMEDY_REPORTED", HousekeepingDone];
         var delivered = new HashSet<long>();
         foreach(var issue in issues.Where(i=>i.Stage=="ROOM_ISSUE_MATERIAL_REQUESTED"))
             if(await MaterialDelivered(await CurrentIssueMaterial(issue.WorkId,ct),ct))delivered.Add(issue.WorkId);
@@ -43,7 +43,7 @@ public sealed partial class WorkService
                 continue;
             }
             var info=await IssueInfo(issue.WorkId,ct);var stage=await IssueStage(issue.WorkId,ct);
-            var readyForInspection=stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await MaterialDelivered(await CurrentIssueMaterial(issue.WorkId,ct),ct);
+            var readyForInspection=stage==HousekeepingDone||stage=="ROOM_ISSUE_MATERIAL_REQUESTED"&&await MaterialDelivered(await CurrentIssueMaterial(issue.WorkId,ct),ct);
             var separateVerification = info.Kind == "MISSING" && (issue.AssetId != null || info.DirtySources != null);
             result.Add(new{issue.WorkId,issue.Title,issue.Status,info.Kind,info.Quantity,info.ObjectName,stage,readyForInspection,
                 separateVerification, waitingForStore = info.Reusable && !separateVerification});}

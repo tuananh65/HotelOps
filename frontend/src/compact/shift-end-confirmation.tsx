@@ -1,5 +1,6 @@
 import { ApiError, message, timestamp } from "./api";
 import { AlertPopup } from "./alert-popup";
+import "./material-returns.css";
 import type { ActiveShift } from "./shift-reminders";
 import { ConfirmPopup, label } from "./ui";
 
@@ -36,14 +37,18 @@ export function ShiftEndConfirmation({ shift, pending, cancel, confirm, navigate
         <>
           <p>Kết thúc khi xác nhận · Hiện tại {timestamp(new Date().toISOString())}</p>
           <p>Việc còn dở · {shift.blockingWork?.length ?? 0}</p>
-          {shift.heldItems && (
-            <>
-              <strong>Vật tư đang giữ ({shift.heldItems.length})</strong>
-              <ul>{shift.heldItems.map((item, index) => (
-                <li key={index}>{item.name} · {item.quantity}{item.status === "DIRTY" ? " (bẩn)" : item.status === "DAMAGED" ? " (hỏng)" : ""}</li>
-              ))}</ul>
-              <p>Yêu cầu bổ sung chưa cấp sẽ dừng. Thủ kho sẽ đếm và xác nhận số lượng thực trả trước khi ghi hoàn kho.</p>
-            </>
+          {!!shift.heldItems?.length && (
+            <table className="shift-held-items">
+              <thead>
+                <tr><th>Vật tư đang giữ ({shift.heldItems.length})</th><th>Số lượng</th></tr>
+              </thead>
+              <tbody>{shift.heldItems.map((item, index) => (
+                <tr key={index}>
+                  <td>{item.name}{item.status === "DIRTY" ? " (bẩn)" : item.status === "DAMAGED" ? " (hỏng)" : ""}</td>
+                  <td>{item.quantity}</td>
+                </tr>
+              ))}</tbody>
+            </table>
           )}
         </>
       ) : <ShiftBlockers shift={shift} navigate={navigate || cancel} />}

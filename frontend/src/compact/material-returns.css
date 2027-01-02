@@ -1,0 +1,88 @@
+.shift-held-items,
+.return-count table {
+  width: 100%;
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.shift-held-items :is(th, td) {
+  padding: 5px 12px;
+  text-align: left;
+}
+.shift-held-items :is(th, td):last-child {
+  width: 96px;
+  text-align: center;
+}
+.return-count dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0 0 16px;
+}
+.return-count dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.return-count dd {
+  margin: 2px 0 0;
+}
+.return-count table {
+  table-layout: fixed;
+}
+.return-count :is(th, td) {
+  padding: 6px 8px;
+  text-align: center;
+}
+.return-count :is(th, td):first-child {
+  padding-left: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.return-count th:nth-child(2) {
+  width: 14%;
+}
+.return-count th:nth-child(3) {
+  width: 22%;
+}
+.return-count th:nth-child(4) {
+  width: 30%;
+}
+.return-count td small {
+  display: block;
+  color: var(--muted);
+}
+.return-count td :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.return-count td input {
+  text-align: center;
+}
+.return-count .return-count-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+}
+.return-count .return-count-check input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+@media (max-width: 760px) {
+  .return-count :is(th, td) {
+    padding: 6px 4px;
+    letter-spacing: normal;
+  }
+  .return-count :is(th, td):first-child {
+    padding-left: 8px;
+  }
+  .return-count td {
+    --control-padding: 4px;
+  }
+}

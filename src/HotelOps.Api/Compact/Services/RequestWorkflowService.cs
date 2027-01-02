@@ -67,7 +67,7 @@ public sealed partial class RequestWorkflowService(HotelOpsCompactDbContext db,A
         var rows=await query.OrderByDescending(w=>w.WorkId).Skip((page-1)*pageSize).Take(pageSize).ToArrayAsync(ct);
         var result=new List<RequestWorkflowSummary>();
         foreach(var w in rows)result.Add(await Summary(w,await db.RequestWorkflows.AsNoTracking().SingleOrDefaultAsync(r=>r.WorkId==w.WorkId,ct),ct));
-        return new(result,total,page,pageSize);
+        return new(await WithHandlers(branch,result,ct),total,page,pageSize);
     }
 
     private async Task<IQueryable<WorkItem>> Visible(long branch,CancellationToken ct)

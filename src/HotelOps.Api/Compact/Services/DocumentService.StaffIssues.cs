@@ -117,7 +117,9 @@ public sealed partial class DocumentService
             : sort == "number" ? query.OrderBy(x => x.DocumentNo) : query.OrderByDescending(x => x.CreatedAt);
         var rows = await ordered.ThenBy(x => x.DocumentId).ThenBy(x => x.OperationKey).ThenBy(x => x.RecipientId).ThenBy(x => x.WarehouseId)
             .Skip((page - 1) * pageSize).Take(pageSize).ToArrayAsync(ct);
+        var codes = await RequestCodes(rows.Where(x => x.DocumentId != null).Select(x => x.DocumentId!.Value).ToArray(), ct);
         return new { items = rows.Select(x => new { type = "staffIssue", fields = new {
+            sourceDocumentId = x.DocumentId, request = x.DocumentId is long issueId ? codes.GetValueOrDefault(issueId) : null,
             documentId = StaffIssueKey(x.DocumentId, x.OperationKey, x.RecipientId, x.WarehouseId),
             documentNo = x.DocumentNo ?? $"Lần cấp {x.OperationKey:D}", kind = "STAFF_ISSUE", status = "POSTED",
             createdAt = x.CreatedAt, reason = $"{x.Recipient} · {x.Warehouse} · {x.ItemCount} dòng vật tư" } }), total, page, pageSize };

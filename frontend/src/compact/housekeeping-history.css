@@ -19,9 +19,6 @@
   color: var(--accent);
   text-decoration: underline;
 }
-.housekeeping-history .history-day {
-  margin: 1rem 0;
-}
 @media (max-width: 640px) {
   .housekeeping-history .table-scroll {
     overflow: visible;

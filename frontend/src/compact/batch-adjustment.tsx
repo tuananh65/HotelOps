@@ -1,3 +1,4 @@
+import { wholeStep } from "./whole-number";
 import { useState } from "react";
 import { api, ApiError, message, type Row } from "./api";
 import { AlertPopup } from "./alert-popup";
@@ -107,7 +108,7 @@ export default function BatchAdjustment({
                     type="number"
                     min="0"
                     max={b.available}
-                    step="0.0001"
+                    step={wholeStep(l.quantity)}
                     defaultValue={selected(l.lineId, b.batchId)}
                   />
                 </label>

@@ -50,12 +50,14 @@ public sealed partial class DocumentService
     {
         Output.Key(input.OperationKey);await StaffSupplyService.Lock(db,ct);
         var source=await Load(id,"confirm-issue",ct);
-        Output.Require(await IsPersonalRequest(source,ct),"EMPLOYEE_ISSUE_REQUIRED");
+        var workRequest=await IsWorkRequest(source,ct);
+        Output.Require(workRequest||await IsPersonalRequest(source,ct),"EMPLOYEE_ISSUE_REQUIRED");
         var prior=await db.DocumentEvents.AsNoTracking().SingleOrDefaultAsync(e=>e.DocumentId==id
             &&e.ActorUserId==actor.Id&&e.OperationKey==input.OperationKey,ct);
         if(prior!=null){Output.Require(prior.EventType=="ISSUE_CONFIRMED","IDEMPOTENCY_KEY_REUSED");return Output.Record(source);}
         Output.Version(source.RowVersion,input.RowVersion);
         Output.Require(source.ApprovedBy!=null&&source.Status is "APPROVED" or "PARTIALLY_ISSUED"&&source.ClosedAt==null,"APPROVED_REQUEST_REQUIRED");
+        if(workRequest)Output.Require(await db.WorkItems.AnyAsync(w=>w.WorkId==source.SourceWorkId&&!WorkRules.Terminal.Contains(w.Status),ct),"SOURCE_WORK_UNAVAILABLE");
         var selected=new List<InventoryDocumentLine>();
         foreach(var line in await db.InventoryDocumentLines.AsNoTracking().Where(l=>l.DocumentId==id).OrderBy(l=>l.LineNo).ToArrayAsync(ct)){
             var remaining=await Remaining(source,line,"ISSUE",ct);
@@ -66,8 +68,8 @@ public sealed partial class DocumentService
         }
         Output.Require(selected.Count>0,"SOURCE_QUANTITY_EXCEEDED");
         var issue=new InventoryDocument{DocumentNo=Guid.NewGuid().ToString("N"),BranchId=source.BranchId,Kind="ISSUE",Status="DRAFT",
-            DepartmentId=source.DepartmentId,SourceWarehouseId=source.SourceWarehouseId,SourceDocumentId=id,
-            CreatedBy=actor.Id,CreatedAt=clock.GetUtcNow().UtcDateTime,Reason="Thủ kho xác nhận xuất vật tư cá nhân"};
+            DepartmentId=source.DepartmentId,SourceWarehouseId=source.SourceWarehouseId,SourceDocumentId=id,SourceWorkId=source.SourceWorkId,
+            CreatedBy=actor.Id,CreatedAt=clock.GetUtcNow().UtcDateTime,Reason=workRequest?"Thủ kho xác nhận cấp vật tư bảo trì":"Thủ kho xác nhận xuất vật tư cá nhân"};
         db.InventoryDocuments.Add(issue);await db.SaveChangesAsync(ct);
         foreach(var line in selected){line.DocumentId=issue.DocumentId;db.InventoryDocumentLines.Add(line);}
         await db.SaveChangesAsync(ct);
@@ -78,6 +80,11 @@ public sealed partial class DocumentService
         await db.SaveChangesAsync(ct);
         await Event(issue,"POST",input.OperationKey,null,ct);
         await Event(source,"ISSUE_CONFIRMED",input.OperationKey,null,ct);
+        if(workRequest){
+            // Personal requests are notified while posting; this one belongs to the maintenance job.
+            notifications.Add(source.BranchId,source.CreatedBy,"DOCUMENT_POST",$"Phiếu #{source.DocumentId} · Kho đã cấp vật tư. Mở công việc để xác nhận đã nhận.",null,source.DocumentId,input.OperationKey);
+            await db.SaveChangesAsync(ct);
+        }
         return Output.Record(source);
     }
 }

@@ -156,6 +156,9 @@ public sealed partial class WorkService(HotelOpsCompactDbContext db,Access acces
                     .OrderByDescending(e=>e.WorkEventId).Select(e=>e.Reason).FirstOrDefaultAsync(ct) : null,
             pendingHandoverOfferId=await PendingOffers(id).OrderByDescending(e=>e.WorkEventId).Select(e=>(long?)e.WorkEventId).FirstOrDefaultAsync(ct),
             isRoomIssue=w.Kind=="INCIDENT"&&await IsRoomIssue(id,ct),
+            // Repairs and reinspections open on the room issue they belong to.
+            roomIssueId=await db.WorkItems.AsNoTracking().Where(i=>i.Kind=="INCIDENT"&&i.RoomId!=null&&(i.WorkId==id||i.WorkId==w.ParentWorkId
+                ||db.RequestWorkflows.Any(r=>r.WorkId==id&&r.ParentRequestWorkId==i.WorkId))).Select(i=>(long?)i.WorkId).FirstOrDefaultAsync(ct),
             completionReport=!canViewHistory && (w.Kind is "CLEANING" or "REWORK" || w.Kind=="MAINTENANCE" && w.CompletedAt!=null)
                 ? await LatestCompletionReport(id,ct) : null,
             supportAssignments=w.Kind is "CLEANING" or "REWORK" ? await SupportDuties([id],false,ct) : [],

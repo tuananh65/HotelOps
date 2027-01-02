@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HotelOps.Api.Compact.Services;
 public sealed partial class WorkService
 {
-    private sealed record IssueData(string Kind,long? ItemId,string ObjectName,decimal Quantity=1,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null,bool Reusable=false,MissingDirtySource[]? DirtySources=null,bool GeneralIssue=false);
+    private sealed record IssueData(string Kind,long? ItemId,string ObjectName,decimal Quantity=1,string Impact="READINESS",long? CleaningWorkId=null,long? DetectedByUserId=null,bool Reusable=false,MissingDirtySource[]? DirtySources=null,bool GeneralIssue=false,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long[]? AssetIds=null);
     private Task<bool> IsRoomIssue(long id,CancellationToken ct)=>db.WorkEvents.AnyAsync(e=>e.WorkId==id&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"),ct);
     private async Task<IssueData> IssueInfo(long id,CancellationToken ct) => JsonSerializer.Deserialize<IssueData>(
         await db.WorkEvents.Where(e=>e.WorkId==id&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED")).Select(e=>e.SnapshotJson).SingleAsync(ct)
@@ -35,9 +36,11 @@ public sealed partial class WorkService
                     .OrderByDescending(m=>m.WorkId).Select(m=>m.AssetId).FirstOrDefault()??w.AssetId
             });
 
-    private Task<DamageReport?> ActiveDamageReport(Asset asset,CancellationToken ct)=>
-        OpenAssetDamage(asset.BranchId,asset.RoomId!.Value).Where(w=>w.AssetId==asset.AssetId)
-            .OrderByDescending(w=>w.WorkId).FirstOrDefaultAsync(ct);
+    private async Task<DamageReport?> ActiveDamageReport(Asset asset,CancellationToken ct)=>
+        await OpenAssetDamage(asset.BranchId,asset.RoomId!.Value).Where(w=>w.AssetId==asset.AssetId)
+            .OrderByDescending(w=>w.WorkId).FirstOrDefaultAsync(ct)
+        ??(await OpenMergedDamage(asset.BranchId,asset.RoomId.Value,ct)).Where(d=>d.AssetIds.Contains(asset.AssetId))
+            .Select(d=>new DamageReport{WorkId=d.WorkId,AssetId=asset.AssetId,Title=d.Title}).FirstOrDefault();
 
     internal async Task<long?> ActiveDamageReportId(Asset asset,CancellationToken ct)=>
         (await ActiveDamageReport(asset,ct))?.WorkId;
@@ -107,7 +110,8 @@ public sealed partial class WorkService
     }
 
 
-    private async Task<object> CreateRoomIssueCore(RoomIssueCreateRequest request,CancellationToken ct,bool checkRoomVersion=true,string? photoPath=null,Asset? assetChange=null){
+    private async Task<object> CreateRoomIssueCore(RoomIssueCreateRequest request,CancellationToken ct,bool checkRoomVersion=true,string? photoPath=null,Asset? assetChange=null,
+        RoomIssueBatchLine[]? merged=null,bool nameObject=false){
         var housekeeper=false;
         var receptionist=false;
         if(assetChange==null){
@@ -123,6 +127,7 @@ public sealed partial class WorkService
         // Replays compare the image digest without copying image data into the audit log.
         var photoHash=request.Photo==null?null:System.Security.Cryptography.SHA256.HashData(request.Photo);
         object auditPayload=photoHash==null?request:new{Report=request with{Photo=null},PhotoSha256=photoHash};
+        if(merged!=null)auditPayload=new{Report=auditPayload,Lines=merged};
         var reportPayload=JsonSerializer.Serialize(auditPayload);
         var previousReport=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.ActorUserId==actor.Id&&a.OperationKey==request.OperationKey&&a.Action=="CREATE_ROOM_ISSUE",ct);
         if(previousReport!=null){
@@ -150,21 +155,32 @@ public sealed partial class WorkService
         Output.Require(IssueImpacts(type!.SettingsJson).Any(i=>i.Code==request.Impact&&i.IsActive),"ROOM_ISSUE_IMPACT_UNAVAILABLE",400);
         // Reporting identifies the room and object; notes are optional even for
         // older type configurations that previously required them.
-        Output.Require(!receptionist||type!.Code.EndsWith("_BROKEN"),"RECEPTION_DAMAGE_REPORT_ONLY",403);
+        // Reception can report a room spare; asset and item custody shortages stay with housekeeping.
+        Output.Require(!receptionist||type!.Code.EndsWith("_BROKEN")||request.GeneralIssue&&request.ItemId!=null,"RECEPTION_DAMAGE_REPORT_ONLY",403);
+        var reportName = !receptionist ? type!.Name
+            : type!.Code.EndsWith("_MISSING", StringComparison.Ordinal) ? "Sự cố tài sản" : "Sự cố kỹ thuật";
         // A spare's name and count describe the observation. Only recorded items can affect room custody.
-        string? spareName = null;
+        string? spareName = null, spareTitle = null;
         if (request.GeneralIssue && request.ItemId is long spareId)
         {
-            Output.Require(request.AssetId == null && request.CleaningWorkId != null && !receptionist
-                && await access.HasRole("HOUSEKEEPING_SUPERVISOR", room.BranchId, ct), "ROOM_REPORTER_REQUIRED", 403);
-            Output.Require(decimal.Truncate(request.Quantity) == request.Quantity, "SUPPLY_WHOLE_QUANTITY_REQUIRED", 400);
             var missing = type!.Code.EndsWith("_MISSING", StringComparison.Ordinal);
-            var recorded = missing
-                ? ReplacedItems(room.BranchId, await MissingSourceCleaning(room.BranchId, room.RoomId, request.CleaningWorkId, ct))
+            Output.Require(request.AssetId == null && (receptionist
+                ? missing && request.CleaningWorkId == null
+                : request.CleaningWorkId != null && await access.HasRole("HOUSEKEEPING_SUPERVISOR", room.BranchId, ct)), "ROOM_REPORTER_REQUIRED", 403);
+            RoomIssueBatchLine[] spares = merged ?? [new(spareId, null, request.Quantity, true)];
+            Output.Require(spares.All(s => decimal.Truncate(s.Quantity) == s.Quantity), "SUPPLY_WHOLE_QUANTITY_REQUIRED", 400);
+            // Reception has no cleaning custody to report against, so every branch spare is available.
+            var recorded = receptionist ? db.InventoryItems.Where(_ => false)
+                : missing ? ReplacedItems(room.BranchId, await MissingSourceCleaning(room.BranchId, room.RoomId, request.CleaningWorkId, ct))
                 : ReusableItemsInRoom(room.BranchId, room.RoomId);
-            spareName = await RoomSpareItems(room.BranchId).Where(i => i.ItemId == spareId && !recorded.Any(r => r.ItemId == i.ItemId))
-                .Select(i => i.Name).SingleOrDefaultAsync(ct) ?? throw new ApiException(409, "ROOM_SPARE_UNAVAILABLE");
-            var description = $"{type.Name} · {spareName} × {request.Quantity:0}";
+            var spareIds = spares.Select(s => s.ItemId!.Value).ToArray();
+            var names = await RoomSpareItems(room.BranchId).Where(i => spareIds.Contains(i.ItemId) && !recorded.Any(r => r.ItemId == i.ItemId))
+                .ToDictionaryAsync(i => i.ItemId, i => i.Name, ct);
+            Output.Require(names.Count == spares.Length, "ROOM_SPARE_UNAVAILABLE");
+            spareName = string.Join(", ", spares.Select(s => names[s.ItemId!.Value]));
+            var description = string.Join("\n", spares.Select(s => $"{reportName} · {names[s.ItemId!.Value]} × {s.Quantity:0}"));
+            // The count stays in the report body; the title names only the item, or the kind of issue when there are several.
+            spareTitle = merged != null ? MergedIssueName(!missing) : $"{reportName} · {spareName} {request.Note}";
             if (!string.IsNullOrWhiteSpace(request.Note)) description += "\n" + request.Note.Trim();
             Output.Require(description.Length <= 2000, "ROOM_SPARE_NOTE_TOO_LONG", 400);
             request = request with { ItemId = null, Note = description };
@@ -179,6 +195,13 @@ public sealed partial class WorkService
         Output.Require(!type!.Code.EndsWith("_BROKEN")||request.AssetId!=null||reusable||request.GeneralIssue,"ROOM_ISSUE_BROKEN_OBJECT_REQUIRED",400);
         string? objectName=request.GeneralIssue ? spareName ?? "Sự cố chung trong phòng" : null;
         if(request.AssetId!=null)objectName=await db.Assets.Where(a=>a.AssetId==request.AssetId&&a.RoomId==room.RoomId&&a.BranchId==room.BranchId&&a.IsActive&&a.RetiredAt==null).Select(a=>a.Name).SingleOrDefaultAsync(ct);
+        long[]? assetIds=request.AssetId!=null?merged?.Select(l=>l.AssetId!.Value).ToArray():null;
+        if(assetIds!=null){
+            var names=await db.Assets.Where(a=>assetIds.Contains(a.AssetId)&&a.RoomId==room.RoomId&&a.BranchId==room.BranchId&&a.IsActive&&a.RetiredAt==null)
+                .ToDictionaryAsync(a=>a.AssetId,a=>a.Name,ct);
+            Output.Require(names.Count==assetIds.Length,"ROOM_ISSUE_OBJECT_NOT_IN_ROOM",409);
+            objectName=string.Join(", ",assetIds.Select(id=>names[id]));
+        }
         else if(request.ItemId!=null)objectName=(await RoomIssuedItems(room.BranchId,room.RoomId,ct)).FirstOrDefault(i=>i.ItemId==request.ItemId)?.Name;
         var assessedConsumable=type!.Code.EndsWith("_MISSING")&&request.ItemId!=null&&
             await db.ItemLifecycleProfiles.AnyAsync(p=>p.BranchId==room.BranchId&&p.ItemId==request.ItemId&&p.Classification=="CONSUMABLE",ct);
@@ -208,12 +231,15 @@ public sealed partial class WorkService
         }
         if(assessedConsumable)objectName=await db.InventoryItems.Where(i=>i.ItemId==request.ItemId).Select(i=>i.Name).SingleAsync(ct);
         Output.Require(objectName!=null,"ROOM_ISSUE_OBJECT_NOT_IN_ROOM",409);
-        if(request.AssetId!=null&&type.Code.EndsWith("_BROKEN"))
-            Output.Require(!await OpenAssetDamage(room.BranchId,room.RoomId).AnyAsync(w=>w.AssetId==request.AssetId,ct),"ASSET_DAMAGE_ALREADY_REPORTED");
+        if(request.AssetId!=null&&type.Code.EndsWith("_BROKEN")){
+            long[] reported=assetIds??[request.AssetId.Value];
+            Output.Require(!await OpenAssetDamage(room.BranchId,room.RoomId).AnyAsync(w=>w.AssetId!=null&&reported.Contains(w.AssetId.Value),ct)
+                &&!(await OpenMergedDamage(room.BranchId,room.RoomId,ct)).Any(d=>d.AssetIds.Any(id=>reported.Contains(id))),"ASSET_DAMAGE_ALREADY_REPORTED");
+        }
         long? priorityId=null;
         if(request.SeverityId!=null){
             var severity=await db.ReferenceValues.AsNoTracking().SingleOrDefaultAsync(v=>v.ReferenceId==request.SeverityId&&v.Kind=="SEVERITY"&&v.IsActive,ct);
-            Output.Require(severity!=null&&type.Code.EndsWith("_BROKEN"),"INVALID_SEVERITY",400);
+            Output.Require(severity!=null&&(broken||spareName!=null),"INVALID_SEVERITY",400);
             priorityId=await db.ReferenceValues.AsNoTracking().Where(v=>v.Kind=="PRIORITY"&&v.IsActive&&v.Code==severity!.Code)
                 .Select(v=>(long?)v.ReferenceId).SingleOrDefaultAsync(ct);
         }
@@ -222,8 +248,9 @@ public sealed partial class WorkService
             &&c.ItemId==request.ItemId&&c.AssetId==request.AssetId,ct),"ROOM_OBJECT_CLASSIFICATION_REQUIRED",409);
         var work=new WorkItem{BranchId=room.BranchId,RoomId=room.RoomId,TurnoverNo=room.TurnoverNo,Kind="INCIDENT",Status="OPEN",WorkNo=Guid.NewGuid().ToString("N"),
             SeverityId=request.SeverityId,PriorityId=priorityId,
-            Title=!string.IsNullOrWhiteSpace(request.Title)?GeneralIssueTitle(request.Title,room.Code)
-                :request.GeneralIssue?GeneralIssueTitle(request.Note!,room.Code):$"{type!.Name} · {objectName} · Phòng {room.Code}",
+            Title=!string.IsNullOrWhiteSpace(request.Title)?GeneralIssueTitle(nameObject?$"{request.Title} · {objectName}":request.Title,room.Code)
+                :assetIds!=null?GeneralIssueTitle(MergedIssueName(true),room.Code)
+                :request.GeneralIssue?GeneralIssueTitle(spareTitle??request.Note!,room.Code):$"{reportName} · {objectName} · Phòng {room.Code}",
             Description=request.Note,AssetId=request.AssetId,CategoryId=type.ReferenceId,CreatedBy=actor.Id,CreatedAt=Now};
         Output.Require(work.Title.Length<=250,"TITLE_TOO_LONG",400);
         db.WorkItems.Add(work);await db.SaveChangesAsync(ct);
@@ -232,7 +259,7 @@ public sealed partial class WorkService
         // Keep the selected category and impact. General reports use the room workflow even for a reported shortage.
         var generalOrDamage = request.GeneralIssue || broken;
         var info = new IssueData(generalOrDamage ? "BROKEN" : "MISSING", request.ItemId, objectName!, request.Quantity,
-            request.Impact, request.CleaningWorkId, detectedBy, reusable, dirtySources, request.GeneralIssue);
+            request.Impact, request.CleaningWorkId, detectedBy, reusable, dirtySources, request.GeneralIssue, assetIds);
         db.WorkEvents.Local.Single(e=>e.WorkId==work.WorkId&&e.EventType=="ROOM_ISSUE_REPORTED").SnapshotJson=JsonSerializer.Serialize(info);
         // The report blocks release until independent inspection, without falsifying the current cleaning result.
         BlockRoomForIssue(room,work.WorkId,work.Title);
@@ -254,7 +281,8 @@ public sealed partial class WorkService
         var reporterRole = assetChange != null ? "OPERATION_MANAGER" : housekeeper ? "HK_STAFF"
             : receptionist ? "RECEPTION" : "HOUSEKEEPING_SUPERVISOR";
         var toStore = reusable && dirtySources == null;
-        var directMaintenance = generalOrDamage && !reusable;
+        // Reception sends room spares and general issues to housekeeping; damaged room assets go to maintenance.
+        var directMaintenance = generalOrDamage && !reusable && !(receptionist && request.GeneralIssue);
         if (directMaintenance)
         {
             // Damage reports enter the maintenance queue immediately. Keep a
@@ -302,11 +330,11 @@ public sealed partial class WorkService
         if(await access.HasRole("STOREKEEPER",work.BranchId,ct)&&await access.Allows("MR_FULFILL",work.BranchId,ct:ct))
             Output.Require((await IssueInfo(id,ct)).Reusable||await db.WorkEvents.AnyAsync(e=>e.WorkId==id&&e.EventType=="ROOM_ISSUE_MATERIAL_REQUESTED",ct),"ROOM_ISSUE_NOT_ROUTED",403);
         else if(await access.HasRole("HK_STAFF",work.BranchId,ct)||await access.HasRole("RECEPTION",work.BranchId,ct)){
-            await access.Require("IR_VIEW",work.BranchId,true,ct);Output.Require(work.CreatedBy==actor.Id,"REQUEST_VISIBILITY_DENIED",403);
+            await access.Require("IR_VIEW",work.BranchId,true,ct);Output.Require(work.CreatedBy==actor.Id||await db.WorkAssignments.AnyAsync(a=>a.WorkId==id&&a.AssigneeUserId==actor.Id&&(a.AssignmentStatus=="ACTIVE"||a.AssignmentStatus=="COMPLETED"),ct),"REQUEST_VISIBILITY_DENIED",403);
         }else await access.Require("INCIDENT_VIEW",work.BranchId,work.CreatedBy==actor.Id,ct);
         return work;
     }
-    public async Task<object> RoomIssues(long branch,CancellationToken ct,int? page=null,string? search=null)
+    public async Task<object> RoomIssues(long branch,CancellationToken ct,int? page=null,string? search=null,bool assigned=false)
     {
         Output.Require(page==null||page is >=1 and <=1000000,"PAGE_INVALID",400);
         var store=await access.HasRole("STOREKEEPER",branch,ct)&&await access.Allows("MR_FULFILL",branch,ct:ct);
@@ -314,7 +342,8 @@ public sealed partial class WorkService
         if(personal)await access.Require("IR_VIEW",branch,true,ct);
         else if(!store)await access.Require("INCIDENT_VIEW",branch,ct:ct);
         var query=db.WorkItems.AsNoTracking().Where(w=>w.BranchId==branch&&w.Kind=="INCIDENT"
-            &&w.RoomId!=null&&(!personal||w.CreatedBy==actor.Id)
+            &&w.RoomId!=null&&(!personal||w.CreatedBy==actor.Id||db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&(a.AssignmentStatus=="ACTIVE"||a.AssignmentStatus=="COMPLETED")))
+            &&(!assigned||w.Status=="IN_PROGRESS"&&db.WorkAssignments.Any(a=>a.WorkId==w.WorkId&&a.AssigneeUserId==actor.Id&&a.AssignmentStatus=="ACTIVE"))
             &&(!store||db.WorkEvents.Any(e=>e.WorkId==w.WorkId&&(e.EventType=="ROOM_ISSUE_MATERIAL_REQUESTED"||e.EventType=="ROOM_ISSUE_REPORTED"&&e.SnapshotJson!=null&&e.SnapshotJson.Contains("\"Reusable\":true")))));
         if(!string.IsNullOrWhiteSpace(search)){
             var term=search.Trim();
@@ -323,7 +352,7 @@ public sealed partial class WorkService
         var total=await query.CountAsync(ct);
         query=query.OrderByDescending(w=>w.WorkId);
         if(page!=null)query=query.Skip((page.Value-1)*25).Take(25);
-        var rows=await query.Select(w=>new{w.WorkId,w.Title,w.Status,w.RoomId,
+        var rows=await query.Select(w=>new{w.WorkId,w.Title,w.Status,w.RoomId,w.DueAt,
                 repairStatus=db.WorkItems.Where(m=>m.ParentWorkId==w.WorkId&&m.BranchId==w.BranchId&&m.Kind=="MAINTENANCE"&&m.Status!="CANCELLED")
                     .OrderByDescending(m=>m.WorkId).Select(m=>m.Status).FirstOrDefault(),
                 replacementState=db.WorkItems.Where(m=>m.ParentWorkId==w.WorkId&&m.BranchId==w.BranchId&&m.Kind=="MAINTENANCE"&&m.Status!="CANCELLED")
@@ -383,11 +412,16 @@ public sealed partial class WorkService
             reusableRemedy=info.Reusable?await ReusableRemedy(work,info,ct):null,
             head=false,investigation=await Investigation(id,ct),reporterUserId=work.CreatedBy,
             reporterName=await db.Users.AsNoTracking().Where(u=>u.UserId==work.CreatedBy).Select(u=>u.FullName).SingleAsync(ct),
+            reporterDepartment=await (from m in db.Memberships.AsNoTracking() join d in db.Departments on m.DepartmentId equals d.DepartmentId
+                where m.UserId==work.CreatedBy&&m.BranchId==work.BranchId&&m.Kind=="EMPLOYMENT"&&m.ValidFrom<=work.CreatedAt&&(m.ValidTo==null||m.ValidTo>work.CreatedAt)
+                orderby m.MembershipId descending select d.Name).FirstOrDefaultAsync(ct),
+            housekeeping=await HousekeepingRemedy(work,info,stage,ct),
             detectedByName=await db.Users.AsNoTracking().Where(u=>u.UserId==info.DetectedByUserId).Select(u=>u.FullName).SingleOrDefaultAsync(ct),
             people=await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)||await access.HasRole("MAINTENANCE_SUPERVISOR",work.BranchId,ct)?await IncidentPeople(work.BranchId,ct):[],
             supervisor=await access.HasRole("HOUSEKEEPING_SUPERVISOR",work.BranchId,ct)&&await access.Allows("INSPECTION_PERFORM",work.BranchId,ct:ct),
             lead,priorities,canReviewRepair,canReadWorkflow=workflowAccess==true,
-            repairReport=canReviewRepair ? await RoomRepairReport(work,ct) : null,
+            repairReport=canReviewRepair||canReadPhotos&&await access.HasRole("MAINTENANCE_SUPERVISOR",work.BranchId,ct)
+                &&await access.Allows("MAINTENANCE_VIEW",work.BranchId,ct:ct) ? await RoomRepairReport(work,ct) : null,
             photos=canReadPhotos?await db.Attachments.AsNoTracking().Where(a=>a.WorkId==id&&a.BranchId==work.BranchId&&a.InvalidatedAt==null
                 &&(a.MimeType=="image/jpeg"||a.MimeType=="image/png")).Select(a=>a.AttachmentId).ToArrayAsync(ct):[],
             store=await access.HasRole("STOREKEEPER",work.BranchId,ct)&&await access.Allows("MR_FULFILL",work.BranchId,ct:ct),
@@ -407,14 +441,14 @@ public sealed partial class WorkService
                           where h.WorkId==id&&h.OperationKey==e.OperationKey&&h.ActorUserId==e.ActorUserId
                           select role.Name).FirstOrDefault()}).ToArrayAsync(ct) : []};
     }
-    private async Task<string> NotifyIssueRole(WorkItem work,string code,string type,Guid key,CancellationToken ct)
+    private async Task<string> NotifyIssueRole(WorkItem work,string code,string type,Guid key,CancellationToken ct,string? wording=null)
     {
         var users=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId
             where r.Code==code&&r.IsActive&&ur.BranchId==work.BranchId&&ur.RevokedAt==null&&ur.AssignedAt<=Now&&(ur.ExpiresAt==null||ur.ExpiresAt>Now)
                 &&u.AccountStatus=="ACTIVE"&&u.EmploymentStatus=="ACTIVE"&&u.DeletedAt==null
                 &&db.Memberships.Any(m=>m.UserId==u.UserId&&m.BranchId==work.BranchId&&m.Kind=="BRANCH_ACCESS"&&m.ValidFrom<=Now&&(m.ValidTo==null||m.ValidTo>Now)) select u.UserId).Distinct().ToArrayAsync(ct);
         var name=await db.Users.AsNoTracking().Where(u=>u.UserId==actor.Id).Select(u=>u.FullName).SingleAsync(ct);
-        var title=NotificationText.RoomIssue(type,name,work.Title);
+        var title=NotificationText.RoomIssue(wording??type,name,work.Title);
         foreach(var user in users)notifications.Add(work.BranchId,user,type,title,work.WorkId,null,key,true);
         return title;
     }

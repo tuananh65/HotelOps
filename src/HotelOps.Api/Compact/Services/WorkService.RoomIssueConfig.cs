@@ -88,15 +88,17 @@ public sealed partial class WorkService
             Output.Require(context!=null&&await CanReportDuringHousekeeping(context,ct),"ROOM_REPORT_EXECUTION_REQUIRED",403);
         }
         var openDamage=OpenAssetDamage(branch,roomId);
+        var mergedDamage=(await OpenMergedDamage(branch,roomId,ct)).SelectMany(d=>d.AssetIds).ToArray();
         var assets=await db.Assets.AsNoTracking().Where(a=>a.RoomId==roomId&&a.BranchId==branch&&a.IsActive&&a.RetiredAt==null)
             .OrderBy(a=>a.Name).Select(a=>new{a.AssetId,a.Name,a.AssetCode,a.ConditionCode,
-                hasOpenIssue=openDamage.Any(w=>w.AssetId==a.AssetId)}).ToArrayAsync(ct);
+                hasOpenIssue=openDamage.Any(w=>w.AssetId==a.AssetId)||mergedDamage.Contains(a.AssetId)}).ToArrayAsync(ct);
         var assignedItems=await RoomIssuedItems(branch,roomId,ct);
         var durableIds=await db.SupplyConfigurations.AsNoTracking().Where(c=>c.BranchId==branch&&c.IsCurrent&&c.IsActive&&c.SupplyGroup=="B"&&c.ItemId!=null).Select(c=>c.ItemId!.Value).ToArrayAsync(ct);
         var items=assignedItems.Where(i=>durableIds.Contains(i.ItemId)).ToArray();
         var assessed=await AssessedConsumableItems(branch,roomId,workId,ct);
         items=items.Concat(assessed).DistinctBy(i=>i.ItemId).ToArray();
         var roomSpareItems = await access.HasRole("HOUSEKEEPING_SUPERVISOR", branch, ct)
+            || await access.HasRole("RECEPTION", branch, ct)
             ? await RoomSpareItems(branch).OrderBy(i => i.Name).ThenBy(i => i.ItemId)
                 .Select(i => new RoomIssuedItem(i.ItemId, i.Name)).ToArrayAsync(ct)
             : [];
@@ -126,8 +128,9 @@ public sealed partial class WorkService
         var missing=await db.Assets.AsNoTracking().SingleAsync(a=>a.AssetId==work.AssetId&&a.BranchId==work.BranchId,ct);
         if(missing.AssetTypeId==null||!CanDeliverMissingAsset(work,missing))return [];
         var claimed=await ClaimedMissingReplacements(work.WorkId,ct);
+        var mergedDamage=(await OpenMergedDamage(work.BranchId,work.RoomId!.Value,ct)).SelectMany(d=>d.AssetIds).ToArray();
         return await db.Assets.AsNoTracking().Where(a=>a.AssetId!=missing.AssetId&&a.BranchId==work.BranchId&&a.RoomId==work.RoomId
-            &&a.AssetTypeId==missing.AssetTypeId&&a.IsActive&&a.RetiredAt==null&&(a.ConditionCode=="GOOD"||a.ConditionCode=="FAIR")&&!claimed.Contains(a.AssetId)
+            &&a.AssetTypeId==missing.AssetTypeId&&a.IsActive&&a.RetiredAt==null&&(a.ConditionCode=="GOOD"||a.ConditionCode=="FAIR")&&!claimed.Contains(a.AssetId)&&!mergedDamage.Contains(a.AssetId)
             &&!db.WorkItems.Any(w=>w.AssetId==a.AssetId&&w.Kind=="INCIDENT"&&w.Status!="CANCELLED"&&w.Status!="CLOSED"))
             .OrderBy(a=>a.Name).Select(a=>new ReplacementAssetOption(a.AssetId,a.Name)).ToArrayAsync(ct);
     }

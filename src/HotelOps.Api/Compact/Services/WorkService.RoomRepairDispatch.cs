@@ -23,6 +23,7 @@ public sealed partial class WorkService
     private async Task AssignRoomRepair(WorkItem issue,long technician,RoomIssueActionRequest request,
         long? checklistTemplateId,CancellationToken ct)
     {
+        if(issue.Status=="OPEN")issue.Status="IN_PROGRESS";
         var rework=await UnassignedRoomRework(issue.WorkId).SingleOrDefaultAsync(ct);
         if(rework!=null){
             rework.PriorityId=issue.PriorityId;

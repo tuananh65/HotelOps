@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { calendarDate } from "./date-display";
-import PersonalMaterials from "./personal-materials";
 import { shiftTime as time } from "./workday-scheduling";
 import AttendanceSummary from "./attendance-summary";
 import { metricClass } from "./metric-tone";
@@ -15,7 +14,6 @@ import {
   UserCheck,
 } from "lucide-react";
 import PageTitle from "./page-title";
-import PageToolbar from "./page-toolbar";
 import MetricHeading from "./metric-heading";
 import { useAuth } from "./auth";
 import { timestamp, type Row } from "./api";
@@ -27,18 +25,18 @@ export default function HousekeepingPersonal() {
   const query = useQuery(`insights/personal?branchId=${branch}`, revision);
   const data = query.data;
   const metrics = [
-    ["assignedToday", "Được giao hôm nay", UserCheck, "#cleaning"],
-    ["awaitingAcceptance", "Chưa nhận", ClipboardList, "#cleaning"],
-    ["inProgress", "Đang thực hiện", Play, "#cleaning"],
+    ["assignedToday", "Được giao hôm nay", UserCheck, ""],
+    ["awaitingAcceptance", "Chưa nhận", ClipboardList, ""],
+    ["inProgress", "Đang thực hiện", Play, ""],
     [
       "completedToday",
       "Đã gửi hoàn thành hôm nay",
       ClipboardCheck,
-      "#cleaning",
+      "",
     ],
-    ["pendingInspection", "Chờ kiểm tra", ClipboardCheck, "#cleaning"],
-    ["rework", "Làm lại đang mở", RotateCcw, "#work?kind=REWORK"],
-    ["overdue", "Quá hạn cần xử lý", Clock, "#cleaning"],
+    ["pendingInspection", "Chờ kiểm tra", ClipboardCheck, ""],
+    ["rework", "Làm lại đang mở", RotateCcw, can("CLEANING_VIEW") && "#work?kind=REWORK"],
+    ["overdue", "Quá hạn cần xử lý", Clock, ""],
     ["unreadNotifications", "Thông báo chưa đọc", Bell, "#notifications"],
   ] as const;
   return (
@@ -46,40 +44,26 @@ export default function HousekeepingPersonal() {
       <PageTitle>
         <h1>Tổng quan cá nhân</h1>
       </PageTitle>
-      <PageToolbar>
-        {can("CLEANING_VIEW") && (
-          <a className="button-link" href="#cleaning">
-            Dọn phòng & làm lại
-          </a>
-        )}
-        {can("TASK_VIEW") && (
-          <a className="button-link" href="#work">
-            Công việc khác
-          </a>
-        )}
-      </PageToolbar>
       <State {...query} retry={() => bump((n) => n + 1)}>
         {data && (
           <>
-            <div className="branch-metrics">
-              {metrics.map(([key, name, icon, href]) => (
-                <article className={metricClass(key)} key={key}>
+            <div className="branch-metrics personal-hk-metrics">
+              {metrics.map(([key, name, icon, href]) => {
+                const content = <>
                   <MetricHeading icon={icon}>{name}</MetricHeading>
                   <strong className="branch-metric-value">
                     {data.metrics[key]}
                   </strong>
-                  {(key === "unreadNotifications" ||
-                    (key === "rework" && can("CLEANING_VIEW"))) && (
-                    <a href={href}>Xem chi tiết →</a>
-                  )}
-                </article>
-              ))}
+                </>;
+                return href
+                  ? <a className={metricClass(key)} key={key} href={href}>{content}</a>
+                  : <article className={metricClass(key)} key={key}>{content}</article>;
+              })}
             </div>
           </>
         )}
       </State>
       <AttendanceSummary />
-      <PersonalMaterials key={branch} />
       {data && !query.error && (
         <State {...query}>
           <>

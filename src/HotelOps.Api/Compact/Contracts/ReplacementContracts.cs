@@ -8,4 +8,5 @@ public sealed record ReplacementRequest([Required]string RowVersion,Guid Operati
 
 public sealed record ReplacementSnapshot(long OriginalAssetId,string Reason,string Plan,long? ReplacementAssetId=null,long? RoomId=null,long? LocationId=null,
     string? SerialNumber=null,DateOnly? WarrantyUntil=null,string? AssetRowVersion=null,string? PreviousSerialNumber=null,DateOnly? PreviousWarrantyUntil=null,
-    string? SupplierName=null,long? PurchaseCostVnd=null,string? PurchaseDocumentNumber=null);
+    string? SupplierName=null,long? PurchaseCostVnd=null,string? PurchaseDocumentNumber=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long[]? AssetIds=null);

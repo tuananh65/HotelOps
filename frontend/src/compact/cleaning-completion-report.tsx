@@ -34,7 +34,9 @@ export default function CleaningCompletionReport({
   cancel,
   canContinueAfterShift = false,
   maintenanceOutcome,
+  failedAssetIds,
 }: {
+  failedAssetIds?: number[];
   maintenanceOutcome?: "complete" | "unrepairable";
   work: Row;
   room?: string;
@@ -173,7 +175,11 @@ export default function CleaningCompletionReport({
           ? String(new FormData(event.currentTarget).get("reason") || "").trim()
           : comment.trim();
         if (maintenanceOutcome === "unrepairable" && !note) {
-          setError("Vui lòng ghi lý do không thể sửa chữa.");
+          setError("Vui lòng ghi lý do không thể sửa.");
+          return;
+        }
+        if (failedAssetIds && !failedAssetIds.length) {
+          setError("Chọn đồ vật không thể sửa.");
           return;
         }
         locked.current = true;
@@ -201,6 +207,7 @@ export default function CleaningCompletionReport({
             reason: note || null,
             attachmentIds: draft.current.map((photo) => photo.attachmentId),
             ...(!maintenanceOutcome ? { materialReport: materials } : {}),
+            ...(failedAssetIds && { assetIds: failedAssetIds }),
           });
           await api(
             `work/${work.workId}/actions/${maintenanceOutcome || "complete"}`,
@@ -284,7 +291,7 @@ export default function CleaningCompletionReport({
           {maintenanceOutcome && (
             <p>
               {maintenanceOutcome === "unrepairable"
-                ? "Không thể sửa chữa: gửi ảnh và kết luận để trưởng đội xác nhận, sau đó chuyển quản lý vận hành xử lý thay thế."
+                ? "Không thể sửa: gửi ảnh và kết luận để trưởng đội xác nhận, sau đó chuyển quản lý vận hành xử lý thay thế."
                 : "Gửi ảnh minh chứng kết quả sửa chữa. Với sự cố phòng, trưởng đội bảo trì xác nhận lần cuối để đóng sự cố."}
             </p>
           )}
@@ -375,7 +382,7 @@ export default function CleaningCompletionReport({
           {maintenanceOutcome !== "complete" && (
             <label>
               {maintenanceOutcome === "unrepairable"
-                ? "Lý do không thể sửa chữa (bắt buộc)"
+                ? "Lý do không thể sửa (bắt buộc)"
                 : "Ghi chú hoàn thành (không bắt buộc)"}
               <textarea
                 name="reason"
@@ -429,7 +436,7 @@ export default function CleaningCompletionReport({
   );
 }
 
-export function EvidencePhoto({ file }: { file: Row }) {
+export function EvidencePhoto({ file, caption = true }: { file: Row; caption?: boolean }) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
@@ -484,7 +491,7 @@ export function EvidencePhoto({ file }: { file: Row }) {
       ) : (
         <p role="status">Đang tải ảnh…</p>
       )}
-      <figcaption>Ảnh minh chứng</figcaption>
+      {caption && <figcaption>Ảnh minh chứng</figcaption>}
     </figure>
   );
 }
@@ -523,7 +530,10 @@ export function CleaningReportHistory({ detail, reviewing = false }: { detail: R
       report.photos.map((photo) => photo.attachmentId),
     ),
   );
-  const other = photos.filter((photo) => !grouped.has(photo.attachmentId));
+  // A repair shows only the photos its technician submitted, not earlier uploads that were never sent.
+  const other = work?.kind === "MAINTENANCE" && grouped.size
+    ? []
+    : photos.filter((photo) => !grouped.has(photo.attachmentId));
   return (
     <section className="cleaning-report-history">
       <h3>Báo cáo ảnh hoàn thành</h3>
@@ -533,7 +543,7 @@ export function CleaningReportHistory({ detail, reviewing = false }: { detail: R
           <section key={event.workEventId ?? "current"}>
             <h4>
               {event.eventType === "MAINTENANCE_UNREPAIRABLE"
-                ? "Không thể sửa chữa"
+                ? "Không thể sửa"
                 : "Lần gửi"}{" "}
               · {timestamp(event.occurredAt || event.createdAt)}
             </h4>
@@ -552,7 +562,7 @@ export function CleaningReportHistory({ detail, reviewing = false }: { detail: R
             {materials ? <MaterialReportRows materials={materials} compact={reviewing || !!detail.capabilities?.canRecordPaperInspection}/> : cleaning && <p>Báo cáo này chưa ghi checklist vật tư.</p>}
             <div className="cleaning-photo-grid">
               {images.map((file) => (
-                <EvidencePhoto key={file.attachmentId} file={file} />
+                <EvidencePhoto key={file.attachmentId} file={file} caption={false} />
               ))}
             </div>
           </section>
@@ -562,7 +572,7 @@ export function CleaningReportHistory({ detail, reviewing = false }: { detail: R
           <h4>Ảnh đính kèm chưa gắn báo cáo / ảnh lịch sử</h4>
           <div className="cleaning-photo-grid">
             {other.map((file) => (
-              <EvidencePhoto key={file.attachmentId} file={file} />
+              <EvidencePhoto key={file.attachmentId} file={file} caption={false} />
             ))}
           </div>
         </section>

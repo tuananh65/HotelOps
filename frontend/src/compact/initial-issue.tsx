@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { api, ApiError, message, type Row } from "./api";
 import { Badge, ConfirmPopup } from "./ui";
-import { initialIssueLabel } from "./inventory-document-model";
+import { materialStatusLabel } from "./inventory-document-model";
 import "./initial-issue.css";
 
 type Props = {
@@ -29,8 +29,9 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
   const { inventory, history } = detail;
   const doc = detail.document.fields;
   const pending = doc.status === "PENDING_APPROVAL";
-  const canWait = pending && detail.canApprove && !doc.approvedBy && !doc.closedAt;
-  const canIssue = pending ? canWait && detail.canApproveAndIssue : inventory.canConfirmIssue;
+  // Approval only starts the preparation; stock moves when the goods are handed over.
+  const canApprove = pending && detail.canApprove && !doc.approvedBy && !doc.closedAt;
+  const canIssue = !pending && inventory.canConfirmIssue;
   const [adding, setAdding] = useState(false);
   const [extras, setExtras] = useState<Item[]>([]);
   const [edited, setEdited] = useState<Record<number, string>>({});
@@ -47,11 +48,10 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
     !extras.some(item => item.itemId === option.itemId));
   const rows = [...items, ...extras].map(item => {
     const remaining = round(item.requested - item.issued);
-    const maximum = Math.max(0, Math.min(remaining, item.availableQty ?? 0));
+    const maximum = Math.max(0, Math.floor(Math.min(remaining, item.availableQty ?? 0)));
     const value = edited[item.itemId] ?? String(maximum);
     const quantity = canIssue ? Number(value) : 0;
-    const invalid = canIssue && (value === "" || quantity < 0 || quantity > maximum ||
-      quantity !== round(quantity) || (item.classification === "REUSABLE" && !Number.isInteger(quantity)));
+    const invalid = canIssue && (value === "" || quantity < 0 || quantity > maximum || !Number.isInteger(quantity));
     const missing = Math.max(0, round(remaining - quantity));
     return { ...item, maximum, value, quantity, invalid, missing };
   });
@@ -62,11 +62,13 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
     setEdited(current => ({ ...current, [itemId]: value }));
   }
 
-  async function save(wait: boolean) {
-    if (busy || locked.current || (wait ? !canWait : !canIssue || !issuable)) return;
+  const ready = canApprove ? validExtras : canIssue && issuable;
+
+  async function save() {
+    if (busy || locked.current || !ready) return;
     const body = {
-      rowVersion: doc.rowVersion, wait,
-      lines: wait ? [] : rows.map(({ itemId, quantity }) => ({ itemId, quantity })),
+      rowVersion: doc.rowVersion, wait: pending,
+      lines: pending ? [] : rows.map(({ itemId, quantity }) => ({ itemId, quantity })),
       extraItems: extras.map(item => ({ itemId: item.itemId, quantity: item.requested })),
     };
     const payload = JSON.stringify(body);
@@ -91,14 +93,11 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
 
   return <section className="initial-issue">
     <div className="initial-issue-actions">
-      <Badge value={doc.status} text={initialIssueLabel(doc.status, true)} />
-      {canIssue && <button className="primary" disabled={busy || !issuable}
+      <Badge value={doc.status} text={materialStatusLabel(doc.status, { initial: true, awaitingReceipt: history.awaitingReceipt })} />
+      {(canApprove || canIssue) && <button className="primary" disabled={busy || !ready}
         onClick={() => setConfirming(true)}>{pending ? "Duyệt" : "Xác nhận cấp"}</button>}
-      {canWait && <>
-        <button disabled={busy || !validExtras} onClick={() => save(true)}>Chờ</button>
-        <button aria-expanded={adding} disabled={busy || !choices.length || rows.length >= 100}
-          onClick={() => setAdding(!adding)}>Thêm vật tư</button>
-      </>}
+      {canApprove && <button aria-expanded={adding} disabled={busy || !choices.length || rows.length >= 100}
+        onClick={() => setAdding(!adding)}>Thêm vật tư</button>}
     </div>
     {error && <p role="alert">{error}</p>}
     {!validExtras && <p role="alert">Nhập số lượng bổ sung lớn hơn 0 và tối đa 13 chữ số.</p>}
@@ -107,7 +106,7 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
       <dt>Kho xuất</dt><dd>{inventory.sourceWarehouse}</dd>
       {inventory.approver && <><dt>Người duyệt</dt><dd>{inventory.approver}</dd></>}
     </dl>
-    {adding && canWait && <label>Chọn vật tư bổ sung
+    {adding && canApprove && <label>Chọn vật tư bổ sung
       <select value="" disabled={busy} onChange={event => {
         const choice = choices.find(item => item.itemId === Number(event.target.value));
         if (!choice) return;
@@ -122,7 +121,7 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
       <table>
         <thead><tr>
           <th>Tên vật tư</th><th>Đơn vị</th><th>Số lượng yêu cầu</th>
-          <th>Tồn kho trước khi cấp</th><th>Xác nhận cấp</th><th>Còn thiếu</th>
+          <th>Tồn kho trước khi cấp</th><th>{canIssue ? "Xác nhận cấp" : "Đã cấp"}</th><th>Còn thiếu</th>
         </tr></thead>
         <tbody>{rows.map(item => <tr key={item.itemId}>
           <td data-label="Tên vật tư">{item.name}{item.extra && <button className="remove-extra" disabled={busy}
@@ -139,25 +138,25 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
             value={item.requested || ""} disabled={busy} onChange={event => {
               const requested = Math.max(0, Math.trunc(Number(event.target.value)));
               setExtras(extras.map(extra => extra.itemId === item.itemId ? { ...extra, requested } : extra));
-              edit(item.itemId, String(Math.min(requested, item.availableQty)));
+              edit(item.itemId, String(Math.floor(Math.min(requested, item.availableQty))));
             }} /> : item.requested}
             {canIssue && item.issued > 0 && <small>Đã cấp {item.issued}</small>}
           </td>
           <td data-label="Tồn kho trước khi cấp">{item.balance}
-            {canIssue && item.balance !== item.availableQty && <small>Có thể cấp {item.availableQty}</small>}
+            {(canApprove || canIssue) && item.balance !== item.availableQty && <small>Có thể cấp {item.availableQty}</small>}
           </td>
           <td className="issue-confirmation" data-label={canIssue ? "Xác nhận cấp" : "Đã cấp"}>{canIssue ? <>
             <div className="initial-quantity">
               <button aria-label={`Giảm ${item.name}`} disabled={busy || item.quantity <= 0}
                 onClick={() => edit(item.itemId, String(Math.max(0, round(item.quantity - 1))))}>−</button>
-              <input type="number" min={0} max={item.maximum} step={item.classification === "REUSABLE" ? 1 : "any"}
+              <input type="number" min={0} max={item.maximum} step={1}
                 aria-label={`Xác nhận cấp ${item.name}`} aria-invalid={item.invalid}
                 value={item.value} disabled={busy || !item.maximum}
                 onChange={e => edit(item.itemId, e.target.value)} />
               <button aria-label={`Tăng ${item.name}`} disabled={busy || item.quantity >= item.maximum}
                 onClick={() => edit(item.itemId, String(Math.min(item.maximum, round(item.quantity + 1))))}>+</button>
             </div>
-            {item.invalid && <small role="alert">Nhập {item.classification === "REUSABLE" && "số nguyên "}từ 0 đến {item.maximum}</small>}
+            {item.invalid && <small role="alert">Nhập số nguyên từ 0 đến {item.maximum}</small>}
           </> : item.issued}</td>
           <td data-label="Còn thiếu" className={item.missing > 0 ? "short" : ""}>{item.missing}</td>
         </tr>)}</tbody>
@@ -165,12 +164,17 @@ export default function InitialIssue({ detail, busy, setBusy, refresh }: Props) 
     </div>
     {canIssue && !rows.some(row => row.quantity > 0) &&
       <p role="status">Cần ít nhất một vật tư có số lượng cấp lớn hơn 0 để xuất kho.</p>}
-    {confirming && <ConfirmPopup title={pending ? "Duyệt và xuất kho" : "Xác nhận cấp vật tư"}
-      pending={busy} disabled={busy || !issuable} cancel={() => setConfirming(false)} confirm={() => save(false)}>
-      <p>Xuất cho {history.requester}</p>
-      <ul>{rows.filter(l => l.quantity > 0).map(l =>
-        <li key={l.itemId}>{l.name} · {l.quantity} {l.unit}</li>)}</ul>
-      {rows.some(l => l.missing > 0) && <p>Phần còn thiếu sẽ được giữ lại để cấp tiếp.</p>}
+    {confirming && <ConfirmPopup title={pending ? "Duyệt yêu cầu vật tư" : "Xác nhận cấp vật tư"} className="initial-issue-confirm"
+      pending={busy} disabled={busy || !ready} cancel={() => setConfirming(false)} confirm={save}>
+      {pending ?
+        <ul>{rows.map(l => <li key={l.itemId}>{l.name} · Xin {l.requested} {l.unit}
+          {l.requested > l.availableQty && <strong> · Kho chỉ còn {l.availableQty} {l.unit} có thể cấp</strong>}</li>)}</ul>
+      : <>
+        <p>Xuất cho {history.requester}</p>
+        <ul>{rows.filter(l => l.quantity > 0).map(l =>
+          <li key={l.itemId}>{l.name} · {l.quantity} {l.unit}</li>)}</ul>
+        {rows.some(l => l.missing > 0) && <p>Phần còn thiếu sẽ được giữ lại để cấp tiếp.</p>}
+      </>}
     </ConfirmPopup>}
   </section>;
 }

@@ -1,0 +1,20 @@
+.severity-badge {
+  background: #e5eae9;
+  color: #33504a;
+}
+.severity-badge[data-severity="LOW"] {
+  background: #d9f0e0;
+  color: #1d5a35;
+}
+.severity-badge[data-severity="NORMAL"] {
+  background: #fff0b8;
+  color: #654700;
+}
+.severity-badge[data-severity="HIGH"] {
+  background: #ffc795;
+  color: #6b2c00;
+}
+.severity-badge[data-severity="CRITICAL"] {
+  background: #b42318;
+  color: #ffffff;
+}

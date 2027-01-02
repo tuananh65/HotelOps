@@ -130,12 +130,6 @@ export function StayDialog({
               ))}
             </ul>
           )}
-          {command === "check-out" && (
-            <p>
-              Phòng trả sẽ chuyển sang cần dọn. Hệ thống giao việc cho nhân viên
-              trực tầng hoặc chuyển sang chờ điều phối.
-            </p>
-          )}
           <ConfirmationActions
             pending={pending}
             disabled={!rooms.length}
@@ -159,6 +153,7 @@ export default function ReceptionRoomBoard({
   open,
   startRequest,
   canReport,
+  report,
 }: {
   rooms: Row[];
   pageRooms: Row[];
@@ -169,6 +164,7 @@ export default function ReceptionRoomBoard({
   category: (room: Row) => string;
   open: (room: Row) => void;
   canReport: (room: Row) => boolean;
+  report: (room: Row) => void;
   startRequest: (request: StayRequest) => void;
 }) {
   const { can } = useAuth();
@@ -275,11 +271,6 @@ export default function ReceptionRoomBoard({
                 <button className="room-tile" onClick={() => open(room)}>
                   <span className="sr-only">Phòng</span>
                   <strong>{room.code}</strong>
-                  {room.turnoverNo != null && (
-                    <span className="room-turnover">
-                      Lượt {room.turnoverNo}
-                    </span>
-                  )}
                   <span className="room-description">
                     {describe(room)}
                     {branchName && <span>{branchName}</span>}
@@ -293,12 +284,13 @@ export default function ReceptionRoomBoard({
                   </span>
                 </button>
                 {canReport(room) && (
-                  <a
+                  <button
+                    type="button"
                     className="button-link room-booking"
-                    href={`#room-issues?room=${room.roomId}&create=1`}
+                    onClick={() => report(room)}
                   >
                     Báo sự cố
-                  </a>
+                  </button>
                 )}
               </div>
               <div className="stay-actions">

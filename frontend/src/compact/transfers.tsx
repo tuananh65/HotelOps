@@ -1,3 +1,4 @@
+import { wholeStep } from "./whole-number";
 ﻿import { useState } from "react";
 import { api, fields, message, timestamp, type Row } from "./api";
 import { useAuth } from "./auth";
@@ -416,8 +417,8 @@ export default function Transfers() {
                     name="quantity"
                     type="number"
                     required
-                    min="0.0001"
-                    step="0.0001"
+                    min={1}
+                    step={1}
                   />
                 </label>
               </State>
@@ -432,7 +433,7 @@ export default function Transfers() {
                     min="0"
                     max={l.requestedQty ?? l.actualQty}
                     defaultValue={l.requestedQty ?? l.actualQty}
-                    step="0.0001"
+                    step={wholeStep(l.requestedQty ?? l.actualQty)}
                     required
                   />
                 </label>
@@ -455,7 +456,7 @@ export default function Transfers() {
                         min="0"
                         max={l.remaining[command]}
                         defaultValue={0}
-                        step="0.0001"
+                        step={wholeStep(l.remaining[command])}
                         required
                       />
                     </label>

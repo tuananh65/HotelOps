@@ -141,7 +141,14 @@ try {
   await page.setViewportSize({ width: 320, height: 140 });
   await page.waitForTimeout(100);
   await assertLayout();
+  // Every notification closes by itself, also those with a button; the retry stays in the page.
   await page.setViewportSize({ width: 320, height: 812 });
+  await page.reload();
+  await expect(page.locator(".alert-popup:visible")).toHaveCount(2);
+  await expect(page.locator(".alert-popup:visible")).toHaveCount(0, { timeout: 8000 });
+  await expect(page.getByRole("button", { name: "Thử lại", exact: true })).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator(".alert-popup:visible")).toHaveCount(2);
   const first = page.locator(".alert-popup").first();
   await first
     .getByRole("button", { name: "Đóng thông báo", exact: true })

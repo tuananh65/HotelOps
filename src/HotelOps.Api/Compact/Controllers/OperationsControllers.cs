@@ -19,8 +19,9 @@ public sealed class WorkController(WorkService service):ControllerBase
     [HttpGet("room-issue-types")]public Task<object> RoomIssueTypes(long branchId,CancellationToken ct)=>service.RoomIssueTypes(branchId,ct);
     [HttpPut("room-issue-types")]public Task<object> RoomIssueType(long branchId,RoomIssueTypeRequest request,CancellationToken ct)=>service.SaveRoomIssueType(branchId,request,ct);
     [HttpGet("room-issue-objects")]public Task<object> RoomIssueObjects(long branchId,long roomId,CancellationToken ct,long? workId=null)=>service.RoomIssueObjects(branchId,roomId,ct,workId);
-    [HttpGet("room-issues")]public Task<object> RoomIssues(long branchId,CancellationToken ct,int? page=null,string? search=null)=>service.RoomIssues(branchId,ct,page,search);
+    [HttpGet("room-issues")]public Task<object> RoomIssues(long branchId,CancellationToken ct,int? page=null,string? search=null,bool assigned=false)=>service.RoomIssues(branchId,ct,page,search,assigned);
     [HttpGet("maintenance-inbox")]public Task<object> MaintenanceInbox(long branchId,CancellationToken ct,string queue="all",int page=1,string? search=null)=>service.MaintenanceInbox(branchId,queue,page,search,ct);
+    [HttpGet("housekeeping-inbox")]public Task<object> HousekeepingInbox(long branchId,CancellationToken ct,string queue="all",int page=1,string? search=null)=>service.HousekeepingInbox(branchId,queue,page,search,ct);
     [HttpPost("room-issues/batch")]public Task<object> CreateRoomIssues(RoomIssueBatchRequest request,CancellationToken ct)=>service.CreateRoomIssueBatch(request,ct);
     [HttpGet("missing-asset-purchases")]public Task<object> MissingAssetPurchases(long branchId,CancellationToken ct)=>service.MissingAssetPurchases(branchId,ct);
     [HttpPost("room-issues")]public Task<object> CreateRoomIssue(RoomIssueCreateRequest request,CancellationToken ct)=>service.CreateRoomIssue(request,ct);

@@ -13,8 +13,8 @@ export type ReceiptLine = {
 
 export function receiptQuantity(value: string): number | null {
   const text = value.trim();
-  if (!/^\d+(?:[.,]\d{1,6})?$/.test(text)) return null;
-  const quantity = Number(text.replace(",", "."));
+  if (!/^\d+$/.test(text)) return null;
+  const quantity = Number(text);
   return Number.isFinite(quantity) &&
     quantity > 0 &&
     quantity < 1e13

@@ -326,7 +326,8 @@ test(
           await row(page, request.documentNo).getByRole("button", { name: "Chi tiết", exact: true }).click();
           const drawer = page.locator("dialog.inventory-document");
           await expect(drawer.locator('td[data-label="Số lượng"]')).toHaveText("5");
-          await expect(drawer.getByRole("cell", { name: "0 / 5" })).toBeVisible();
+          await expect(drawer.locator('td[data-label="Đã cấp"]')).toHaveText("0");
+          await expect(drawer.locator('td[data-label="Còn lại"]')).toHaveText("5");
           assert.deepEqual(writes(calls), []);
           assert.deepEqual(errors, []);
         } finally {
@@ -336,7 +337,6 @@ test(
 
       for (const { action, issueError, expected } of [
         { action: "approve-and-issue", expected: /đã cấp đủ/i },
-        { action: "reject", expected: /từ chối/i },
         {
           action: "approve-and-issue",
           issueError: {
@@ -359,16 +359,13 @@ test(
         await t.test(
           `storekeeper ${action} ${issueError?.code ?? "updates the drawer and inbox"}`,
           async () => {
-            const reject = action === "reject";
             const request = document(81);
             const { rowVersion } = request;
             const { page, calls, errors, unexpected } = await open({
               documents: [request],
-              permissions: reject
-                ? grants.filter((code) => code !== "STOCK_ISSUE_POST")
-                : grants,
+              permissions: grants,
               canApprove: true,
-              canApproveAndIssue: !reject,
+              canApproveAndIssue: true,
               issueError,
             });
             try {
@@ -377,25 +374,13 @@ test(
               await expect(drawer.getByText("Bóng đèn")).toBeVisible();
               await expect(drawer.locator(".badge")).toHaveText(/chờ duyệt/i);
               const approve = drawer.getByRole("button", { name: /^Duyệt/i });
-              const decline = drawer.getByRole("button", { name: /^Từ chối/i });
-              await expect(decline).toBeVisible();
-              await expect(approve).toHaveCount(reject ? 0 : 1);
-              await (reject ? decline : approve).click();
+              await expect(drawer.getByRole("button", { name: /^(Từ chối|Yêu cầu bổ sung)/i })).toHaveCount(0);
+              await approve.click();
               const popup = page.locator("dialog.confirmation-popup");
               await expect(popup).toBeVisible();
               const confirm = popup.getByRole("button", { name: /xác nhận/i });
-              const reason = "Không đúng loại vật tư";
-              if (reject) {
-                const input = popup.getByRole("textbox");
-                for (const blank of ["", "   "]) {
-                  await input.fill(blank);
-                  await expect(confirm).toBeDisabled();
-                }
-                await input.fill(reason);
-              } else {
-                await expect(popup).toContainText(/trừ tồn|xuất kho/i);
-                await expect(popup).toContainText("Kho còn 2 cái có thể cấp");
-              }
+              await expect(popup).toContainText(/trừ tồn|xuất kho/i);
+              await expect(popup).toContainText("Kho còn 2 cái có thể cấp");
               assert.deepEqual(writes(calls), []);
               await confirm.click();
               if (issueError) {
@@ -407,14 +392,12 @@ test(
                 await expect(approve).toBeEnabled();
               } else {
                 await expect(drawer.getByRole("status")).toContainText(
-                  reject ? /từ chối/i : /xuất|trừ tồn/i,
+                  /xuất|trừ tồn/i,
                 );
                 await expect(popup).toHaveCount(0);
                 await expect(decisions(drawer)).toHaveCount(0);
-                if (!reject)
-                  await expect(
-                    drawer.getByRole("cell", { name: "3 / 0" }),
-                  ).toBeVisible();
+                await expect(drawer.locator('td[data-label="Đã cấp"]')).toHaveText("3");
+                await expect(drawer.locator('td[data-label="Còn lại"]')).toHaveText("0");
               }
               await expect(drawer.locator(".badge").first()).toHaveText(
                 expected,
@@ -429,7 +412,6 @@ test(
                 mutation.body.operationKey,
                 /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i,
               );
-              if (reject) assert.equal(mutation.body.reason, reason);
               if (!issueError) {
                 const refreshed = calls.slice(calls.indexOf(mutation) + 1);
                 assert.ok(
@@ -444,6 +426,7 @@ test(
               }
               await page.keyboard.press("Escape");
               await page.getByRole("button", { name: "Xem đơn" }).click();
+              await page.getByRole("combobox", { name: "Nhóm đơn" }).selectOption("inbox");
               await expect(
                 row(page, request.reason).locator(".request-status"),
               ).toHaveText(expected);
@@ -597,7 +580,7 @@ test(
           await expect(group.getByRole("button", { name: /Vật tư bảo trì 62/ })).toBeVisible();
           await expect(group).not.toContainText(title);
           await expect(group).not.toContainText("Còn việc phối hợp");
-          await page.getByPlaceholder("Tên yêu cầu…").fill(title);
+          await page.getByLabel("Tìm yêu cầu", { exact: true }).fill(title);
           await expect(page.locator("tr.request-row")).toHaveCount(1);
           await expect(page.locator("tr.request-row")).toContainText(title);
           await page.getByLabel("Nhóm đơn").selectOption("ordinary");
@@ -780,7 +763,7 @@ test(
             await expect(row(page, "MR-TEST-91")).toHaveCount(0);
             await queue(page, "Tất cả");
             await page
-              .getByPlaceholder("Tên yêu cầu…")
+              .getByLabel("Tìm yêu cầu", { exact: true })
               .fill("Vật tư bảo trì 91");
             await expect(
               page.getByText("Chưa có yêu cầu trong phạm vi đã chọn.", {
@@ -859,7 +842,7 @@ test(
           const review = page.getByRole("button", { name: "Duyệt đơn", exact: true });
           await expect(review).toBeVisible();
           await review.click();
-          await expect(row(page, "MR-TEST-102")).toContainText("Chờ cấp đồ");
+          await expect(row(page, "MR-TEST-102")).toContainText("Cần soạn hàng");
           await expect(row(page, "MR-TEST-103")).toContainText("Đã cấp một phần");
           await expect(page.locator("tr.request-row")).toHaveCount(2);
           await page.getByRole("button", { name: "Switch branch" }).click();
@@ -890,7 +873,7 @@ test(
           await expect(tabs.getByRole("button")).toHaveText(["Xem đơn", "Tạo đơn", "Duyệt đơn"]);
           await tabs.getByRole("button", { name: "Duyệt đơn" }).click();
           await expect(row(page, "MR-TEST-10")).toBeVisible();
-          await expect(row(page, kit.documentNo)).toContainText("Chờ cấp đồ");
+          await expect(row(page, kit.documentNo)).toContainText("Cần soạn hàng");
           await expect(page.locator("tr.request-row")).toHaveCount(2);
           kit.status = "PARTIALLY_ISSUED";
           await page.evaluate(() => window.dispatchEvent(new Event("compact:materials-changed")));
@@ -905,6 +888,7 @@ test(
           assert.ok(calls.some(call => call.path === "documents/10"));
           await page.keyboard.press("Escape");
           await tabs.getByRole("button", { name: "Xem đơn" }).click();
+          await page.getByRole("combobox", { name: "Nhóm đơn" }).selectOption("inbox");
           await expect(row(page, "MR-TEST-14")).toBeVisible();
           assert.deepEqual(errors, []);
         } finally {

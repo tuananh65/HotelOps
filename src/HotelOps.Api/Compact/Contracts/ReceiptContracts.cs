@@ -10,4 +10,4 @@ public sealed record CreateReceiptRequest(
     [StringLength(200)] string? SupplierName = null,
     [StringLength(2000)] string? Reason = null);
 
-public sealed record ReceiptLineRequest(long ItemId, long UnitId, decimal Quantity, DateOnly? ExpiresOn = null);
+public sealed record ReceiptLineRequest(long ItemId, long UnitId, [WholeNumber] decimal Quantity, DateOnly? ExpiresOn = null);

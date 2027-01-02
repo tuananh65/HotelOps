@@ -72,6 +72,45 @@
   font-size: 28px;
   line-height: 1.1;
 }
+/* Housekeeping counters are a glance row, not the main content of the page. */
+.personal-hk-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.personal-hk-metrics > .metric-card,
+.personal-hk-metrics > a.metric-card[href] {
+  display: grid;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-top-width: 2px;
+}
+.personal-hk-metrics > .metric-card .metric-heading {
+  font-size: 12px;
+  gap: 6px;
+}
+.personal-hk-metrics > a.metric-card .metric-heading {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.personal-hk-metrics .metric-icon {
+  width: 22px;
+  height: 22px;
+  flex-basis: 22px;
+  border-radius: 6px;
+}
+.personal-hk-metrics .metric-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.personal-hk-metrics > .metric-card .branch-metric-value {
+  font-size: 18px;
+}
+@media (max-width: 1000px) {
+  .personal-hk-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .metrics.personal-work-metrics {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   align-items: stretch;

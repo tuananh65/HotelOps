@@ -156,3 +156,26 @@ dialog.room-drawer.initial-issue-drawer {
     font-size: 13px;
   }
 }
+dialog.confirmation-popup.initial-issue-confirm {
+  width: min(480px, calc(100vw - 24px));
+  padding: 16px 20px;
+}
+.initial-issue-confirm ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 20px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.initial-issue-confirm p {
+  margin: 0;
+}
+.initial-issue-confirm .confirmation-actions {
+  margin-top: 16px;
+}
+@media (max-width: 400px) {
+  .initial-issue-confirm ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

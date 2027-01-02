@@ -421,6 +421,8 @@ public sealed partial class V3IntegrationTests
         await f.Login("MAINTENANCE_SUPERVISOR");
         var submitted=ABJson(await f.Work.RoomIssueDetail(incident.WorkId,Ct)).GetProperty("repairReport");
         Assert.Equal(secondPhoto,Assert.Single(submitted.GetProperty("attachmentIds").EnumerateArray()).GetInt64());
+        Assert.Equal("PASS",submitted.GetProperty("result").GetString());
+        Assert.Equal(3,Assert.Single(submitted.GetProperty("materials").EnumerateArray()).GetProperty("quantity").GetDecimal());
         var decision=new RoomIssueActionRequest(Convert.ToBase64String(incident.RowVersion),Guid.NewGuid(),RoomRowVersion:Convert.ToBase64String(room.RowVersion));
         await Assert.ThrowsAsync<ApiException>(()=>f.Work.ActRoomIssue(incident.WorkId,"review-pass",decision with{RowVersion=initialVersion},Ct));
         await f.Work.ActRoomIssue(incident.WorkId,"review-pass",decision,Ct);

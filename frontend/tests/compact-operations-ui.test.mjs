@@ -524,8 +524,7 @@ test("The request inbox and room issue list and detail share one supervisor stat
     status: "PENDING_SUPERVISOR", queueRole: "HOUSEKEEPING_SUPERVISOR", structured: true,
   };
   const issue = {workId: 9, title: request.title, stage: "ROOM_ISSUE_REPORTED", status: "OPEN"};
-  const page = await render(t, "app", {
-    hash: "#requests",
+  const options = {
     grants: [...supervisor, "IR_VIEW", "IR_PROCESS", "INCIDENT_VIEW"],
     respond(path) {
       if (path === "requests") return list([request]);
@@ -536,7 +535,8 @@ test("The request inbox and room issue list and detail share one supervisor stat
         maintenance: [], materials: [], events: [],
       };
     },
-  });
+  };
+  let page = await render(t, "app", {...options, hash: "#requests?tab=inbox"});
   async function readStatus(selector) {
     const badge = page.locator(selector).first();
     await expect(badge).toHaveText("Chờ giám sát buồng phòng xác nhận");
@@ -548,7 +548,10 @@ test("The request inbox and room issue list and detail share one supervisor stat
   const colors = await readStatus(".request-list .request-status");
   await page.getByRole("button", {name: request.title}).click();
   assert.deepEqual(await readStatus(".room-issue-detail .badge"), colors);
-  await page.evaluate(() => { location.hash = "#room-issues"; });
+  await page.evaluate(() => { location.hash = "#room-issues?id=9"; });
+  assert.deepEqual(await readStatus(".room-issue-detail .badge"), colors);
+  // Other roles keep the card list.
+  page = await render(t, "app", {...options, role: "OPERATION_MANAGER", hash: "#room-issues"});
   assert.deepEqual(await readStatus(".room-issue-card .badge"), colors);
   await page.setViewportSize({width: 375, height: 768});
   await page.locator(".room-issue-card").first().click();
@@ -678,7 +681,7 @@ test("A newly assigned room repair is waiting for acceptance in both list and de
   await page.locator(".room-issue-card").click();
   const dialog = page.getByRole("dialog", {name: issue.title});
   await expect(dialog.locator(".badge")).toHaveText(["Chờ tiếp nhận", "Chờ tiếp nhận"]);
-  await expect(dialog).toContainText("Đang chờ kỹ thuật viên tiếp nhận công việc.");
+  await expect(dialog.getByRole("button", {name: "Kiểm tra lại"})).toHaveCount(0);
 });
 
 test("Reception sees the active repair stage even when a supervisor owns the request queue", async t => {
@@ -696,9 +699,125 @@ test("Reception sees the active repair stage even when a supervisor owns the req
     },
   });
   const dialog = page.getByRole("dialog", {name: "Quạt phòng 505"});
-  await expect(dialog.getByRole("status")).toContainText("Kỹ thuật viên đang khắc phục sự cố");
   await expect(dialog.locator(".badge")).toHaveText(["Đang khắc phục", "Đang khắc phục"]);
+  await expect(dialog.getByRole("status")).toHaveCount(0);
   await expect(dialog).not.toContainText(/chờ trưởng đội|Đang thực hiện/);
+});
+
+test("The maintenance lead reads a reported repair on its room issue, without the job list or the asset page", async t => {
+  const page = await render(t, "app", {
+    hash: "#notifications",
+    role: "MAINTENANCE_SUPERVISOR",
+    grants: ["MAINTENANCE_VIEW", "MAINTENANCE_ASSIGN", "INCIDENT_VIEW", "ASSET_VIEW"],
+    respond(path) {
+      if (path === "notifications") return list([{notificationId: 7, notificationType: "WORK_COMPLETE", workId: 14, title: "Sửa quạt"}]);
+      if (path === "work/maintenance-inbox") return {items: [], total: 0};
+      if (path === "work/14") return {
+        work: resource({workId: 14, kind: "MAINTENANCE", title: "Sửa quạt", status: "COMPLETED", result: "FAIL"}), roomIssueId: 9,
+      };
+      if (path === "work/14/replacement") return {state: "NONE", technicianReason: "Cháy động cơ", canPropose: true, history: []};
+      if (path === "work/room-issues/9") return {
+        work: resource({workId: 9, title: "Quạt hỏng"}), stage: "ROOM_ISSUE_REPAIR_CREATED", lead: true,
+        repairReport: {technician: "Nguyễn An", completedAt: "2026-12-30T21:16:00", result: "FAIL", note: "Cháy động cơ", materials: [], attachmentIds: []},
+        room: {code: "101"}, info: {kind: "BROKEN"}, materials: [], events: [],
+        maintenance: [{workId: 14, title: "Khắc phục quạt", status: "COMPLETED", result: "FAIL"}],
+      };
+    },
+  });
+  await expect(page.getByRole("button", {name: "Tài sản & Thiết bị"})).toHaveCount(0);
+  await page.getByRole("button", {name: "Xem", exact: true}).click();
+  await expect(page).toHaveURL(/#room-issues\?id=9$/);
+  const issue = page.getByRole("dialog", {name: "Quạt hỏng"});
+  await expect(issue).toContainText("Không thể sửa");
+  await expect(issue).toContainText("Không dùng vật tư");
+  await expect(issue.getByRole("heading", {name: "Công việc bảo trì"})).toHaveCount(0);
+  await expect(issue.getByRole("button", {name: "Gửi OM yêu cầu thay thế"})).toBeVisible();
+  await expect(issue.getByText("Cháy động cơ", {exact: true}).locator("visible=true")).toHaveCount(2);
+  await page.evaluate(() => { location.hash = "#assets"; });
+  await expect(page.getByRole("group", {name: "Trạng thái bảo trì"})).toBeVisible();
+});
+
+test("A technician's finished repair shows only the submitted photos, without captions", async t => {
+  const photo = id => ({attachmentId: id, originalName: `photo-${id}.png`, mimeType: "image/png"});
+  const page = await render(t, "work", {
+    props: {onlyKind: "MAINTENANCE", personal: true, technicalStaff: true},
+    hash: "#work?kind=MAINTENANCE&id=14", role: "MAINTENANCE_STAFF", grants: ["MAINTENANCE_VIEW", "MAINTENANCE_EXECUTE"],
+    respond(path) {
+      if (path === "work/14") return {
+        work: resource({workId: 14, kind: "MAINTENANCE", title: "Sửa quạt", status: "COMPLETED", result: "PASS", completedAt: "2026-12-30T21:16:00"}),
+        completionReport: {eventType: "COMPLETE", occurredAt: "2026-12-30T21:16:00", content: {attachmentIds: [6]}},
+        assignments: [], events: [], attachments: [photo(5), photo(6)],
+      };
+      if (path === "work/14/related") return [];
+    },
+  });
+  const dialog = page.getByRole("dialog", {name: "Sửa quạt"});
+  await expect(dialog.locator(".cleaning-report-history figure")).toHaveCount(1);
+  await expect(dialog).toContainText("Báo cáo ảnh hoàn thành");
+  await expect(dialog).not.toContainText(/chưa gắn báo cáo|Ảnh minh chứng/);
+});
+
+test("A technician marks which items cannot be repaired and no longer sees the replacement proposal", async t => {
+  let status = "IN_PROGRESS", report;
+  // The full app loads the styles that size the radio buttons.
+  const page = await render(t, "app", {
+    hash: "#work?kind=MAINTENANCE&id=14", role: "MAINTENANCE_STAFF", grants: ["MAINTENANCE_VIEW", "MAINTENANCE_EXECUTE"],
+    respond(path, request) {
+      if (path === "work/14") return {
+        work: resource({workId: 14, branchId: 1, kind: "MAINTENANCE", title: "Khắc phục · Sự cố kỹ thuật", status, assetId: 3,
+          rowVersion: "v1", ...(status === "COMPLETED" && {result: "FAIL", completedAt: "2026-12-31T13:20:00"})}),
+        maintenance: {asset: {name: "Tivi", assetCode: "TV-1"}, assetNames: ["Quạt", "Tivi"], assignees: [], reviews: [],
+          repairAssets: [{assetId: 4, name: "Quạt"}, {assetId: 3, name: "Tivi"}]},
+        capabilities: {actions: status === "IN_PROGRESS" ? ["complete", "unrepairable"] : []},
+        assignments: [resource({assigneeUserId: 9, assignmentStatus: "ACTIVE", acceptedAt: "2026-12-31T13:00:00"})], attachments: [],
+        events: status === "COMPLETED" ? [resource({workEventId: 3, eventType: "MAINTENANCE_UNREPAIRABLE", occurredAt: "2026-12-31T13:20:00", snapshotJson: "{}"})] : [],
+      };
+      if (path === "work/14/related") return [];
+      if (path === "evidence") return resource({attachmentId: 81});
+      if (path === "supplies/work/14/materials") return {branchId: 1, items: [], requests: [], confirmed: false, holdings: [], requirements: []};
+      if (path === "work/14/actions/unrepairable") { report = request.postDataJSON(); status = "COMPLETED"; return {}; }
+    },
+  });
+  const dialog = page.getByRole("dialog", {name: "Khắc phục · Sự cố kỹ thuật"});
+  await expect(dialog).toContainText("Thiết bị: Quạt, Tivi");
+  await dialog.getByRole("button", {name: "Báo cáo kết quả"}).click();
+  const popup = page.getByRole("dialog", {name: "Báo cáo kết quả"});
+  const radio = popup.getByRole("radio", {name: "Không thể sửa"});
+  await radio.check();
+  await radio.focus();
+  const box = await radio.boundingBox();
+  assert.deepEqual([Math.round(box.width), Math.round(box.height)], [18, 18]);
+  const item = popup.getByRole("checkbox", {name: "Quạt"});
+  assert.equal(Math.round((await item.boundingBox()).height), 18);
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + "/result.png"});
+  await popup.locator('input[type="file"]').setInputFiles({name: "a.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgo=", "base64")});
+  await popup.getByLabel(/Lý do không thể sửa/).fill("Cháy bo mạch");
+  await popup.getByRole("button", {name: "Xác nhận", exact: true}).click();
+  await expect(popup).toContainText("Chọn đồ vật không thể sửa.");
+  assert.equal(report, undefined);
+  await item.check();
+  await popup.getByRole("button", {name: "Xác nhận", exact: true}).click();
+  await expect.poll(() => report?.assetIds).toEqual([4]);
+  await expect(popup).toHaveCount(0);
+  await expect(dialog).toContainText("Không thể sửa");
+  await expect(dialog.getByRole("heading", {name: "Đề xuất thay mới thiết bị"})).toHaveCount(0);
+});
+
+test("The technician's repair list has its own room and severity columns", async t => {
+  const page = await render(t, "app", {
+    hash: "#work", role: "MAINTENANCE_STAFF", grants: ["MAINTENANCE_VIEW", "MAINTENANCE_EXECUTE"],
+    respond(path) {
+      if (path === "work") return list([{workId: 14, kind: "MAINTENANCE", status: "CLOSED", result: "PASS",
+        title: "Khắc phục · Hỏng đồ vật · Điều hòa · Phòng 201", roomId: 5, roomCode: "201", assetName: "Máy lạnh",
+        priorityName: "Bình thường", assigneeName: "Nguyễn An", severity: "Nặng", severityCode: "HIGH"}]);
+    },
+  });
+  const cells = page.locator("tbody tr").first().locator("td");
+  await expect(cells.nth(0)).toHaveText("Khắc phục · Hỏng đồ vật · Điều hòa");
+  await expect(cells.nth(1)).toHaveText("201");
+  await expect(cells.nth(2).locator(".severity-badge")).toHaveText("Nặng");
+  await expect(page.locator("thead th")).toHaveText(["Công việc", "Phòng", "Mức độ", "Trạng thái", "Thao tác"]);
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + "/repair-list.png"});
 });
 
 test("Room repair review opens the parent issue from the technician job", async t => {
@@ -720,9 +839,6 @@ test("Room repair review opens the parent issue from the technician job", async 
       };
     },
   });
-  await expect(page.getByRole("dialog")).toContainText("Chờ trưởng đội xác nhận");
-  await expect(page.getByRole("dialog")).toContainText("Người thực hiện: Nguyễn An");
-  await page.getByRole("link", {name: "Xem kết quả sửa chữa"}).click({timeout: 5000});
   const issue = page.getByRole("dialog", {name: "Quạt hỏng"});
   await expect(issue).toContainText("Chờ trưởng đội xác nhận");
   for (const {label} of repairChoices) {
@@ -746,7 +862,10 @@ for (const {label, title, approve, cleaning} of repairChoices) {
           work: resource({...issue, rowVersion: "issue-version"}),
           stage: !actions.length ? stage : approve ? "ROOM_ISSUE_REPAIR_APPROVED" : "ROOM_ISSUE_REPAIR_CREATED",
           canReviewRepair: !actions.length,
-          repairReport: { technician: "Nguyễn An", attachmentIds: [12], note: "Đã thay quạt" },
+          repairReport: {
+            technician: "Nguyễn An", attachmentIds: [12], note: "Đã thay quạt", completedAt: "2026-12-30T21:16:00", result: "PASS",
+            materials: [{itemId: 4, name: "Bóng đèn", unit: "Cái", quantity: 2}],
+          },
           currentReason: actions[0]?.body.note,
           room: {code: "101", rowVersion: "room-version"}, info: {kind: "BROKEN"},
           maintenance: [], materials: [], events: [],
@@ -763,7 +882,9 @@ for (const {label, title, approve, cleaning} of repairChoices) {
     await expect(drawer).toContainText("Chờ trưởng đội xác nhận");
     await expect(drawer).toContainText("Đã thay quạt");
     await expect(drawer.getByRole("img", {name: "Ảnh bằng chứng hoàn thành"})).toHaveCount(1);
-    await expect(drawer).toContainText("Nguyễn An");
+    await expect(drawer.locator(".room-repair-report dd")).toHaveText(
+      ["Nguyễn An", /31\/12\/2026/, /Đã sửa chữa thành công.*Đã thay quạt/s, "Bóng đèn: 2 Cái"]);
+    if (process.env.SHOT) await drawer.screenshot({path: process.env.SHOT + "/report-" + approve + ".png"});
     for (const width of approve ? [1366, 375] : [375, 1366]) {
       await page.setViewportSize({width, height: 800});
       for (const choice of repairChoices) {
@@ -1863,7 +1984,7 @@ test("Request tabs explain the shift lock for visible actions and clear it when 
   ]) {
     let canOperate = false;
     const page = await render(t, "app", {
-      role, hash: "#requests", grants: ["ATTENDANCE_RECORD", "IR_VIEW", ...permissions],
+      role, hash: "#requests?tab=ordinary", grants: ["ATTENDANCE_RECORD", "IR_VIEW", ...permissions],
       setup: p => p.setViewportSize({ width: 320, height: 740 }),
       respond(path) {
         if (path === "workday/command-access") return { canOperate, block: canOperate ? null : { code: "ACTIVE_SHIFT_REQUIRED" } };
@@ -1907,7 +2028,7 @@ test("Housekeeping requests keep search, balances and supply controls usable on 
       ]);
       if (path === "documents") return list([{
         documentId: 7, branchId: 1, createdBy: 9, kind: "MATERIAL_REQUEST", reason: "Vật tư ca sáng",
-        status: "APPROVED", initial: true, submission: [{ resource: "work", id: 42, documentId: 7 }],
+        status: "APPROVED", initial: true, handlerName: "Nguyễn Thanh Mai", handlerDepartment: "Kho vật tư", submission: [{ resource: "work", id: 42, documentId: 7 }],
       }]);
       if (path === "documents/7") return {
         document: resource({ documentId: 7, branchId: 1, createdBy: 9, kind: "MATERIAL_REQUEST", status: "APPROVED" }),
@@ -1937,8 +2058,17 @@ test("Housekeeping requests keep search, balances and supply controls usable on 
   assert.ok(field.width >= 160 && field.x + field.width <= filter.x && Math.abs(field.y - filter.y) < 4);
   const requests = page.locator("tr.request-row");
   await expect(requests).toHaveCount(2);
-  await expect(requests.filter({ hasText: "Hỗ trợ đổi ca" })).toBeVisible();
-  const sent = requests.filter({ hasText: "Vật tư ca sáng" });
+  await expect(page.locator(".request-list th")).toHaveText(
+    ["Đơn", "Người / bộ phận xử lý", "Ngày tạo", "Cập nhật", "Trạng thái", "Thao tác"]);
+  const narrow = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const queue = await page.getByRole("button", { name: "Tất cả", exact: true }).boundingBox();
+  const wide = await search.boundingBox();
+  assert.ok(wide.width <= 300 && Math.abs(wide.y + wide.height / 2 - queue.y - queue.height / 2) < 4);
+  await page.setViewportSize(narrow);
+  await expect(requests.filter({ hasText: "Yêu cầu nội bộ" })).toBeVisible();
+  const sent = requests.filter({ hasText: "Yêu cầu vật tư" });
+  await expect(sent.locator('[data-label="Xử lý"]')).toHaveText("Kho vật tư - Nguyễn Thanh Mai");
   await expect(sent).toContainText("Chờ cấp đồ");
   await sent.getByRole("button", { name: "Chi tiết" }).click();
   const detail = page.getByRole("dialog", { name: "Yêu cầu vật tư", exact: true });
@@ -1959,10 +2089,11 @@ test("Housekeeping requests keep search, balances and supply controls usable on 
   await page.evaluate(() => { location.hash = "#requests?tab=materials"; });
   await expect(page).toHaveURL(/#my-materials$/);
   await expect(page.getByRole("link", { name: "Xem phiếu vật tư" })).toHaveAttribute("href", "#documents?kind=MATERIAL_REQUEST");
-  const balance = page.locator('.request-stock td[data-label="Còn giữ"]').first();
+  const balance = page.locator('.held-stock td[data-label="Còn giữ"]').first();
   await expect(balance).toHaveText("9");
-  assert.ok(await balance.evaluate(cell => getComputedStyle(cell, "::before").content.includes("Còn giữ")));
-  assert.ok(await page.locator(".table-scroll:has(.request-stock)").first().evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(await balance.evaluate(cell => cell.closest("tr").getBoundingClientRect().height <= 48));
+  assert.equal(await page.locator(".personal-material-actions").evaluate(el => getComputedStyle(el).position), "sticky");
+  assert.ok(await page.locator(".table-scroll:has(.held-stock)").first().evaluate(el => el.scrollWidth <= el.clientWidth));
   await page.getByRole("button", { name: "Yêu cầu vật tư đầu ca" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("columnheader")).toHaveCount(4);
@@ -2099,6 +2230,63 @@ test("13 · material rows show receipt, requester, shift, room and elapsed waiti
   const row={documentId:42,documentNo:"MR-42",status:"PENDING_APPROVAL",initial:false,shiftName:"Ca 2",room:"305",floor:"Tầng 3",requester:"Lê Mai",submittedAt:new Date(Date.now()-90*60000).toISOString()};
   const page=await render(t,"material-request-summary",{props:{row}});
   await expect(page.locator("body")).toContainText(/MR-42.*Lê Mai.*Bổ sung giữa ca.*Ca 2.*Tầng 3.*Phòng 305.*Chờ 1 giờ 30 phút/);
+});
+
+test("13b · internal material requests give each fact its own column", async t=>{
+  const base={kind:"MATERIAL_REQUEST",branchId:1,createdBy:9,requester:"Lê Mai",createdAt:"2026-12-31T03:28:00",floor:"Tầng 2",room:"201"};
+  const rows=[
+    {...base,documentId:575,status:"COMPLETED",workRequest:true,reason:"Yêu cầu vật tư bảo trì · Phòng 201"},
+    {...base,documentId:574,status:"PENDING_APPROVAL",initial:false,shiftName:"Ca 2",reason:null,submittedAt:new Date(Date.now()-90*60000).toISOString()},
+    {...base,documentId:573,status:"REJECTED",initial:true,room:null,floor:null,reason:"Đầu ca",rejectedBy:"Mai",rejectedAt:"2026-12-31T04:00:00",rejectionReason:"Hết hàng"},
+  ];
+  const respond=path=>path==="documents"?list(rows):path==="documents/material-history"?queue([]):undefined;
+  for(const [screen,role,props] of [["inventory-documents","STOREKEEPER",{group:"fulfillment"}],["documents","MAINTENANCE_STAFF",{materialOnly:true}]]){
+    const page=await render(t,screen,{role,grants:["MR_VIEW"],props,respond});
+    await expect(page.locator("thead th")).toHaveText(["Mã chứng từ","Yêu cầu","Người gửi","Nội dung","Trạng thái","Ngày tạo","Thao tác"]);
+    const cells=n=>page.locator("tbody tr").nth(n).locator("td");
+    await expect(cells(0).nth(0)).toHaveText("#575");
+    await expect(cells(0).nth(1)).toHaveText("Vật tư bảo trì");
+    await expect(cells(0).nth(2)).toHaveText("Lê Mai");
+    await expect(cells(0).nth(3)).toHaveText("Yêu cầu vật tư bảo trì · Phòng 201 · Tầng 2");
+    await expect(cells(1).nth(3)).toHaveText("Ca 2 · Tầng 2 · Phòng 201");
+    await expect(cells(1).nth(4)).toContainText(/Chờ 1 giờ 30 phút.*Hạn duyệt/);
+    await expect(cells(2).nth(4)).toContainText(/Mai từ chối.*Hết hàng/);
+  }
+});
+
+test("13c · the storekeeper opens internal requests on one list of requests and shift returns", async t=>{
+  const doc={kind:"MATERIAL_REQUEST",branchId:1,createdBy:9,requester:"Lê Mai",status:"COMPLETED"};
+  const docs=[{...doc,documentId:575,createdAt:"2026-12-31T03:00:00"},{...doc,documentId:570,createdAt:"2026-12-30T03:00:00"}];
+  const back={userId:9,employee:"Lê Mai",assignmentId:15,shiftName:"Buồng phòng • sáng",workDate:"2026-12-30",quantity:2,confirmed:0,condition:"GOOD",canConfirm:true,createdAt:"2026-12-30T10:00:00"};
+  const returns=[{...back,returnId:902,itemName:"Dầu gội"},{...back,returnId:901,itemName:"Khăn tắm"}];
+  const page=await render(t,"app",{role:"STOREKEEPER",grants:["IR_VIEW","MR_VIEW","INVENTORY_VIEW","STOCK_RETURN_POST"],hash:"#requests",
+    respond:path=>path==="documents"?list(docs):path==="supplies/returns"?returns:undefined});
+  const codes=page.locator('td[data-label="Mã chứng từ"]');
+  await expect(codes).toHaveText(["#575","TV-901","#570"]);
+  await expect(page.locator('td[data-label="Nội dung"]').nth(1)).toHaveText("Trả cuối ca - Buồng phòng");
+  await expect(page.getByText("Nhận trả vật tư từ nhân viên")).toHaveCount(0);
+  await page.getByRole("combobox",{name:"Nhóm đơn"}).selectOption("inbox");
+  await expect(page.getByLabel("Tìm yêu cầu")).toBeVisible();
+  await page.getByRole("button",{name:"Xem đơn"}).click();
+  await expect(codes).toHaveCount(3);
+});
+
+test("13d · the storekeeper finds staff returns under the stock document type Trả vật tư", async t=>{
+  const back={userId:9,employee:"Lê Mai",assignmentId:null,shiftName:"Buồng phòng • chiều",workDate:"2027-01-01",quantity:2,confirmed:2,condition:"GOOD",canConfirm:false,createdAt:"2027-01-01T14:53:00"};
+  const returns=[{...back,returnId:361,itemName:"Dầu gội"},{...back,returnId:360,itemName:"Vỏ gối"}];
+  const page=await render(t,"inventory-documents",{role:"STOREKEEPER",grants:["INVENTORY_VIEW","STOCK_RETURN_POST"],props:{group:"transactions"},
+    respond:path=>path==="documents"?list():path==="supplies/returns"?returns:undefined});
+  await expect(page.locator("tbody tr")).toHaveCount(0);
+  await page.getByRole("combobox",{name:"Loại chứng từ"}).selectOption("RETURN");
+  await expect(page.locator("tbody td")).toHaveText(["TV-360","Trả cuối ca - Buồng phòngLê Mai","Đã nhận đủ",/01\/01\/2027/,"Chi tiết"]);
+  await page.getByLabel("Tìm chứng từ").fill("vo goi");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.getByRole("button",{name:"Chi tiết"}).click();
+  await expect(page.getByRole("dialog",{name:"Trả vật tư TV-360"}).locator("tbody tr")).toHaveCount(2);
+  await page.getByRole("button",{name:"Đóng",exact:true}).click();
+  await page.getByLabel("Tìm chứng từ").fill("");
+  await page.getByRole("combobox",{name:"Loại chứng từ"}).selectOption("RECEIPT");
+  await expect(page.locator("tbody tr")).toHaveCount(0);
 });
 
 test("14 · dashboard separates approvals and issues and opens a scoped filtered list",async t=>{

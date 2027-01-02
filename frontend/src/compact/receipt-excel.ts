@@ -62,7 +62,7 @@ export function checkReceiptImport(
         "Vật tư đã có trong checklist. Bỏ dòng này hoặc hủy nhập để sửa checklist.",
       );
     if (receiptQuantity(row.quantity) === null)
-      errors.push("Số lượng phải lớn hơn 0, tối đa 6 chữ số thập phân.");
+      errors.push("Số lượng phải là số nguyên lớn hơn 0.");
     if (receiptDate(row.expiresOn) === null)
       errors.push("Hạn sử dụng không hợp lệ; dùng dd/mm/yyyy hoặc yyyy-mm-dd.");
     return { ...row, item, errors };

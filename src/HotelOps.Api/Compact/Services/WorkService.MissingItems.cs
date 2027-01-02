@@ -13,7 +13,21 @@ public sealed partial class WorkService
     private sealed record RoomIssueBatchResult(long[] WorkIds,string RoomRowVersion);
     private sealed record RoomIssueBatchReceipt(string PayloadHash,RoomIssueBatchResult Result);
 
-    public Task<object> CreateRoomIssueBatch(RoomIssueBatchRequest request,CancellationToken ct)=>atomic.Run(async()=>{
+    public async Task<object> CreateRoomIssueBatch(RoomIssueBatchRequest request,CancellationToken ct)
+    {
+        if(request.Photo==null)return await atomic.Run(()=>CreateRoomIssueBatchCore(request,_=>null,ct),ct);
+        var root=cleaningEvidenceRoot??throw new ApiException(500,"EVIDENCE_STORAGE_UNAVAILABLE");
+        var paths=new Dictionary<int,string>();
+        string Path(int index)=>paths.TryGetValue(index,out var path)?path:paths[index]=System.IO.Path.Combine(root,Guid.NewGuid().ToString("N"));
+        try{
+            return await atomic.Run(()=>CreateRoomIssueBatchCore(request,Path,ct),ct);
+        }catch{
+            foreach(var path in paths.Values)if(File.Exists(path))File.Delete(path);
+            throw;
+        }
+    }
+
+    private async Task<object> CreateRoomIssueBatchCore(RoomIssueBatchRequest request,Func<int,string?> photoPath,CancellationToken ct){
         await access.Require("IR_CREATE",request.BranchId,true,ct);
         Output.Key(request.OperationKey);await StaffSupplyService.Lock(db,ct);
         var hash=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request))));
@@ -30,18 +44,22 @@ public sealed partial class WorkService
         var room=await db.Rooms.SingleOrDefaultAsync(r=>r.RoomId==request.RoomId&&r.BranchId==request.BranchId&&r.IsActive,ct)??throw new ApiException(404,"ROOM_NOT_FOUND");
         Output.Version(room.RowVersion,request.RoomRowVersion);
         var ids=new List<long>();
-        for(var index=0;index<request.Lines.Length;index++){
-            var line=request.Lines[index];
+        var broken=await db.ReferenceValues.AsNoTracking().AnyAsync(v=>v.ReferenceId==request.TypeId&&v.Kind=="WORK_CATEGORY"&&v.Code.EndsWith("_BROKEN"),ct);
+        var groups=GroupIssueLines(request.Lines,broken);
+        for(var index=0;index<groups.Length;index++){
+            var group=groups[index];
+            var line=group[0];
             var childKey=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"room-issue-batch:{request.OperationKey:D}:{index}")).AsSpan(0,16));
             await CreateRoomIssueCore(new(request.BranchId,request.RoomId,request.TypeId,line.AssetId,line.ItemId,
-                request.RoomRowVersion,childKey,request.Note,line.Quantity,request.Impact,request.CleaningWorkId,request.DetectedByUserId,line.GeneralIssue,request.SeverityId),ct,checkRoomVersion:false);
+                request.RoomRowVersion,childKey,request.Note,group.Sum(l=>l.Quantity),request.Impact,request.CleaningWorkId,request.DetectedByUserId,line.GeneralIssue,request.SeverityId,request.Title,request.Photo),
+                ct,checkRoomVersion:false,photoPath:photoPath(index),merged:group.Length>1?group:null,nameObject:groups.Length>1);
             ids.Add(await db.WorkEvents.Where(e=>e.ActorUserId==actor.Id&&e.OperationKey==childKey&&e.EventType=="ROOM_ISSUE_REPORTED").Select(e=>e.WorkId).SingleAsync(ct));
         }
         var result=new RoomIssueBatchResult(ids.ToArray(),Convert.ToBase64String(room.RowVersion));
         audit.Add("Room",room.RoomId,"CREATE_ROOM_ISSUE_BATCH",room.BranchId,after:new RoomIssueBatchReceipt(hash,result),key:request.OperationKey);
         await db.SaveChangesAsync(ct);
         return (object)result;
-    },ct);
+    }
 
     private async Task<long> MissingSourceCleaning(long branch,long room,long? context,CancellationToken ct)
     {
@@ -156,7 +174,8 @@ public sealed partial class WorkService
             &&a.BranchId==work.BranchId&&a.RoomId==work.RoomId&&a.AssetTypeId==missing.AssetTypeId&&a.IsActive&&a.RetiredAt==null
             &&(a.ConditionCode=="GOOD"||a.ConditionCode=="FAIR")),"INVALID_REPLACEMENT_ASSET");
         Output.Require(!(await ClaimedMissingReplacements(work.WorkId,ct)).Contains(replacementId),"REPLACEMENT_ASSET_ALREADY_USED");
-        Output.Require(!await db.WorkItems.AnyAsync(w=>w.AssetId==replacementId&&w.Kind=="INCIDENT"&&w.Status!="CANCELLED"&&w.Status!="CLOSED",ct),"REPLACEMENT_ASSET_HAS_OPEN_INCIDENT");
+        Output.Require(!await db.WorkItems.AnyAsync(w=>w.AssetId==replacementId&&w.Kind=="INCIDENT"&&w.Status!="CANCELLED"&&w.Status!="CLOSED",ct)
+            &&!(await OpenMergedDamage(work.BranchId,work.RoomId!.Value,ct)).Any(d=>d.AssetIds.Contains(replacementId)),"REPLACEMENT_ASSET_HAS_OPEN_INCIDENT");
 
         // Older LOST records retained the room. Only the manager's validated
         // handover can detach one, never the inspector or a read of the options.

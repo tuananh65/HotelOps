@@ -126,11 +126,6 @@ dialog.login-recovery-dialog {
 .login-recovery-dialog label {
   gap: 8px;
 }
-.login-recovery-dialog .recovery-expiry {
-  margin-top: -6px;
-  color: var(--muted);
-  font-size: 12px;
-}
 .login-recovery-dialog .recovery-actions {
   display: flex;
   align-items: center;

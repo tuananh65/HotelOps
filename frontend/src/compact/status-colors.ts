@@ -96,12 +96,15 @@ export const statusPalette: Record<string, [string, string]> = {
   ROOM_ISSUE_REPAIR_REVIEW: ["#ffe4a4", "#663900"],
   ROOM_ISSUE_REPAIR_APPROVED: ["#b6efd9", "#114e39"],
   ROOM_ISSUE_REPAIR_CREATED: ["#bcdff5", "#174771"],
+  ROOM_ISSUE_HOUSEKEEPING_ASSIGNED: ["#c4e4f7", "#154a6b"],
+  ROOM_ISSUE_HOUSEKEEPING_REWORK: ["#f6b196", "#662410"],
+  ROOM_ISSUE_HOUSEKEEPING_DONE: ["#fbe3a0", "#5e3c02"],
   ROOM_ISSUE_INSPECTION_FAILED: ["#f2a387", "#621e0c"],
   "Chờ kho cấp thay thế": ["#f7eebc", "#634a13"],
   "Đã sửa xong — Chờ kiểm tra phòng": ["#f2efbb", "#56500c"],
   "Chờ nghiệm thu": ["#ffeabb", "#633c06"],
   "Đã sửa chữa thành công": ["#c3f4de", "#155137"],
-  "Không thể sửa chữa — Cần thay thế": ["#ffcec1", "#83220a"],
+  "Không thể sửa": ["#ffcec1", "#83220a"],
   "Chờ lập kế hoạch giao": ["#ffecb5", "#634509"],
   "Chờ giao hàng": ["#cce3ff", "#264b85"],
 };
@@ -131,6 +134,9 @@ export const statusLabels: Record<string, string> = {
   ROOM_ISSUE_REPAIR_REVIEW: "Chờ trưởng đội xác nhận",
   ROOM_ISSUE_REPAIR_APPROVED: "Trưởng đội đã xác nhận sửa chữa",
   ROOM_ISSUE_REPAIR_CREATED: "Đang khắc phục",
+  ROOM_ISSUE_HOUSEKEEPING_ASSIGNED: "Nhân viên dọn phòng đang khắc phục",
+  ROOM_ISSUE_HOUSEKEEPING_REWORK: "Nhân viên dọn phòng cần khắc phục lại",
+  ROOM_ISSUE_HOUSEKEEPING_DONE: "Đã khắc phục — chờ giám sát kiểm tra",
   ROOM_ISSUE_INSPECTION_FAILED: "Kiểm tra không đạt, cần khắc phục tiếp",
   ROOM_ISSUE_INSPECTION_PASSED: "Đã kiểm tra đạt",
   ROOM_ISSUE_ASSET_PURCHASE_REQUESTED: "Chờ OM mua bổ sung",
@@ -168,8 +174,7 @@ const aliases: Record<string, string> = {
   "Đã đóng": "CLOSED",
   "Đang xử lý": "IN_PROGRESS",
   "Đã ghi giảm": "WRITTEN_OFF",
-  "Không thể sửa chữa · Cần thay thế": "Không thể sửa chữa — Cần thay thế",
-  "Không sửa được — đề xuất thay": "Không thể sửa chữa — Cần thay thế",
+  "Không sửa được — đề xuất thay": "Không thể sửa",
 };
 
 export function statusKey(value: string) {

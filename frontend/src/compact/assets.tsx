@@ -6,7 +6,7 @@ import ReusableInventory from "./reusable-inventory";
 import AssetTypes from "./asset-types";
 import AssetBulkRegistration from "./asset-bulk-registration";
 import { useCatalogRows } from "./use-catalog-rows";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { action, api, ApiError, fields, message, type Row } from "./api";
 import { useAuth } from "./auth";
 import { canViewDetailHistory } from "./detail-history";
@@ -326,48 +326,18 @@ export default function Assets({
                       <tr>
                         <th>Tài sản</th>
                         {readScope !== undefined && <th>Chi nhánh</th>}
-                        {groupedByRoom && <th>Vị trí</th>}
                         <th>Mã</th>
                         <th>Tình trạng</th>
-                        {groupedByRoom && <th>Sử dụng</th>}
                         <th>Thao tác</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {pageRows.map((a, index) => (
-                        <Fragment key={a.assetId}>
-                          {groupedByRoom &&
-                            (index === 0 ||
-                              a.roomId !== pageRows[index - 1].roomId) && (
-                              <tr className="asset-group-heading">
-                                <th colSpan={6} scope="rowgroup">
-                                  {a.roomId
-                                    ? `Phòng ${a.roomCode || a.roomId}`
-                                    : "Ngoài phòng / chưa bố trí"}
-                                </th>
-                              </tr>
-                            )}
+                      {pageRows.map((a) => (
                           <tr key={a.assetId}>
                             <td data-label="Tài sản">{a.name}</td>
                             {readScope !== undefined && <td data-label="Chi nhánh">{a.branchName}</td>}
-                            {groupedByRoom && (
-                              <td data-label="Vị trí">
-                                {a.roomId
-                                  ? `Phòng ${a.roomCode || a.roomId}`
-                                  : a.locationName || "Chưa bố trí"}
-                              </td>
-                            )}
                             <td data-label="Mã">{a.assetCode}</td>
                             <td data-label="Tình trạng"><Badge value={assetConditionLabel(a.conditionCode)} /></td>
-                            {groupedByRoom && (
-                              <td data-label="Sử dụng">
-                                {a.conditionCode === "PENDING_INSPECTION"
-                                  ? "Chưa đưa vào sử dụng"
-                                  : a.isActive
-                                    ? "Đang sử dụng"
-                                    : "Đã ngừng"}
-                              </td>
-                            )}
                             <td data-label="Thao tác">
                               <button aria-label={`Chi tiết ${a.name} · ${a.assetCode}`}
                                 onClick={() => {
@@ -380,7 +350,6 @@ export default function Assets({
                               </button>
                             </td>
                           </tr>
-                        </Fragment>
                       ))}
                     </tbody>
                   </table>

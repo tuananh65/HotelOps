@@ -50,7 +50,7 @@ public sealed partial class WorkService
                     .OrderByDescending(e => e.WorkEventId).Select(e => e.EventType).FirstOrDefault() }).ToArrayAsync(ct);
         var ready = new HashSet<long>();
         foreach (var issue in issues)
-            if (issue.Stage is "ROOM_ISSUE_INSPECTION_REQUESTED" or "ROOM_ISSUE_REMEDY_REPORTED"
+            if (issue.Stage is "ROOM_ISSUE_INSPECTION_REQUESTED" or "ROOM_ISSUE_REMEDY_REPORTED" or HousekeepingDone
                 || issue.Stage == "ROOM_ISSUE_MATERIAL_REQUESTED" && await MaterialDelivered(await CurrentIssueMaterial(issue.WorkId, ct), ct))
                 ready.Add(issue.Root);
         return ready.ToArray();

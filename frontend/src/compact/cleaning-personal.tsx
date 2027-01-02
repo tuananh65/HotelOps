@@ -1,5 +1,6 @@
 import Work from "./work";
 import HousekeepingHistory from "./housekeeping-history";
+import AssignedIssues from "./assigned-issues";
 export default function CleaningPersonal({
   historyPage = false,
 }: {
@@ -34,6 +35,8 @@ export default function CleaningPersonal({
       {history ? (
         <HousekeepingHistory personal />
       ) : (
+        <>
+        {!completing && <AssignedIssues />}
         <Work
           personal
           cleaningCurrent
@@ -41,6 +44,7 @@ export default function CleaningPersonal({
           allowedKinds={["CLEANING", "REWORK"]}
           title="Công việc dọn phòng"
         />
+        </>
       )}
     </>
   );

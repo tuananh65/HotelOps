@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { blockNonDigits } from "./whole-number";
 
 /** Translate native constraints without replacing backend validation. */
 export function useVietnameseValidation() {
@@ -50,7 +51,7 @@ export function useVietnameseValidation() {
       else if (validity.patternMismatch)
         text = input.title || "Thông tin không đúng định dạng yêu cầu.";
       else if (validity.badInput || validity.stepMismatch)
-        text = "Vui lòng nhập số hợp lệ.";
+        text = "Chỉ nhập số nguyên.";
       input.setCustomValidity(text);
       input.dataset.translatedValidity = "true";
     };
@@ -75,6 +76,7 @@ export function useVietnameseValidation() {
         break;
       }
     };
+    document.addEventListener("beforeinput", blockNonDigits, true);
     document.addEventListener("invalid", invalid, true);
     document.addEventListener("input", clear, true);
     document.addEventListener("change", clear, true);
@@ -102,6 +104,7 @@ export function useVietnameseValidation() {
     });
     return () => {
       constraints.disconnect();
+      document.removeEventListener("beforeinput", blockNonDigits, true);
       document.removeEventListener("invalid", invalid, true);
       document.removeEventListener("input", clear, true);
       document.removeEventListener("change", clear, true);

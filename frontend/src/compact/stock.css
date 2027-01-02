@@ -24,6 +24,19 @@
   border-radius: 10px;
   background: #edf6f3;
 }
+nav.stock-categories {
+  margin-bottom: 12px;
+}
+nav.stock-categories button {
+  border: 1px solid var(--line);
+  background: #fff;
+}
+nav.stock-categories button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+}
 .stock-context strong,
 .stock-context small {
   display: block;
@@ -31,10 +44,6 @@
 .stock-context strong {
   font-size: 18px;
   overflow-wrap: anywhere;
-}
-.stock-branch-list {
-  display: grid;
-  gap: 12px;
 }
 .stock-below-minimum td {
   background: #fff1f1;

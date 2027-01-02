@@ -470,7 +470,7 @@ function ConfigurationForm({
                   name="initial"
                   type="number"
                   min="0"
-                  step="0.0001"
+                  step={1}
                   required
                   defaultValue={row?.initialQuantity ?? 0}
                   disabled={pending}
@@ -483,8 +483,8 @@ function ConfigurationForm({
                 <input
                   name="perGuest"
                   type="number"
-                  min="0.0001"
-                  step="0.0001"
+                  min={1}
+                  step={1}
                   required
                   defaultValue={row?.perGuestQuantity || ""}
                   disabled={pending}
@@ -497,7 +497,7 @@ function ConfigurationForm({
                 name="minimum"
                 type="number"
                 min="0"
-                step="0.0001"
+                step={1}
                 required
                 defaultValue={row?.minimumStock ?? ""}
                 disabled={pending}

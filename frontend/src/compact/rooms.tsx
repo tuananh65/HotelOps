@@ -27,6 +27,7 @@ import { useCatalogRows } from "./use-catalog-rows";
 import { SlidersHorizontal } from "lucide-react";
 import "./room-actions.css";
 import RoomOperationalDetail from "./room-operational-detail";
+import RoomIssues from "./room-issues";
 export default function Rooms({
   readScope,
   housekeeping = false,
@@ -41,12 +42,14 @@ export default function Rooms({
   const [capacity, setCapacity] = useState("");
   const [roomActions, setRoomActions] = useState(false);
   const [stayRequest, setStayRequest] = useState<StayRequest | null>(null);
+  const [reportRoomId, setReportRoomId] = useState<number | null>(null);
   const previousBranch=useRef(branch);
   useEffect(() => {
     if (previousBranch.current === branch) return;
     setSelected(null);
     setRoomActions(false);
     setStayRequest(null);
+    setReportRoomId(null);
     setFloor("");
     setTypeFilter("");
     setCapacity("");
@@ -71,10 +74,10 @@ export default function Rooms({
   const [filters, setFilters] = useState(false),
     [floor, setFloor] = useState("");
   useEffect(() => {
-    if (command || pending || stayRequest) return;
+    if (command || pending || stayRequest || reportRoomId) return;
     const timer = window.setInterval(() => bump((x) => x + 1), 30000);
     return () => window.clearInterval(timer);
-  }, [command, pending, stayRequest]);
+  }, [command, pending, stayRequest, reportRoomId]);
   // Stays change outside this app (PMS), so room statuses are re-read often and
   // as soon as the tab is shown again.
   const [live, tick] = useState(0);
@@ -103,7 +106,7 @@ export default function Rooms({
   );
   // Wait for the previous read to settle before scheduling the next one.
   useEffect(() => {
-    if (command || pending || stayRequest || query.loading) return;
+    if (command || pending || stayRequest || reportRoomId || query.loading) return;
     const refresh = () => tick((x) => x + 1);
     const onVisibility = () => {
       if (!document.hidden) refresh();
@@ -114,7 +117,7 @@ export default function Rooms({
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [command, pending, stayRequest, query]);
+  }, [command, pending, stayRequest, reportRoomId, query]);
   const catalog = new Map(roomTypes.data?.map((t) => [t.roomTypeId, t]));
   const roomType = (r: Row) => ({
     name: r.roomTypeName || catalog.get(r.roomTypeId)?.name,
@@ -456,7 +459,9 @@ export default function Rooms({
       )}
       {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       {roomTypes.error && (
-        <AlertPopup>
+        <AlertPopup
+          after={<p>Chưa tải được hạng phòng và sức chứa. <button type="button" onClick={() => bump((x) => x + 1)}>Thử lại</button></p>}
+        >
           Chưa tải được hạng phòng và sức chứa.{" "}
           <button onClick={() => bump((x) => x + 1)}>Thử lại</button>
         </AlertPopup>
@@ -466,6 +471,7 @@ export default function Rooms({
           <ReceptionRoomBoard
             key={JSON.stringify([branch, search, floor, capacity, typeFilter, group, cleanliness, occupancy, blocked])}
             canReport={canReport}
+            report={(r) => setReportRoomId(r.roomId)}
             rooms={filteredRooms}
             pageRooms={pageRooms}
             total={rooms.length}
@@ -589,6 +595,18 @@ export default function Rooms({
           }}
         />
       )}
+      {reportRoomId && receptionBoard && (
+        <RoomIssues
+          key={reportRoomId}
+          detailOnly
+          reportRoomId={reportRoomId}
+          onChanged={() => bump((n) => n + 1)}
+          onClose={() => {
+            setReportRoomId(null);
+            bump((n) => n + 1);
+          }}
+        />
+      )}
       {selected && room && (
         <Dialog
           className="room-drawer"
@@ -659,14 +677,24 @@ export default function Rooms({
                   Tạo việc dọn phòng
                 </a>
               )}
-            {canReport(room) && (
+            {canReport(room) && (receptionBoard ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected(null);
+                    setReportRoomId(room.roomId);
+                  }}
+                >
+                  Báo sự cố
+                </button>
+              ) : (
                 <a
                   className="button-link"
                   href={`#room-issues?room=${room.roomId}&create=1`}
                 >
                   Báo sự cố
                 </a>
-              )}
+              ))}
           </div>
           {reception && room.canOperate !== true && (
             <p role="status">
@@ -801,15 +829,15 @@ export default function Rooms({
                     />
                   </label>
                 )}
-                <p className="hint">
-                  {command === "check-out"
-                    ? "Hệ thống sẽ giao việc và báo cho nhân viên đang trực tầng. Nếu thiếu người trực, phòng sẽ chờ điều phối. Chỉ nhận khách mới sau khi kiểm tra đạt."
-                    : command === "move"
+                {command !== "check-out" && (
+                  <p className="hint">
+                    {command === "move"
                       ? reserved(room)
                         ? "Khách chưa vào ở: phòng nguồn trở về sẵn sàng, phòng đích chuyển sang đã đặt."
                         : "Khách đã sử dụng: phòng nguồn chuyển sang cần dọn, phòng đích chuyển sang có khách."
                       : "Thao tác sẽ được ghi vào lịch sử phòng."}
-                </p>
+                  </p>
+                )}
                 <ConfirmationActions
                   pending={pending}
                   cancel={() => setCommand("")}

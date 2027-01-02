@@ -5,7 +5,7 @@ import AttendanceSummary from "./attendance-summary";
 import PageTitle from "./page-title";
 import PageToolbar from "./page-toolbar";
 import { useState } from "react";
-import { api, dateKey, fields, message, type Row, timestamp } from "./api";
+import { api, dateKey, message, type Row, timestamp } from "./api";
 import { useAuth } from "./auth";
 import { Badge, Empty, Pager, State, useQuery, label } from "./ui";
 import OperationalCharts from "./operational-charts";
@@ -145,6 +145,12 @@ export default function Insights({
     available[0]?.[0] ||
     "";
   const [reportPage, setReportPage] = useState(1);
+  const housekeepingLead =
+    branchRoles.length > 0 &&
+    branchRoles.every((r) => r.code === "HOUSEKEEPING_SUPERVISOR");
+  const maintenanceLead =
+    branchRoles.length > 0 &&
+    branchRoles.every((r) => r.code === "MAINTENANCE_SUPERVISOR");
   const operationsManager =
     branchRoles.length > 0 &&
     branchRoles.every((r) => r.code === "OPERATION_MANAGER");
@@ -350,6 +356,10 @@ export default function Insights({
                             return;
                           }
                           const d = await api(`work/${r.workId}`);
+                          if ((housekeepingLead || maintenanceLead) && d.roomIssueId && !["CLEANING", "REWORK"].includes(d.work.fields.kind)) {
+                            await openNotification(r, `room-issues?id=${d.roomIssueId}`);
+                            return;
+                          }
                           if (
                             d.isRoomIssue ?? d.events?.some(
                               (e: Row) =>

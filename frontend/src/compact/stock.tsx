@@ -238,7 +238,7 @@ export default function Stock({ readScope }: { readScope?: number }) {
         )}
       </div>
       {!!warehouses.error && <State {...warehouses}>{null}</State>}
-      <nav className="toolbar" aria-label="Nhóm vật tư trong kho">
+      <nav className="toolbar stock-categories" aria-label="Nhóm vật tư trong kho">
         <button aria-pressed={!category} onClick={() => { setCategory(""); setPage(1); }}>Tất cả</button>
         {categories.map(c => <button key={c.id} aria-pressed={category === c.id} onClick={() => { setCategory(c.id); setPage(1); }}>
           {categoryLabels[c.code] || c.name} ({new Set((query.data || []).filter(r => String(r.categoryId) === c.id).map(r => r.itemId)).size})
@@ -551,8 +551,8 @@ function MinimumEditor({
                 name="minimumStock"
                 type="number"
                 min="0"
-                max="99999999999999.9999"
-                step="0.0001"
+                max="99999999999999"
+                step={1}
                 required
                 defaultValue={query.data.minimumStock}
               />

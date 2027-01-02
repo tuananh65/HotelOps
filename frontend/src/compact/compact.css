@@ -213,18 +213,6 @@ form button.primary {
   text-decoration: none;
   padding: 0 10px 32px;
 }
-.brand-mark {
-  width: 42px;
-  height: 42px;
-  background: var(--accent);
-  color: white;
-  display: grid;
-  place-items: center;
-  font-size: 25px;
-  font-weight: 650;
-  border-radius: 12px;
-  flex-shrink: 0;
-}
 .brand-text {
   font-size: 23px;
   font-weight: 650;
@@ -234,12 +222,6 @@ form button.primary {
   font-size: 9px;
   letter-spacing: 1.6px;
   font-weight: 600;
-}
-.nav-label {
-  font-size: 10px;
-  letter-spacing: 1.2px;
-  color: var(--muted);
-  padding: 0 12px 14px;
 }
 nav {
   display: grid;
@@ -274,7 +256,6 @@ nav {
   text-decoration: none;
   border-top: 1px solid var(--line);
 }
-.structure-trail,
 .workflow-next {
   display: flex;
   gap: 8px;
@@ -321,11 +302,6 @@ nav button[aria-current] {
   text-align: left;
   background: transparent;
 }
-.sidebar-footer {
-  font-size: 10px;
-  color: var(--muted);
-  padding: 16px 12px 0;
-}
 .workspace {
   min-width: 0;
 }
@@ -338,25 +314,6 @@ nav button[aria-current] {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-}
-.branch-select {
-  gap: 1px;
-  max-width: 360px;
-  min-width: 0;
-}
-.branch-select span {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--muted);
-}
-.branch-select select {
-  border: 0;
-  background: transparent;
-  font-size: var(--control-font-size);
-  font-weight: 650;
-  padding-left: 0;
-  max-width: 100%;
 }
 .topbar-account {
   display: flex;
@@ -402,12 +359,6 @@ nav button[aria-current] {
   min-height: calc(100dvh - 128px);
   max-width: 1800px;
   margin: auto;
-}
-.workspace-footer {
-  padding: 12px 32px;
-  font-size: 11px;
-  color: var(--muted);
-  border-top: 1px solid var(--line);
 }
 .page-heading {
   display: flex;
@@ -920,9 +871,7 @@ dialog form {
 }
 .collapsed .brand-text,
 .collapsed nav span,
-.collapsed .nav-label,
-.collapsed .collapse-toggle span,
-.collapsed .sidebar-footer {
+.collapsed .collapse-toggle span {
   display: none;
 }
 .collapsed nav button {
@@ -1007,9 +956,7 @@ dialog form {
     transform: translateX(0);
   }
   .collapsed .brand-text,
-  .collapsed nav span,
-  .collapsed .nav-label,
-  .collapsed .sidebar-footer {
+  .collapsed nav span {
     display: initial;
   }
   .collapsed nav button {
@@ -1045,21 +992,9 @@ dialog form {
   .account {
     display: none;
   }
-  .branch-select {
-    flex: 1;
-    max-width: calc(100% - 130px);
-  }
-  .branch-select select {
-    font-size: 12px;
-    min-height: 40px;
-  }
   .workspace main {
     padding: 24px 16px;
     min-height: calc(100dvh - 122px);
-  }
-  .workspace-footer {
-    padding: 12px 16px;
-    font-size: 10px;
   }
   h1 {
     font-size: 24px;
@@ -1233,39 +1168,4 @@ dialog form {
   font-weight: 700;
   line-height: 19px;
   text-align: center;
-}
-.supply-assessment-group {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  margin: 10px 0;
-  background: white;
-}
-.supply-assessment-group > summary {
-  padding: 14px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.supply-assessment-group > summary small {
-  display: block;
-  margin-top: 4px;
-  font-weight: 400;
-}
-.supply-assessment-group fieldset {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  border: 0;
-  padding: 14px;
-  margin: 0;
-}
-.supply-assessment-group label {
-  min-width: 0;
-}
-.supply-assessment-group label:last-child {
-  grid-column: 1 / -1;
-}
-@media (max-width: 600px) {
-  .supply-assessment-group fieldset {
-    grid-template-columns: 1fr;
-  }
 }

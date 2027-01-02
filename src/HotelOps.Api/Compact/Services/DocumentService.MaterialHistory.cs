@@ -44,6 +44,8 @@ public sealed partial class DocumentService
             from room in rooms.DefaultIfEmpty()
             select new {
                 d.DocumentId,
+                WorkRequest = d.ReceivingRoomId == null && db.WorkItems.Any(w => w.WorkId == d.SourceWorkId
+                    && w.BranchId == d.BranchId && w.Kind == "MAINTENANCE"),
                 Requester = db.Users.Where(u => u.UserId == d.CreatedBy).Select(u => u.FullName).FirstOrDefault(),
                 Room = room.BranchId == d.BranchId ? room.Code : null,
                 Floor = db.Locations.Where(l => l.BranchId == d.BranchId && l.LocationId == room.LocationId).Select(l => l.Name).FirstOrDefault(),
@@ -58,7 +60,7 @@ public sealed partial class DocumentService
                     .OrderBy(e=>e.DocumentEventId).Select(e=>e.Reason).FirstOrDefault(),
                 Rejection = (from e in db.DocumentEvents join u in db.Users on e.ActorUserId equals u.UserId
                     where e.DocumentId==d.DocumentId && e.EventType=="REJECT" orderby e.DocumentEventId descending
-                    select new{u.FullName,e.Reason,e.OccurredAt}).FirstOrDefault(),
+                    select new{u.UserId,u.FullName,e.Reason,e.OccurredAt}).FirstOrDefault(),
                 Duty = db.AuditLogs.Where(a => a.BranchId == d.BranchId && a.EntityType == "PersonalMaterialRequest"
                     && a.EntityKey == d.DocumentId.ToString() && a.Action == "REQUESTED" && a.ActorUserId == d.CreatedBy)
                     .Select(a => a.AfterJson).FirstOrDefault()
@@ -69,8 +71,20 @@ public sealed partial class DocumentService
             join s in db.WorkdayShifts on a.ShiftId equals s.ShiftId
             where dutyIds.Contains(a.AssignmentId)
             select new { a.AssignmentId, a.UserId, s.BranchId, s.Name }).ToDictionaryAsync(s => s.AssignmentId, ct);
+        var issued = rows.Where(d => d.Status == "FULLY_ISSUED" && duties[d.DocumentId]?.Initial == true)
+            .Select(d => d.DocumentId).ToArray();
+        var awaiting = issued.Length == 0 ? [] : await AwaitingReceipt(db, issued).ToArrayAsync(ct);
+        // Whoever decided the request handles it; until then it waits in the warehouse queue.
+        var handlers = rows.ToDictionary(d => d.DocumentId, d => d.Status == "REJECTED"
+            ? metadata[d.DocumentId].Rejection?.UserId : d.ApprovedBy);
+        var people = new Dictionary<long, (string Name, string? Department)>();
+        foreach (var group in rows.GroupBy(d => d.BranchId))
+            foreach (var person in await StaffDepartments.Read(db, group.Key,
+                group.Select(d => handlers[d.DocumentId]).OfType<long>().Distinct().ToArray(), ct))
+                people[person.Key] = person.Value;
         return rows.Select(d => {
             var info = metadata[d.DocumentId];
+            var handler = handlers[d.DocumentId] is long id ? people.GetValueOrDefault(id) : default;
             var duty = duties[d.DocumentId];
             var shift = duty == null ? null : shifts.GetValueOrDefault(duty.AssignmentId);
             return new ResourceDto(nameof(InventoryDocument), new Dictionary<string,object?>(Output.Record(d).Fields) {
@@ -80,6 +94,9 @@ public sealed partial class DocumentService
                 ["submission"] = ReadSubmission(info.Submission,info.Linen,d.DocumentId),
                 ["requester"] = info.Requester, ["room"] = info.Room, ["floor"] = info.Floor,
                 ["submittedAt"] = info.Submitted, ["initial"] = duty?.Initial,
+                ["handlerName"] = handler.Name, ["handlerDepartment"] = handler.Department,
+                ["workRequest"] = info.WorkRequest,
+                ["awaitingReceipt"] = issued.Contains(d.DocumentId) ? awaiting.Contains(d.DocumentId) : null,
                 ["shiftName"] = shift?.BranchId == d.BranchId && shift.UserId == d.CreatedBy ? shift.Name : null
             });
         }).ToArray();
@@ -98,7 +115,9 @@ public sealed partial class DocumentService
         }
         if(await access.HasRole("STOREKEEPER",branch,ct)){
             await access.Require("MR_VIEW",branch,ct:ct);
-            return query.Where(d=>d.SourceWarehouseId!=null&&db.Warehouses.Any(w=>w.WarehouseId==d.SourceWarehouseId&&w.BranchId==branch));
+            return query.Where(d=>d.SourceWarehouseId!=null&&db.Warehouses.Any(w=>w.WarehouseId==d.SourceWarehouseId&&w.BranchId==branch)
+                // A draft is not a request yet; only its author works on it.
+                &&(d.Status!="DRAFT"||d.CreatedBy==actor.Id));
         }
         if(await access.HasRole("HK_STAFF",branch,ct)){
             await access.Require("MR_VIEW",branch,true,ct);return query.Where(d=>d.CreatedBy==actor.Id);
@@ -179,8 +198,9 @@ public sealed partial class DocumentService
         var rejection=d.Status=="REJECTED" ? await (from e in documentEvents join u in db.Users on e.ActorUserId equals u.UserId
             where e.EventType=="REJECT" orderby e.DocumentEventId descending
             select new{actor=u.FullName,e.OccurredAt,e.Reason}).FirstOrDefaultAsync(ct) : null;
-        return new{d.DocumentId,d.DocumentNo,d.Status,Reason=originalReason??d.Reason,d.CreatedAt,d.BranchId,d.DepartmentId,d.CreatedBy,d.ApprovedBy,d.ApprovedAt,d.ReceivingRoomId,d.SourceWorkId,
-            purpose=d.ReceivingRoomId==null?"PERSONAL":"ROOM",initial,lines=rows,issues,events,rejection,
+        bool? awaitingReceipt=initial&&d.Status=="FULLY_ISSUED"?await AwaitingReceipt(db,[d.DocumentId]).AnyAsync(ct):null;
+        return new{awaitingReceipt,d.DocumentId,d.DocumentNo,d.Status,Reason=originalReason??d.Reason,d.CreatedAt,d.BranchId,d.DepartmentId,d.CreatedBy,d.ApprovedBy,d.ApprovedAt,d.ReceivingRoomId,d.SourceWorkId,
+            purpose=d.ReceivingRoomId==null?"PERSONAL":"ROOM",initial,workRequest=await IsWorkRequest(d,ct),lines=rows,issues,events,rejection,
             requester=await db.Users.Where(u=>u.UserId==d.CreatedBy).Select(u=>u.FullName).SingleAsync(ct),
             approver=await db.Users.Where(u=>u.UserId==d.ApprovedBy).Select(u=>u.FullName).SingleOrDefaultAsync(ct),
             room=await db.Rooms.Where(r=>r.RoomId==d.ReceivingRoomId&&r.BranchId==d.BranchId).Select(r=>r.Code).SingleOrDefaultAsync(ct),

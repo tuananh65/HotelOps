@@ -139,8 +139,8 @@ test("linked receipt adds the entered quantity in base units to destination stoc
   );
   const preview = page.locator("small");
   await expect(preview).toContainText("Tồn cơ sở: 80 → 82");
-  await page.getByRole("spinbutton").fill("0.5");
-  await expect(preview).toContainText("Tồn cơ sở: 80 → 81");
+  await page.getByRole("spinbutton").fill("0");
+  await expect(preview).toContainText("Tồn cơ sở: 80 → 80");
 
   const refresh = Promise.withResolvers();
   await page.route("**/insights/stock?*", async (route) => {

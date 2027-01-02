@@ -19,7 +19,7 @@ public sealed partial class StaffSupplyService
                 && (keeper || row.ActorUserId==actor.Id)
             let closed=db.AuditLogs.Any(a=>a.EntityType=="MaterialReturn" && a.EntityKey==row.AuditId.ToString() && a.Action=="SHIFT_CLOSED")
             orderby row.AuditId descending
-            select new {row.AuditId,row.AfterJson,row.ActorUserId,row.OperationKey,user.FullName,closed}).ToArrayAsync(ct);
+            select new {row.AuditId,row.OccurredAt,row.AfterJson,row.ActorUserId,row.OperationKey,user.FullName,closed}).ToArrayAsync(ct);
         // Only the end-of-shift audit binds requests (including reusable items) to a duty.
         var shifts = new Dictionary<(long UserId, Guid OperationKey), ReturnShift>();
         var shiftReturns = await (from allocation in db.StaffSupplyAllocations.AsNoTracking()
@@ -54,7 +54,7 @@ public sealed partial class StaffSupplyService
                 ?await (from p in db.ReusablePositions join i in db.InventoryItems on p.ItemId equals i.ItemId where p.PositionId==request.PositionId select i.Name).SingleAsync(ct)
                 :await (from b in db.StaffSupplyBalances join i in db.InventoryItems on b.ItemId equals i.ItemId where b.BalanceId==request.BalanceId select i.Name).SingleAsync(ct);
             var shift = row.ActorUserId is long userId ? shifts.GetValueOrDefault((userId, row.OperationKey)) : null;
-            result.Add(new{returnId=row.AuditId,assignmentId=shift?.AssignmentId,shiftName=shift?.Name,workDate=shift?.WorkDate,
+            result.Add(new{returnId=row.AuditId,createdAt=row.OccurredAt,assignmentId=shift?.AssignmentId,shiftName=shift?.Name,workDate=shift?.WorkDate,
                 request.PositionId,request.BalanceId,request.Quantity,confirmed,request.Condition,request.Reason,
                 userId=row.ActorUserId,employee=row.FullName,itemName,shiftClosed=row.closed,canConfirm=keeper&&!row.closed&&confirmed<request.Quantity});
         }
@@ -73,6 +73,7 @@ public sealed partial class StaffSupplyService
         if(prior!=null){Output.Require(prior.AfterJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{returnId=prior.AuditId,alreadyApplied=true};}
         await RequireNoPendingCount(actor.Id,allocation.BranchId,ct);
         Output.Require(allocation.Status!="CLOSED"&&input.Quantity<=SupplyMath.Remaining(balance)-balance.Reserved,"RETURN_EXCEEDS_AVAILABLE");
+        SupplyMath.RequireWhole(input.Quantity,SupplyMath.Remaining(balance)-balance.Reserved);
         audit.Add("MaterialReturn",balance.BalanceId,"REQUESTED",allocation.BranchId,after:input,key:input.OperationKey);
         await db.SaveChangesAsync(ct);
         var id=await db.AuditLogs.Where(a=>a.EntityType=="MaterialReturn"&&a.Action=="REQUESTED"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey).Select(a=>a.AuditId).SingleAsync(ct);
@@ -97,6 +98,7 @@ public sealed partial class StaffSupplyService
         var confirmations=await db.AuditLogs.AsNoTracking().Where(a=>a.EntityType=="MaterialReturn"&&a.EntityKey==returnId.ToString()&&a.Action=="CONFIRMED").Select(a=>a.AfterJson).ToArrayAsync(ct);
         var confirmed=confirmations.Sum(j=>JsonDocument.Parse(j!).RootElement.GetProperty("quantity").GetDecimal());
         Output.Require(input.Quantity<=request.Quantity-confirmed,"RETURN_EXCEEDS_REQUEST");
+        SupplyMath.RequireWhole(input.Quantity,request.Quantity-confirmed);
         Output.Require(allocation.Status!="CLOSED"&&input.Quantity<=SupplyMath.Remaining(balance)-balance.Reserved,"RETURN_EXCEEDS_AVAILABLE");
         var lines=await documents.PostStaffSupply(allocation,[(balance,input.Quantity)],"RETURN",input.OperationKey,null,ct,returnCondition:input.Condition);
         balance.Returned+=input.Quantity;Ledger(balance,"RETURN",input.Quantity,input.OperationKey,documentLineId:lines[balance.BalanceId]);

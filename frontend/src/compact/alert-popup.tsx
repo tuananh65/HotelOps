@@ -41,14 +41,13 @@ function arrangeAlerts() {
 export function AlertPopup({
   children,
   tone = "warning",
-  persistent = false,
-  onAction,
+  after,
   "aria-label": title,
 }: {
   children: ReactNode;
   tone?: "info" | "warning" | "error" | "success";
-  persistent?: boolean;
-  onAction?: () => void;
+  /** Stays in the page once the popup is gone, for messages whose action is still needed. */
+  after?: ReactNode;
   "aria-label"?: string;
 }) {
   const [dismissed, setDismissed] = useState(false);
@@ -76,21 +75,13 @@ export function AlertPopup({
       if (
         first &&
         first !== ref.current &&
-        !persistent &&
-        !onAction &&
         !body.current?.querySelector("button,input,select,textarea,a")
       ) {
         setDismissed(true);
         return;
       }
       setDismissed(false);
-      // Interactive validation/retry panels remain actionable; only passive toasts expire.
-      if (
-        !persistent &&
-        !onAction &&
-        !body.current?.querySelector("button,input,select,textarea,a")
-      )
-        timer.current = setTimeout(() => setDismissed(true), 5000);
+      timer.current = setTimeout(() => setDismissed(true), 5000);
     }
     arrangeAlerts();
   });
@@ -102,6 +93,8 @@ export function AlertPopup({
     window.visualViewport?.addEventListener("scroll", arrangeAlerts);
     return () => {
       clearTimeout(timer.current);
+      // StrictMode runs effects twice; forget the text so the second run starts the timer again.
+      previousText.current = "";
       observer.disconnect();
       window.removeEventListener("resize", arrangeAlerts);
       window.visualViewport?.removeEventListener("resize", arrangeAlerts);
@@ -118,26 +111,12 @@ export function AlertPopup({
       warning: "Cần lưu ý",
       error: "Không thể thực hiện",
     }[tone];
-  return (
+  return <>
     <section
       ref={ref}
-      hidden={!persistent && dismissed}
-      className={`alert-popup ${tone}${onAction ? " alert-popup-action" : ""}`}
+      hidden={dismissed}
+      className={`alert-popup ${tone}`}
       aria-label={heading}
-      aria-describedby={onAction ? id : undefined}
-      role={onAction ? "button" : undefined}
-      tabIndex={onAction ? 0 : undefined}
-      onClick={onAction}
-      onKeyDown={
-        onAction
-          ? (event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onAction();
-              }
-            }
-          : undefined
-      }
     >
       <div className="alert-popup-heading">
         {tone === "success" ? (
@@ -148,16 +127,14 @@ export function AlertPopup({
           <CircleAlert size={18} aria-hidden="true" />
         )}
         <strong>{heading}</strong>
-        {!persistent && (
-          <button
-            type="button"
-            aria-label="Đóng thông báo"
-            aria-controls={id}
-            onClick={() => setDismissed(true)}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        )}
+        <button
+          type="button"
+          aria-label="Đóng thông báo"
+          aria-controls={id}
+          onClick={() => setDismissed(true)}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
       </div>
       <div
         ref={body}
@@ -168,5 +145,6 @@ export function AlertPopup({
         {children}
       </div>
     </section>
-  );
+    {dismissed && after}
+  </>;
 }

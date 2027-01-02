@@ -1,5 +1,7 @@
+import { remainderRange, wholeStep } from "./whole-number";
 import { useRef, useState, type ReactNode } from "react";
 import { api, ApiError, timestamp, type Row } from "./api";
+import "./material-returns.css";
 import { AlertPopup } from "./alert-popup";
 import { useAuth } from "./auth";
 import { calendarDate } from "./date-display";
@@ -10,9 +12,10 @@ import {
   type SupplyBalance,
 } from "./supply-api";
 
-type Handover = {
+export type Handover = {
   documentId: number;
   documentNo: string;
+  sourceDocumentId?: number;
   postedAt: string;
   lines: {
     lineId: number;
@@ -23,8 +26,9 @@ type Handover = {
     outstanding: number;
   }[];
 };
-type MaterialReturn = {
+export type MaterialReturn = {
   returnId: number;
+  createdAt?: string;
   assignmentId?: number | null;
   shiftName?: string | null;
   workDate?: string | null;
@@ -40,7 +44,7 @@ type MaterialReturn = {
   shiftClosed?: boolean;
   canConfirm: boolean;
 };
-const conditions: Record<string, string> = {
+export const conditions: Record<string, string> = {
   GOOD: "Tốt",
   DAMAGED: "Hỏng",
   DIRTY: "Bẩn",
@@ -58,14 +62,19 @@ export function MaterialAction({
   validate,
   onReceiptConflict,
   disabled = false,
+  method = "POST",
+  secondaryLabel,
   children,
   close,
   saved,
 }: {
   title: string;
   confirmLabel?: string;
+  method?: "POST" | "PUT";
+  /** Second way to submit the same form, such as saving a draft. */
+  secondaryLabel?: string;
   path: string;
-  body: (data: FormData) => object;
+  body: (data: FormData, secondary: boolean) => object;
   validate?: (data: FormData) => string | undefined;
   onReceiptConflict?: () => void;
   disabled?: boolean;
@@ -96,14 +105,15 @@ export function MaterialAction({
               setError(problem);
               return;
             }
-            payload.current = { ...body(data), operationKey: crypto.randomUUID() };
+            const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+            payload.current = { ...body(data, submitter?.value === "secondary"), operationKey: crypto.randomUUID() };
           }
           locked.current = true;
           setPending(true);
           setSubmitted(true);
           setError("");
           try {
-            await api(path, payload.current);
+            await api(path, payload.current, method);
             saved();
           } catch (err) {
             if (onReceiptConflict && err instanceof ApiError && err.status === 409 &&
@@ -132,7 +142,11 @@ export function MaterialAction({
             quả, tải lại danh sách để kiểm tra trước khi tạo yêu cầu khác.
           </p>
         )}
-        <ConfirmationActions confirmLabel={confirmLabel} pending={pending} disabled={disabled && !submitted} cancel={close} />
+        <ConfirmationActions confirmLabel={confirmLabel} pending={pending} disabled={disabled && !submitted} cancel={close}>
+          {secondaryLabel && !submitted && (
+            <button type="submit" value="secondary" disabled={pending || disabled}>{secondaryLabel}</button>
+          )}
+        </ConfirmationActions>
       </form>
       {error && <AlertPopup>{error}</AlertPopup>}
     </Dialog>
@@ -157,10 +171,9 @@ function ReceiptQuantity({ line, name, prefill, reasonRef }: {
           aria-label={`Thực nhận ${name}`}
           name={`line-${line.lineId}`}
           type="number"
-          inputMode="decimal"
           min={0}
           max={line.outstanding}
-          step="0.0001"
+          step={wholeStep(line.outstanding)}
           value={quantity}
           onChange={event => setEdited(event.target.value)}
           required
@@ -177,6 +190,69 @@ function ReceiptQuantity({ line, name, prefill, reasonRef }: {
   );
 }
 
+export function MaterialReceipt({ handover, name = (line) => line.itemName || "Chưa có tên vật tư", prefill, loading = false, failed = false, reload, close, saved }: {
+  handover: Handover;
+  name?: (line: Handover["lines"][number]) => string;
+  prefill: boolean;
+  loading?: boolean;
+  failed?: boolean;
+  reload: () => void;
+  close: () => void;
+  saved: () => void;
+}) {
+  const reasons = useRef(new Map<number, HTMLTextAreaElement>());
+  return (
+    <MaterialAction
+      title={`Nhận vật tư · #${handover.documentId}`}
+      path={`supplies/handovers/${handover.documentId}/receive`}
+      onReceiptConflict={reload}
+      disabled={loading || failed}
+      validate={(data) => {
+        const short = handover.lines.find(line =>
+          Number(data.get(`line-${line.lineId}`)) < line.outstanding &&
+          !reasons.current.get(line.lineId)?.value.trim(),
+        );
+        if (short) {
+          reasons.current.get(short.lineId)?.focus();
+          return `Vui lòng nhập lý do chênh lệch vì chưa nhận đủ ${name(short)}.`;
+        }
+      }}
+      close={close}
+      saved={saved}
+      body={(data) => {
+        const multiple = reasons.current.size > 1;
+        const lines = handover.lines.map(({ lineId }) => {
+          const quantity = Number(data.get(`line-${lineId}`));
+          const discrepancyReason = reasons.current.get(lineId)?.value.trim();
+          return multiple && discrepancyReason
+            ? { lineId, quantity, discrepancyReason }
+            : { lineId, quantity };
+        });
+        return { lines, discrepancyReason: multiple ? null : String(data.get("reason") || "").trim() || null };
+      }}
+    >
+      {loading && <p role="status">Đang tải lại số lượng chưa nhận…</p>}
+      {failed && (
+        <button type="button" onClick={reload}>
+          Tải lại số lượng chưa nhận
+        </button>
+      )}
+      {handover.lines.map((line) => (
+        <ReceiptQuantity
+          key={`${line.lineId}-${line.outstanding === 0}`}
+          line={line}
+          name={name(line)}
+          prefill={prefill}
+          reasonRef={element => {
+            if (element) reasons.current.set(line.lineId, element);
+            else reasons.current.delete(line.lineId);
+          }}
+        />
+      ))}
+    </MaterialAction>
+  );
+}
+
 export default function MaterialHandovers({
   branch,
   revision = 0,
@@ -190,7 +266,6 @@ export default function MaterialHandovers({
   const [opened, setSelected] = useState<Handover | null>(null);
   const { profile } = useAuth();
   const housekeeping = profile.roles.some(role => role.branchId === branch && role.code === "HK_STAFF");
-  const reasons = useRef(new Map<number, HTMLTextAreaElement>());
   const query = useQuery<Handover[]>(
     `supplies/handovers?branchId=${branch}`,
     revision + refresh,
@@ -260,59 +335,21 @@ export default function MaterialHandovers({
         {!housekeeping && !handovers.length && <p>Không còn phiếu chờ nhận.</p>}
       </State>
       {selected && (
-        <MaterialAction
+        <MaterialReceipt
           key={selected.documentId}
-          title={`Nhận vật tư · #${selected.documentId}`}
-          path={`supplies/handovers/${selected.documentId}/receive`}
-          onReceiptConflict={() => setRefresh(n => n + 1)}
-          disabled={query.loading || !!query.error}
-          validate={(data) => {
-            const short = selected.lines.find(line =>
-              Number(data.get(`line-${line.lineId}`)) < line.outstanding &&
-              !reasons.current.get(line.lineId)?.value.trim(),
-            );
-            if (short) {
-              reasons.current.get(short.lineId)?.focus();
-              return `Vui lòng nhập lý do chênh lệch vì chưa nhận đủ ${name(short)}.`;
-            }
-          }}
+          handover={selected}
+          name={name}
+          prefill={housekeeping}
+          loading={query.loading}
+          failed={!!query.error}
+          reload={() => setRefresh((n) => n + 1)}
           close={() => setSelected(null)}
           saved={() => {
             setSelected(null);
             setRefresh((n) => n + 1);
             saved();
           }}
-          body={(data) => {
-            const multiple = reasons.current.size > 1;
-            const lines = selected.lines.map(({ lineId }) => {
-              const quantity = Number(data.get(`line-${lineId}`));
-              const discrepancyReason = reasons.current.get(lineId)?.value.trim();
-              return multiple && discrepancyReason
-                ? { lineId, quantity, discrepancyReason }
-                : { lineId, quantity };
-            });
-            return { lines, discrepancyReason: multiple ? null : String(data.get("reason") || "").trim() || null };
-          }}
-        >
-          {query.loading && <p role="status">Đang tải lại số lượng chưa nhận…</p>}
-          {!!query.error && (
-            <button type="button" onClick={() => setRefresh(n => n + 1)}>
-              Tải lại số lượng chưa nhận
-            </button>
-          )}
-          {selected.lines.map((line) => (
-            <ReceiptQuantity
-              key={`${line.lineId}-${line.outstanding === 0}`}
-              line={line}
-              name={name(line)}
-              prefill={housekeeping}
-              reasonRef={element => {
-                if (element) reasons.current.set(line.lineId, element);
-                else reasons.current.delete(line.lineId);
-              }}
-            />
-          ))}
-        </MaterialAction>
+        />
       )}
     </section>
   );
@@ -363,9 +400,7 @@ export function RequestMaterialReturn({
             <input
               name="quantity"
               type="number"
-              min="0.0001"
-              step="0.0001"
-              max={balance.remaining - balance.reserved}
+              {...remainderRange(balance.remaining - balance.reserved)}
               required
             />
           </label>
@@ -401,30 +436,29 @@ export function RequestReusableReturn({ branch, item, saved }: {
   </>;
 }
 
-function Condition({ initial = "GOOD", name = "condition" }: { initial?: string; name?: string }) {
+function Condition({ initial = "GOOD" }: { initial?: string }) {
   return (
     <label>
       Tình trạng
-      <select name={name} defaultValue={initial}>
-        {Object.entries(conditions)
-          .filter(([code]) => initial === "GOOD" || code !== "GOOD")
-          .map(([code, label]) => (
-            <option key={code} value={code}>
-              {label}
-            </option>
-          ))}
+      <select name="condition" defaultValue={initial}>
+        <ConditionOptions initial={initial} />
       </select>
     </label>
   );
 }
 
-const outstandingReturn = (row: MaterialReturn) =>
+const ConditionOptions = ({ initial }: { initial: string }) =>
+  Object.entries(conditions)
+    .filter(([code]) => initial === "GOOD" || code !== "GOOD")
+    .map(([code, label]) => <option key={code} value={code}>{label}</option>);
+
+export const outstandingReturn = (row: MaterialReturn) =>
   Number((row.quantity - row.confirmed).toFixed(4));
 
-const returnShift = (row: MaterialReturn) =>
+export const returnShift = (row: MaterialReturn) =>
   [row.shiftName, calendarDate(row.workDate)].filter(Boolean).join(" · ");
 
-function ShiftReturnCount({ rows, close }: {
+export function ShiftReturnCount({ rows, close }: {
   rows: MaterialReturn[];
   close: () => void;
 }) {
@@ -440,7 +474,12 @@ function ShiftReturnCount({ rows, close }: {
     if (!locked.current) close();
   }
   return (
-    <Dialog title={`Kiểm đếm cuối ca · ${returnShift(rows[0])} · ${rows[0].employee || "Nhân viên #" + rows[0].userId}`} close={dismiss}>
+    <Dialog title={rows[0].shiftName ? "Phiếu kiểm kê cuối ca" : "Nhận trả vật tư"} className="return-count" close={dismiss}>
+      <dl>
+        <div><dt>Nhân viên</dt><dd>{rows[0].employee || "Nhân viên #" + rows[0].userId}</dd></div>
+        {rows[0].shiftName && <div><dt>Ca làm</dt><dd>{rows[0].shiftName}</dd></div>}
+        {rows[0].workDate && <div><dt>Ngày</dt><dd>{calendarDate(rows[0].workDate)}</dd></div>}
+      </dl>
       <form onSubmit={async event => {
         event.preventDefault();
         if (locked.current || !counted) return;
@@ -479,20 +518,32 @@ function ShiftReturnCount({ rows, close }: {
           setPending(false);
         }
       }}>
-        <p>Kiểm đếm từng dòng trước khi xác nhận. Sửa số lượng hoặc tình trạng nếu có chênh lệch. Nhập 0 để đếm sau.</p>
-        {rows.map(row => (
-          <fieldset key={row.returnId} disabled={pending || uncertain || saved.includes(row.returnId)}
-            aria-label={row.itemName} onChange={() => setCounted(false)}>
-            <legend>{row.itemName} · Còn {supplyQuantity(outstandingReturn(row))}</legend>
-            <label>Số lượng thực nhận
-              <input type="number" name={`qty-${row.returnId}`} required min={0}
-                step={row.positionId ? 1 : "0.0001"} max={outstandingReturn(row)} defaultValue={outstandingReturn(row)} />
-            </label>
-            <Condition initial={row.condition} name={`condition-${row.returnId}`} />
-            {saved.includes(row.returnId) && <small>Đã ghi nhận</small>}
-          </fieldset>
-        ))}
-        <label>
+        <table>
+          <thead><tr><th>Tên</th><th>Trả</th><th>Thực nhận</th><th>Tình trạng</th></tr></thead>
+          <tbody onChange={() => setCounted(false)}>
+            {rows.map(row => {
+              const left = outstandingReturn(row);
+              const locked = pending || uncertain || saved.includes(row.returnId);
+              return (
+                <tr key={row.returnId}>
+                  <td>{row.itemName}{saved.includes(row.returnId) && <small>Đã ghi nhận</small>}</td>
+                  <td>{supplyQuantity(left)}</td>
+                  <td>
+                    <input type="number" name={`qty-${row.returnId}`} aria-label={`Thực nhận ${row.itemName}`}
+                      required min={0} step={wholeStep(left)} max={left} defaultValue={left} disabled={locked} />
+                  </td>
+                  <td>
+                    <select name={`condition-${row.returnId}`} aria-label={`Tình trạng ${row.itemName}`}
+                      defaultValue={row.condition} disabled={locked}>
+                      <ConditionOptions initial={row.condition} />
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <label className="return-count-check">
           <input type="checkbox" required checked={counted} disabled={pending || uncertain}
             onChange={event => setCounted(event.target.checked)} />
           Tôi đã kiểm đếm thực tế và kiểm tra tình trạng tất cả vật tư ghi nhận lần này.
@@ -617,9 +668,7 @@ export function MaterialReturns({
             <input
               name="quantity"
               type="number"
-              min={selected.positionId ? 1 : "0.0001"}
-              step={selected.positionId ? 1 : "0.0001"}
-              max={outstandingReturn(selected)}
+              {...remainderRange(outstandingReturn(selected))}
               required
             />
           </label>

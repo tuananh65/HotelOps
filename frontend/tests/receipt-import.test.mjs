@@ -27,12 +27,10 @@ const row = (overrides = {}) => ({
   ...overrides,
 });
 
-test("quantity accepts positive decimal values without guessing separators", () => {
+test("quantity accepts positive whole numbers only", () => {
   for (const [input, expected] of [
     ["1", 1],
-    ["1.25", 1.25],
-    ["2,5", 2.5],
-    ["0.000001", 0.000001],
+    [" 25 ", 25],
   ])
     assert.equal(receiptQuantity(input), expected);
   for (const input of [
@@ -43,6 +41,8 @@ test("quantity accepts positive decimal values without guessing separators", () 
     "Infinity",
     "NaN",
     "1e3",
+    "1.25",
+    "2,5",
     "1,000.5",
     "0.0000001",
     "9007199254740992",
@@ -149,14 +149,14 @@ test("unknown, inactive, missing-unit materials and invalid fields report row er
 test("corrected preview applies atomically and creates the agreed API lines", () => {
   const selected = { 2: { quantity: "3", expiresOn: "" } };
   const checked = checkReceiptImport(
-    [row({ quantity: "2,5", expiresOn: "24/12/2027" })],
+    [row({ quantity: "4", expiresOn: "24/12/2027" })],
     items,
     selected,
   );
   const next = applyReceiptImport(checked, selected);
   assert.deepEqual(selected, { 2: { quantity: "3", expiresOn: "" } });
   assert.deepEqual(receiptLines(next, items), [
-    { itemId: 1, unitId: 11, quantity: 2.5, expiresOn: "2027-12-24" },
+    { itemId: 1, unitId: 11, quantity: 4, expiresOn: "2027-12-24" },
     { itemId: 2, unitId: 12, quantity: 3, expiresOn: null },
   ]);
 });
@@ -186,13 +186,13 @@ test("real xlsx workbook retains Excel row numbers, numeric cells and date cells
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Nhập kho");
   sheet.addRow(["Mã vật tư", "Tên vật tư", "Số lượng", "Hạn sử dụng"]);
-  sheet.addRow(["SOAP", "Xà phòng", 2.5, new Date("2027-12-24T00:00:00Z")]);
+  sheet.addRow(["SOAP", "Xà phòng", 4, new Date("2027-12-24T00:00:00Z")]);
   sheet.addRow([]);
   sheet.addRow(["TOWEL", "", 3, "31/02/2027"]);
   const data = await readReceiptWorkbook(await workbook.xlsx.writeBuffer());
   assert.equal(data[0].name, "Nhập kho");
   assert.equal(data[0].rows[0].expiresOn, "2027-12-24");
-  assert.equal(data[0].rows[0].quantity, "2.5");
+  assert.equal(data[0].rows[0].quantity, "4");
   assert.equal(data[0].rows[1].rowNumber, 4);
   assert.match(
     checkReceiptImport(data[0].rows, items, {})[1].errors.join(" "),

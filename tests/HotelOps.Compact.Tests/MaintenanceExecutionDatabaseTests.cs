@@ -123,6 +123,57 @@ public sealed class MaintenanceExecutionDatabaseTests
     }
 
     [V3DatabaseFact]
+    public async Task TechnicianMaterialRequestMovesThroughDraftApprovalIssueAndReceipt()
+    {
+        await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(2));var ct=timeout.Token;
+        await using var tx=await db.Database.BeginTransactionAsync(ct);await Lock(db,ct);
+        var staff=await Attendance(db,"MAINTENANCE_STAFF",null,ct);var branch=staff.Shift.BranchId;
+        var lead=await Attendance(db,"MAINTENANCE_SUPERVISOR",branch,ct);var store=await Attendance(db,"STOREKEEPER",branch,ct);
+        var root=Path.GetTempPath();
+        var worker=await Services(db,staff.User,root,ct);var supervisor=await Services(db,lead.User,root,ct);var keeper=await Services(db,store.User,root,ct);
+        var work=await NewWork(db,lead.User,staff.Shift,ct);
+        await supervisor.Work.Act(work.WorkId,"assign",Action(work,user:staff.User),ct);
+        await worker.Work.Act(work.WorkId,"accept",Action(work,reason:null),ct);
+        var items=Json(await worker.Supplies.WorkMaterials(work.WorkId,ct)).GetProperty("items").EnumerateArray().Select(i=>i.GetProperty("itemId").GetInt64()).ToArray();
+        var item=await db.StockBatches.Where(b=>b.BranchId==branch&&items.Contains(b.ItemId)&&b.Status=="READY"&&b.WarehouseQuantity>=2)
+            .OrderBy(b=>b.BatchId).Select(b=>b.ItemId).FirstAsync(ct);
+        async Task<JsonElement> Latest()=>Json(await worker.Supplies.WorkMaterials(work.WorkId,ct)).GetProperty("requests")[0];
+        async Task<int> Listed(string status)=>Json(await keeper.Documents.List(branch,"MATERIAL_REQUEST",1,100,ct,status)).GetProperty("total").GetInt32();
+        var drafts=await Listed("DRAFT");
+
+        await worker.Supplies.RequestWorkMaterials(work.WorkId,new(Guid.NewGuid(),Lines:[new(item,1)],Draft:true),ct);
+        var id=(await Latest()).GetProperty("documentId").GetInt64();var request=await db.InventoryDocuments.SingleAsync(d=>d.DocumentId==id,ct);
+        Assert.Equal("DRAFT",request.Status);Assert.Equal(drafts,await Listed("DRAFT"));
+        string Version()=>Convert.ToBase64String(request.RowVersion);
+        var update=new UpdateWorkMaterialRequest(Guid.NewGuid(),Version(),[new(item,2)],true);
+        await worker.Supplies.UpdateWorkMaterials(work.WorkId,id,update,ct);
+        await worker.Supplies.UpdateWorkMaterials(work.WorkId,id,update,ct);
+        Assert.Equal("PENDING_APPROVAL",request.Status);
+        Assert.Equal(2,(await db.InventoryDocumentLines.SingleAsync(l=>l.DocumentId==id,ct)).RequestedQty);
+
+        await keeper.Documents.Act(id,"request-information",new(Version(),Guid.NewGuid(),"Cần nêu rõ loại"),ct);
+        Assert.Equal("Cần nêu rõ loại",(await Latest()).GetProperty("note").GetString());
+        await worker.Supplies.UpdateWorkMaterials(work.WorkId,id,new(Guid.NewGuid(),Version(),Submit:true),ct);
+        var stock=await db.StockMovements.Where(m=>m.WarehouseId==request.SourceWarehouseId&&m.ItemId==item).SumAsync(m=>m.SignedBaseQty,ct);
+        await keeper.Documents.Act(id,"approve",new(Version(),Guid.NewGuid()),ct);
+        Assert.Equal("APPROVED",request.Status);
+        Assert.Equal(stock,await db.StockMovements.Where(m=>m.WarehouseId==request.SourceWarehouseId&&m.ItemId==item).SumAsync(m=>m.SignedBaseQty,ct));
+        Assert.True(Json(await keeper.Documents.Detail(id,ct)).GetProperty("inventory").GetProperty("canConfirmIssue").GetBoolean());
+        await keeper.Documents.Act(id,"confirm-issue",new(Version(),Guid.NewGuid()),ct);
+        Assert.Equal("FULLY_ISSUED",request.Status);
+        Assert.Equal(stock-2,await db.StockMovements.Where(m=>m.WarehouseId==request.SourceWarehouseId&&m.ItemId==item).SumAsync(m=>m.SignedBaseQty,ct));
+
+        var handover=(await Latest()).GetProperty("handovers")[0];
+        var issue=handover.GetProperty("documentId").GetInt64();var line=handover.GetProperty("lines")[0].GetProperty("lineId").GetInt64();
+        await worker.Supplies.Receive(issue,new(Guid.NewGuid(),[new(line,1)],"Còn thiếu một"),ct);
+        Assert.Equal("FULLY_ISSUED",request.Status);
+        await worker.Supplies.Receive(issue,new(Guid.NewGuid(),[new(line,1)]),ct);
+        Assert.Equal("COMPLETED",request.Status);
+        Assert.Empty((await Latest()).GetProperty("handovers").EnumerateArray());
+        await tx.RollbackAsync(ct);
+    }
+
+    [V3DatabaseFact]
     public async Task RealPhotosGateBothOutcomesAndFailureRoutesThroughLeadToManager()
     {
         await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;

@@ -14,7 +14,7 @@ Phạm vi đối chiếu: mã nguồn Compact trong repository. Đây là hướ
 |---|---|
 | Nhân viên buồng phòng | Công việc dọn phòng: `#cleaning`; lịch sử: `#cleaning?section=history`; Yêu cầu nội bộ: `#requests` |
 | Giám sát buồng phòng | Công việc: `#work`; lịch sử vệ sinh: `#work?section=history` |
-| Nhân viên / trưởng đội bảo trì | Công việc sửa chữa / Công việc bảo trì: `#work`; lịch sử: `#history`; Tài sản & Thiết bị: `#assets` |
+| Nhân viên / trưởng đội bảo trì | Công việc sửa chữa / Công việc bảo trì: `#work`; lịch sử: `#history` |
 | Thủ kho | Tồn kho: `#stock`; Nhập / Xuất / Chuyển kho: `#transactions`; Kiểm kê & Điều chỉnh: `#stocktaking` |
 | Quản lý vận hành (OM) | Tình trạng phòng: `#rooms`; Lịch làm việc: `#workday`; Buồng phòng & Bảo trì: `#housekeeping`; Yêu cầu nội bộ: `#requests`; Tài sản: `#assets`; Kho & Vật tư: `#stock` |
 
@@ -53,11 +53,11 @@ Nguồn: [hộp yêu cầu và thông báo cấp đủ](../../frontend/src/compa
 1. Trưởng đội mở **Công việc bảo trì**, kiểm tra phòng/tài sản và phân công kỹ thuật viên hợp lệ. Nhân viên mở **Công việc sửa chữa** và **Nhận việc** để bắt đầu. Đề nghị bàn giao áp dụng trước khi nhận; không tiếp tục nhận trong lúc đang chờ bàn giao.
 2. Khi có kết quả, chọn **Báo cáo kết quả**. Chỉ chọn một nhánh:
    - **Sửa thành công**: chọn ảnh bằng chứng, xem trước rồi xác nhận. Không cần lý do; kết quả được ghi trực tiếp, không chờ trưởng đội duyệt hoàn thành.
-   - **Không thể sửa chữa — Cần mua mới**: nhập lý do và chọn ảnh rồi xác nhận. Nếu lựa chọn này không khả dụng vì công việc chưa gắn tài sản, liên hệ trưởng đội kiểm tra thông tin thay vì tạo tài sản giả.
+   - **Không thể sửa**: nhập lý do và chọn ảnh rồi xác nhận. Nếu lựa chọn này không khả dụng vì công việc chưa gắn tài sản, liên hệ trưởng đội kiểm tra thông tin thay vì tạo tài sản giả.
 3. Ảnh phải là PNG/JPEG theo giới hạn hiển thị. Ảnh chỉ được tải khi xác nhận; đợi báo cáo lưu thành công rồi kiểm tra lại **Kết quả xử lý**. Cả hai nhánh đều bắt buộc ảnh; lý do không thể sửa tối thiểu 10 ký tự theo biểu mẫu.
 4. Với nhánh không thể sửa, trưởng đội xác nhận đề xuất và chuyển OM. OM chọn **Đồng ý thay mới**, hoặc từ chối kèm lý do. Phê duyệt không đồng nghĩa đã nhận hoặc thay tài sản thực tế.
 5. Sau khi thay thực tế, OM mở **Tài sản**, chọn **Thay thế** trên đúng dòng đồ vật và xác nhận. Giữ hồ sơ/vị trí tài sản hiện tại; không chọn hoặc tạo một hồ sơ khác để hoàn tất luồng này.
-6. Hệ thống chuyển sang chờ giám sát buồng phòng kiểm tra lại. **Không coi phòng đã sẵn sàng chỉ vì sửa thành công, được duyệt mua hoặc xác nhận đã thay**. Theo dõi và hoàn tất bước kiểm tra độc lập.
+6. Phiếu chuyển sang trưởng đội bảo trì để kiểm tra. **Không coi phòng đã sẵn sàng chỉ vì sửa thành công, được duyệt mua hoặc xác nhận đã thay**. Trưởng đội duyệt đạt thì phòng mới được xét sẵn sàng.
 
 Nguồn: [chi tiết công việc](../../frontend/src/compact/work.tsx), [chọn kết quả bảo trì](../../frontend/src/compact/maintenance-result-report.tsx), [ảnh và lý do](../../frontend/src/compact/cleaning-completion-report.tsx), [duyệt đề xuất](../../frontend/src/compact/asset-replacement.tsx), [màn tài sản](../../frontend/src/compact/assets.tsx), [kiểm tra sau sửa chữa](../../src/HotelOps.Api/Compact/Services/WorkService.MaintenanceOutcome.cs).
 

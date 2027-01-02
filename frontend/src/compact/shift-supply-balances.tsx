@@ -114,7 +114,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
               <Empty>Chưa có vật tư đang giữ trong ca này.</Empty>
             ) : (
               <div className="table-scroll">
-                <table className="request-stock">
+                <table className="held-stock">
                   <thead>
                     <tr>
                       <th>Vật tư</th>
@@ -137,6 +137,8 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
                         <td data-label="Còn giữ">{supplyQuantity(item.remaining)}</td>
                         <td>
                           {!["DEMO-ITEM-2","P0-FILL-BODYWASH","P0-FILL-TOOTHBRUSH","P0-FILL-TOOTHPASTE","DEMO-ITEM-4","P0-FILL-TOILETPAPER"].includes(item.code) ? <button
+                            aria-label="Ghi nhận sử dụng"
+                            data-short="Ghi"
                             disabled={item.available <= 0}
                             onClick={() => {
                               setNotice("");
@@ -144,7 +146,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
                             }}
                           >
                             Ghi nhận sử dụng
-                          </button> : <span>Ghi tại checklist phòng</span>}
+                          </button> : <span data-short="Checklist">Ghi tại checklist phòng</span>}
                         </td>
                       </tr>
                     ))}
@@ -159,7 +161,7 @@ function CurrentShiftBalances({ branch, userId, revision }: BalanceProps) {
                         <td data-label="Đã dùng">{item.used != null && supplyQuantity(item.used)}</td>
                         <td data-label="Đã trả">{item.returned != null && supplyQuantity(item.returned)}</td>
                         <td data-label="Còn giữ">{supplyQuantity(item.quantity)}</td>
-                        <td>{item.quantity > 0 && "Chờ thủ kho đếm khi kết ca"}</td>
+                        <td>{item.quantity > 0 && <span data-short="Chờ trả">Chờ thủ kho đếm khi kết ca</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -215,7 +217,7 @@ function PendingShiftBalances({ branch, userId, shift, revision, reload }: {
       {items.length > 0 ? (
         <>
           <h3>{shift.name} · Vật tư chờ thủ kho kiểm đếm</h3>
-          <table className="request-stock" aria-label={`Vật tư chờ trả · ${shift.name}`}>
+          <table className="held-stock" aria-label={`Vật tư chờ trả · ${shift.name}`}>
             <thead><tr><th>Vật tư</th><th>Còn phải trả</th></tr></thead>
             <tbody>
               {items.map((item) => (

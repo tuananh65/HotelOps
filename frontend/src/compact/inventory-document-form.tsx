@@ -1,3 +1,4 @@
+import { wholeStep } from "./whole-number";
 import { Fragment, useState } from "react";
 import ReceiptCreateForm from "./receipt-create-form";
 import { useAuth } from "./auth";
@@ -258,7 +259,7 @@ export default function InventoryDocumentForm({
                   type="number"
                   min={0}
                   max={l.remaining[target]}
-                  step="0.000001"
+                  step={wholeStep(l.remaining[target])}
                   required
                   readOnly={["ADJUSTMENT", "REVERSAL"].includes(target)}
                   value={quantities[l.lineId]}
@@ -366,7 +367,7 @@ export default function InventoryDocumentForm({
               name="countedQty"
               type="number"
               min={0}
-              step="0.000001"
+              step={1}
               required
               defaultValue={form.line?.countedQty ?? 0}
             />

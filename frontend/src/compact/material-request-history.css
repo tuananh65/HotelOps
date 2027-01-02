@@ -1,0 +1,90 @@
+.request-history {
+  margin-bottom: 12px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.request-history td:first-child {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.request-history :is(th, td):last-child {
+  width: 110px;
+  text-align: right;
+}
+.request-history td button {
+  margin: 0;
+  white-space: nowrap;
+}
+.request-history-detail dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+.request-history-detail dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.request-history-detail dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.request-history-detail dd small {
+  display: block;
+  color: var(--muted);
+}
+.request-history-lines {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+.request-history-lines :is(th, td) {
+  padding: 8px 6px;
+  text-align: center;
+}
+.request-history-lines :is(th, td):first-child {
+  padding-left: 12px;
+  text-align: left;
+}
+.request-history-lines td {
+  min-height: 0;
+}
+.request-history-lines small {
+  display: inline;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .request-history :is(th, td) {
+    padding: 8px 6px;
+  }
+  .request-history :is(th, td):first-child {
+    padding-left: 12px;
+  }
+  .request-history :is(th, td):last-child {
+    width: 84px;
+    padding-right: 10px;
+  }
+  .request-history td button {
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+  dialog.request-history-detail {
+    width: calc(100vw - 20px);
+    padding: 14px;
+  }
+  .request-history-detail > header {
+    margin-bottom: 12px;
+  }
+  .request-history-lines {
+    font-size: 12px;
+  }
+  .request-history-lines :is(th, td) {
+    padding: 6px 3px;
+  }
+  .request-history-lines th {
+    letter-spacing: normal;
+  }
+}

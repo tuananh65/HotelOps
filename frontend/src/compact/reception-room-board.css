@@ -74,7 +74,7 @@
 }
 .reception-card .room-tile {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   align-content: start;
   align-items: center;
@@ -94,17 +94,10 @@
   font-size: 19px;
   margin: 0;
 }
-.room-turnover,
 .room-description {
   font-size: 12px;
   font-weight: 400;
   color: var(--muted);
-}
-.room-description,
-.room-badges {
-  grid-column: 1 / -1;
-}
-.room-description {
   align-self: start;
 }
 .room-description > span {

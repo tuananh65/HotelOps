@@ -98,7 +98,7 @@ test("single receipt form supports compact checklist, filtering and exact submis
     await page.getByRole("button", { name: "Giảm số lượng Xà phòng" }).click();
     await page.getByLabel("Số lượng Xà phòng", { exact: true }).fill("0");
     await expect(submit).toBeDisabled();
-    await page.getByLabel("Số lượng Xà phòng", { exact: true }).fill("2.5");
+    await page.getByLabel("Số lượng Xà phòng", { exact: true }).fill("4");
     await page
       .getByLabel("Hạn sử dụng Xà phòng", { exact: true })
       .fill("2027-12-24");
@@ -112,7 +112,7 @@ test("single receipt form supports compact checklist, filtering and exact submis
     await page.getByLabel("Tìm vật tư", { exact: true }).fill("");
     await expect(
       page.getByLabel("Số lượng Xà phòng", { exact: true }),
-    ).toHaveValue("2.5");
+    ).toHaveValue("4");
     await page
       .getByLabel("Nhà cung cấp", { exact: true })
       .fill("Nhà cung cấp kiểm thử");
@@ -125,7 +125,7 @@ test("single receipt form supports compact checklist, filtering and exact submis
     assert.equal(saved.length, 1);
     assert.equal(saved[0].path, "documents/receipts");
     assert.deepEqual(saved[0].body.lines, [
-      { itemId: 1, unitId: 11, quantity: 2.5, expiresOn: "2027-12-24" },
+      { itemId: 1, unitId: 11, quantity: 4, expiresOn: "2027-12-24" },
     ]);
     assert.equal(saved[0].body.branchId, 1);
     assert.equal(saved[0].body.destinationWarehouseId, 9);
@@ -303,7 +303,7 @@ test("real Excel upload previews row errors, allows correction and submits only 
         .evaluate((dialog) => dialog.scrollWidth > dialog.clientWidth),
       false,
     );
-    await page.getByLabel("Số lượng dòng 2", { exact: true }).fill("2.5");
+    await page.getByLabel("Số lượng dòng 2", { exact: true }).fill("4");
     await page
       .getByLabel("Hạn sử dụng dòng 2", { exact: true })
       .fill("29/02/2028");
@@ -311,7 +311,7 @@ test("real Excel upload previews row errors, allows correction and submits only 
     await page.getByRole("button", { name: "Áp dụng 2 dòng" }).click();
     await expect(
       page.getByLabel("Số lượng Xà phòng", { exact: true }),
-    ).toHaveValue("2.5");
+    ).toHaveValue("4");
     await expect(
       page.getByLabel("Hạn sử dụng Xà phòng", { exact: true }),
     ).toHaveValue("2028-02-29");
@@ -320,7 +320,7 @@ test("real Excel upload previews row errors, allows correction and submits only 
     const saved = await page.evaluate(() => window.saved);
     assert.equal(saved.length, 1);
     assert.deepEqual(saved[0].body.lines, [
-      { itemId: 1, unitId: 11, quantity: 2.5, expiresOn: "2028-02-29" },
+      { itemId: 1, unitId: 11, quantity: 4, expiresOn: "2028-02-29" },
       { itemId: 2, unitId: 12, quantity: 3, expiresOn: "2027-12-24" },
     ]);
     assert.deepEqual(errors, []);

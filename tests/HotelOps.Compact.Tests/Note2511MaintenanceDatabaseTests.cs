@@ -282,13 +282,92 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
         Assert.True(await db.WorkChecklistItems.AnyAsync(i=>i.WorkId==work.WorkId&&i.RequiredSnapshot&&i.Outcome==null,ct));
     }
     [V3DatabaseFact]
-    public Task FailedRepairStaysReadableAndManagerReplacementRequestsRoomInspection()=>VerifyReplacementClosure(false);
+    public Task FailedRepairStaysReadableAndManagerReplacementGoesToTheLeadForReview()=>VerifyReplacementClosure(false);
 
     [V3DatabaseFact]
     public Task AcceptedLegacyReplacementClosesOnlyLinkedFailedAttempts()=>VerifyReplacementClosure(true);
 
     [V3DatabaseFact]
     public Task VerifiedReplacementDoesNotAuthorizeRestoringTheFaultyOriginal()=>VerifyReplacementClosure(false,separateAsset:true);
+
+    [V3DatabaseFact]
+    public async Task SeveralBrokenAssetsShareOneTicketFromReportToReplacementApproval()
+    {
+        await using var db=Open();using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
+        await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
+        var staff=await Attendance(db,"MAINTENANCE_STAFF",null,ct);
+        var lead=await Attendance(db,"MAINTENANCE_SUPERVISOR",staff.Branch,ct);
+        var desk=await Attendance(db,"RECEPTION",staff.Branch,ct);
+        var room=await db.Rooms.FirstAsync(r=>r.BranchId==staff.Branch&&r.IsActive&&r.OperationalStatus=="READY"
+            &&!db.RoomBlocks.Any(b=>b.RoomId==r.RoomId&&b.ReleasedAt==null),ct);
+        var typeId=await db.Assets.Where(a=>a.BranchId==staff.Branch&&a.AssetTypeId!=null).Select(a=>a.AssetTypeId).FirstAsync(ct);
+        var assets=new[]{"Tivi kiểm thử","Quạt kiểm thử","Tủ lạnh kiểm thử"}.Select(name=>new Asset{BranchId=staff.Branch,AssetCode=Guid.NewGuid().ToString("N"),
+            Name=name,AssetTypeId=typeId,RoomId=room.RoomId,ConditionCode="GOOD",IsActive=true,CreatedAt=staff.Now.AddDays(-1)}).ToArray();
+        db.Assets.AddRange(assets);await db.SaveChangesAsync(ct);
+        var broken=await db.ReferenceValues.FirstAsync(r=>r.Kind=="WORK_CATEGORY"&&r.IsActive&&r.Code.StartsWith("ROOM_ISSUE_"+staff.Branch+"_")&&r.Code.EndsWith("_BROKEN"),ct);
+        string RoomVersion()=>Convert.ToBase64String(room.RowVersion);
+        var image=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNomLAAAANEAbF61zYUAAAAAElFTkSuQmCC");
+
+        var reception=await Service(db,desk.User,staff.Now,ct);
+        var report=new RoomIssueBatchRequest(staff.Branch,room.RoomId,broken.ReferenceId,RoomVersion(),Guid.NewGuid(),
+            assets.Select(a=>new RoomIssueBatchLine(null,a.AssetId)).ToArray(),"Hỏng sau khi mất điện",Photo:image);
+        var created=JsonSerializer.SerializeToElement(await reception.CreateRoomIssueBatch(report,ct));
+        Assert.Equal(created.GetRawText(),JsonSerializer.SerializeToElement(await reception.CreateRoomIssueBatch(report,ct)).GetRawText());
+        var issueId=Assert.Single(created.GetProperty("WorkIds").EnumerateArray()).GetInt64();
+        var issue=await db.WorkItems.SingleAsync(w=>w.WorkId==issueId,ct);
+        Assert.Equal($"Sự cố kỹ thuật · Phòng {room.Code}",issue.Title);
+        Assert.Equal(1,await db.RoomBlocks.CountAsync(b=>b.SourceWorkId==issueId&&b.ReleasedAt==null,ct));
+        Assert.Equal(1,await db.Attachments.CountAsync(a=>a.WorkId==issueId,ct));
+        await db.Entry(room).ReloadAsync(ct);
+        var options=JsonSerializer.SerializeToElement(await reception.RoomIssueObjects(staff.Branch,room.RoomId,ct),JsonSerializerOptions.Web).GetProperty("assets").EnumerateArray().ToArray();
+        Assert.All(assets,a=>Assert.True(options.Single(o=>o.GetProperty("assetId").GetInt64()==a.AssetId).GetProperty("hasOpenIssue").GetBoolean()));
+        Assert.Equal("ASSET_DAMAGE_ALREADY_REPORTED",(await Assert.ThrowsAsync<ApiException>(()=>reception.CreateRoomIssue(new(staff.Branch,room.RoomId,
+            broken.ReferenceId,assets[2].AssetId,null,RoomVersion(),Guid.NewGuid(),null),ct))).Code);
+
+        var supervisor=await Service(db,lead.User,staff.Now,ct);
+        async Task<JsonElement> Detail()=>JsonSerializer.SerializeToElement(await supervisor.RoomIssueDetail(issueId,ct),JsonSerializerOptions.Web);
+        Assert.Equal("Tivi kiểm thử, Quạt kiểm thử, Tủ lạnh kiểm thử",(await Detail()).GetProperty("info").GetProperty("objectName").GetString());
+        await supervisor.ActRoomIssue(issueId,"create-repair",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid(),UserId:staff.User,DueAt:new DateTimeOffset(staff.Now.AddMinutes(30),TimeSpan.Zero)),ct);
+        var repair=await db.WorkItems.SingleAsync(w=>w.ParentWorkId==issueId&&w.Kind=="MAINTENANCE",ct);
+        var worker=await Service(db,staff.User,staff.Now,ct);
+        await worker.Act(repair.WorkId,"accept",new(Convert.ToBase64String(repair.RowVersion),Guid.NewGuid()),ct);
+        var context=JsonSerializer.SerializeToElement(await worker.Detail(repair.WorkId,ct),JsonSerializerOptions.Web).GetProperty("maintenance");
+        Assert.Equal(3,context.GetProperty("repairAssets").GetArrayLength());
+        var photo=await Photo(db,repair,staff.User,staff.Now,ct);
+        long[] failedIds=[assets[1].AssetId,assets[2].AssetId];
+        ActionRequest Failure(long[]? ids)=>new(Convert.ToBase64String(repair.RowVersion),Guid.NewGuid(),"Cháy bo mạch, không thể sửa",AttachmentIds:[photo],AssetIds:ids);
+        Assert.Equal("UNREPAIRABLE_ASSET_REQUIRED",(await Assert.ThrowsAsync<ApiException>(()=>worker.Act(repair.WorkId,"unrepairable",Failure(null),ct))).Code);
+        var failure=Failure(failedIds);
+        await worker.Act(repair.WorkId,"unrepairable",failure,ct);
+        await worker.Act(repair.WorkId,"unrepairable",failure,ct);
+        Assert.Equal(["GOOD","FAULTY","FAULTY"],assets.Select(a=>a.ConditionCode));
+
+        await supervisor.ReplaceAsset(repair.WorkId,"propose",new(Convert.ToBase64String(repair.RowVersion),Guid.NewGuid(),"Không thể sửa","Mua mới cùng loại"),ct);
+        var managerId=await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.RoleId join u in db.Users on ur.UserId equals u.UserId
+            where r.Code=="OPERATION_MANAGER"&&ur.BranchId==staff.Branch&&ur.RevokedAt==null&&u.AccountStatus=="ACTIVE" select u.UserId).FirstAsync(ct);
+        var (manager,managerAssets,_)=await Services(db,managerId,staff.Now,ct);
+        await manager.ReplaceAsset(repair.WorkId,"approve",new(Convert.ToBase64String(repair.RowVersion),Guid.NewGuid()),ct);
+        var offer=JsonSerializer.SerializeToElement(await manager.ReplacementDetail(repair.WorkId,ct),JsonSerializerOptions.Web);
+        Assert.Equal(["Quạt kiểm thử","Tủ lạnh kiểm thử"],offer.GetProperty("assetNames").EnumerateArray().Select(n=>n.GetString()));
+        var install=new ReplacementRequest(Convert.ToBase64String(repair.RowVersion),Guid.NewGuid(),AssetRowVersion:offer.GetProperty("assetRowVersion").GetString());
+        await manager.ReplaceAsset(repair.WorkId,"install",install,ct);
+        await manager.ReplaceAsset(repair.WorkId,"install",install,ct);
+        Assert.Equal(2,await db.AssetEvents.CountAsync(e=>e.OperationKey==install.OperationKey&&e.EventType=="REPLACEMENT_IN",ct));
+        var assetDetail=JsonSerializer.SerializeToElement(await managerAssets.Detail(assets[2].AssetId,ct),JsonSerializerOptions.Web);
+        Assert.Equal(issueId,assetDetail.GetProperty("damageReportId").GetInt64());
+
+        var review=await Detail();
+        Assert.Equal("ROOM_ISSUE_REPAIR_REVIEW",review.GetProperty("stage").GetString());
+        Assert.True(review.GetProperty("canReviewRepair").GetBoolean());
+        await db.Entry(room).ReloadAsync(ct);
+        await supervisor.ActRoomIssue(issueId,"review-pass",new(Convert.ToBase64String(issue.RowVersion),Guid.NewGuid(),RoomRowVersion:RoomVersion()),ct);
+        Assert.Equal("CLOSED",issue.Status);
+        Assert.All(assets,a=>Assert.Equal("GOOD",a.ConditionCode));
+        Assert.False(await db.RoomBlocks.AnyAsync(b=>b.RoomId==room.RoomId&&b.ReleasedAt==null,ct));
+        await db.Entry(room).ReloadAsync(ct);
+        Assert.Equal("READY",room.OperationalStatus);
+        await tx.RollbackAsync(ct);
+    }
 
     private async Task VerifyReplacementClosure(bool historical,bool separateAsset=false)
     {
@@ -357,7 +436,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
                 Assert.Equal(code,error.Code);
             }
             await CheckRejected(install with{SupplierName=" "},"REPLACEMENT_SUPPLIER_REQUIRED");
-            await CheckRejected(install with{PurchaseDocumentNumber=null},"REPLACEMENT_DOCUMENT_REQUIRED");
+            await CheckRejected(install with{PurchaseDocumentNumber=" "},"REPLACEMENT_DOCUMENT_REQUIRED");
             await CheckRejected(install with{PurchaseCostVnd=0},"INVALID_REPLACEMENT_COST");
             Assert.False(await db.WorkLinks.AnyAsync(l=>l.TargetWorkId==work.WorkId&&l.Relation=="SOURCE",ct));
         }
@@ -369,7 +448,7 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
             Assert.Null(asset.RoomId);Assert.Equal("FAULTY",asset.ConditionCode);
             Assert.Equal(work.RoomId,replacement.RoomId);Assert.Equal(replacement.AssetId,followup.AssetId);
         }else{
-            Assert.Equal(work.RoomId,asset.RoomId);Assert.Equal("GOOD",asset.ConditionCode);Assert.Null(replacement.RoomId);
+            Assert.Equal(work.RoomId,asset.RoomId);Assert.Equal("FAULTY",asset.ConditionCode);Assert.Null(replacement.RoomId);
             var saved=await db.Assets.AsNoTracking().SingleAsync(a=>a.AssetId==asset.AssetId,ct);
             Assert.Equal(historical?previousSerial:serial,saved.SerialNumber);
             Assert.Equal(historical?previousWarranty:warranty,saved.WarrantyUntil);
@@ -391,10 +470,10 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
                 Assert.Equal("IDEMPOTENCY_KEY_REUSED",mismatch.Code);
             }
         }
-        Assert.Equal(1,await db.RequestWorkflows.CountAsync(f=>f.ParentRequestWorkId==incident.WorkId&&f.RequestType=="ROOM_REINSPECTION"&&f.Status=="PENDING_REINSPECTION",ct));
-        Assert.True(await db.Notifications.AnyAsync(n=>n.WorkId==incident.WorkId&&n.BranchId==staff.Branch&&n.Title.Contains("cần kiểm tra lại phòng")
-            &&db.UserRoles.Any(ur=>ur.UserId==n.RecipientUserId&&ur.BranchId==staff.Branch&&db.Roles.Any(r=>r.RoleId==ur.RoleId&&r.Code=="HOUSEKEEPING_SUPERVISOR")),ct));
-        Assert.Equal("COMPLETED",followup.Status);Assert.Equal("PASS",followup.Result);Assert.Equal("FAIL",work.Result);Assert.Equal("RESOLVED",incident.Status);
+        Assert.False(await db.RequestWorkflows.AnyAsync(f=>f.ParentRequestWorkId==incident.WorkId&&f.RequestType=="ROOM_REINSPECTION",ct));
+        Assert.Equal(leadRole,(await db.RequestWorkflows.SingleAsync(f=>f.WorkId==incident.WorkId&&f.Status=="PENDING_MAINTENANCE_SUPERVISOR",ct)).QueueRoleId);
+        Assert.True(await db.Notifications.AnyAsync(n=>n.WorkId==incident.WorkId&&n.RecipientUserId==lead.User&&n.Title.Contains("chờ trưởng đội kiểm tra"),ct));
+        Assert.Equal("COMPLETED",followup.Status);Assert.Equal("PASS",followup.Result);Assert.Equal("FAIL",work.Result);Assert.Equal("IN_PROGRESS",incident.Status);
         Assert.Equal(roomStatus,await db.Rooms.Where(r=>r.RoomId==work.RoomId).Select(r=>r.OperationalStatus).SingleAsync(ct));
         var inspector=await Attendance(db,"HOUSEKEEPING_SUPERVISOR",staff.Branch,ct);
         var housekeeping=await Service(db,inspector.User,staff.Now,ct);
@@ -432,17 +511,28 @@ public sealed class Note2511MaintenanceDatabaseTests : IDisposable
             await db.SaveChangesAsync(ct);
             Assert.True(await CanReconcile());
         }
-        var command=historical?"reconcile-repair":"inspection-pass";
+        var command=historical?"reconcile-repair":"review-pass";
+        var reviewer=historical?inspector.User:lead.User;
+        var review=historical?housekeeping:supervisor;
+        if(!historical){
+            var detail=JsonSerializer.SerializeToElement(await supervisor.RoomIssueDetail(incident.WorkId,ct),JsonSerializerOptions.Web);
+            Assert.True(detail.GetProperty("canReviewRepair").GetBoolean());
+            Assert.True(detail.GetProperty("repairReport").GetProperty("replaced").GetBoolean());
+        }
         var pass=Request();
-        await housekeeping.ActRoomIssue(incident.WorkId,command,pass,ct);
-        await housekeeping.ActRoomIssue(incident.WorkId,command,pass,ct);
+        await review.ActRoomIssue(incident.WorkId,command,pass,ct);
+        await review.ActRoomIssue(incident.WorkId,command,pass,ct);
+        if(!historical){
+            Assert.Equal("GOOD",await db.Assets.Where(a=>a.AssetId==followup.AssetId).Select(a=>a.ConditionCode).SingleAsync(ct));
+            Assert.False(await db.RoomBlocks.AnyAsync(b=>b.SourceWorkId==incident.WorkId&&b.ReleasedAt==null,ct));
+        }
         Assert.Equal("CLOSED",incident.Status);Assert.Equal("CLOSED",followup.Status);Assert.Equal("PASS",followup.Result);
-        Assert.Equal("CLOSED",work.Status);Assert.Equal("FAIL",work.Result);Assert.Equal(inspector.User,work.VerifiedBy);
+        Assert.Equal("CLOSED",work.Status);Assert.Equal("FAIL",work.Result);Assert.Equal(reviewer,work.VerifiedBy);
         Assert.Equal(completedAt,work.CompletedAt);Assert.Equal(outcome.Reason,work.CompletionNote);
         Assert.Equal(1,await db.WorkEvents.CountAsync(e=>e.WorkId==work.WorkId&&e.EventType=="VERIFY"&&e.OperationKey==pass.OperationKey,ct));
-        Assert.Equal(1,await db.WorkEvents.CountAsync(e=>e.WorkId==incident.WorkId&&e.EventType=="ROOM_ISSUE_INSPECTION_PASSED",ct));
+        Assert.Equal(1,await db.WorkEvents.CountAsync(e=>e.WorkId==incident.WorkId&&e.EventType==(historical?"ROOM_ISSUE_INSPECTION_PASSED":"ROOM_ISSUE_REPAIR_APPROVED"),ct));
         Assert.True(await db.AuditLogs.AnyAsync(a=>a.EntityType=="Work"&&a.EntityKey==work.WorkId.ToString()
-            &&a.OperationKey==pass.OperationKey&&a.Action=="VERIFY"&&a.ActorUserId==inspector.User,ct));
+            &&a.OperationKey==pass.OperationKey&&a.Action=="VERIFY"&&a.ActorUserId==reviewer,ct));
         Assert.True(await db.RequestWorkflows.AnyAsync(f=>f.WorkId==work.WorkId&&f.Status=="COMPLETED"&&f.QueueRoleId==null,ct));
         Assert.False(await CanReconcile());
         if(separateAsset){

@@ -15,7 +15,7 @@ public sealed partial class WorkService
     private sealed record ReportPreview(ReportLine[]? Lines);
     private sealed record ReportAnswer(long ItemId,decimal Actual,bool Checked,decimal? RecoveredDirty,decimal? RecoveredDamaged);
     private sealed record ReportMaterials(ReportPreview? Preview,ReportAnswer[]? Answers);
-    private sealed record ReportContent(long[]? AttachmentIds,long? AssignmentId,long? UserId,long? RoomId,ReportMaterials? Materials);
+    private sealed record ReportContent(long[]? AttachmentIds,long? AssignmentId,long? UserId,long? RoomId,ReportMaterials? Materials,long[]? FailedAssetIds=null);
 
     private async Task<object?> LatestCompletionReport(long id,CancellationToken ct)
     {

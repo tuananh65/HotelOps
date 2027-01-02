@@ -171,13 +171,13 @@ try {
         await page.getByRole("button", { name: /^Phòng 101 / }).click();
         await expect(page.getByRole("dialog")).toBeVisible();
         await expect(
-          page.getByRole("link", { name: "Báo sự cố", exact: true }),
+          page.getByRole("dialog").getByRole("button", { name: "Báo sự cố", exact: true }),
         ).toHaveCount(0);
         working = true;
         await page.reload();
         await page.getByRole("button", { name: /^Phòng 101 / }).click();
         await expect(
-          page.getByRole("link", { name: "Báo sự cố", exact: true }),
+          page.getByRole("dialog").getByRole("button", { name: "Báo sự cố", exact: true }),
         ).toBeVisible();
         working = false;
         await page.goto(origin + "/#room-issues?room=1&create=1");

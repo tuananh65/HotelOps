@@ -1,3 +1,4 @@
+using HotelOps.Api.Compact.Contracts;
 using HotelOps.Api.Compact.Entities;
 using HotelOps.Api.Compact.Infrastructure;
 using HotelOps.Api.Compact.Services;
@@ -23,6 +24,25 @@ public sealed class SupplyMathTests
     [InlineData(2,0)]
     [InlineData(-1,1)]
     public void InvalidCapacityOrRateIsRejected(int capacity,int rate)=>Assert.Throws<ApiException>(()=>SupplyMath.Required(capacity,rate));
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("12", true)]
+    [InlineData("0.0001", false)]
+    [InlineData("1.5", false)]
+    [InlineData("-1", false)]
+    public void EnteredQuantitiesAreWhole(string quantity, bool valid)
+    {
+        var line = new SupplyIssueQuantity(1, decimal.Parse(quantity, System.Globalization.CultureInfo.InvariantCulture));
+        var rule = typeof(SupplyIssueQuantity).GetConstructors().Single(c => c.GetParameters().Length == 2)
+            .GetParameters()[1].GetCustomAttributes(typeof(WholeNumberAttribute), false).Cast<WholeNumberAttribute>().Single();
+        Assert.Equal(valid, rule.IsValid(line.Quantity));
+    }
+    [Fact] public void OnlyAnOldFractionMayBeClearedInFull()
+    {
+        SupplyMath.RequireWhole(3, 4.25m);
+        SupplyMath.RequireWhole(0.79m, 0.79m);
+        Assert.Equal("INTEGER_QUANTITY_REQUIRED", Assert.Throws<ApiException>(() => SupplyMath.RequireWhole(0.5m, 0.79m)).Code);
+    }
     [Fact] public void QuantitiesRespectDatabasePrecision()
     {
         Assert.True(SupplyMath.ValidQuantity(0.0001m));

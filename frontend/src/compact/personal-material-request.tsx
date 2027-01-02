@@ -5,7 +5,7 @@ import { useAuth } from "./auth";
 import { AlertPopup } from "./alert-popup";
 import { Badge, Dialog, Empty, State, useQuery } from "./ui";
 import { categoryLabels } from "./inventory-categories";
-import { documentNumber, initialIssueLabel } from "./inventory-document-model";
+import { documentNumber, materialStatusLabel } from "./inventory-document-model";
 import { materialRequestFormOpened } from "./shift-reminders";
 import "./personal-material-request.css";
 
@@ -79,7 +79,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
       <section aria-label="Kết quả gửi yêu cầu" role="status">
         {results.map(g => <p key={g.purpose}>
           {initial && results.length === 1 ? "Vật tư đầu ca" : purposes[g.purpose]} · <strong>{g.documentId ? documentNumber(g) : `#${g.id}`}</strong>{" "}
-          <Badge value={g.status || (g.documentId ? "PENDING_APPROVAL" : "SUBMITTED")} text={initialIssueLabel(g.status, initial)} />{" "}
+          <Badge value={g.status || (g.documentId ? "PENDING_APPROVAL" : "SUBMITTED")} text={materialStatusLabel(g.status, { initial }, true)} />{" "}
           {g.documentId && <a onClick={finish} href={`#documents?kind=MATERIAL_REQUEST&id=${g.documentId}`}>Xem phiếu</a>}
         </p>)}
       </section>
@@ -119,8 +119,8 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
           event.preventDefault();
           if (locked.current || !canSubmit) return;
           const requested = initial ? required.map(i => ({ itemId: i.itemId, quantity: i.quantity })) : chosen.map(i => ({ itemId: i.itemId, quantity: Number(quantities[i.itemId] ?? "1") }));
-          if (!payload.current && (!requested.length || requested.some(i => !Number.isFinite(i.quantity) || i.quantity <= 0))) {
-            setError("Chọn ít nhất một vật tư và nhập số lượng lớn hơn 0."); return;
+          if (!payload.current && (!requested.length || requested.some(i => !Number.isInteger(i.quantity) || i.quantity <= 0))) {
+            setError("Chọn ít nhất một vật tư và nhập số lượng nguyên lớn hơn 0."); return;
           }
           payload.current ??= { branchId: options.data.branchId, warehouseId: options.data.warehouseId, items: requested,
             reason: initial ? "Yêu cầu cấp vật tư phục vụ công việc buồng phòng đầu ca." : reason,
@@ -146,7 +146,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
           } finally { locked.current = false; setPending(false); }
         }}>
           {initial ? <>
-            {kit?.pendingDocumentId && <p role="status">Yêu cầu đầu ca #{kit.pendingDocumentId}: <Badge value={kit.pendingStatus} text={initialIssueLabel(kit.pendingStatus, true)}/></p>}
+            {kit?.pendingDocumentId && <p role="status">Yêu cầu đầu ca #{kit.pendingDocumentId}: <Badge value={kit.pendingStatus} text={materialStatusLabel(kit.pendingStatus, { initial: true }, true)}/></p>}
             {required.length > 0 && <table className="initial-kit" aria-label="Vật tư cần cấp đầu ca">
               <thead><tr>
                 <th scope="col">Tên vật tư</th><th scope="col">Loại vật tư</th>
@@ -188,7 +188,7 @@ export default function PersonalMaterialRequest({ initial, close, saved }: {
                 setSelected(old => ({ ...old, ...Object.fromEntries(selectable.map(i => [i.itemId, checked])) }));
               }}/></th></tr></thead><tbody>
               {lines.map(i => <tr key={i.itemId}><td>{i.name}{i.blockedReason && <small role="status">{i.blockedReason}</small>}</td><td>{i.unit}</td><td>
-                <input aria-label={`Số lượng ${i.name}`} type="number" min={i.classification === "REUSABLE" ? 1 : 0.0001} step={i.classification === "REUSABLE" ? 1 : 0.0001}
+                <input aria-label={`Số lượng ${i.name}`} type="number" min={1} step={1}
                   required={!!selected[i.itemId]} disabled={!selected[i.itemId] || i.selectable === false || i.categoryCode === "MAINTENANCE"} value={quantities[i.itemId] ?? "1"} onChange={e => setQuantities(old => ({ ...old, [i.itemId]: e.target.value }))}/>
                 {i.selectable !== false && stockHint(i, selected[i.itemId] ? Number(quantities[i.itemId] ?? 1) : 0)}
               </td><td><input type="checkbox" aria-label={`Chọn ${i.name}`} disabled={i.selectable === false || i.categoryCode === "MAINTENANCE"} checked={!!selected[i.itemId]} onChange={e => setSelected(old => ({ ...old, [i.itemId]: e.target.checked }))}/></td></tr>)}

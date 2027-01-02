@@ -27,7 +27,6 @@ import {
   Truck,
   History,
   PackageSearch,
-  HardDrive,
   TriangleAlert,
 } from "lucide-react";
 import { Auth, useAuth } from "./auth";
@@ -57,8 +56,10 @@ const Workday = lazy(() => import("./workday")),
   Catalog = lazy(() => import("./catalog")),
   Stock = lazy(() => import("./stock"));
 const PersonalOverview = lazy(() => import("./personal-overview"));
+const MaterialRequestHistory = lazy(() => import("./material-request-history"));
 const HousekeepingPersonal = lazy(() => import("./housekeeping-personal"));
 const RoomIssues = lazy(() => import("./room-issues"));
+const HousekeepingIssues = lazy(() => import("./housekeeping-issues"));
 const MaintenanceWorkspace = lazy(() => import("./maintenance-workspace"));
 const InventoryDashboard = lazy(() => import("./inventory-dashboard"));
 const InventoryDocuments = lazy(() => import("./inventory-documents"));
@@ -260,22 +261,10 @@ function Shell() {
                 show: can("MAINTENANCE_VIEW"),
               },
               {
-                id: "assets",
-                name: "Tài sản & Thiết bị",
-                icon: HardDrive,
-                show: can("ASSET_VIEW"),
-              },
-              {
                 id: "history",
                 name: "Lịch sử sửa chữa",
                 icon: History,
                 show: can("MAINTENANCE_VIEW"),
-              },
-              {
-                id: "requests",
-                name: "Yêu cầu nội bộ",
-                icon: Inbox,
-                show: can("IR_VIEW"),
               },
               {
                 id: "workday",
@@ -573,7 +562,10 @@ function Shell() {
       (n.id !== "workday" || can("SHIFT_MANAGE", false)) &&
       (n.id !== "configuration" || !maintenanceSupervisor),
   );
-  if (personalMaterials) nav.push({ id: "my-materials", name: "Vật tư của tôi", icon: Package, show: true });
+  if (personalMaterials) nav.push(
+    { id: "my-materials", name: "Vật tư của tôi", icon: Package, show: true },
+    { id: "request-history", name: "Lịch sử yêu cầu", icon: History, show: true },
+  );
   if (
     !maintenanceSupervisor &&
     can("CHECKLIST_MANAGE", false) &&
@@ -605,8 +597,7 @@ function Shell() {
     });
   if (
     (canReviewTransfers && !nav.some(item => item.id === "requests")) ||
-    ((housekeepingSupervisor || storekeeper) &&
-      (can("IR_VIEW") || (housekeepingSupervisor && can("CLEANING_ASSIGN")) || (storekeeper && can("MR_VIEW", false))))
+    (storekeeper && (can("IR_VIEW") || can("MR_VIEW", false)))
   )
     nav.push({
       id: "requests",
@@ -642,7 +633,12 @@ function Shell() {
     requestedPage = "stocktaking";
   if (maintenanceSupervisor && ["room-issues", "in-progress"].includes(page))
     requestedPage = "work";
-  if (maintenanceStaff && page === "assets") requestedPage = "work";
+  // These roles work from their issue lists; links to one specific request still open it.
+  const plainRequests = page === "requests" && ![...params.keys()].length;
+  if (maintenanceSupervisor && plainRequests) requestedPage = "work";
+  if (housekeepingSupervisor && (plainRequests || (page === "work" && kind === "INCIDENT")))
+    requestedPage = "room-issues";
+  if ((maintenanceStaff || maintenanceSupervisor) && page === "assets") requestedPage = "work";
   if (
     operationsManager &&
     ["supply-config", "internal-settings"].includes(page)
@@ -971,7 +967,7 @@ function Shell() {
                   </div>
                 )}
                 {active === "room-issues" ? (
-                  <RoomIssues />
+                  housekeepingSupervisor && can("INCIDENT_VIEW", false) ? <HousekeepingIssues key={route} /> : <RoomIssues />
                 ) : ownerOnly ? (
                   <OwnerWorkspace page={active} scope={ownerScope} />
                 ) : active === "requests" ? (
@@ -1013,6 +1009,8 @@ function Shell() {
                   <CleaningPersonal historyPage />
                 ) : active === "my-materials" && personalMaterials ? (
                   <><PageTitle><h1>Vật tư của tôi</h1></PageTitle><PersonalMaterials key={branch} /></>
+                ) : active === "request-history" && personalMaterials ? (
+                  <MaterialRequestHistory key={branch} />
                 ) : active === "dashboard" && housekeepingStaff ? (
                   <HousekeepingPersonal />
                 ) : active === "dashboard" && storekeeper ? (
@@ -1084,7 +1082,7 @@ function Shell() {
                     historyTitle={operationsManager}
                   />
                 ) : active === "assets" ? (
-                  <Assets maintenance={maintenanceSupervisor} />
+                  <Assets />
                 ) : active === "users" ? (
                   <Admin />
                 ) : (

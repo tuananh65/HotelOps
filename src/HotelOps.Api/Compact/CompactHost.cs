@@ -56,6 +56,12 @@ public static class CompactHost
         builder.Services.AddHostedService<ShiftExpiryWorker>();
         builder.Services.AddScoped<HotelOps.Api.Compact.Controllers.WorkspaceService>();
         builder.Services.AddHostedService<OperationsWorker>();
+        // Booking Simulator integration: HotelOps calls out, the simulator never calls in. Idle unless BookingSync:* is set.
+        builder.Services.AddScoped<IBookingSyncService,BookingSyncService>();
+        // Not followed on redirect: the sync key must never travel to another address.
+        builder.Services.AddHttpClient(BookingSyncWorker.ClientName,client=>client.Timeout=TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false});
+        builder.Services.AddHostedService<BookingSyncWorker>();
         builder.Services.AddAuthentication(SessionAuthentication.SchemeName)
             .AddScheme<AuthenticationSchemeOptions,SessionAuthentication>(SessionAuthentication.SchemeName,_=>{})
             .AddScheme<AuthenticationSchemeOptions,PmsApiKeyAuthentication>(PmsApiKeyAuthentication.SchemeName,_=>{});

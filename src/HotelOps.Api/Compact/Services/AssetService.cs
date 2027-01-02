@@ -54,11 +54,12 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
                 &&(r.RevokedAt==null||r.RevokedAt>e.OccurredAt)&&(r.ExpiresAt==null||r.ExpiresAt>e.OccurredAt))
                 .Select(r=>r.Name).Distinct().ToArray()}));
         var report=a.RoomId!=null?await workService.ActiveDamageReportId(a,ct):null;
+        var merged=await workService.MergedIssueIds(a.BranchId,id,ct);
         return new{asset=Output.Record(a),hasDamageReport=report!=null,damageReportId=incidents?report:null,
             location=await db.Locations.AsNoTracking().Where(l=>l.LocationId==a.LocationId&&l.BranchId==a.BranchId).Select(l=>l.Name).SingleOrDefaultAsync(ct),
             room=await db.Rooms.AsNoTracking().Where(r=>r.RoomId==a.RoomId&&r.BranchId==a.BranchId).Select(r=>r.Code).SingleOrDefaultAsync(ct),
-            work=await db.WorkItems.AsNoTracking().Where(w=>(w.AssetId==id||db.AssetEvents.Any(e=>e.AssetId==id&&e.SourceWorkId==w.WorkId&&e.EventType=="REPLACEMENT_OUT"))&&w.BranchId==a.BranchId&&((maintenance&&w.Kind=="MAINTENANCE")||(incidents&&w.Kind=="INCIDENT"))).OrderByDescending(w=>w.WorkId).Take(100)
-                .Select(w=>new{w.WorkId,w.Kind,w.Title,w.Status,w.Result,w.CompletedAt,w.VerifiedAt,assetRelationship=w.AssetId==id?"CURRENT":"REPLACED",
+            work=await db.WorkItems.AsNoTracking().Where(w=>(w.AssetId==id||merged.Contains(w.WorkId)||w.ParentWorkId!=null&&merged.Contains(w.ParentWorkId.Value)||db.AssetEvents.Any(e=>e.AssetId==id&&e.SourceWorkId==w.WorkId&&e.EventType=="REPLACEMENT_OUT"))&&w.BranchId==a.BranchId&&((maintenance&&w.Kind=="MAINTENANCE")||(incidents&&w.Kind=="INCIDENT"))).OrderByDescending(w=>w.WorkId).Take(100)
+                .Select(w=>new{w.WorkId,w.Kind,w.Title,w.Status,w.Result,w.CompletedAt,w.VerifiedAt,assetRelationship=w.AssetId==id||merged.Contains(w.WorkId)||w.ParentWorkId!=null&&merged.Contains(w.ParentWorkId.Value)?"CURRENT":"REPLACED",
                     roomIssueId=incidents&&db.WorkEvents.Any(e=>e.WorkId==(w.ParentWorkId??w.WorkId)&&(e.EventType=="ROOM_ISSUE_REPORTED"||e.EventType=="LEGACY_ROOM_ISSUE_RECOVERED"))
                         ?(long?)(w.ParentWorkId??w.WorkId):null}).ToArrayAsync(ct),
             plans=await db.WorkTemplates.AsNoTracking().Where(t=>pm&&t.AssetId==id&&t.BranchId==a.BranchId&&t.Kind=="MAINTENANCE").Select(t=>new{t.WorkTemplateId,t.Title,t.NextDueAt,t.IsActive}).ToArrayAsync(ct),
@@ -120,7 +121,8 @@ public sealed partial class AssetService(HotelOpsCompactDbContext db,Access acce
             Output.Require(offer?.HandoverStatus=="PENDING"&&offer.ToUserId==actor.Id,"HANDOVER_RECIPIENT_REQUIRED",403);e.HandoverStatus=action=="accept"?"ACCEPTED":"REJECTED";e.ToUserId=actor.Id;
             if(action=="accept"){a.CustodianUserId=actor.Id;e.AcceptedAt=e.OccurredAt;}
         }else if(action=="retire"){
-            Output.Require(!await db.WorkItems.AnyAsync(x=>x.AssetId==id&&!WorkRules.Terminal.Contains(x.Status),ct),"ASSET_HAS_OPEN_WORK");a.IsActive=false;a.RetiredAt=e.OccurredAt;a.RetirementReason=r.Reason;
+            Output.Require(!await db.WorkItems.AnyAsync(x=>x.AssetId==id&&!WorkRules.Terminal.Contains(x.Status),ct)
+                &&(a.RoomId==null||await workService.ActiveDamageReportId(a,ct)==null),"ASSET_HAS_OPEN_WORK");a.IsActive=false;a.RetiredAt=e.OccurredAt;a.RetirementReason=r.Reason;
         }else throw new ApiException(400,"UNKNOWN_ACTION");
         e.ToLocationId=a.LocationId;e.ToRoomId=a.RoomId;e.NewCondition=a.ConditionCode;db.AssetEvents.Add(e);db.Entry(a).Property(x=>x.Name).IsModified=true;
         audit.Add("Asset",id,e.EventType,a.BranchId,after:r,key:r.OperationKey);await db.SaveChangesAsync(ct);return (object)Output.Record(a);

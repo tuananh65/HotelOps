@@ -23,7 +23,11 @@ export function usePagedRows(path: string | null, revision = 0) {
       set({ path, loading: false });
       return;
     }
-    set({ path, loading: true });
+    set((previous) => ({
+      path,
+      data: previous.path === path ? previous.data : undefined,
+      loading: true,
+    }));
     void (async () => {
       const rows: Row[] = [];
       let page = 1;

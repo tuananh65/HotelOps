@@ -7,11 +7,12 @@ public sealed record PageDto<T>(IReadOnlyList<T> Items, int Total, int Page, int
 public sealed record ResourceDto(string Type, IReadOnlyDictionary<string, object?> Fields);
 public record VersionRequest([Required] string RowVersion);
 public record ActionRequest([Required] string RowVersion, Guid OperationKey, string? Reason = null,
-    long? UserId = null, long? RelatedId = null, decimal? Progress = null, DateTime? DueAt = null,
+    long? UserId = null, long? RelatedId = null, [WholeNumber] decimal? Progress = null, DateTime? DueAt = null,
     IReadOnlyList<ApprovedLineRequest>? ApprovedLines = null, long? PriorityId = null, long? SeverityId = null, long? CategoryId = null,
     [Range(10,30)] int? DurationMinutes = null, IReadOnlyList<long>? AttachmentIds = null, bool IsCrossFloorSupport = false,
-    CleaningMaterialSubmission? MaterialReport = null);
-public sealed record ApprovedLineRequest(long LineId, decimal Quantity);
+    CleaningMaterialSubmission? MaterialReport = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<long>? AssetIds = null);
+public sealed record ApprovedLineRequest(long LineId, [WholeNumber] decimal Quantity);
 public sealed record CreateWorkRequest(long BranchId, [Required] string Kind,
     [Required(ErrorMessage="Vui lòng nhập tiêu đề."),StringLength(250,ErrorMessage="Tiêu đề không được vượt quá 250 ký tự.")] string Title, string? Description,
     long? DepartmentId, long? RoomId, long? LocationId, long? AssetId, long? ParentWorkId,
@@ -40,7 +41,15 @@ public sealed record CreateDocumentRequest(long BranchId, [Required] string Kind
     long? SourceWorkId, string? SupplierName, string? Reason, DateOnly? ExpectedOn, Guid? OperationKey = null,
     long? DestinationBranchId = null, long? ReceivingRoomId = null);
 public sealed record DocumentLineRequest(string RowVersion, long ItemId, long UnitId,
-    decimal Quantity, decimal? UnitCost, long? SourceLineId, decimal? CountedQty = null, DateOnly? ExpiresOn = null);
+    decimal Quantity, [WholeNumber] decimal? UnitCost, long? SourceLineId, [WholeNumber] decimal? CountedQty = null, DateOnly? ExpiresOn = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    {
+        // A count carries the saved system quantity along, which may still hold an old fraction.
+        if (CountedQty == null && decimal.Truncate(Quantity) != Quantity)
+            yield return new ValidationResult("Chỉ nhập số nguyên, không âm.", [nameof(Quantity)]);
+    }
+}
 public sealed record DeriveDocumentRequest(string RowVersion, Guid OperationKey, string Kind,
     long? WarehouseId, string? Reason, IReadOnlyList<DerivedLineRequest> Lines);
 public sealed record DerivedLineRequest(long LineId, decimal Quantity, DateOnly? ExpiresOn = null);
@@ -52,5 +61,5 @@ public sealed record TemplateRequest(long BranchId, [StringLength(60)] string Co
     long? RoomId,long? AssetId,long? ChecklistTemplateId,string? Frequency,int? FrequencyInterval,DateTime? NextDueAt);
 public sealed record ChecklistCreateRequest(long BranchId,string Code,string Name,string Kind,
     IReadOnlyList<ChecklistDefinitionItem> Items);
-public sealed record ChecklistDefinitionItem(string Description,bool IsRequired,decimal Weight);
+public sealed record ChecklistDefinitionItem(string Description,bool IsRequired,[WholeNumber] decimal Weight);
 public sealed record UpdateTemplateRequest(string RowVersion,TemplateRequest Plan);

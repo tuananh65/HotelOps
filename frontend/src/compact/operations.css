@@ -33,20 +33,10 @@
   height: 10px;
   border-radius: 2px;
 }
-.asset-group-heading th {
-  text-align: left;
-  background: #f1f5f9;
-}
 .operations-task-statistics {
   min-width: 0;
   margin-block: 12px;
 }
 .operations-task-statistics .hint {
   overflow-wrap: anywhere;
-}
-.operations-settings-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
 }

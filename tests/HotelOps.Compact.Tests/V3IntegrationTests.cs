@@ -370,13 +370,17 @@ public sealed partial class V3IntegrationTests
         var result = JsonSerializer.SerializeToElement(await f.Work.CreateRoomIssueBatch(batch, Ct));
         Assert.Equal(result.GetRawText(), JsonSerializer.SerializeToElement(await f.Work.CreateRoomIssueBatch(batch, Ct)).GetRawText());
         var ids = result.GetProperty("WorkIds").EnumerateArray().Select(x => x.GetInt64()).Append(id).ToArray();
-        Assert.Equal(3, ids.Distinct().Count());
-        Assert.Contains(reusable.Name + " × 2", (await f.Db.WorkItems.SingleAsync(w => w.WorkId == ids[0], Ct)).Title);
-        Assert.Equal(3, await f.Db.RequestWorkflows.CountAsync(w => ids.Contains(w.WorkId) && w.Status == "PENDING_SUPERVISOR", Ct));
+        // The two items of one report share a ticket.
+        Assert.Equal(2, ids.Distinct().Count());
+        var batched = await f.Db.WorkItems.SingleAsync(w => w.WorkId == ids[0], Ct);
+        Assert.StartsWith("Sự cố kỹ thuật · Phòng ", batched.Title);
+        Assert.Contains(reusable.Name + " × 2", batched.Description);
+        Assert.Contains(disposable.Name + " × 1", batched.Description);
+        Assert.Equal(2, await f.Db.RequestWorkflows.CountAsync(w => ids.Contains(w.WorkId) && w.Status == "PENDING_SUPERVISOR", Ct));
         var snapshots = await f.Db.WorkEvents.Where(e => ids.Contains(e.WorkId) && e.EventType == "ROOM_ISSUE_REPORTED")
             .Select(e => e.SnapshotJson).ToArrayAsync(Ct);
-        Assert.Equal(3, snapshots.Length);
-        Assert.Contains(snapshots, json => json!.Contains("\"Quantity\":3"));
+        Assert.Equal(2, snapshots.Length);
+        Assert.All(snapshots, json => Assert.Contains("\"Quantity\":3", json));
         foreach (var snapshot in snapshots)
         {
             using var data = JsonDocument.Parse(snapshot!);
@@ -386,6 +390,84 @@ public sealed partial class V3IntegrationTests
         }
         Assert.Equal(stock, await f.Db.StockMovements.CountAsync(Ct));
         Assert.Equal(custody, await f.Db.ReusableMovements.CountAsync(Ct));
+    }
+
+    [V3DatabaseFact]
+    public async Task ReceptionReportsRouteSparesAndGeneralIssuesToHousekeepingAndAssetsToMaintenance()
+    {
+        await using var f = await Open();
+        await ResumedAttendance(f, "RECEPTION");
+        var room = await f.Db.Rooms.FirstAsync(r => r.BranchId == f.Branch && r.IsActive, Ct);
+        var types = await f.Db.ReferenceValues.Where(r => r.Kind == "WORK_CATEGORY" && r.IsActive
+            && r.Code.StartsWith("ROOM_ISSUE_" + f.Branch + "_")).ToArrayAsync(Ct);
+        var missing = types.First(t => t.Code.EndsWith("_MISSING"));
+        var broken = types.First(t => t.Code.EndsWith("_BROKEN"));
+        var objects = JsonSerializer.SerializeToElement(await f.Work.RoomIssueObjects(f.Branch, room.RoomId, Ct), JsonSerializerOptions.Web);
+        var itemId = objects.GetProperty("roomSpareItems").EnumerateArray().First().GetProperty("itemId").GetInt64();
+        var stock = await f.Db.StockMovements.CountAsync(Ct);
+        var request = new RoomIssueCreateRequest(f.Branch, room.RoomId, missing.ReferenceId, null, itemId,
+            Convert.ToBase64String(room.RowVersion), Guid.NewGuid(), null, 2, GeneralIssue: true);
+        var custody = await Assert.ThrowsAsync<ApiException>(() => f.Work.CreateRoomIssue(request with { GeneralIssue = false }, Ct));
+        Assert.Equal("RECEPTION_DAMAGE_REPORT_ONLY", custody.Code);
+        var damaged = await Assert.ThrowsAsync<ApiException>(() => f.Work.CreateRoomIssue(request with { TypeId = broken.ReferenceId }, Ct));
+        Assert.Equal("ROOM_REPORTER_REQUIRED", damaged.Code);
+
+        var result = (ResourceDto)await f.Work.CreateRoomIssue(request, Ct);
+        var id = Convert.ToInt64(result.Fields["workId"]);
+        var title = (await f.Db.WorkItems.SingleAsync(w => w.WorkId == id, Ct)).Title;
+        Assert.StartsWith("Sự cố tài sản · ", title);
+        Assert.DoesNotContain(" × 2", title);
+        Task<string> Status(long workId) => f.Db.RequestWorkflows.Where(w => w.WorkId == workId).Select(w => w.Status).SingleAsync(Ct);
+        Assert.Equal("PENDING_SUPERVISOR", await Status(id));
+        var other = (ResourceDto)await f.Work.CreateRoomIssue(new(f.Branch, room.RoomId, broken.ReferenceId, null, null,
+            Convert.ToBase64String(room.RowVersion), Guid.NewGuid(), "Phòng có mùi lạ", GeneralIssue: true), Ct);
+        Assert.Equal("PENDING_SUPERVISOR", await Status(Convert.ToInt64(other.Fields["workId"])));
+        var assetId = await f.Db.Assets.Where(a => a.RoomId == room.RoomId && a.IsActive && a.RetiredAt == null).Select(a => a.AssetId).FirstAsync(Ct);
+        var technical = (ResourceDto)await f.Work.CreateRoomIssue(new(f.Branch, room.RoomId, broken.ReferenceId, assetId, null,
+            Convert.ToBase64String(room.RowVersion), Guid.NewGuid(), null), Ct);
+        Assert.Equal("PENDING_MAINTENANCE_SUPERVISOR", await Status(Convert.ToInt64(technical.Fields["workId"])));
+        Assert.Equal(stock, await f.Db.StockMovements.CountAsync(Ct));
+    }
+
+    [V3DatabaseFact]
+    public async Task SupervisorAssignsHousekeeperWhoFixesReportedSpareThenSupervisorCloses()
+    {
+        await using var f = await Open();
+        await ResumedAttendance(f, "RECEPTION");
+        var room = await f.Db.Rooms.FirstAsync(r => r.BranchId == f.Branch && r.IsActive, Ct);
+        var missing = await f.Db.ReferenceValues.FirstAsync(r => r.Kind == "WORK_CATEGORY" && r.IsActive
+            && r.Code.StartsWith("ROOM_ISSUE_" + f.Branch + "_") && r.Code.EndsWith("_MISSING"), Ct);
+        var objects = JsonSerializer.SerializeToElement(await f.Work.RoomIssueObjects(f.Branch, room.RoomId, Ct), JsonSerializerOptions.Web);
+        var itemId = objects.GetProperty("roomSpareItems").EnumerateArray().First().GetProperty("itemId").GetInt64();
+        var severity = await f.Db.ReferenceValues.FirstAsync(r => r.Kind == "SEVERITY" && r.IsActive, Ct);
+        var reported = (ResourceDto)await f.Work.CreateRoomIssue(new(f.Branch, room.RoomId, missing.ReferenceId, null, itemId,
+            Convert.ToBase64String(room.RowVersion), Guid.NewGuid(), null, 1, SeverityId: severity.ReferenceId, GeneralIssue: true), Ct);
+        var id = Convert.ToInt64(reported.Fields["workId"]);
+        async Task Act(string command, long? user = null, DateTimeOffset? due = null, string? note = null)
+        {
+            var work = await f.Db.WorkItems.SingleAsync(w => w.WorkId == id, Ct);
+            await f.Db.Entry(room).ReloadAsync(Ct);
+            await f.Work.ActRoomIssue(id, command, new(Convert.ToBase64String(work.RowVersion), Guid.NewGuid(), note, user,
+                RoomRowVersion: Convert.ToBase64String(room.RowVersion), DueAt: due), Ct);
+        }
+
+        await ResumedAttendance(f, "HK_STAFF");
+        var staff = f.Actor.Id;
+        await ResumedAttendance(f, "HOUSEKEEPING_SUPERVISOR");
+        var waiting = JsonSerializer.SerializeToElement(await f.Work.HousekeepingInbox(f.Branch, "waiting", 1, null, Ct), JsonSerializerOptions.Web);
+        Assert.Equal(severity.Code, waiting.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("workId").GetInt64() == id).GetProperty("severityCode").GetString());
+        await Act("assign-housekeeping", staff, DateTimeOffset.UtcNow.AddMinutes(30));
+        Assert.Equal("ACCEPTED", (await f.Db.RequestWorkflows.SingleAsync(w => w.WorkId == id, Ct)).Status);
+        var early = await Assert.ThrowsAsync<ApiException>(() => Act("housekeeping-pass"));
+        Assert.Equal("ROOM_ISSUE_WRONG_STAGE", early.Code);
+
+        await f.Login("HK_STAFF");
+        await Act("complete-housekeeping", note: "Đã bổ sung");
+        await f.Login("HOUSEKEEPING_SUPERVISOR");
+        await Act("housekeeping-pass");
+        Assert.Equal("CLOSED", (await f.Db.WorkItems.SingleAsync(w => w.WorkId == id, Ct)).Status);
+        Assert.Equal("COMPLETED", (await f.Db.WorkAssignments.SingleAsync(a => a.WorkId == id, Ct)).AssignmentStatus);
+        Assert.False(await f.Db.RoomBlocks.AnyAsync(b => b.SourceWorkId == id && b.ReleasedAt == null, Ct));
     }
 
     [V3DatabaseFact]

@@ -197,7 +197,7 @@ test(
             pendingReconciliations: state.pendingReconciliations ?? [],
           };
         else if (path === "supplies/returns") {
-          json = [{ returnId: 101, itemName: "Khăn tắm", employee: "Mai", quantity: 3,
+          json = [{ returnId: 101, createdAt: "2026-12-14T02:00:00Z", userId: 12, itemName: "Khăn tắm", employee: "Mai", quantity: 3,
             confirmed: state.counted || 0, condition: "GOOD", reason: "Trả cuối ca", canConfirm: true }];
         }
         else if (path === "supplies/returns/101/confirm") {
@@ -418,9 +418,8 @@ test(
               name: "Xác nhận kết thúc ca",
               exact: true,
             });
-            await expect(ending).toContainText(
-              "Thủ kho sẽ đếm và xác nhận",
-            );
+            await expect(ending.getByRole("cell")).toHaveText(["Dung dịch vệ sinh", "4"]);
+            await expect(ending).not.toContainText("Yêu cầu bổ sung chưa cấp");
             await ending
               .getByRole("button", { name: "Xác nhận", exact: true })
               .click();
@@ -428,7 +427,8 @@ test(
             const pendingSoap = pending.getByRole("row").filter({ hasText: "Dung dịch vệ sinh" });
             await expect(pendingSoap.getByRole("cell").last()).toHaveText("4");
             await expect(pending.getByText("Cây lau sàn")).toBeVisible();
-            await expect(holdings.getByRole("button")).toHaveText(["Tải lại số dư"]);
+            // The success popup closes itself after 5 seconds.
+            await expect(holdings.getByRole("button")).toHaveText(["Tải lại số dư"], { timeout: 8000 });
             await expect(pending.getByRole("row")).toHaveCount(4);
             assert.deepEqual(calls.filter(call => call.path === "supplies/allocations").at(-1).query,
               { branchId: "1", userId: "11", assignmentId: "501" });
@@ -461,20 +461,34 @@ test(
         const f = await open("keeper");
         try {
           const { page, state } = f;
-          await page.getByText("Nhận trả vật tư từ nhân viên", { exact: true }).click();
-          const row = page.getByRole("row").filter({ hasText: "Khăn tắm" });
-          await expect(row).toContainText("Mai");
+          await expect(page.getByText("Nhận trả vật tư từ nhân viên")).toHaveCount(0);
+          const codes = page.locator('td[data-label="Mã chứng từ"]');
+          await expect(codes).toHaveText(["TV-101", "MR-51"]);
+          const row = page.getByRole("row").filter({ hasText: "TV-101" });
+          await expect(row.locator("td")).toHaveText(["TV-101", "Trả vật tư", "Mai", "Trả cuối ca · Khăn tắm (3)",
+            "Chờ nhận trả", /2026/, "Chi tiết"]);
+          await page.getByRole("button", { name: "Bộ lọc" }).click();
+          await page.getByRole("combobox", { name: "Trạng thái" }).selectOption("RETURN_PENDING");
+          await expect(codes).toHaveText(["TV-101"]);
+          await page.getByRole("combobox", { name: "Trạng thái" }).selectOption("");
+          await page.getByLabel("Tìm chứng từ").fill("khan tam");
+          await expect(row).toHaveCount(1);
+          await page.getByLabel("Tìm chứng từ").fill("");
+          await row.getByRole("button", { name: "Chi tiết" }).click();
+          const ticket = page.getByRole("dialog", { name: "Trả vật tư TV-101" });
           for (const quantity of [2, 1]) {
-            await row.getByRole("button", { name: "Xác nhận nhận trả" }).click();
-            const dialog = page.getByRole("dialog");
+            await ticket.getByRole("button", { name: "Xác nhận nhận trả" }).click();
+            const dialog = page.getByRole("dialog", { name: "Nhận trả vật tư", exact: true });
             const input = dialog.getByRole("spinbutton");
             await expect(input).toHaveAttribute("max", String(3 - (state.counted || 0)));
             await input.fill(String(quantity));
+            await dialog.getByRole("checkbox").check();
             await dialog.getByRole("button", { name: "Xác nhận", exact: true }).click();
             await expect(dialog).toHaveCount(0);
-            await expect(row).toContainText(quantity === 2 ? "Chờ đếm · còn 1" : "Đã nhận đủ");
+            await expect(row).toContainText(quantity === 2 ? "Đã nhận một phần" : "Đã nhận đủ");
+            await expect(ticket.locator('td[data-label="Còn lại"]')).toHaveText(quantity === 2 ? "1" : "0");
           }
-          await expect(row.getByRole("button")).toHaveCount(0);
+          await expect(ticket.getByRole("button", { name: "Xác nhận nhận trả" })).toHaveCount(0);
           assert.equal(state.counted, 3);
           clean(f);
         } finally {
@@ -488,7 +502,7 @@ test(
             const f = await open(view);
             try {
               const { page, state, calls } = f;
-              await page
+              await page.getByRole("row").filter({ hasText: "MR-51" })
                 .getByRole("button", { name: "Chi tiết", exact: true })
                 .click();
               await expect(

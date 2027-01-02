@@ -198,7 +198,7 @@ try {
       .getByRole("button", { name: /Đóng/ })
       .click();
     await page
-      .getByRole("button", { name: "Tiếp nhận / xem", exact: true })
+      .getByRole("button", { name: "Tiếp nhận", exact: true })
       .click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page

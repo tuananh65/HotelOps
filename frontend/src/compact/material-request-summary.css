@@ -1,0 +1,14 @@
+@media (min-width: 761px) {
+  .material-requests th:first-child {
+    width: 9%;
+  }
+  .material-requests th:nth-child(4) {
+    width: 25%;
+  }
+  .material-requests th:last-child {
+    width: 11%;
+  }
+  .workspace .table-scroll .material-requests th {
+    min-width: 0;
+  }
+}

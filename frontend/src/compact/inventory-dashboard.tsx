@@ -20,7 +20,7 @@ import { timestamp, type Row } from "./api";
 import { Badge, Empty, State, useQuery } from "./ui";
 import PageTitle from "./page-title";
 import MetricHeading from "./metric-heading";
-import { documentNames, documentHref, documentNumber, initialIssueLabel } from "./inventory-document-model";
+import { documentNames, documentHref, documentNumber, materialStatusLabel } from "./inventory-document-model";
 
 export default function InventoryDashboard() {
   const { branch } = useAuth();
@@ -124,7 +124,7 @@ export default function InventoryDashboard() {
               {data.pending && (
                 <section className="panel">
                   <MetricHeading icon={ClipboardList}>
-                    Chờ cấp đồ hoặc đã cấp một phần · Tối đa 10 phiếu cũ nhất
+                    Cần soạn hàng hoặc đã cấp một phần · Tối đa 10 phiếu cũ nhất
                   </MetricHeading>
                   {data.pending.map((row: Row) => (
                     <a
@@ -136,7 +136,7 @@ export default function InventoryDashboard() {
                         {documentNumber(row)}
                         <small>{timestamp(row.createdAt)}</small>
                       </span>
-                      <Badge value={row.status} text={initialIssueLabel(row.status, row.initial)} />
+                      <Badge value={row.status} text={materialStatusLabel(row.status, row)} />
                     </a>
                   ))}
                   {!data.pending.length && <Empty />}

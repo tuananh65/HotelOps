@@ -247,7 +247,7 @@ export default function ReceiptMaterialChecklist({
                     </td>
                     <td data-label="Số lượng">
                       <input
-                        inputMode="decimal"
+                        inputMode="numeric"
                         aria-label={`Số lượng dòng ${row.rowNumber}`}
                         value={row.quantity}
                         disabled={blocked}
@@ -424,7 +424,7 @@ export default function ReceiptMaterialChecklist({
                               update(
                                 item.itemId,
                                 "quantity",
-                                String(Math.round((quantity! - 1) * 1e6) / 1e6),
+                                String(quantity! - 1),
                               )
                             }
                           >
@@ -433,9 +433,9 @@ export default function ReceiptMaterialChecklist({
                           <input
                             aria-label={`Số lượng ${item.name}`}
                             type="number"
-                            min="0.000001"
-                            step="0.000001"
-                            inputMode="decimal"
+                            min={1}
+                            step={1}
+                            inputMode="numeric"
                             required={!!entry}
                             value={entry?.quantity ?? ""}
                             disabled={blocked || !entry}
@@ -452,9 +452,7 @@ export default function ReceiptMaterialChecklist({
                               update(
                                 item.itemId,
                                 "quantity",
-                                String(
-                                  Math.round(((quantity ?? 0) + 1) * 1e6) / 1e6,
-                                ),
+                                String((quantity ?? 0) + 1),
                               )
                             }
                           >
@@ -463,7 +461,7 @@ export default function ReceiptMaterialChecklist({
                         </div>
                         {!!entry && quantity === null && (
                           <small className="receipt-error">
-                            Nhập số lớn hơn 0, tối đa 6 chữ số thập phân.
+                            Nhập số nguyên lớn hơn 0.
                           </small>
                         )}
                       </td>

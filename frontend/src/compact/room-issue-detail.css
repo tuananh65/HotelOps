@@ -27,9 +27,49 @@
 .room-issue-detail > button {
   align-self: flex-start;
 }
+.room-issue-detail > .room-repair-intake {
+  margin-top: 0;
+}
+.room-repair-intake > h3 {
+  margin-top: 0;
+}
 .room-issue-detail p {
+  white-space: pre-line;
   margin: 0;
   overflow-wrap: anywhere;
+}
+.room-issue-status {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.room-issue-reporter {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.room-issue-reporter small {
+  display: block;
+}
+.room-repair-report dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 20px;
+  margin: 0;
+}
+.room-repair-report dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.room-repair-report dd p {
+  margin-top: 6px;
+}
+.room-repair-report ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .room-issue-history > article {
   border-left: 2px solid var(--line);
@@ -69,10 +109,10 @@
 }
 .room-report-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 112px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 6px 12px;
   background: white;
 }
 .room-report-item + .room-report-item {
@@ -95,9 +135,12 @@
   cursor: pointer;
 }
 .room-report-item-choice input[type="checkbox"] {
+  flex: 0 0 18px;
   width: 18px !important;
   height: 18px !important;
   min-width: 18px;
+  min-height: 0;
+  padding: 0;
   margin: 0;
   accent-color: #226b65;
 }
@@ -107,14 +150,21 @@
 }
 .room-report-item-choice small {
   display: block;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 .room-report-quantity {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
   margin: 0 !important;
   font-size: 12px;
 }
-.room-report-quantity input {
-  width: 100%;
+.room-report-item .room-report-quantity input {
+  width: 64px;
+  height: 32px;
+  min-height: 0;
+  padding: 4px 8px;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -131,8 +181,71 @@
 }
 @media (max-width: 480px) {
   .room-report-item {
-    grid-template-columns: minmax(0, 1fr) 86px;
     gap: 8px;
-    padding: 12px 10px;
+    padding: 6px 10px;
   }
+}
+.room-move-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+  max-height: 45dvh;
+  overflow-y: auto;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 4px;
+  border: 0;
+}
+.room-move-choices legend {
+  padding: 0 0 8px;
+}
+.room-move-choices label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.room-move-choices label:has(input:checked) {
+  border-color: var(--primary, #226b65);
+  background: #edf6f3;
+}
+.room-move-choices input {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #226b65;
+}
+.room-move-choices small {
+  display: block;
+}
+.assigned-issues {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.assigned-issues h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.assigned-issues button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  height: auto;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: left;
+  white-space: normal;
+}
+.assigned-issues small {
+  display: block;
 }

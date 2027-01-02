@@ -21,8 +21,39 @@ export function documentNumber(doc: Record<string, any>) {
     : doc.documentNo;
 }
 
-export function initialIssueLabel(status: string, initial: boolean) {
-  return initial && status === "APPROVED" ? "Chờ cấp đồ" : undefined;
+/** Code of the request a stock document was made for; one without a request keeps its own. */
+export function requestNumber(doc: Record<string, any>) {
+  if (doc.request) return documentNumber(doc.request);
+  if (doc.kind === "STAFF_ISSUE") return doc.sourceDocumentId ? `#${doc.sourceDocumentId}` : "—";
+  return documentNumber(doc);
+}
+
+/** Maintenance and start-of-shift requests name each step from the side of the person reading it. */
+export const technicianMaterialLabels: Record<string, string> = {
+  DRAFT: "Nháp",
+  PENDING_APPROVAL: "Chờ duyệt",
+  NEEDS_INFORMATION: "Cần bổ sung",
+  APPROVED: "Chờ cấp đồ",
+  FULLY_ISSUED: "Đã cấp, chờ nhận",
+  COMPLETED: "Hoàn tất",
+};
+const storekeeperMaterialLabels: Record<string, string> = {
+  ...technicianMaterialLabels,
+  PENDING_APPROVAL: "Chờ xử lý",
+  NEEDS_INFORMATION: "Chờ nhân viên bổ sung",
+  APPROVED: "Cần soạn hàng",
+  FULLY_ISSUED: "Đã xuất, chờ nhận",
+};
+export function materialStatusLabel(
+  status: string,
+  request: { initial?: boolean | null; workRequest?: boolean; awaitingReceipt?: boolean | null } | undefined,
+  own = false,
+) {
+  if (!request?.workRequest && !request?.initial) return undefined;
+  // Start-of-shift requests counted before the last step was recorded stay FULLY_ISSUED.
+  if (!request.workRequest && status === "FULLY_ISSUED" && !request.awaitingReceipt)
+    return request.awaitingReceipt === false ? technicianMaterialLabels.COMPLETED : undefined;
+  return (own ? technicianMaterialLabels : storekeeperMaterialLabels)[status];
 }
 export function documentItemName(...sources: (Record<string, any> | undefined)[]) {
   for (const item of sources) {

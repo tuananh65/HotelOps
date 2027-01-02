@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace HotelOps.Api.Compact.Contracts;
 
-public sealed record SaveSupplyConfigurationRequest(long BranchId,long? ItemId,long? AssetId,string SupplyGroup,long? WarehouseId,long? UnitId,decimal InitialQuantity,decimal MinimumStock,decimal PerGuestQuantity,bool IsActive,string? RowVersion);
+public sealed record SaveSupplyConfigurationRequest(long BranchId,long? ItemId,long? AssetId,string SupplyGroup,long? WarehouseId,long? UnitId,[WholeNumber] decimal InitialQuantity,[WholeNumber] decimal MinimumStock,[WholeNumber] decimal PerGuestQuantity,bool IsActive,string? RowVersion);
 public sealed record SupplyConfigurationDto(long ConfigurationId,long BranchId,long? ItemId,long? AssetId,string Code,string Name,string SupplyGroup,long? WarehouseId,long? UnitId,string? Unit,decimal InitialQuantity,decimal MinimumStock,decimal PerGuestQuantity,bool IsActive,int Revision,long UpdatedBy,DateTime UpdatedAt,string RowVersion)
 {
     public string? UpdatedByName { get; init; }
@@ -17,7 +17,7 @@ public sealed record StaffReusableBalanceDto(long PositionId,long ItemId,string 
     public decimal Returned { get; init; }
 }
 public sealed record SupplyLedgerDto(long LedgerId,long ItemId,string Kind,decimal Quantity,long? WorkId,long? ReservationId,long? DocumentLineId,long ActorUserId,DateTime OccurredAt);
-public sealed record SupplyIssueQuantity(long ItemId,decimal Quantity);
+public sealed record SupplyIssueQuantity(long ItemId,[WholeNumber] decimal Quantity);
 public sealed record InitialIssueRequest(string RowVersion, Guid OperationKey, bool Wait,
     IReadOnlyList<SupplyIssueQuantity> Lines, IReadOnlyList<SupplyIssueQuantity> ExtraItems);
 public sealed record ConfirmMaterialReceiptRequest(Guid OperationKey,IReadOnlyList<MaterialReceiptLine> Lines,string? DiscrepancyReason=null);
@@ -32,8 +32,13 @@ public sealed record MaterialUseLine(long BalanceId,decimal Quantity);
 public sealed record PersonalMaterialUseRequest(string RowVersion,Guid OperationKey,decimal Quantity,string? Note=null);
 public sealed record WorkMaterialRequest(
     Guid OperationKey, long WarehouseId = 0, long DepartmentId = 0, long ItemId = 0,
-    decimal Quantity = 0, string? Reason = null,
+    [WholeNumber] decimal Quantity = 0, string? Reason = null,
     // Preserve the audit payload for retries of existing single-item requests.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<SupplyIssueQuantity>? Lines = null);
-public sealed record SaveStockMinimumRequest(long BranchId,long WarehouseId,long ItemId,decimal MinimumStock,string? RowVersion,string? ConfigurationRowVersion);
+    IReadOnlyList<SupplyIssueQuantity>? Lines = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool Draft = false);
+/// <summary>Lines left out keep the saved quantities, for example when sending a draft unchanged.</summary>
+public sealed record UpdateWorkMaterialRequest(Guid OperationKey, string RowVersion,
+    IReadOnlyList<SupplyIssueQuantity>? Lines = null, bool Submit = false);
+public sealed record SaveStockMinimumRequest(long BranchId,long WarehouseId,long ItemId,[WholeNumber] decimal MinimumStock,string? RowVersion,string? ConfigurationRowVersion);

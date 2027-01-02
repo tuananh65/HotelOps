@@ -89,7 +89,10 @@ export function State({
     );
   if (error)
     return (
-      <AlertPopup tone="error">
+      <AlertPopup
+        tone="error"
+        after={<div className="empty">Chưa tải được dữ liệu. {retry && <button type="button" onClick={retry}>Thử lại</button>}</div>}
+      >
         {message(error)} {retry && <button onClick={retry}>Thử lại</button>}
       </AlertPopup>
     );
@@ -322,8 +325,10 @@ export function ConfirmationActions({
   confirm,
   pending = false,
   disabled = false,
+  children,
 }: {
   confirmLabel?: string;
+  children?: ReactNode;
   cancel: () => void;
   confirm?: () => void;
   pending?: boolean;
@@ -339,6 +344,7 @@ export function ConfirmationActions({
       >
         {pending ? "Đang xử lý…" : confirmLabel}
       </button>
+      {children}
       <button
         type="button"
         className="confirm-cancel"
@@ -357,9 +363,11 @@ export function ConfirmPopup({
   cancel,
   pending = false,
   disabled = false,
+  className = "",
 }: {
   title: string;
   children: ReactNode;
+  className?: string;
   confirm: () => void;
   cancel: () => void;
   pending?: boolean;
@@ -368,7 +376,7 @@ export function ConfirmPopup({
   return (
     <Dialog
       title={title}
-      className="confirmation-popup"
+      className={`confirmation-popup ${className}`.trim()}
       close={cancel}
       closeDisabled={pending}
     >

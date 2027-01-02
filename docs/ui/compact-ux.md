@@ -1,5 +1,43 @@
 # Quy ước UX giao diện HotelOps compact
 
+## Lễ tân báo sự cố và chuyển phòng — 30/12/2026
+
+- Trên màn **Tình trạng phòng**, lễ tân bấm **Báo sự cố** thì hộp thoại báo cáo và chi tiết sự cố mở ngay tại màn phòng, không chuyển sang màn **Sự cố phòng**.
+- Với lễ tân, chi tiết sự cố hiển thị **Nội dung báo cáo** ngay dưới trạng thái và bỏ khung chờ xử lý cùng nút **Kiểm tra lại**. Vai trò xử lý sự cố vẫn thấy khung này.
+- Khi phòng đang có khách và sự cố chưa đóng, lễ tân trong ca có quyền chuyển phòng thấy nút **Chuyển phòng** ở cuối. Danh sách chỉ gồm phòng cùng hạng đang sẵn sàng. Lý do chuyển được ghi tự động theo tên sự cố.
+- Phiếu của lễ tân có ba loại. **Sự cố tài sản** liệt kê **Đồ dùng phòng dự phòng** của chi nhánh và chuyển đến giám sát buồng phòng. **Sự cố kỹ thuật** liệt kê tài sản trong phòng và chuyển đến trưởng đội bảo trì. **Sự cố khác** cần mô tả và chuyển đến giám sát buồng phòng. Cả ba loại đều chặn phòng và không trừ tồn kho.
+- Phiếu của lễ tân không có hai nút nhóm đồ vật và các dòng hướng dẫn. Phiếu của nhân viên và giám sát buồng phòng giữ nguyên loại báo cáo và nhóm đồ vật.
+- Phiếu báo cáo sự cố không còn ô **Yêu cầu xử lý khẩn cấp**.
+
+## Giám sát buồng phòng xử lý sự cố — 31/12/2026
+
+- Giám sát buồng phòng có một trang **Sự cố phòng** (`#room-issues`), thay cho **Yêu cầu nội bộ** và trang thẻ sự cố cũ. Trang dùng chung bảng, tab, ô tìm kiếm, cỡ chữ và màu với **Công việc bảo trì**, không có **Xem đơn**, **Tạo đơn**, **Duyệt đơn** và bộ lọc nhóm đơn. Hai trang dùng popup cùng kích thước.
+- Menu của trưởng đội bảo trì không còn **Yêu cầu nội bộ**. Với cả hai vai trò, `#requests` không tham số chuyển về trang sự cố của vai trò đó; liên kết tới một phiếu cụ thể vẫn mở được.
+- Thông báo của giám sát buồng phòng về sự cố, việc sửa chữa hoặc kiểm tra lại thuộc sự cố đều mở phiếu sự cố trong **Sự cố phòng**.
+- Báo cáo **Sự cố tài sản** của lễ tân bắt buộc chọn **Mức độ sự cố**, giống **Sự cố kỹ thuật**.
+- Với sự cố tài sản hoặc sự cố khác không gắn tài sản cố định, giám sát giao một nhân viên dọn phòng đang trong ca. Hạn xử lý mặc định 30 phút sau báo cáo. Giám sát có thể đổi người. Popup này không có nút chuyển bảo trì và từ chối báo cáo.
+- Nhân viên thấy **Sự cố được giao** trong trang dọn phòng và bấm **Báo đã khắc phục xong**. Giám sát chọn **Đạt — đóng sự cố** để mở lại phòng khi đủ điều kiện, hoặc **Chưa đạt — khắc phục lại** kèm lý do. Người khắc phục không tự nghiệm thu.
+- Chi tiết sự cố hiện dòng **Người báo cáo sự cố**, tên và bộ phận người báo cáo ở góc phải, đối xứng với trạng thái. Lễ tân không thấy phần này.
+- Tên sự cố chỉ ghi loại và đồ vật; số lượng nằm trong **Nội dung báo cáo**.
+
+## Danh sách sự cố của trưởng đội bảo trì — 30/12/2026
+
+- Các cột theo thứ tự: **Sự cố**, **Phòng**, **Trạng thái**, **Mức độ**, **Thời gian phát sinh**, **Thời gian hoàn thành**, **Thao tác**. Tên sự cố không lặp số phòng.
+- **Mức độ** lấy từ phiếu báo cáo và có màu theo mức: Nhẹ xanh lá, Trung bình vàng, Nặng cam, Nghiêm trọng đỏ.
+- **Thời gian phát sinh** là lúc gửi báo cáo. **Thời gian hoàn thành** hiện hạn xử lý kèm chữ **Dự kiến** sau khi giao sửa chữa, rồi đổi thành thời gian thực tế khi hoàn thành. Ô chưa có dữ liệu hiện dấu gạch.
+- Dưới tên sự cố không có mức ưu tiên và hạn xử lý. Công việc bảo trì độc lập vẫn ghi thợ phụ trách.
+- Phiếu tiếp nhận hiện **Nội dung báo cáo** ngay dưới trạng thái và không có ô **Mức ưu tiên**; mức ưu tiên lấy theo mức độ đã báo. **Hạn xử lý** điền sẵn 30 phút sau lúc báo cáo; nếu mốc đó đã qua thì lấy 30 phút sau hiện tại. Trưởng đội vẫn sửa được hạn.
+- Phiếu chưa phân công mở biểu mẫu **Tiếp nhận và phân công sửa chữa**. Giao xong, popup chuyển ngay sang công việc sửa chữa với trạng thái, **Nhân viên**, hạn và thiết bị. **Tiếp nhận** hoặc **Xem chi tiết** trên phiếu đã giao cũng mở popup này, cho tới khi thợ báo kết quả.
+- Ô tìm kiếm nằm cùng hàng với các tab. Màn này không có nút **Đặt lại** và **Tải lại**. Sự cố chờ tiếp nhận có nút **Tiếp nhận**.
+- Quyết định 31/12/2026: khi kỹ thuật viên đã báo cáo, trưởng đội luôn đọc kết quả trên popup sự cố phòng, kể cả khi mở từ thông báo hoặc liên kết tới việc sửa chữa. Việc đang sửa vẫn mở popup công việc.
+- Khung **Báo cáo sửa chữa** có kỹ thuật viên, thời gian hoàn thành, kết quả sửa chữa, vật tư đã dùng và ảnh minh chứng ở cuối. Báo cáo vẫn xem được sau khi trưởng đội xác nhận. Popup của trưởng đội không có mục **Công việc bảo trì**; đề xuất thay mới thiết bị vẫn hiện khi không thể sửa.
+- Một báo cáo chọn nhiều tài sản hỏng tạo một phiếu duy nhất tên **Sự cố kỹ thuật**; nhiều đồ dùng phòng dự phòng cũng gộp một phiếu (**Sự cố tài sản** khi báo thiếu). Tiêu đề và ảnh nhập trong biểu mẫu dùng chung cho cả phiếu. Popup ghi tên các đồ vật ở **Đồ vật gặp sự cố**. Tài sản thiếu và vật tư tái sử dụng vẫn tạo phiếu riêng vì phải xác minh, hạch toán từng món.
+- Khi phiếu có nhiều đồ vật, kỹ thuật viên chọn **Không thể sửa** phải đánh dấu đồ vật nào không sửa được. Chỉ những món đó vào đề xuất thay mới.
+- Popup việc của kỹ thuật viên không có mục **Đề xuất thay mới thiết bị**; nội dung kết thúc ở ảnh minh chứng.
+- Popup việc đã xong của kỹ thuật viên chỉ hiện ảnh của lần gửi báo cáo, không có chú thích dưới ảnh. Ảnh tải lên nhưng chưa gửi không hiện.
+- Bảng **Công việc sửa chữa** và **Lịch sử sửa chữa** của kỹ thuật viên có cột **Phòng** và **Mức độ** riêng, cùng màu với trang sự cố. Tên công việc không ghi số phòng và không có dòng phụ về phòng, thiết bị.
+- Trưởng đội bảo trì không còn trang **Tài sản & Thiết bị**; `#assets` chuyển về **Công việc bảo trì**.
+
 ## Lịch, tài sản và email tài khoản — 27/12/2026
 
 - Lịch phân ca hiển thị mỗi ngày lễ một lần, kể cả tuần giao năm. Cảnh báo vượt giờ hiển thị ngày và khoảng tuần theo dạng ngày/tháng/năm.
@@ -47,11 +85,14 @@ Quy ước này thay thế các mô tả ngăn trượt bên dưới. Chi tiết
 - Chi tiết đơn hiển thị vai trò và người xử lý khi có thông tin. Chỉ đơn thuộc nhóm **Hoàn thành** mới hiện **Đã kết thúc xử lý** khi thiếu thông tin người xử lý.
 - **Yêu cầu vật tư đầu ca** hiển thị các vật tư còn thiếu trong một bảng. Cột **Loại vật tư** và màu nền từng dòng phân biệt dụng cụ vệ sinh (xanh lá nhạt), vật tư tiêu hao (vàng nhạt) và đồ vải sạch (xanh dương nhạt). Hệ thống tự chuyển một phiếu chung đến hàng đợi thủ kho đủ quyền tại chi nhánh, kể cả khi có đồ vải. Thủ kho duyệt và xuất theo cùng mã yêu cầu. Nhân viên xác nhận số thực nhận theo từng dòng của phiếu xuất.
 
+- Danh sách **Yêu cầu vật tư** có các cột **Mã chứng từ**, **Yêu cầu**, **Người gửi**, **Nội dung**, **Trạng thái**, **Ngày tạo**, **Thao tác** (quyết định 31/12/2026). Thời gian chờ duyệt, hạn duyệt và lý do từ chối nằm dưới trạng thái.
+- Với thủ kho, **Yêu cầu nội bộ** mở thẳng danh sách **Yêu cầu vật tư**; các nhóm khác chọn ở ô **Nhóm đơn**. Đồ nhân viên trả nằm chung danh sách này, không còn mục **Nhận trả vật tư từ nhân viên**. Đồ trả cuối một ca là một phiếu; đồ trả lẻ trong ca là từng phiếu. Lọc riêng bằng **Chờ nhận trả vật tư** và **Đã xử lý trả vật tư**.
+
 ## Bàn giao vật tư và kết ca — 20/12/2026
 
 Khi thủ kho duyệt và xuất đủ phiếu cá nhân, tồn kho giảm. Nhân viên chọn **Xác nhận thực nhận** để ghi tăng lượng đang giữ. Phiếu của nhân viên buồng phòng tự điền số lượng còn phải nhận của từng vật tư. Sau khi kiểm đếm, nhân viên chỉ cần sửa các dòng nhận thiếu và ghi lý do chênh lệch. Phần còn lại có thể nhận tiếp trong ca hợp lệ của chính nhân viên tại chi nhánh đó.
 
-Nhân viên kết ca bằng một lần xác nhận sau khi xử lý các việc còn dở. Vật tư còn giữ chuyển sang chờ kiểm đếm. Thủ kho vào **Yêu cầu nội bộ → Xem đơn → Yêu cầu vật tư → Nhận trả vật tư từ nhân viên**, chọn **Xác nhận nhận trả**, nhập số đếm và tình trạng. Có thể nhận nhiều lần. Kho chỉ ghi nhận lượng đã đếm. Quy trình này thay thế hẹn tự hoàn sau 5 phút. Khi thiếu người, áp dụng quyền bàn giao và điều phối hiện hành.
+Nhân viên kết ca bằng một lần xác nhận sau khi xử lý các việc còn dở. Vật tư còn giữ chuyển sang chờ kiểm đếm. Thủ kho vào **Yêu cầu nội bộ**, mở phiếu **Trả vật tư** (mã `TV-…`) trong danh sách chung, chọn **Xác nhận nhận trả**, nhập số đếm và tình trạng. Cột **Nội dung** của phiếu cuối ca chỉ ghi “Trả cuối ca - bộ phận”. Phiếu `TV-…` cũng hiện trong **Nhập / Xuất / Chuyển kho**, loại chứng từ **Trả vật tư**. Popup đếm tên **Phiếu kiểm kê cuối ca**: nhân viên, ca, ngày nằm dưới tên; vật tư là bảng Tên, Trả, Thực nhận, Tình trạng; không có dòng hướng dẫn. Popup xác nhận kết thúc ca liệt kê vật tư đang giữ bằng bảng hai cột tên và số lượng. Có thể nhận nhiều lần. Kho chỉ ghi nhận lượng đã đếm. Quy trình này thay thế hẹn tự hoàn sau 5 phút. Khi thiếu người, áp dụng quyền bàn giao và điều phối hiện hành.
 
 ## Dọn phòng trên điện thoại — 24/12/2026
 
@@ -84,11 +125,18 @@ Nút **Tích tất cả** ở bước 1 và ô chọn đầu bảng **Đồ vả
 - Trên máy tính, thanh điều hướng hiển thị chi nhánh ngay cả khi đóng menu. Trên màn hình rộng tối đa 760 px, thanh điều hướng ẩn dòng chi nhánh và xếp menu, nút kết thúc ca (khi có), thông báo, tài khoản và đăng xuất trên một hàng. Menu và đăng xuất dùng biểu tượng. Tiêu đề trang nằm bên dưới.
 - Ngày dùng dd/MM/yyyy, giờ dùng HH:mm và nhật ký giữ giây. Đăng nhập thiếu dữ liệu hiện lỗi dưới từng ô và đưa con trỏ tới ô trống đầu tiên.
 
+## Quyết định 01/01/2027 — danh sách đơn và lịch sử yêu cầu
+
+- Danh sách **Yêu cầu nội bộ**: ô tìm nhỏ nằm cùng hàng với các nút lọc trạng thái. Thứ tự cột là **Đơn**, **Người / bộ phận xử lý**, **Ngày tạo**, **Cập nhật**, **Trạng thái**, **Thao tác**. Người xử lý ghi "bộ phận - tên"; khi chưa có người nhận chỉ ghi bộ phận. Nhân viên buồng phòng không có cột **Nội dung đơn**; các vai trò khác giữ cột này để phân biệt đơn của nhiều người.
+- Nhân viên buồng phòng xem lịch sử phiếu vật tư ở menu trái **Lịch sử yêu cầu** (`#request-history`). Danh sách chỉ có **Mã phiếu**, **Loại đơn**, **Trạng thái** và nút **Chi tiết**; chi tiết mở thành popup, thông tin chung ghi một lần, vật tư xếp thành bảng. Lần xuất kho ghi **Đã xuất** với người xuất và thời gian, không ghi mã phiếu xuất. Ô **Nhóm đơn** và các ô trong **Bộ lọc** mở danh sách rộng bằng chính ô đó, nằm trong màn hình. Không còn mục lịch sử thu gọn trong **Vật tư của tôi** và trong danh sách chứng từ. Người có quyền xem lịch sử xử lý đọc ngay trong chi tiết phiếu.
+- **Vật tư của tôi** trên điện thoại hiện mỗi vật tư một dòng. Hàng nút yêu cầu và **Xem phiếu vật tư** đứng yên khi cuộn. Nút **Yêu cầu vật tư đầu ca** ẩn khi ca đang làm đã có phiếu đầu ca; phiếu bị từ chối hoặc hủy thì nút hiện lại.
+- Popup duyệt và xác nhận cấp phiếu đầu ca liệt kê vật tư thành hai cột, không có câu hướng dẫn.
+
 ## Thủ kho duyệt và xuất vật tư trong Yêu cầu nội bộ
 
-Với **phiếu đầu ca** của nhân viên buồng phòng, thủ kho có thể **Thêm vật tư** từ danh mục của kho xuất trong lúc duyệt. **Chờ** ghi nhận duyệt phiếu và các dòng bổ sung, hiển thị **Chờ cấp đồ** (`APPROVED`) và giữ nguyên tồn kho. **Duyệt** kèm xác nhận sẽ xuất theo số thực cấp. Thủ kho nhập trực tiếp hoặc dùng nút tăng giảm trong cột **Xác nhận cấp**. Hệ thống gợi ý số lượng dựa trên phần còn thiếu và tồn khả dụng. Trong **Duyệt đơn**, thủ kho có quyền cấp tiếp tục thấy phiếu đầu ca đang chờ cấp hoặc đã cấp một phần cho đến khi cấp đủ. Phiếu khác đã được duyệt hiển thị **Đã duyệt**. Lệnh `POST /api/v2/documents/{id}/initial-issue` ghi nhận quyết định và các dòng trong một giao dịch.
+Với **phiếu đầu ca** của nhân viên buồng phòng, thủ kho có thể **Thêm vật tư** từ danh mục của kho xuất trong lúc duyệt. Từ 01/01/2027 phiếu đầu ca đi qua các bước như phiếu bảo trì: **Chờ xử lý** → **Duyệt** → **Cần soạn hàng** (`APPROVED`, chưa trừ kho) → **Xác nhận cấp** → **Đã xuất, chờ nhận** → nhân viên nhận đủ → **Hoàn tất** (`COMPLETED`). Cấp chưa đủ thì phiếu ở **Đã cấp một phần** và cấp tiếp được. Nhân viên thấy **Chờ duyệt**, **Chờ cấp đồ**, **Đã cấp, chờ nhận**, **Hoàn tất**. Không còn nút **Chờ**; **Duyệt** chỉ ghi nhận duyệt và các dòng bổ sung. Khi xác nhận cấp, thủ kho nhập trực tiếp hoặc dùng nút tăng giảm trong cột **Xác nhận cấp**. Hệ thống gợi ý số lượng dựa trên phần còn thiếu và tồn khả dụng. Trong **Duyệt đơn**, thủ kho có quyền cấp tiếp tục thấy phiếu đầu ca đang chờ cấp hoặc đã cấp một phần cho đến khi cấp đủ. Phiếu khác đã được duyệt hiển thị **Đã duyệt**. Lệnh `POST /api/v2/documents/{id}/initial-issue` ghi nhận quyết định và các dòng trong một giao dịch.
 
-Với **các yêu cầu vật tư khác**, phiếu `PENDING_APPROVAL` có dòng hàng chỉ cho thủ kho đúng chi nhánh, khác người tạo, xử lý theo quyền API trả về. **Từ chối** dùng `canApprove`, bắt buộc nhập lý do và giữ nguyên tồn kho. **Duyệt** dùng `canApproveAndIssue`, yêu cầu cả quyền duyệt, cấp vật tư và ghi sổ xuất.
+Với **các yêu cầu vật tư khác**, phiếu `PENDING_APPROVAL` có dòng hàng chỉ cho thủ kho đúng chi nhánh, khác người tạo, xử lý theo quyền API trả về. Từ 31/12/2026 popup chỉ còn **Duyệt**, không còn **Từ chối**. **Duyệt** dùng `canApproveAndIssue`, yêu cầu cả quyền duyệt, cấp vật tư và ghi sổ xuất.
 
 Sau khi xác nhận **Duyệt**, lệnh `approve-and-issue` duyệt phiếu, xuất đủ và trừ tồn trong cùng giao dịch. Khi thiếu hàng hoặc ca làm việc không hợp lệ, phiếu vẫn chờ duyệt và kho chưa bị trừ. Giao diện báo kết quả, tải lại chi tiết và danh sách sau khi xử lý. Với phiếu đã ở trạng thái `APPROVED` hoặc `PARTIALLY_ISSUED`, Thủ kho tiếp tục xuất phần còn lại theo quy trình cũ.
 
@@ -242,6 +290,8 @@ Theo chỉ dẫn ngày 22/11/2026: xem xét tài liệu yêu cầu có chọn l�
 Department Head: nhóm điều hướng riêng chỉ áp dụng khi vai trò hoạt động tại chi nhánh là DEPT_MANAGER; từng menu vẫn phải có quyền tương ứng. Tài khoản đa vai trò giữ các chức năng đã được cấp. Nhân sự phục vụ phân ca chỉ đọc ứng viên theo ca/ngày và lịch tuần, không dùng API `/users`. Phòng/tồn kho là liên kết tham khảo từ Tổng quan. Khả năng duyệt vật tư lấy từ backend, không suy ra chỉ bằng role hoặc MR_APPROVE_L1.
 
 ## Bố cục
+
+Từ 01/01/2027 Tổng quan cá nhân của nhân viên buồng phòng không còn nút **Dọn phòng & làm lại**, **Công việc khác** và phần **Vật tư của tôi** (xem ở menu trái). Các thẻ số liệu nhỏ, hai thẻ một hàng trên điện thoại; bấm cả thẻ **Làm lại đang mở** hoặc **Thông báo chưa đọc** để mở danh sách.
 
 Trên Tổng quan cá nhân, thẻ công việc đặt tiêu đề và biểu tượng phía trên số lượng, danh sách và nút mở. Các thẻ tự xuống hàng theo chiều rộng màn hình. Giữ nguyên bộ lọc công việc cá nhân, quyền truy cập và thống kê ca làm.
 
@@ -454,7 +504,7 @@ Theo mặc định, `npm test` kiểm tra giao diện trực tiếp và nạp m�
 - Quyết định mới thay thế luồng bảo trì cũ ở trên: Trưởng đội phân công; Maintenance Staff trong ca ghi kết quả sửa được/không sửa được. Sửa được chuyển HK kiểm tra, không thêm bước trưởng đội nghiệm thu. Không sửa được giữ sự cố, trưởng đội đề nghị thay thế và OM duyệt; lần thay thế là công việc liên kết mới, không ghi đè lần sửa thất bại.
 - Kiểm đếm vật tư dùng accordion đóng mặc định, nhập số có kiểm tổng và giới hạn theo phần thiếu; giữ dữ liệu nhập khi API lỗi. Chỉ bỏ checklist khi công việc vệ sinh không gắn mẫu; bảo trì vẫn cần checklist.
 - Vật tư tiêu hao bổ sung đi qua OM duyệt rồi kho cấp. OM không xử lý yêu cầu nội bộ thông thường, không còn trang công việc OPERATIONAL.
-- Checklist cấu hình theo quyền; Owner xem tổng hợp; nhân sự OM theo chi nhánh; cây tài sản giữ cả tài sản chưa bố trí. Thông báo thụ động tự đóng 5 giây, xác nhận không tự đóng.
+- Checklist cấu hình theo quyền; Owner xem tổng hợp; nhân sự OM theo chi nhánh; cây tài sản giữ cả tài sản chưa bố trí. Từ 01/01/2027 mọi popup thông báo tự đóng sau 5 giây, kể cả loại có nút; khi còn việc phải làm (**Thử lại**, **Quay lại lịch**) thì nút đó ở lại trên trang. Hộp xác nhận không tự đóng.
 - Thao tác nghiệp vụ cần ca thực, đúng vai trò/quyền/chi nhánh và thời gian. Giao diện khóa lệnh, API kiểm lại độc lập; không khóa đọc dữ liệu hoặc quản trị OM/Owner/Admin.
 
 ## Quyết định 27/11 — ca buồng phòng, vật tư và sự cố
@@ -495,6 +545,33 @@ Chi tiết CLEANING/REWORK bỏ bảng định mức/tiêu hao và bảng luân 
 - Với vật tư thay thế, đồ sạch được ghi nhận một lần khi nhận công việc theo định mức sức chứa. Báo thiếu không xuất thêm đồ sạch. Giám sát độc lập xác minh trước khi giảm số đồ cũ không thu hồi được, truy theo lần thu đồ của công việc. Không lấy số dư của công việc/ca khác; phần đồ cũ đang chờ xác minh không được giặt hoặc tự trả thành hàng thực có.
 - Dữ liệu cũ chưa ghi nhận thu đồ không tự được tạo thành đồ bẩn. Biểu mẫu giải thích khi không có số lượng đủ căn cứ báo thiếu; không suy đoán tồn phòng hoặc viết lại lịch sử để làm xuất hiện số liệu.
 - Tài sản thiếu được giám sát xác minh rồi chuyển OM xử lý mua bổ sung. Duyệt mua không tự ghi nhận đã nhận tài sản hoặc đưa phòng về sẵn sàng. Việc ghi nhận tài sản thực tế và kiểm tra độc lập phải được hoàn tất trước khi đóng chặn sự cố.
+## Yêu cầu vật tư của công việc bảo trì
+
+Quyết định ngày 31/12/2026, chỉ áp dụng cho phiếu vật tư gắn với công việc bảo trì; các luồng vật tư khác giữ nguyên.
+
+- Popup của kỹ thuật viên lúc đầu chỉ có thông tin công việc và khung **Vật tư thực tế sử dụng** với nút **Yêu cầu vật tư cho công việc**. Phần ghi nhận sử dụng chỉ hiện khi kho đã cấp; vật tư còn giữ từ trước nằm trong mục thu gọn. Không còn mục **Nhận và trả vật tư cá nhân** trong công việc bảo trì.
+- Thông tin công việc phía trên đứng yên, chỉ nội dung trong khung vật tư cuộn. Mỗi lần phiếu đổi trạng thái là một khung riêng, có thời điểm và người thực hiện; khung mới nhất nằm trên cùng. Các trạng thái đã qua vẫn hiện bên dưới. Thông báo và nút chỉ có ở trạng thái hiện tại của từng phiếu. Khi còn phiếu chờ thủ kho, khung tự làm mới mỗi 15 giây.
+
+| Trạng thái | Kỹ thuật viên | Nút | Thủ kho | Nút | Tồn kho |
+|---|---|---|---|---|---|
+| DRAFT | Nháp | Gửi yêu cầu, Sửa, Huỷ | Không hiện | | Chưa đổi |
+| PENDING_APPROVAL | Chờ duyệt | Huỷ yêu cầu | Chờ xử lý | Duyệt | Chưa đổi |
+| NEEDS_INFORMATION | Cần bổ sung | Gửi lại, Sửa, Huỷ | Chờ nhân viên bổ sung | | Chưa đổi |
+| APPROVED | Chờ cấp đồ | Xem | Cần soạn hàng | Xác nhận cấp | Chưa trừ |
+| FULLY_ISSUED | Đã cấp, chờ nhận | Xác nhận đã nhận | Đã xuất, chờ nhận | | Đã trừ |
+| COMPLETED | Hoàn tất | Xem | Hoàn tất | | Đã trừ |
+
+- Thủ kho không còn nút **Từ chối** và **Yêu cầu bổ sung** trong popup yêu cầu vật tư (mọi loại yêu cầu). Phiếu đã bị từ chối hoặc trả lại trước đó vẫn đọc và xử lý tiếp được. Bảng vật tư tách riêng cột **Đã cấp** và **Còn lại**.
+- Nhận thiếu phải có lý do và phiếu vẫn **Đã cấp, chờ nhận** đến khi nhận đủ.
+
+## Nhập số lượng và mã phiếu
+
+Quyết định ngày 31/12/2026.
+
+- Mọi ô nhập số chỉ nhận chữ số, là số nguyên. Không nhập được dấu trừ, dấu phẩy, dấu chấm hoặc chữ `e`. Số lượng yêu cầu, cấp, trả phải từ 1; số 0 chỉ được dùng ở nơi "không có" là câu trả lời hợp lệ như thực dùng, thực nhận, thực đếm, tồn tối thiểu. API kiểm tra lại.
+- Phần lẻ còn lại từ dữ liệu cũ chỉ được nhận, dùng hoặc trả hết một lần.
+- Bảng **Nhập / Xuất / Chuyển kho** có cột **Mã phiếu** trước cột **Chứng từ**, lấy mã của yêu cầu đã tạo ra chứng từ. Chứng từ không xuất phát từ yêu cầu dùng mã của chính nó.
+
 ## Bảo trì và lịch sử cấp vật tư
 
 - Trong **Nhập / Xuất / Chuyển kho**, chọn loại chứng từ **Cấp vật tư** trong bảng chung để xem bộ đầu ca, bổ sung và vật tư tái sử dụng đã cấp thực tế. Không còn danh sách lịch sử riêng phía trên. Chi tiết có người nhận, số lượng, đơn vị, kho và thời điểm; dùng chung tìm kiếm, lọc ngày và phân trang. Nhóm theo chứng từ nguồn hoặc mã thao tác khi chưa có chứng từ, người nhận và kho; giữ đầy đủ dòng lịch sử. Đây là màn đọc, không tạo thêm giao dịch xuất.
@@ -502,12 +579,12 @@ Chi tiết CLEANING/REWORK bỏ bảng định mức/tiêu hao và bảng luân 
 - Nhân viên bảo trì được đề nghị bàn giao trước khi nhận việc. Đang chờ bàn giao thì không nhận hoặc bắt đầu; đã nhận thì không còn nút đề nghị bàn giao. Trưởng đội tiếp nhận để phân lại. Bấm **Nhận việc** không hỏi lý do và đồng thời bắt đầu thực hiện; không có bước Bắt đầu riêng. Dữ liệu đã nhận từ phiên bản cũ còn chờ bắt đầu có thao tác tiếp tục.
 - Từ 26/12/2026, khi lập lịch bảo trì, chọn một cặp tầng thực tế cho mỗi thợ theo ca và chi nhánh. Tầng lẻ cuối được chọn riêng. Mỗi cặp chỉ giao cho một thợ trong cùng ca, cùng ngày. Phân tầng bảo trì độc lập với buồng phòng.
 - Khi giám sát buồng phòng xác nhận sự cố kỹ thuật, hệ thống giao việc cho thợ đang trực đúng cặp tầng. Nếu thiếu người phù hợp hoặc có nhiều người cùng đủ điều kiện, trưởng đội nhận thông báo để **Tiếp nhận và giao sửa chữa**.
-- Khi thực hiện bảo trì, chỉ có một nút **Báo cáo kết quả**. Popup chọn **Sửa thành công** (ảnh bắt buộc, lý do tùy chọn) hoặc **Không thể sửa chữa — Cần mua mới** (lý do và ảnh bắt buộc). Thợ gửi thành công thì sự cố chuyển sang **Chờ trưởng đội xác nhận** và vẫn chặn phòng.
+- Khi thực hiện bảo trì, chỉ có một nút **Báo cáo kết quả**. Popup chọn **Sửa thành công** (ảnh bắt buộc, lý do tùy chọn) hoặc **Không thể sửa** (lý do và ảnh bắt buộc). Thợ gửi thành công thì sự cố chuyển sang **Chờ trưởng đội xác nhận** và vẫn chặn phòng.
 - Trưởng đội vào **Chờ kiểm tra** → **Xem kết quả sửa chữa** để xem ảnh mới nhất. Người từng sửa không được tự duyệt. **Từ chối** yêu cầu nhập lý do và giao lại cho thợ phụ trách tầng tại thời điểm từ chối. Nếu thiếu người trực phù hợp, trưởng đội nhận thông báo để giao tay. Lịch sử, ảnh và vật tư đã dùng được lưu theo lượt.
 - **Hoàn thành** đóng việc sửa và sự cố. Phòng chuyển sang **Sẵn sàng** khi đủ điều kiện về vệ sinh, khách, đặt phòng, an toàn và các sự cố khác.
 - **Hoàn thành + Cần dọn lại phòng** đóng sự cố và tạo một phiếu **Dọn dẹp lại** mới. Nhân viên phải nộp kết quả dọn lần đầu dù phòng có sự cố. Phiếu mới giữ liên kết với sự cố, bảo toàn báo cáo, ảnh và vật tư lượt trước. Hệ thống giao việc cho nhân viên buồng phòng trực đúng tầng khi trưởng đội xác nhận. Nếu thiếu người, giám sát nhận thông báo để phân công. Cả hai danh sách đều có nhãn **Dọn dẹp lại**. Phòng chờ nhân viên nộp kết quả mới và giám sát kiểm tra đạt trước khi xét sẵn sàng. Phiếu cũ đã chuyển kiểm tra lại tiếp tục theo quy trình cũ.
 - Không sửa được và cần thay mới: nhân viên gửi ảnh/kết luận; trưởng đội xác nhận đề xuất thay mới và chuyển OM xử lý mua. Phê duyệt mua không thay thế bước nhận/lắp tài sản thực tế.
-- OM đồng ý thay mới không nhập lý do; lý do chỉ bắt buộc khi từ chối. Sau duyệt, mở **Tài sản**, bấm **Thay thế** ngay trên dòng đồ vật và xác nhận. Không chọn hay tạo thêm tài sản khác; giữ hồ sơ và vị trí hiện tại, chuyển tình trạng về Tốt. Hệ thống ghi lịch sử thay, thông báo sự cố đã xử lý và tạo yêu cầu giám sát buồng phòng kiểm tra lại. Chưa tự giải phóng phòng trước kiểm tra. Nhân viên bảo trì vẫn đọc được kết quả công việc mình đã thực hiện sau khi kết thúc phân công; danh sách và ảnh không hiển thị mã kỹ thuật tự sinh.
+- OM đồng ý thay mới không nhập lý do; lý do chỉ bắt buộc khi từ chối. Sau duyệt, mở **Tài sản**, bấm **Thay thế** ngay trên dòng đồ vật và xác nhận. Không chọn hay tạo thêm tài sản khác; giữ hồ sơ và vị trí hiện tại. Quyết định 31/12/2026: tạm bỏ các ô nhà cung cấp, chi phí, chứng từ, số máy, bảo hành và ghi chú lắp đặt. Nút **Xác nhận đã thay và gửi kiểm tra** chuyển phiếu sang **Chờ trưởng đội xác nhận**, không qua giám sát buồng phòng. Trưởng đội duyệt thì tài sản về Tốt, sự cố đóng và phòng về **Sẵn sàng** khi đủ điều kiện như mục trên; từ chối thì giao lại cho kỹ thuật viên. Chưa tự giải phóng phòng trước khi trưởng đội duyệt. Nhân viên bảo trì vẫn đọc được kết quả công việc mình đã thực hiện sau khi kết thúc phân công; danh sách và ảnh không hiển thị mã kỹ thuật tự sinh.
 - Loại bỏ hỗ trợ phân tích sự cố và thao tác xác minh nguyên nhân. Giữ dữ liệu lịch sử đã ghi; không xóa lịch sử khi bỏ tính năng.
 
 ## Báo hỏng và thiếu đồ trong phòng
@@ -519,6 +596,7 @@ Loại hỏng đồ chỉ nhận tài sản thuộc phòng, không nhận khăn/
 Màn phân công bảo trì hiển thị tên công việc, vị trí/phòng hiện có và người nhận; công việc chưa gắn phòng phải nói rõ, không tự đoán phòng. Danh sách nhân viên vẫn lấy người trong ca, ưu tiên người rảnh. Trước khi xác nhận báo cáo bảo trì, không hiển thị các khối lịch sử/kết quả/ảnh rỗng; chỉ gửi ảnh trong popup Báo cáo kết quả. Sau xác nhận, mục **Kết quả xử lý** đọc trạng thái và sự kiện báo cáo đã lưu, hiển thị sửa thành công hoặc không thể sửa chữa/cần mua mới, thời điểm, ảnh và lịch sử. Không dùng lịch sử nghiệm thu cũ thay cho kết quả báo cáo.
 
 - Thủ kho không còn menu Danh mục vật tư; URL trực tiếp không mở màn này. Các bộ chọn vật tư phục vụ nghiệp vụ kho vẫn sử dụng danh mục hoạt động. OM giữ chức năng quản lý theo quyền hiện có.
+- Các nút nhóm vật tư ở **Tồn kho** luôn có viền; nhóm đang chọn có viền đậm và nền xanh.
 - Bảng tồn và cảnh báo hiện tại chỉ dùng vật tư hoạt động. Vật tư tạm ngừng vẫn giữ chứng từ và sổ biến động để tra cứu lịch sử. Tồn sổ có thể khác lượng đủ điều kiện cấp; giao diện giải thích khi chưa phân loại, chưa xác định chính sách hạn, chưa đối soát lô hoặc hàng bị hạn chế/giữ chỗ.
 - OM vào **Cấu hình → Yêu cầu nội bộ** để cấu hình loại yêu cầu thông thường: vai trò được gửi, bộ phận được gửi (nếu giới hạn), nơi nhận theo vai trò hoặc bộ phận/người cụ thể, hướng dẫn nội dung và mô tả bắt buộc. Vai trò và bộ phận gửi được kiểm tra đồng thời; API kiểm lại membership hiện hành, chi nhánh, người nhận và nội dung. Cấu hình cũ giữ mặc định mô tả không bắt buộc.
 - Form tạo hiển thị loại yêu cầu, phạm vi gửi, nơi nhận và nội dung cần có. Yêu cầu vật tư có nút riêng; bổ sung hàng cho kho dùng BF04/1 theo quyết định AC-D01: thủ kho lập kế hoạch rồi kiểm nhận, không qua OM. Hồ sơ approval lịch sử giữ riêng.

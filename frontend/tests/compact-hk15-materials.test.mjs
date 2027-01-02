@@ -294,7 +294,7 @@ test("stocktake loads a warehouse category and distinguishes a blank count from 
   }
 });
 
-test("keeper waits, adds items and issues only outstanding quantities from an initial kit", async () => {
+test("keeper approves, prepares, issues and follows an initial kit until it is received", async () => {
   const doc={documentId:24,kind:"MATERIAL_REQUEST",branchId:7,status:"PENDING_APPROVAL",createdBy:12,
     initial:true,rowVersion:"v1",requester:"Hoa",createdAt:"2026-12-24T02:00:00Z"};
   const lines=[{lineId:5,itemId:6,name:"Ga giường",unit:"Cái",balance:8,availableQty:4,requested:5,issued:0}];
@@ -310,13 +310,14 @@ test("keeper waits, adds items and issues only outstanding quantities from an in
         Object.assign(doc,{status:"APPROVED",approvedBy:10,rowVersion:"v2"});
       }else{
         for(const row of body.lines)lines.find(item=>item.itemId===row.itemId).issued+=row.quantity;
-        Object.assign(doc,{status:"PARTIALLY_ISSUED",rowVersion:"v3"});
+        const left=lines.some(item=>item.issued<item.requested);
+        Object.assign(doc,{status:left?"PARTIALLY_ISSUED":"FULLY_ISSUED",awaitingReceipt:left?null:true,rowVersion:`v${writes.length+1}`});
       }
       return route.fulfill({json:{fields:doc}});
     }
     if(path.endsWith("/documents/24"))return route.fulfill({json:{
-      document:{fields:doc},history:{requester:"Hoa",lines},lines:lines.map(fields=>({fields})),events:[],
-      inventory:{lines,sourceWarehouse:"Kho A",isInitial:true,extraItems:[extra],canConfirmIssue:!!doc.approvedBy},
+      document:{fields:doc},history:{requester:"Hoa",lines,awaitingReceipt:doc.awaitingReceipt},lines:lines.map(fields=>({fields})),events:[],
+      inventory:{lines,sourceWarehouse:"Kho A",isInitial:true,extraItems:[extra],canConfirmIssue:["APPROVED","PARTIALLY_ISSUED"].includes(doc.status)},
       canApprove:!doc.approvedBy,canApproveAndIssue:!doc.approvedBy,
     }});
     return route.fulfill({json:{items:[{fields:doc}],total:1}});
@@ -325,8 +326,27 @@ test("keeper waits, adds items and issues only outstanding quantities from an in
     const page=f.page;
     await page.getByRole("button",{name:"Chi tiết"}).click();
     const panel=page.locator(".initial-issue");
-    const columns = ["Tên vật tư","Đơn vị","Số lượng yêu cầu","Tồn kho trước khi cấp","Xác nhận cấp","Còn thiếu"];
-    await expect(panel.getByRole("columnheader")).toHaveText(columns);
+    const badge=panel.locator(".initial-issue-actions .badge");
+    const columns = last => ["Tên vật tư","Đơn vị","Số lượng yêu cầu","Tồn kho trước khi cấp",last,"Còn thiếu"];
+    await expect(badge).toHaveText("Chờ xử lý");
+    await expect(panel.getByRole("columnheader")).toHaveText(columns("Đã cấp"));
+    await expect(panel.getByRole("button",{name:"Chờ",exact:true})).toHaveCount(0);
+    await panel.getByText("Thêm vật tư").click();
+    await panel.getByLabel("Chọn vật tư bổ sung").selectOption("7");
+    await panel.getByLabel("Số lượng Khăn mặt").fill("2");
+    await panel.getByRole("button",{name:"Duyệt",exact:true}).click();
+    const approval=page.getByRole("dialog",{name:"Duyệt yêu cầu vật tư"});
+    await expect(approval).not.toContainText("để soạn hàng");
+    const list=approval.getByRole("list");
+    assert.equal((await list.evaluate(el=>getComputedStyle(el).gridTemplateColumns)).split(" ").length,2);
+    assert.ok((await approval.boundingBox()).width<=480);
+    await expect(approval).toContainText("Kho chỉ còn 4 Cái có thể cấp");
+    await approval.getByRole("button",{name:"Xác nhận",exact:true}).click();
+    await expect(badge).toHaveText("Cần soạn hàng");
+    assert.equal(writes[0].wait,true);
+    assert.deepEqual(writes[0].extraItems,[{itemId:7,quantity:2}]);
+    assert.deepEqual(writes[0].lines,[]);
+    await expect(panel.getByRole("columnheader")).toHaveText(columns("Xác nhận cấp"));
     await expect(panel).toContainText("Người nhận");
     await expect(page.getByText("Từ chối",{exact:true})).toHaveCount(0);
     const firstItem = panel.locator("tbody tr").first();
@@ -336,7 +356,7 @@ test("keeper waits, adds items and issues only outstanding quantities from an in
       assert.ok(await table.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
       const labels = await firstItem.locator("td").evaluateAll(cells =>
         cells.map(cell => getComputedStyle(cell, "::before").content.replaceAll('"', "")));
-      assert.deepEqual(labels, columns);
+      assert.deepEqual(labels, columns("Xác nhận cấp"));
       await panel.getByLabel("Giảm Ga giường").click();
       await expect(panel.getByLabel("Xác nhận cấp Ga giường")).toHaveValue("3");
       await panel.getByLabel("Tăng Ga giường").click();
@@ -344,22 +364,29 @@ test("keeper waits, adds items and issues only outstanding quantities from an in
     }
     const actions=panel.locator(".initial-issue-actions");
     assert.ok(await actions.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth));
-    await panel.getByText("Thêm vật tư").click();
-    await panel.getByLabel("Chọn vật tư bổ sung").selectOption("7");
-    await panel.getByLabel("Số lượng Khăn mặt").fill("2");
-    await panel.getByText("Chờ",{exact:true}).click();
-    await expect(panel.getByText("Chờ cấp đồ")).toBeVisible();
-    assert.deepEqual(writes[0].extraItems,[{itemId:7,quantity:2}]);
-    assert.deepEqual(writes[0].lines,[]);
-    await expect(panel.getByLabel("Xác nhận cấp Ga giường")).toHaveValue("4");
     await panel.getByLabel("Giảm Ga giường").click();
     await expect(firstItem.getByRole("cell").last()).toHaveText("2");
-    await panel.getByText("Xác nhận cấp",{exact:true}).first().click();
+    await panel.getByRole("button",{name:"Xác nhận cấp",exact:true}).click();
     await page.getByRole("button",{name:"Xác nhận",exact:true}).click();
     await expect.poll(()=>writes.length).toBe(2);
     assert.deepEqual(writes[1].lines,[{itemId:6,quantity:3},{itemId:7,quantity:2}]);
     await expect(panel.getByLabel("Xác nhận cấp Ga giường")).toHaveValue("2");
     await expect(panel.getByLabel("Xác nhận cấp Khăn mặt")).toHaveValue("0");
+    await expect(badge).toHaveText("Đã cấp một phần");
+    await panel.getByRole("button",{name:"Xác nhận cấp",exact:true}).click();
+    await page.getByRole("button",{name:"Xác nhận",exact:true}).click();
+    await expect(badge).toHaveText("Đã xuất, chờ nhận");
+    await expect(panel.getByRole("button",{name:"Xác nhận cấp",exact:true})).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    const listed=page.locator("table.material-requests .badge");
+    await expect(listed).toHaveText("Đã xuất, chờ nhận");
+    Object.assign(doc,{status:"COMPLETED",awaitingReceipt:null});
+    await page.getByLabel("Tìm chứng từ").fill("24");
+    await expect(listed).toHaveText("Hoàn tất");
+    // Kits counted before the last step was recorded.
+    Object.assign(doc,{status:"FULLY_ISSUED",awaitingReceipt:false});
+    await page.getByLabel("Tìm chứng từ").fill("");
+    await expect(listed).toHaveText("Hoàn tất");
     assert.deepEqual(f.errors,[]);
   } finally {await f.browser.close();}
 });

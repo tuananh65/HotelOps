@@ -34,6 +34,14 @@ public sealed partial class WorkService
             select new { e.WorkId, u.FullName }).ToArrayAsync(ct);
         var assets=await db.Assets.AsNoTracking().Where(a=>branchIds.Contains(a.BranchId)&&assetIds.Contains(a.AssetId)).Select(a=>new{a.AssetId,a.Name}).ToArrayAsync(ct);
         var priorities=await db.ReferenceValues.AsNoTracking().Where(r=>priorityIds.Contains(r.ReferenceId)).Select(r=>new{r.ReferenceId,r.Name}).ToArrayAsync(ct);
+        // A repair takes the severity of the incident it belongs to.
+        var parentIds=rows.Where(w=>w.Kind=="MAINTENANCE"&&w.ParentWorkId!=null).Select(w=>w.ParentWorkId!.Value).Distinct().ToArray();
+        var parentSeverities=parentIds.Length==0 ? new Dictionary<long,long?>() : await db.WorkItems.AsNoTracking()
+            .Where(w=>parentIds.Contains(w.WorkId)&&branchIds.Contains(w.BranchId)).ToDictionaryAsync(w=>w.WorkId,w=>w.SeverityId,ct);
+        long? SeverityId(Entities.WorkItem w)=>w.SeverityId??(w.ParentWorkId is long parent?parentSeverities.GetValueOrDefault(parent):null);
+        var severityIds=rows.Select(SeverityId).Where(id=>id!=null).Distinct().ToArray();
+        var severities=severityIds.Length==0 ? [] : await db.ReferenceValues.AsNoTracking().Where(r=>severityIds.Contains(r.ReferenceId))
+            .Select(r=>new{r.ReferenceId,r.Name,r.Code}).ToArrayAsync(ct);
         var roomIds=rows.Select(w=>w.RoomId).ToArray();
         var rooms=await db.Rooms.AsNoTracking().Where(r=>roomIds.Contains(r.RoomId)&&branchIds.Contains(r.BranchId)).Select(r=>new{r.RoomId,r.Code}).ToArrayAsync(ct);
         var issueIds=rows.Where(w=>w.Kind is "MAINTENANCE" or "INCIDENT")
@@ -44,6 +52,8 @@ public sealed partial class WorkService
         var pendingReview=roomIssues.Length==0?[]:await MaintenanceQueries.PendingRepairIssues(db.WorkEvents)
             .Where(id=>roomIssues.Contains(id)).ToArrayAsync(ct);
         return rows.Select(w=>new ResourceDto(nameof(Entities.WorkItem),new Dictionary<string,object?>(Output.Record(w).Fields){
+            ["severity"]=severities.FirstOrDefault(r=>r.ReferenceId==SeverityId(w))?.Name,
+            ["severityCode"]=severities.FirstOrDefault(r=>r.ReferenceId==SeverityId(w))?.Code,
             ["roomIssueId"]=roomIssues.Contains(w.ParentWorkId??w.WorkId)?w.ParentWorkId??w.WorkId:null,
             ["pendingRepairReview"]=pendingReview.Contains(w.ParentWorkId??w.WorkId)
                 &&(w.Kind=="INCIDENT"||w.Status=="COMPLETED"&&w.Result=="PASS"),
@@ -66,6 +76,9 @@ public sealed partial class WorkService
             priority=await db.ReferenceValues.AsNoTracking().Where(r=>r.ReferenceId==w.PriorityId).Select(r=>r.Name).SingleOrDefaultAsync(ct),
             severity=await db.ReferenceValues.AsNoTracking().Where(r=>r.ReferenceId==w.SeverityId).Select(r=>r.Name).SingleOrDefaultAsync(ct),
             asset=await db.Assets.AsNoTracking().Where(a=>a.AssetId==w.AssetId).Select(a=>new{a.AssetId,a.AssetCode,a.Name,a.ConditionCode}).SingleOrDefaultAsync(ct),
+            assetNames=await MergedAssetIds(w.Kind=="MAINTENANCE"?w.ParentWorkId:w.WorkId,ct) is { } merged ? await AssetNames(w.BranchId,merged,ct) : null,
+            repairAssets=w.Kind=="MAINTENANCE"&&await RepairAssetIds(w,ct) is { Length:>1 } covered
+                ? await db.Assets.AsNoTracking().Where(a=>covered.Contains(a.AssetId)).OrderBy(a=>a.Name).Select(a=>new{a.AssetId,a.Name}).ToArrayAsync(ct) : null,
             assignees=await (from a in db.WorkAssignments.AsNoTracking() join u in db.Users on a.AssigneeUserId equals u.UserId where a.WorkId==w.WorkId orderby a.AssignedAt descending select new{u.FullName,u.EmployeeCode,a.AssignmentStatus,a.AssignedAt,a.AcceptedAt,a.EndedAt}).ToArrayAsync(ct),
             materials=materials?await db.InventoryDocuments.AsNoTracking().Where(d=>d.SourceWorkId==w.WorkId&&d.Kind=="MATERIAL_REQUEST")
                 .Select(d=>new{d.DocumentId,d.DocumentNo,d.Kind,d.Status,d.Reason}).ToArrayAsync(ct):null,

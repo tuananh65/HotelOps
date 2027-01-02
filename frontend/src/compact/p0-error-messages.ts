@@ -53,6 +53,9 @@ export const p0Errors: Record<string, string> = {
     "Nhân viên bảo trì không còn trong ca làm việc. Tải lại danh sách và chọn người đang trong ca.",
   MAINTENANCE_HANDOVER_BEFORE_ACCEPT_ONLY:
     "Chỉ được đề nghị bàn giao trước khi nhận việc. Công việc đã nhận hoặc bắt đầu không thể bàn giao.",
+  HOUSEKEEPER_NOT_AVAILABLE: "Nhân viên này không còn trong ca dọn phòng. Chọn người khác trong danh sách.",
+  ALREADY_ASSIGNED: "Nhân viên này đang được giao sự cố. Chọn người khác nếu cần đổi.",
+  ROOM_ISSUE_HOUSEKEEPING_UNSUPPORTED: "Sự cố này cần bảo trì hoặc kho xử lý, không giao cho nhân viên dọn phòng.",
   ROOM_ISSUE_BATCH_SIZE_INVALID: "Chọn từ 1 đến 50 đồ vật để gửi báo cáo.",
   ROOM_ISSUE_DUPLICATE_OBJECT:
     "Mỗi đồ vật chỉ được xuất hiện một lần trong báo cáo.",
@@ -146,13 +149,14 @@ export const p0Errors: Record<string, string> = {
     "Chỉ nhân viên bảo trì được phân công và đang trong ca mới được thực hiện sửa chữa.",
   MAINTENANCE_STAFF_RESULT_REQUIRED:
     "Kết quả sửa chữa phải do nhân viên bảo trì được phân công gửi lên.",
+  UNREPAIRABLE_ASSET_REQUIRED: "Chọn đồ vật không thể sửa.",
   UNREPAIRABLE_RESULT_REQUIRED:
-    "Chỉ đề nghị thay thế sau khi nhân viên kết luận tài sản không thể sửa chữa.",
+    "Chỉ đề nghị thay thế sau khi nhân viên kết luận tài sản không thể sửa.",
   HOUSEKEEPING_SHIFT_REQUIRED: "Thao tác này yêu cầu ca buồng phòng hợp lệ.",
   STOCK_INSUFFICIENT:
     "Kho không đủ số lượng để cấp phát. Chưa có giao dịch xuất kho được ghi nhận.",
   INVALID_SUPPLY_QUANTITY:
-    "Số lượng phải hợp lệ và có tối đa bốn chữ số thập phân.",
+    "Số lượng phải là số nguyên, không âm.",
   INVALID_SUPPLY_QUANTITIES:
     "Chọn ít nhất một vật tư với số lượng lớn hơn 0, không lặp mặt hàng.",
   INVALID_REQUEST_QUANTITIES:
@@ -163,7 +167,7 @@ export const p0Errors: Record<string, string> = {
     "Đồ vật chưa được cấu hình đúng nhóm cho loại báo cáo này. Đồ thiếu dùng nhóm B; thiết bị hỏng dùng nhóm C. Liên hệ quản lý vận hành.",
   ROOM_REPORT_REQUIRES_ASSIGNED_WORK:
     "Chỉ báo sự cố từ công việc dọn phòng hoặc làm lại được giao cho bạn tại phòng này.",
-  RECEPTION_DAMAGE_REPORT_ONLY: "Lễ tân chỉ gửi báo cáo thiết bị hỏng.",
+  RECEPTION_DAMAGE_REPORT_ONLY: "Lễ tân chỉ báo đồ dùng phòng dự phòng, tài sản hỏng trong phòng hoặc sự cố khác.",
   ROOM_ISSUE_DETAILS_REQUIRED:
     "Nhập số lượng lớn hơn 0 và chọn mức ảnh hưởng của sự cố.",
   ROOM_ISSUE_WRONG_STAGE:

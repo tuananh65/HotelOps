@@ -7,7 +7,7 @@ import { ConfirmPopup } from "./ui";
 import { documentNumber } from "./inventory-document-model";
 
 type Decision = {
-  command: "approve-and-issue" | "reject";
+  command: "approve" | "approve-and-issue";
   payload: ReturnType<typeof action>;
 };
 
@@ -22,7 +22,6 @@ export default function MaterialRequestDecision({
 }) {
   const { profile, branch } = useAuth();
   const [decision, setDecision] = useState<Decision | null>(null);
-  const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -39,16 +38,14 @@ export default function MaterialRequestDecision({
     !doc.approvedBy &&
     !!doc.rowVersion &&
     detail?.lines?.length > 0;
-  const canIssue = eligible && detail?.canApproveAndIssue === true;
-  const canReject = eligible && detail?.canApprove === true;
-  const rejecting = decision?.command === "reject";
+  // A maintenance request is approved first; stock moves only when the goods are handed over.
+  const workRequest = detail?.history?.workRequest === true;
+  const canIssue = eligible && (workRequest ? detail?.canApprove : detail?.canApproveAndIssue) === true;
   const changed =
     decision &&
-    (decision.payload.rowVersion !== doc?.rowVersion ||
-      !(rejecting ? canReject : canIssue));
+    (decision.payload.rowVersion !== doc?.rowVersion || !canIssue);
 
   function open(command: Decision["command"]) {
-    setReason("");
     setError("");
     setDecision({ command, payload: action(doc.rowVersion) });
   }
@@ -61,20 +58,17 @@ export default function MaterialRequestDecision({
 
   async function confirm() {
     if (!decision || changed || disabled || locked.current) return;
-    if (rejecting && !reason.trim()) return;
     locked.current = true;
     setPending(true);
     setError("");
     try {
       await api(
         `documents/${doc.documentId}/actions/${decision.command}`,
-        rejecting
-          ? { ...decision.payload, reason: reason.trim() }
-          : decision.payload,
+        decision.payload,
       );
       setNotice(
-        rejecting
-          ? "Đã từ chối yêu cầu vật tư."
+        workRequest
+          ? "Đã duyệt. Soạn hàng rồi bấm Xác nhận cấp."
           : "Đã duyệt, xuất đủ vật tư và trừ tồn kho.",
       );
       reload();
@@ -94,7 +88,7 @@ export default function MaterialRequestDecision({
         reload();
       } else {
         setError(
-          !rejecting && code === "ACTIVE_SHIFT_REQUIRED"
+          code === "ACTIVE_SHIFT_REQUIRED"
             ? "Phiếu vẫn chờ duyệt, kho chưa bị trừ. Kiểm tra ca làm của Thủ kho và ca nhận vật tư của nhân viên."
             : p0Errors[code] || message(e),
         );
@@ -111,32 +105,22 @@ export default function MaterialRequestDecision({
     <>
       {notice && <AlertPopup tone="success">{notice}</AlertPopup>}
       {error && !decision && <AlertPopup tone="error">{error}</AlertPopup>}
-      {(canIssue || canReject) && !notice && (
+      {canIssue && !notice && (
         <div className="toolbar">
-          {canIssue && (
-            <button
-              className="primary"
-              disabled={disabled || pending}
-              onClick={() => open("approve-and-issue")}
-            >
-              Duyệt
-            </button>
-          )}
-          {canReject && (
-            <button
-              disabled={disabled || pending}
-              onClick={() => open("reject")}
-            >
-              Từ chối
-            </button>
-          )}
+          <button
+            className="primary"
+            disabled={disabled || pending}
+            onClick={() => open(workRequest ? "approve" : "approve-and-issue")}
+          >
+            Duyệt
+          </button>
         </div>
       )}
       {decision && (
         <ConfirmPopup
-          title={rejecting ? "Từ chối yêu cầu vật tư" : "Duyệt và xuất kho"}
+          title={workRequest ? "Duyệt yêu cầu vật tư" : "Duyệt và xuất kho"}
           pending={pending}
-          disabled={disabled || !!changed || (rejecting && !reason.trim())}
+          disabled={disabled || !!changed}
           cancel={() => {
             if (locked.current) return;
             setDecision(null);
@@ -144,21 +128,9 @@ export default function MaterialRequestDecision({
           }}
           confirm={confirm}
         >
-          {rejecting ? (
-            <label>
-              Lý do từ chối
-              <textarea
-                name="reason"
-                required
-                maxLength={2000}
-                disabled={pending}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </label>
-          ) : (
-            <>
-              <p>Khi bạn duyệt phiếu {documentNumber(doc)}, hệ thống sẽ xuất đủ vật tư theo yêu cầu và trừ tồn kho ngay.</p>
+              <p>{workRequest
+                ? `Duyệt phiếu ${documentNumber(doc)} để soạn hàng. Tồn kho chỉ bị trừ khi bạn xác nhận cấp.`
+                : `Khi bạn duyệt phiếu ${documentNumber(doc)}, hệ thống sẽ xuất đủ vật tư theo yêu cầu và trừ tồn kho ngay.`}</p>
               <ul>
                 {detail?.lines?.map(({ fields: line }: Row) => {
                   const item = detail.inventory?.lines?.find((i: Row) => i.lineId === line.lineId)
@@ -174,8 +146,6 @@ export default function MaterialRequestDecision({
                   </li>;
                 })}
               </ul>
-            </>
-          )}
           {changed && !pending ? (
             <p role="alert">
               Phiếu hoặc quyền xử lý đã thay đổi. Đóng hộp xác nhận để kiểm tra

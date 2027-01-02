@@ -347,6 +347,8 @@ public sealed partial class V3IntegrationTests
         Assert.Equal("FULLY_ISSUED",request.Status);
         await f.Login("HK_STAFF");
         await ReceiveSingleKit(f,id);
+        Assert.Equal("COMPLETED",request.Status);
+        Assert.Equal(1,await f.Db.DocumentEvents.CountAsync(e=>e.DocumentId==id&&e.EventType=="RECEIVED",Ct));
         var covered=JsonSerializer.SerializeToElement(await PersonalRequests(f).RefillOptions(f.Branch,Ct,true)).GetProperty("kit");
         Assert.Empty(covered.GetProperty("Warnings").EnumerateArray());
         Assert.Equal(requested.Length,covered.GetProperty("Lines").GetArrayLength());

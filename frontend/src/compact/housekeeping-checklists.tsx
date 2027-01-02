@@ -264,7 +264,7 @@ export default function HousekeepingChecklists({
                   <input
                     type="number"
                     min={0}
-                    step="any"
+                    step={1}
                     required
                     value={item.weight}
                     onChange={(e) =>

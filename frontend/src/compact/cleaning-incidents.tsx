@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, message, type Row } from "./api";
 import { Badge, ConfirmationActions, Dialog } from "./ui";
 import { AlertPopup } from "./alert-popup";
+import { reportTitle } from "./incident-fields";
 import RoomIssues from "./room-issues";
 
 export default function CleaningIncidents({
@@ -26,14 +27,15 @@ export default function CleaningIncidents({
       <h3>Ghi nhận sự cố phòng</h3>
       {issues.map((issue) => (
         <div key={issue.workId}>
-          <strong>{issue.title}</strong>
+          <strong>{reportTitle(issue.title)}</strong>
           <p>
             {issue.legacy
               ? "Sự cố theo hồ sơ gốc"
               : issue.waitingForStore && issue.stage === "ROOM_ISSUE_REPORTED"
                 ? "Chờ kho cấp thay thế"
               : ["ROOM_ISSUE_REPORTED", "ROOM_ISSUE_INSPECTION_REQUESTED",
-                  "ROOM_ISSUE_REPAIR_REVIEW", "ROOM_ISSUE_REPAIR_APPROVED"].includes(issue.stage)
+                  "ROOM_ISSUE_REPAIR_REVIEW", "ROOM_ISSUE_REPAIR_APPROVED",
+                  "ROOM_ISSUE_HOUSEKEEPING_ASSIGNED", "ROOM_ISSUE_HOUSEKEEPING_REWORK"].includes(issue.stage)
                 ? <Badge value={issue.stage} />
                 : issue.readyForInspection
                   ? "Đã khắc phục — chờ kiểm tra thực tế"
@@ -117,7 +119,7 @@ export default function CleaningIncidents({
               }
             }}
           >
-            <p>{selected.title}</p>
+            <p>{reportTitle(selected.title)}</p>
             <p>
               Xác nhận đã kiểm tra thực tế.{" "}
               {selected.kind === "MISSING"

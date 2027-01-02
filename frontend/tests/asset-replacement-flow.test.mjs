@@ -47,14 +47,15 @@ test("OM approves without reason then confirms installed replacement before subm
           history: writes.length < 3 ? [] : [{
             eventType: "REPLACEMENT_INSTALLED",
             snapshotJson: JSON.stringify({
-              SupplierName: writes[2].body.supplierName,
-              PurchaseDocumentNumber: writes[2].body.purchaseDocumentNumber,
-              PurchaseCostVnd: writes[2].body.purchaseCostVnd,
+              SupplierName: "Điện máy An",
+              PurchaseDocumentNumber: "HD-104",
+              PurchaseCostVnd: 5700000,
               AssetRowVersion: "asset-v1",
               PreviousSerialNumber: "AC-100",
-              SerialNumber: writes[2].body.serialNumber,
+              SerialNumber: "AC-104",
             }),
           }],
+          assetNames: ["Quạt", "Tủ lạnh"],
           canDecide: !install,
           canInstall: install && writes.length < 3,
           replacementAssets: [
@@ -80,37 +81,18 @@ test("OM approves without reason then confirms installed replacement before subm
       content: bundle.outputFiles.find((f) => f.path.endsWith(".js")).text,
     });
     assert.equal(await page.getByRole("combobox").count(), 0);
-    await page.getByRole("button", { name: "Xác nhận đã thay và gửi kiểm tra" }).click();
-    assert.equal(writes.length, 1);
-    await page.getByLabel("Số máy mới").fill("  AC-104  ");
-    await page.getByLabel("Bảo hành đến").fill("2029-03-12");
-    await page.getByLabel(/Ghi chú lắp đặt/).fill("Đã lắp thiết bị tại phòng");
-    const confirm = page.getByRole("button", { name: "Xác nhận đã thay và gửi kiểm tra" });
-    await page.getByLabel("Nhà cung cấp").fill("  Điện máy An  ");
-    await page.getByLabel("Chi phí mua (VND)").fill("5700000");
-    await confirm.click();
-    assert.equal(writes.length, 1);
-    await page.getByLabel("Mã hoặc số chứng từ mua").fill("  HD-104  ");
-    for (const cost of ["0", "-5", "7.5"]) {
-      await page.getByLabel("Chi phí mua (VND)").fill(cost);
-      await confirm.click();
-      assert.equal(writes.length, 1);
-    }
-    await page.getByLabel("Chi phí mua (VND)").fill("5700000");
+    await expect(page.getByText("Thiết bị cần thay: Quạt, Tủ lạnh")).toBeVisible();
+    // Purchase details are not asked for at this step.
+    assert.equal(await page.locator("input, textarea").count(), 0);
     await page
       .getByRole("button", { name: "Xác nhận đã thay và gửi kiểm tra" })
       .click();
     await expect.poll(() => writes.length).toBe(2);
     assert.equal(writes[1].body.replacementAssetId, null);
-    assert.equal(writes[1].body.serialNumber, "AC-104");
-    assert.equal(writes[1].body.warrantyUntil, "2029-03-12");
     assert.equal(writes[1].body.assetRowVersion, "asset-v1");
-    assert.equal(writes[1].body.supplierName, "Điện máy An");
-    assert.equal(writes[1].body.purchaseDocumentNumber, "HD-104");
-    assert.equal(writes[1].body.purchaseCostVnd, 5700000);
-    assert.equal(writes[1].body.reason, "Đã lắp thiết bị tại phòng");
+    assert.ok(!("supplierName" in writes[1].body));
+    assert.equal(writes[1].body.reason, null);
     assert.ok(writes[1].url.endsWith("/install"));
-    await expect(page.getByLabel("Nhà cung cấp")).toBeDisabled();
     await page.getByRole("button", { name: "Thử lại xác nhận lắp đặt" }).click();
     await expect(page.getByText(/Chứng từ mua: HD-104/)).toBeVisible();
     assert.deepEqual(writes[2], writes[1]);

@@ -145,7 +145,7 @@ test("warehouse dashboard shortens generated reusable return numbers and disting
     const links = f.page.getByRole("link");
     await expect(links.filter({ hasText: "#608" })).toContainText("Thu hồi vật tư tái sử dụng");
     await expect(links.filter({ hasText: "RU-2026" })).toBeVisible();
-    await expect(links.filter({ hasText: "#589" })).toContainText("Chờ cấp đồ");
+    await expect(links.filter({ hasText: "#589" })).toContainText("Cần soạn hàng");
     await expect(links.filter({ hasText: "#590" })).toContainText("Đã cấp một phần");
     await expect(links.filter({ hasText: "#591" })).toContainText("Đã duyệt");
     await expect(links.filter({ hasText: "#592" })).toContainText("Đã duyệt");
@@ -197,7 +197,9 @@ test("counting shift returns isolates employees and resumes after an uncertain l
     await expect(f.page.locator('[data-label="Lý do"]').first()).toHaveText("Trả cuối ca · Ca đêm · 08/12/2026");
     await f.page.getByRole("button", { name: /Xác nhận nhận đủ tất cả.*Ca đêm · 08\/12\/2026 \(3\)/ }).click();
     const dialog = f.page.getByRole("dialog");
-    await expect(dialog).toContainText("Ca đêm · 08/12/2026");
+    await expect(dialog.getByRole("heading")).toHaveText("Phiếu kiểm kê cuối ca");
+    await expect(dialog.locator("dd")).toHaveText(["An", "Ca đêm", "08/12/2026"]);
+    await expect(dialog.locator("thead th")).toHaveText(["Tên", "Trả", "Thực nhận", "Tình trạng"]);
     await expect(dialog.getByRole("spinbutton")).toHaveCount(3);
     const submit = dialog.getByRole("button", { name: "Xác nhận", exact: true });
     const counted = dialog.getByRole("checkbox", { name: /đã kiểm đếm thực tế/ });
@@ -463,15 +465,15 @@ test("category selection, indeterminate select-all, summaries and reset preserve
     await expect(f.page.getByRole("combobox")).toHaveCount(0);
     await expect(f.page.getByRole("button",{name:/Hóa chất và dụng cụ vệ sinh/})).toBeVisible();
     await f.page.getByRole("checkbox",{name:"Chọn Dung dịch vệ sinh",exact:true}).check();
-    await f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"}).fill("0.125");
+    await f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"}).fill("5");
     assert.equal(await all.evaluate(e=>e.indeterminate),true);
     await all.check();await expect(f.page.getByRole("checkbox",{name:"Chọn Khăn lau",exact:true})).toBeChecked();
     await f.page.getByRole("button",{name:/Đồ dùng tiêu hao phòng/}).click();
     await all.check();await f.page.getByRole("spinbutton",{name:"Số lượng Dầu gội"}).fill("2");
-    await expect(f.page.getByRole("region",{name:"Vật tư đã chọn"})).toContainText("Dung dịch vệ sinh: 0.125 Lít");
+    await expect(f.page.getByRole("region",{name:"Vật tư đã chọn"})).toContainText("Dung dịch vệ sinh: 5 Lít");
     await expect(f.page.getByRole("heading",{name:"Đã chọn 3 loại vật tư"})).toBeVisible();
     await f.page.getByRole("button",{name:/Hóa chất và dụng cụ vệ sinh/}).click();
-    await expect(f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"})).toHaveValue("0.125");
+    await expect(f.page.getByRole("spinbutton",{name:"Số lượng Dung dịch vệ sinh"})).toHaveValue("5");
     await all.uncheck();await expect(f.page.getByRole("heading",{name:"Đã chọn 1 loại vật tư"})).toBeVisible();
     await f.page.getByRole("button",{name:/Vật tư bảo trì/}).click();
     await expect(all).toBeDisabled();await expect(f.page.getByText(/Dành cho bộ phận bảo trì/)).toBeVisible();
@@ -512,19 +514,21 @@ for(const role of ["MAINTENANCE_STAFF","OPERATION_MANAGER","HOUSEKEEPING_SUPERVI
   finally{await f.browser.close();}
 });
 
-test("HK workspace exposes current shift holdings and request history without management navigation",async()=>{
+test("HK workspace exposes current shift holdings without request history or management navigation",async()=>{
   const item={balanceId:1,itemId:21,name:"Dung dịch đang giữ",initialIssued:5,additionalIssued:2,used:3,returned:1,remaining:3,available:3};
   const gloves={...item,balanceId:2,itemId:22,code:"DEMO-ITEM-5",name:"Găng tay dùng một lần",initialIssued:4,additionalIssued:0,used:0,returned:0,remaining:4,available:4};
   const mop={positionId:3,itemId:23,code:"CL-MOP",name:"Cây lau nhà",status:"STAFF_HOLDING",initialIssued:1,additionalIssued:0,used:0,returned:0,quantity:1};
   const cloth={...mop,positionId:4,itemId:24,code:"CL-CLOTH",name:"Khăn lau",initialIssued:3,additionalIssued:2,used:1,returned:2,quantity:2};
   const allocation={allocationId:1,assignmentId:15,status:"OPEN",items:[item,gloves],reusableItems:[mop,cloth]};
+  const requests=[{documentId:44,documentNo:"MR-REAL",status:"FULFILLED",lines:[{itemId:21,name:"Vật tư thật",unit:"Thùng",requested:2,approved:2,issued:2,awaitingReceipt:2}]},
+    {documentId:40,status:"COMPLETED",initial:true,createdAt:"2026-12-23T03:00:00Z",lines:[]}];
   const paths=[];const f=await fixture("personal-materials",{},(route,path)=>{
     paths.push(route.request().url());
-    if(path.endsWith("/workday"))return route.fulfill({json:{active:{assignmentId:15,shiftId:4,name:"Ca hiện tại",status:"WORKING"},shifts:[{shiftId:4,roleCode:"HK_STAFF"}]}});
+    if(path.endsWith("/workday"))return route.fulfill({json:{active:{assignmentId:15,shiftId:4,name:"Ca hiện tại",status:"WORKING",startedAt:"2026-12-24T01:00:00Z"},shifts:[{shiftId:4,roleCode:"HK_STAFF"}]}});
     if(path.endsWith("/supplies/allocations"))return route.fulfill({json:[allocation,
       {...allocation,allocationId:2,assignmentId:14,items:[{...item,name:"Vật tư ca trước"}]},
       {...allocation,allocationId:3,status:"CLOSED",items:[{...item,name:"Lượt cấp đã đóng"}]}]});
-    return route.fulfill({json:path.endsWith("/requests/materials")?{items:[{documentId:44,documentNo:"MR-REAL",status:"FULFILLED",lines:[{itemId:21,name:"Vật tư thật",unit:"Thùng",requested:2,approved:2,issued:2,awaitingReceipt:2}]}],total:1}:[]});
+    return route.fulfill({json:path.endsWith("/requests/materials")?{items:requests,total:requests.length}:[]});
   });
   try{
     await expect(f.page.getByRole("button",{name:"Yêu cầu vật tư đầu ca",exact:true})).toBeVisible();
@@ -546,8 +550,14 @@ test("HK workspace exposes current shift holdings and request history without ma
     await expect.poll(() => paths.filter(p => p.includes("/supplies/handovers?branchId=7")).length).toBeGreaterThan(1);
     await expect(f.page.getByRole("heading",{name:"Vật tư chờ nhận thực tế"})).toHaveCount(0);
     await expect(holdings.getByText(/Kiểm đếm trước khi xác nhận|Tải lại bàn giao|Không còn phiếu chờ nhận/)).toHaveCount(0);
-    await f.page.getByText("Lịch sử yêu cầu vật tư và đồ dùng phòng",{exact:true}).click();
-    await expect(f.page.getByText(/Vật tư thật \(Thùng\): Yêu cầu 2 · Được duyệt 2 · Đã xuất 2/)).toBeVisible();
+    await expect(f.page.getByText(/Lịch sử yêu cầu/)).toHaveCount(0);
+    requests.push({documentId:45,status:"REJECTED",initial:true,createdAt:"2026-12-24T02:00:00Z",lines:[]});
+    await f.page.evaluate(() => window.dispatchEvent(new Event("compact:materials-changed")));
+    await expect(f.page.getByRole("button",{name:"Yêu cầu vật tư đầu ca",exact:true})).toBeVisible();
+    requests.push({documentId:46,status:"COMPLETED",initial:true,createdAt:"2026-12-24T03:00:00Z",lines:[]});
+    await f.page.evaluate(() => window.dispatchEvent(new Event("compact:materials-changed")));
+    await expect(f.page.getByRole("button",{name:"Yêu cầu vật tư đầu ca",exact:true})).toHaveCount(0);
+    await expect(f.page.getByRole("button",{name:"Bổ sung vật tư giữa ca",exact:true})).toBeVisible();
     await expect(f.page.getByRole("region", {name: "Vật tư đã được duyệt"}).getByText("Chờ nhận", {exact: true})).toBeVisible();
     const allocations=paths.filter(p=>p.includes("supplies/allocations?"));
     assert.ok(allocations.length>0);
@@ -623,11 +633,17 @@ for (const [role, grant] of [["HOUSEKEEPING_SUPERVISOR", "CLEANING_ASSIGN"], ["O
 test("material history shows persisted room approver and issuer without invented employee receipt", async()=>{
   const f=await fixture("material-request-history",{branch:7,revision:0},route=>route.fulfill({json:{total:1,items:[{documentId:9,documentNo:"MR-ROOM",status:"PARTIALLY_ISSUED",room:"301",requester:"Người yêu cầu",department:"Buồng phòng",warehouse:"Kho chính",approvedAt:"2026-12-10T03:00:00Z",approver:"Thủ kho thực",lines:[{lineId:1,itemId:3,code:"RM-KETTLE",name:"Ấm siêu tốc",unit:"Cái",requested:3,approved:2,issued:1,outstanding:1,received:null}],issues:[{documentId:10,documentNo:"ISSUE-REAL",issuer:"Người xuất thực",postedAt:"2026-12-10T04:00:00Z"}],events:[{documentEventId:8,eventType:"reject",actor:"Thủ kho thực",occurredAt:"2026-12-10T02:00:00Z",reason:"Lý do thực tế lưu trong sự kiện"}]}]}}));
   try{
-    await f.page.getByText("Lịch sử yêu cầu và cấp phát",{exact:true}).click();
-    await expect(f.page.getByText(/Người duyệt: Thủ kho thực/)).toBeVisible();
-    await expect(f.page.getByText(/Phiếu xuất ISSUE-REAL · Người xuất thực/)).toBeVisible();
-    await expect(f.page.getByText(/Thực nhận/)).toHaveCount(0);
-    await f.page.getByText("Lịch sử xử lý",{exact:true}).click();
+    await expect(f.page.getByRole("columnheader")).toHaveText(["Mã phiếu","Loại đơn","Trạng thái","Thao tác"]);
+    await expect(f.page.getByText("Cấp đồ dùng phòng 301",{exact:true})).toBeVisible();
+    await expect(f.page.getByText(/Thủ kho thực|Ấm siêu tốc/)).toHaveCount(0);
+    await f.page.getByRole("button",{name:"Xem chi tiết MR-ROOM",exact:true}).click();
+    const detail=f.page.getByRole("dialog");
+    await expect(detail.getByText(/^Thủ kho thực · /).first()).toBeVisible();
+    await expect(detail.getByText(/^Người xuất thực · /)).toBeVisible();
+    await expect(detail.getByText(/ISSUE-REAL/)).toHaveCount(0);
+    await expect(detail.getByRole("columnheader")).toHaveText(["Vật tư","Yêu cầu","Duyệt","Xuất","Còn cấp"]);
+    await expect(detail.getByRole("row",{name:/Ấm siêu tốc/}).getByRole("cell")).toHaveText(["Ấm siêu tốc (Cái)","3","2","1","1"]);
+    await expect(f.page.getByRole("heading",{name:"Lịch sử xử lý",exact:true})).toBeVisible();
     await expect(f.page.getByText(/Lý do thực tế lưu trong sự kiện/)).toBeVisible();assert.deepEqual(f.errors,[]);
   }finally{await f.browser.close();}
 });

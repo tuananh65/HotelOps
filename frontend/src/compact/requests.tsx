@@ -20,6 +20,7 @@ import { useDomainRequests, useTransferReviewAccess } from "./use-domain-request
 import { groupMaterialSubmissions, materialRequestRepresented } from "./material-request-inbox";
 import { documentItemName, documentNumber } from "./inventory-document-model";
 import MaterialRequestSummary, { MaterialStatuses, waitStart } from "./material-request-summary";
+import { reportTitle } from "./incident-fields";
 import "./requests.css";
 
 const types: Record<string, string> = {
@@ -82,7 +83,8 @@ const incidentStatuses: Record<string, string> = {
   REWORK_REQUIRED: "ROOM_ISSUE_INSPECTION_FAILED",
 };
 function repairStage(row: Row) {
-  return ["ROOM_ISSUE_REPAIR_CREATED", "ROOM_ISSUE_REPAIR_REVIEW", "ROOM_ISSUE_REPAIR_APPROVED"].includes(row.roomIssueStage)
+  return ["ROOM_ISSUE_REPAIR_CREATED", "ROOM_ISSUE_REPAIR_REVIEW", "ROOM_ISSUE_REPAIR_APPROVED",
+    "ROOM_ISSUE_HOUSEKEEPING_ASSIGNED", "ROOM_ISSUE_HOUSEKEEPING_REWORK", "ROOM_ISSUE_HOUSEKEEPING_DONE"].includes(row.roomIssueStage)
     ? row.roomIssueStage
     : undefined;
 }
@@ -111,6 +113,19 @@ function requestHandlerText(row: Row) {
     row.queueLabel || roles[row.queueRole],
     row.handlerName || (row.handlerUserId ? "Nhân viên " + row.handlerUserId : ""),
   ].filter(Boolean).join(" · ");
+}
+const queueDepartments: Record<string, string> = {
+  HOUSEKEEPING_SUPERVISOR: "Buồng phòng",
+  HK_STAFF: "Buồng phòng",
+  STOREKEEPER: "Kho vật tư",
+  MAINTENANCE_SUPERVISOR: "Kỹ thuật",
+};
+/** "Department - name"; only the department while nobody has taken the request. */
+function requestHandlerCell(row: Row) {
+  const department = row.queueLabel ||
+    (row.queueRole === "OPERATION_MANAGER" ? roles.OPERATION_MANAGER : row.handlerDepartment) ||
+    queueDepartments[row.queueRole] || roles[row.queueRole];
+  return [department, row.handlerName].filter(Boolean).join(" - ") || "—";
 }
 function requestTone(status: string, completed = false) {
   if (status === "APPROVED") return completed ? "done" : "progress";
@@ -226,9 +241,12 @@ export default function Requests() {
   )
     ? "action"
     : "all";
+  // The storekeeper starts from the material list; links to one request still open the inbox.
+  const materialsFirst = storekeeper && materialAccess;
   const [tab, setTab] = useState(
       params.get("tab") ||
-        (location.hash.startsWith("#fulfillment") || !inboxAccess
+        (location.hash.startsWith("#fulfillment") || !inboxAccess ||
+          (materialsFirst && !params.has("id") && !params.has("domain"))
           ? "materials"
           : "inbox"),
     ),
@@ -318,7 +336,7 @@ export default function Requests() {
     if (row.domain === "materials") {
       return row.actionable &&
         (row.status === "PENDING_APPROVAL" ||
-          (row.initial && ["APPROVED", "PARTIALLY_ISSUED"].includes(row.status)));
+          ((row.initial || row.workRequest) && ["APPROVED", "PARTIALLY_ISSUED"].includes(row.status)));
     }
     if (row.domain === "write-offs") return canReviewWriteOffs && row.status === "PENDING" && row.actionable;
     if (row.domain === "replacement") return row.canDecide === true;
@@ -519,6 +537,19 @@ export default function Requests() {
         ? `work?kind=INCIDENT&id=${row.workId}`
         : `requests?tab=ordinary&id=${row.workId}&legacy=1`;
   }
+  const requestMembers = (r: Row) => r.members?.filter((member: Row) => member.requestKey !== r.requestKey).map((member: Row) => (
+                            <div className="request-member" key={member.requestKey || `work:${member.workId}`}>
+                              <div>
+                                <button className="request-title" onClick={() => open(member)}>
+                                  {member.domain === "materials" && member.requester && member.requester === r.requester
+                                    ? documentNumber(member)
+                                    : reportTitle(member.title)}
+                                </button>
+                                <small><RequestStatus row={member} member /></small>
+                              </div>
+                              <button type="button" title={reportTitle(member.title)} onClick={() => open(member)}>Chi tiết</button>
+                            </div>
+                          ));
   return (
     <div className={housekeeping ? "request-workspace housekeeping-requests" : "request-workspace"}>
       <PageTitle>
@@ -527,7 +558,7 @@ export default function Requests() {
       <div className="request-navigation">
         <nav className="request-tabs" aria-label="Yêu cầu nội bộ">
           {(inboxAccess || materialAccess) && (
-            <button aria-pressed={viewing} onClick={() => navigate(inboxAccess ? "inbox" : "materials")}>
+            <button aria-pressed={viewing} onClick={() => navigate(inboxAccess && !materialsFirst ? "inbox" : "materials")}>
               <Inbox aria-hidden="true" /> Xem đơn
             </button>
           )}
@@ -569,7 +600,7 @@ export default function Requests() {
           />
         ) : !reviewing && group === "materials" ? (
           storekeeper ? (
-            <InventoryDocuments key={branch} group="fulfillment" />
+            <InventoryDocuments key={branch} group="fulfillment" refresh={revision} />
           ) : (
             <Documents materialOnly allowMaterialRequest={canCreateMaterialRequest} />
           )
@@ -586,25 +617,7 @@ export default function Requests() {
           <ReplacementQueue key={branch} branch={branch} />
         ) : (
           <section className="panel request-panel">
-            <div className="toolbar request-search">
-              <label>
-                Tìm yêu cầu
-                <input
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Tên yêu cầu…"
-                />
-              </label>
-              <button
-                aria-expanded={filters}
-                onClick={() => setFilters(!filters)}
-              >
-                Bộ lọc
-              </button>
-            </div>
+            <div className="request-bar">
             {!reviewing && <nav className="request-queues" aria-label="Trạng thái xử lý">
               {queues.map(([key, name]) => (
                 <button
@@ -620,6 +633,25 @@ export default function Requests() {
                 </button>
               ))}
             </nav>}
+            <div className="toolbar request-search">
+                <input
+                  type="search"
+                  aria-label="Tìm yêu cầu"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Tìm yêu cầu…"
+                />
+              <button
+                aria-expanded={filters}
+                onClick={() => setFilters(!filters)}
+              >
+                Bộ lọc
+              </button>
+            </div>
+            </div>
             {filters && (
               <div className="toolbar request-filters">
                 {!domains.transferOnly && <label>
@@ -693,12 +725,12 @@ export default function Requests() {
                 <table className="request-table request-list">
                   <thead>
                     <tr>
-                      <th>Nội dung đơn</th>
-                      <th>Loại</th>
-                      <th>Trạng thái / kết quả</th>
-                      <th>Người / bộ phận xử lý</th>
+                      {!housekeeping && <th className="request-col-content">Nội dung đơn</th>}
+                      <th className="request-col-type">Đơn</th>
+                      <th className="request-col-handler">Người / bộ phận xử lý</th>
                       <th>Ngày tạo</th>
                       <th>Cập nhật</th>
+                      <th className="request-col-status">Trạng thái</th>
                       <th>Thao tác</th>
                     </tr>
                   </thead>
@@ -708,44 +740,31 @@ export default function Requests() {
                         className={`request-row request-row-${requestTone(repairStage(r) || r.status, r.completed)}`}
                         key={r.requestKey || `request:${r.workId}`}
                       >
-                        <td data-label="Yêu cầu">
+                        {!housekeeping && <td data-label="Yêu cầu">
                           <button
                             className="request-title"
                             onClick={() => open(r)}
                           >
-                            {r.title}
+                            {reportTitle(r.title)}
                           </button>
                           {r.createdByName && r.domain !== "materials" && <small>{r.createdByName}</small>}
                           {r.domain === "transfers" && r.reason && <small>{r.reason}</small>}
                           {r.domain === "materials" && <MaterialRequestSummary row={r} titled={!!r.requester} />}
-                          {r.members?.filter((member: Row) => member.requestKey !== r.requestKey).map((member: Row) => (
-                            <div className="request-member" key={member.requestKey || `work:${member.workId}`}>
-                              <div>
-                                <button className="request-title" onClick={() => open(member)}>
-                                  {member.domain === "materials" && member.requester && member.requester === r.requester
-                                    ? documentNumber(member)
-                                    : member.title}
-                                </button>
-                                <small><RequestStatus row={member} member /></small>
-                              </div>
-                              <button type="button" title={member.title} onClick={() => open(member)}>Chi tiết</button>
-                            </div>
-                          ))}
-                        </td>
-                        <td data-label="Loại">
+                          {requestMembers(r)}
+                        </td>}
+                        <td data-label="Đơn">
                           {types[r.requestType] || r.requestType}
+                          {housekeeping && requestMembers(r)}
                         </td>
+                        <td data-label="Xử lý">{requestHandlerCell(r)}</td>
+                        <td data-label="Ngày tạo">{timestamp(r.createdAt)}</td>
+                        <td data-label="Cập nhật">{timestamp(r.updatedAt)}</td>
                         <td data-label="Trạng thái">
                           <RequestStatus row={r} />
                           {r.decisionReason && <small>{r.decisionReason}</small>}
                         </td>
-                        <td data-label="Xử lý">
-                          {requestHandlerText(r)}
-                        </td>
-                        <td data-label="Ngày tạo">{timestamp(r.createdAt)}</td>
-                        <td data-label="Cập nhật">{timestamp(r.updatedAt)}</td>
                         <td className="request-detail">
-                          <button type="button" title={r.title} onClick={() => open(r)}>Chi tiết</button>
+                          <button type="button" title={reportTitle(r.title)} onClick={() => open(r)}>Chi tiết</button>
                         </td>
                       </tr>
                     ))}
@@ -824,7 +843,7 @@ export default function Requests() {
         )}
         {!!id && showList && !roomDomain && !hiddenRequest && (
           <Dialog
-            title={data?.request?.title || "Chi tiết yêu cầu"}
+            title={reportTitle(data?.request?.title) || "Chi tiết yêu cầu"}
             className="request-dialog"
             close={() => !pending && setId(0)}
           >
@@ -1012,15 +1031,15 @@ export default function Requests() {
                       <input
                         name={`qty-${r.itemId}`}
                         type="number"
-                        min={command === "approve" ? 0.0001 : 0}
+                        min={command === "approve" ? 1 : 0}
                         max={max}
-                        step={command === "issue" ? 1 : 0.0001}
+                        step={1}
                         required
                         defaultValue={
                           command === "receive"
                             ? 0
                             : command === "issue"
-                              ? Math.min(max, r.currentStock ?? max)
+                              ? Math.floor(Math.min(max, r.currentStock ?? max))
                               : max
                         }
                       />

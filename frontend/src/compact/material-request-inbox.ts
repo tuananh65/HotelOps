@@ -1,5 +1,5 @@
 import { type Row } from "./api";
-import { documentTitle, initialIssueLabel } from "./inventory-document-model";
+import { documentTitle, materialStatusLabel } from "./inventory-document-model";
 
 export type MaterialRequestAccess = {
   userId: number;
@@ -17,7 +17,9 @@ export function materialRequestInboxRow(
   const rejected = ["REJECTED", "CANCELLED"].includes(document.status);
   const completed =
     !rejected &&
-    (["FULLY_ISSUED", "REMAINDER_CLOSED"].includes(document.status) ||
+    (["COMPLETED", "REMAINDER_CLOSED"].includes(document.status) ||
+      // The requester still has to count what the storekeeper handed over.
+      (document.status === "FULLY_ISSUED" && !document.workRequest && !document.awaitingReceipt) ||
       !!document.closedAt);
   const preparing = ["DRAFT", "NEEDS_INFORMATION"].includes(document.status);
   const approving = document.status === "PENDING_APPROVAL";
@@ -26,9 +28,10 @@ export function materialRequestInboxRow(
     DRAFT: "Bản nháp",
     NEEDS_INFORMATION: "Cần bổ sung thông tin",
     PENDING_APPROVAL: "Chờ duyệt",
-    APPROVED: initialIssueLabel(document.status, document.initial) ?? "Đã duyệt · Chờ cấp phát",
+    APPROVED: "Đã duyệt · Chờ cấp phát",
     PARTIALLY_ISSUED: "Đã cấp một phần",
     FULLY_ISSUED: "Đã cấp đủ",
+    COMPLETED: "Hoàn tất",
     REMAINDER_CLOSED: "Đã đóng phần còn lại",
     REJECTED: "Đã từ chối",
     CANCELLED: "Đã hủy",
@@ -40,7 +43,8 @@ export function materialRequestInboxRow(
     requestType: "MATERIAL_REQUEST",
     title: documentTitle(document),
     number: document.documentNo,
-    statusLabel: statusLabels[document.status],
+    statusLabel: materialStatusLabel(document.status, document, owner)
+      ?? statusLabels[document.status],
     queueRole:
       !completed && !rejected && (approving || fulfilling)
         ? "STOREKEEPER"

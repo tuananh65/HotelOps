@@ -7,11 +7,14 @@ import { Badge, State, useQuery, Empty, Dialog, label } from "./ui";
 export function ReplacementPanel({
   id,
   showHistory,
+  showReport = true,
   onSaved,
   installation = false,
 }: {
   id: number;
   showHistory: boolean;
+  /** Off where the technician's report is already on screen. */
+  showReport?: boolean;
   onSaved?: () => void;
   installation?: boolean;
 }) {
@@ -23,7 +26,6 @@ export function ReplacementPanel({
     [approving, setApproving] = useState(false);
   const q = useQuery<Row>(`work/${id}/replacement`, revision);
   const d = q.data;
-  const locked = pending || !!retry;
   return (
     <section className="panel">
       <h3>Đề xuất thay mới thiết bị</h3>
@@ -31,7 +33,10 @@ export function ReplacementPanel({
         {d && (
           <>
             <p><Badge value={d.state} text={d.state === "NONE" ? "Chưa có đề xuất" : undefined} /></p>
-            {d.technicianReason && (
+            {!!d.assetNames?.length && (
+              <p>Thiết bị cần thay: <strong>{d.assetNames.join(", ")}</strong></p>
+            )}
+            {showReport && d.technicianReason && (
               <section>
                 <strong>Không sửa được — đề xuất thay</strong>
                 <p>{d.technicianReason}</p>
@@ -59,7 +64,7 @@ export function ReplacementPanel({
                   <small>{[h.actor, timestamp(h.occurredAt)].filter(Boolean).join(" · ")}</small>
                   {h.reason && <p>{h.reason}</p>}
                   {snapshot.Plan && <p>Phương án: {snapshot.Plan}</p>}
-                  {snapshot.PurchaseDocumentNumber && (
+                  {snapshot.PurchaseDocumentNumber && snapshot.PurchaseCostVnd && (
                     <p>
                       Nhà cung cấp: {snapshot.SupplierName}
                       <br />
@@ -68,7 +73,7 @@ export function ReplacementPanel({
                       Chứng từ mua: {snapshot.PurchaseDocumentNumber}
                     </p>
                   )}
-                  {snapshot.AssetRowVersion && (
+                  {(snapshot.PreviousSerialNumber !== snapshot.SerialNumber || snapshot.PreviousWarrantyUntil !== snapshot.WarrantyUntil) && (
                     <p>
                       Số máy: {snapshot.PreviousSerialNumber || "Chưa ghi"} → {snapshot.SerialNumber || "Chưa ghi"}
                       <br />
@@ -93,29 +98,14 @@ export function ReplacementPanel({
                   if (!button?.value || (button.value === "approve" && !approving)) return;
                   const value = (key: string) => String(form.get(key) ?? "").trim();
                   const purchase = button.value === "install" && d.assetRowVersion;
-                  const purchaseCostVnd = Number(value("purchaseCostVnd"));
                   if (button.value === "reject" && !value("reason"))
                     return setError("Nhập lý do từ chối.");
-                  if (purchase && !retry) {
-                    if (!value("supplierName")) return setError("Nhập tên nhà cung cấp.");
-                    if (!Number.isSafeInteger(purchaseCostVnd) || purchaseCostVnd <= 0)
-                      return setError("Nhập chi phí mua bằng số nguyên dương (VND).");
-                    if (!value("purchaseDocumentNumber")) return setError("Nhập mã hoặc số chứng từ mua.");
-                    if (!value("reason")) return setError("Nhập ghi chú lắp đặt.");
-                  }
                   const body = retry ?? {
                     rowVersion: d.rowVersion,
                     operationKey: crypto.randomUUID(),
                     reason: form.get("reason"),
                     plan: form.get("plan"),
-                    ...(purchase ? {
-                      assetRowVersion: d.assetRowVersion,
-                      supplierName: value("supplierName"),
-                      purchaseCostVnd,
-                      purchaseDocumentNumber: value("purchaseDocumentNumber"),
-                      serialNumber: value("serialNumber") || null,
-                      warrantyUntil: form.get("warrantyUntil") || null,
-                    } : {}),
+                    ...(purchase ? { assetRowVersion: d.assetRowVersion } : {}),
                     replacementAssetId: form.get("asset") ? Number(form.get("asset")) : null,
                   };
                   setPending(true);
@@ -130,15 +120,11 @@ export function ReplacementPanel({
                   } catch (error) {
                     if (purchase && error instanceof ApiError && (!error.status || error.status >= 500)) {
                       setRetry(body);
-                      setError("Chưa xác định được kết quả. Thử lại với thông tin đã gửi.");
+                      setError("Chưa xác định được kết quả. Vui lòng thử lại.");
                       return;
                     }
                     setRetry(null);
-                    if (error instanceof ApiError && error.code === "INVALID_ASSET_WARRANTY")
-                      setError("Hạn bảo hành phải từ ngày mua trở đi.");
-                    else if (error instanceof ApiError && error.code === "DUPLICATE_ASSET_SERIAL")
-                      setError("Số máy đã được đăng ký. Kiểm tra số máy của thiết bị mới.");
-                    else setError(message(error));
+                    setError(message(error));
                   } finally {
                     setPending(false);
                   }
@@ -169,37 +155,6 @@ export function ReplacementPanel({
                       maxLength={2000}
                       disabled={pending}
                     />
-                  </label>
-                )}
-                {d.canInstall && installation && d.assetRowVersion && (
-                  <>
-                    <label>
-                      Nhà cung cấp
-                      <input name="supplierName" required maxLength={200} disabled={locked} />
-                    </label>
-                    <label>
-                      Chi phí mua (VND)
-                      <input type="number" name="purchaseCostVnd" inputMode="numeric" required min={1} max={Number.MAX_SAFE_INTEGER} step={1} disabled={locked} />
-                    </label>
-                    <label>
-                      Mã hoặc số chứng từ mua
-                      <input name="purchaseDocumentNumber" required maxLength={100} disabled={locked} />
-                    </label>
-                    <label>
-                      Số máy mới
-                      <input name="serialNumber" maxLength={100} disabled={locked} />
-                    </label>
-                    <label>
-                      Bảo hành đến
-                      <input type="date" name="warrantyUntil" disabled={locked} />
-                    </label>
-                    <p>Để trống số máy hoặc hạn bảo hành để giữ thông tin hiện tại.</p>
-                  </>
-                )}
-                {d.canInstall && installation && (
-                  <label>
-                    Ghi chú lắp đặt. Chỉ xác nhận khi đã nhận và lắp thiết bị.
-                    <textarea name="reason" required maxLength={2000} disabled={locked} />
                   </label>
                 )}
                 <div className="actions">

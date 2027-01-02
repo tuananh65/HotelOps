@@ -1,7 +1,7 @@
 import Transfers from "./transfers";
-import MaterialRequestSummary, { MaterialStatuses, materialStatusFilter } from "./material-request-summary";
-import { documentNames, documentItemName, documentTitle, initialIssueLabel, materialRequestProgress } from "./inventory-document-model";
-import MaterialRequestHistory, { MaterialRejection } from "./material-request-history";
+import { MaterialRequestCells, MaterialRequestHeadings, MaterialRequestStatusNote, MaterialStatuses, materialStatusFilter } from "./material-request-summary";
+import { documentNames, documentItemName, documentTitle, materialStatusLabel, materialRequestProgress } from "./inventory-document-model";
+import { MaterialEvents, MaterialRejection } from "./material-request-history";
 import ConfirmPersonalIssue from "./confirm-personal-issue";
 import MaterialRequestDecision from "./material-request-decision";
 import InitialIssue from "./initial-issue";
@@ -239,7 +239,6 @@ function DocumentList({
             Yêu cầu cấp đồ dùng cho nhiều phòng
           </button>
         )}
-      {kind === "MATERIAL_REQUEST" && readScope === undefined && <MaterialRequestHistory key={branch} branch={branch} revision={revision}/>}
       <div className="page-heading">
         <PageTitle>
           <h1>
@@ -396,10 +395,10 @@ function DocumentList({
       )}
       <State {...query} retry={() => bump((x) => x + 1)}>
         <div className="table-scroll">
-          <table className="mobile-records">
+          <table className={kind === "MATERIAL_REQUEST" ? "mobile-records material-requests" : "mobile-records"}>
             <thead>
               <tr>
-                <th>Chứng từ</th>
+                {kind === "MATERIAL_REQUEST" ? <MaterialRequestHeadings /> : <th>Chứng từ</th>}
                 {readScope !== undefined && <th>Chi nhánh</th>}
                 <th>Trạng thái</th>
                 <th>Ngày tạo</th>
@@ -409,15 +408,14 @@ function DocumentList({
             <tbody>
               {fields(query.data?.items).map((d) => (
                 <tr key={d.documentId}>
-                  <td data-label="Chứng từ">
-                    {d.kind === "MATERIAL_REQUEST" ? <MaterialRequestSummary row={d} /> :
-                      <strong>{d.kind.startsWith("TRANSFER") ? documentTitle(d) : `#${d.documentId}`}</strong>}
+                  {kind === "MATERIAL_REQUEST" ? <MaterialRequestCells row={d} /> : <td data-label="Chứng từ">
+                      <strong>{d.kind.startsWith("TRANSFER") ? documentTitle(d) : `#${d.documentId}`}</strong>
                     <small>
                       {detailText(d.supplierName) ||
                         detailText(d.reason) ||
                         visible.find((t) => t[0] === kind)?.[1]}
                     </small>
-                  </td>
+                  </td>}
                   {readScope !== undefined && (
                     <td data-label="Chi nhánh">
                       {profile.branches.find((b) => b.branchId === d.branchId)
@@ -425,7 +423,8 @@ function DocumentList({
                     </td>
                   )}
                   <td data-label="Trạng thái">
-                    <Badge value={d.workflowStatus || d.status} text={initialIssueLabel(d.status, d.initial)} />
+                    <Badge value={d.workflowStatus || d.status} text={materialStatusLabel(d.status, d, d.createdBy === profile.user.fields.userId)} />
+                    {kind === "MATERIAL_REQUEST" && <MaterialRequestStatusNote row={d} />}
                   </td>
                   <td data-label="Ngày tạo">{timestamp(d.createdAt)}</td>
                   <td data-label="Thao tác">
@@ -615,8 +614,8 @@ function DocumentList({
             {doc && (
               <>
                 <div className="status-actions">
-                  <Badge value={doc.workflowStatus || doc.status} text={initialIssueLabel(doc.status, detail.data?.history?.initial ?? doc.initial)} />
-                  {kind === "MATERIAL_REQUEST" && readScope === undefined && <ConfirmPersonalIssue key={doc.documentId} doc={doc} linen={detail.data?.inventory?.isLinenSupply === true} allowed={detail.data?.inventory?.canConfirmIssue === true} saved={() => { bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
+                  <Badge value={doc.workflowStatus || doc.status} text={materialStatusLabel(doc.status, detail.data?.history ?? doc, doc.createdBy === profile.user.fields.userId)} />
+                  {kind === "MATERIAL_REQUEST" && readScope === undefined && <ConfirmPersonalIssue key={doc.documentId} doc={doc} linen={detail.data?.inventory?.isLinenSupply === true} work={detail.data?.history?.workRequest === true} allowed={detail.data?.inventory?.canConfirmIssue === true} saved={() => { bump(value => value + 1); setNotice("Xuất kho thành công"); }} />}
                   {actions.map(([a, n]) => (
                     <button
                       key={a}
@@ -743,8 +742,8 @@ function DocumentList({
                           <input
                             type="number"
                             name="quantity"
-                            min={0.001}
-                            step="0.001"
+                            min={1}
+                            step={1}
                             required
                           />
                         </label>
@@ -754,7 +753,7 @@ function DocumentList({
                             name="unitCost"
                             type="number"
                             min={0}
-                            step="0.01"
+                            step={1}
                           />
                         </label>
                       </div>
@@ -765,7 +764,7 @@ function DocumentList({
                             name="countedQty"
                             type="number"
                             min={0}
-                            step="0.001"
+                            step={1}
                             required
                           />
                         </label>
@@ -834,6 +833,7 @@ function DocumentList({
             )}
           </State>
           </>}
+          <MaterialEvents events={detail.data?.history?.events} />
         </Dialog>
       )}
     </>

@@ -31,7 +31,9 @@ public sealed partial class StaffSupplyService
         Output.Require(input.Note==null||input.Note.Length<=2000,"NOTE_TOO_LONG",400);
         Output.Require(await db.ItemLifecycleProfiles.AsNoTracking().AnyAsync(p=>p.BranchId==allocation.BranchId
             &&p.ItemId==balance.ItemId&&p.Classification=="CONSUMABLE",ct),"CONSUMABLE_CLASSIFICATION_REQUIRED");
-        Output.Require(input.Quantity<=await StockBatchAccounting.StaffAvailable(db,balance,Now,ct),"STAFF_SUPPLIES_INSUFFICIENT");
+        var available=await StockBatchAccounting.StaffAvailable(db,balance,Now,ct);
+        Output.Require(input.Quantity<=available,"STAFF_SUPPLIES_INSUFFICIENT");
+        SupplyMath.RequireWhole(input.Quantity,available);
         balance.Used+=input.Quantity;
         var ledger=new StaffSupplyLedger{BalanceId=balanceId,Kind="USE",Quantity=input.Quantity,
             OperationKey=input.OperationKey,ActorUserId=actor.Id,OccurredAt=Now};

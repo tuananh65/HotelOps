@@ -51,7 +51,7 @@ test("Round02 generic room report requires a description and sends no object ide
     await expect(type.getByRole("option", { name: other })).toHaveCount(1);
     await type.selectOption({ label: other });
     await expect(page.getByRole("group", { name: "Nhóm đồ vật" })).toHaveCount(0);
-    await expect(page.getByRole("checkbox", { name: "Yêu cầu xử lý khẩn cấp" })).toHaveCount(1);
+    await expect(page.getByRole("checkbox", { name: "Yêu cầu xử lý khẩn cấp" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Gửi báo cáo" })).toBeDisabled();
     await expect(page.getByRole("alert")).toContainText("phối hợp chuyển phòng");
     await page.getByLabel("Mô tả tình trạng").fill("  Nước rò từ trần cạnh cửa  ");
@@ -157,8 +157,62 @@ test("Supervisor reports hide asset codes and route unrecorded room spares to ve
     });
     await type.selectOption({ label: "Sự cố khác trong phòng" });
     await expect(page.getByLabel("Mức độ sự cố")).toHaveValue("");
-    await expect(page.getByRole("checkbox", { name: "Yêu cầu xử lý khẩn cấp" })).toHaveCount(1);
+    await expect(page.getByRole("checkbox", { name: "Yêu cầu xử lý khẩn cấp" })).toHaveCount(0);
     await expect(send).toBeDisabled();
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Reception reports spares, technical and other issues without category buttons or guidance", async () => {
+  const { browser, page, errors } = await fixture("room-issue-report-form", `
+    reception pending={false} cleaningWorkId={null}
+    types={[{referenceId:1,kind:"BROKEN",isActive:true,name:"Hỏng đồ vật"},{referenceId:2,kind:"MISSING",isActive:true,name:"Thiếu đồ vật"}]}
+    objects={{
+      code:"301",isOccupied:true,severities:[{referenceId:3,name:"Nặng"}],
+      assets:[{assetId:8,name:"Điều hòa"}],missingAssets:[{assetId:8,name:"Điều hòa"}],
+      reusableItems:[{itemId:5,name:"Khăn tắm"}],missingReusableItems:[],
+      roomSpareItems:[{itemId:2,name:"Móc áo"},{itemId:3,name:"Ấm siêu tốc"}]
+    }}
+    submit={(type,lines,note,severity)=>window.submitted={typeId:type.referenceId,lines,note,severity}}
+  `);
+  try {
+    const type = page.getByLabel("Loại báo cáo");
+    const send = page.getByRole("button", { name: "Gửi báo cáo" });
+    const submitted = () => page.evaluate(() => window.submitted);
+    await expect(type.locator("option")).toHaveText(
+      ["Chọn loại báo cáo", "Sự cố tài sản", "Sự cố kỹ thuật", "Sự cố khác"]);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+
+    await type.selectOption({ label: "Sự cố tài sản" });
+    await expect(page.getByRole("checkbox")).toHaveCount(2);
+    await expect(page.locator(".room-report-categories, .room-report-guidance")).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Ấm siêu tốc" }).check();
+    await page.getByLabel("Số lượng Ấm siêu tốc").fill("2");
+    await expect(page.getByLabel("Mức độ sự cố")).toHaveJSProperty("required", true);
+    await page.getByLabel("Mức độ sự cố").selectOption("3");
+    await send.click();
+    assert.deepEqual(await submitted(), {
+      typeId: 2, lines: [{ assetId: null, itemId: 3, quantity: 2, generalIssue: true }], note: "", severity: 3,
+    });
+
+    await type.selectOption({ label: "Sự cố kỹ thuật" });
+    await expect(page.getByRole("checkbox")).toHaveCount(1);
+    await expect(page.locator(".room-report-categories, .room-report-guidance")).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Điều hòa" }).check();
+    await page.getByLabel("Mức độ sự cố").selectOption("3");
+    await send.click();
+    assert.deepEqual(await submitted(), {
+      typeId: 1, lines: [{ assetId: 8, itemId: null, quantity: 1 }], note: "", severity: 3,
+    });
+
+    await type.selectOption({ label: "Sự cố khác" });
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await page.getByLabel("Mức độ sự cố").selectOption("3");
+    await page.getByLabel(/Mô tả tình trạng/).fill("Phòng có mùi lạ");
+    await send.click();
+    assert.deepEqual(await submitted(), {
+      typeId: 1, lines: [{ assetId: null, itemId: null, quantity: 1, generalIssue: true }], note: "Phòng có mùi lạ", severity: 3,
+    });
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

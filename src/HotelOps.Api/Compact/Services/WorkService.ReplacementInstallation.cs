@@ -20,9 +20,10 @@ public sealed partial class WorkService
         if(inplace){
             Output.Require(!string.IsNullOrWhiteSpace(request.AssetRowVersion),"ASSET_VERSION_REQUIRED",400);
             Output.Version(original.RowVersion,request.AssetRowVersion!);
-            Output.Require(request.SupplierName?.Trim().Length is >0 and <=200,"REPLACEMENT_SUPPLIER_REQUIRED",400);
-            Output.Require(request.PurchaseCostVnd is >0 and <=9_007_199_254_740_991,"INVALID_REPLACEMENT_COST",400);
-            Output.Require(request.PurchaseDocumentNumber?.Trim().Length is >0 and <=100,"REPLACEMENT_DOCUMENT_REQUIRED",400);
+            // Purchase details are optional; whatever is supplied must be valid.
+            Output.Require(request.SupplierName==null||request.SupplierName.Trim().Length is >0 and <=200,"REPLACEMENT_SUPPLIER_REQUIRED",400);
+            Output.Require(request.PurchaseCostVnd is null or >0 and <=9_007_199_254_740_991,"INVALID_REPLACEMENT_COST",400);
+            Output.Require(request.PurchaseDocumentNumber==null||request.PurchaseDocumentNumber.Trim().Length is >0 and <=100,"REPLACEMENT_DOCUMENT_REQUIRED",400);
             var serial=request.SerialNumber?.Trim();
             if(!string.IsNullOrEmpty(serial)){
                 Output.Require(serial.Length<=100,"INVALID_ASSET_SERIAL",400);
@@ -34,12 +35,12 @@ public sealed partial class WorkService
                 PreviousSerialNumber=original.SerialNumber,PreviousWarrantyUntil=original.WarrantyUntil,
                 SerialNumber=string.IsNullOrEmpty(serial)?original.SerialNumber:serial,
                 WarrantyUntil=request.WarrantyUntil??original.WarrantyUntil,AssetRowVersion=request.AssetRowVersion,
-                SupplierName=request.SupplierName!.Trim(),PurchaseCostVnd=request.PurchaseCostVnd,
-                PurchaseDocumentNumber=request.PurchaseDocumentNumber!.Trim()
+                SupplierName=request.SupplierName?.Trim(),PurchaseCostVnd=request.PurchaseCostVnd,
+                PurchaseDocumentNumber=request.PurchaseDocumentNumber?.Trim()
             };
         }else{
             Output.Require(request.AssetRowVersion==null&&request.SerialNumber==null&&request.WarrantyUntil==null,"ASSET_VERSION_REQUIRED",400);
-            Output.Require(request.ReplacementAssetId!=original.AssetId,"REPLACEMENT_ASSET_REQUIRED",400);
+            Output.Require(request.ReplacementAssetId!=original.AssetId&&snapshot!.AssetIds==null,"REPLACEMENT_ASSET_REQUIRED",400);
         }
         var replacement=inplace?original:await db.Assets.SingleOrDefaultAsync(a=>a.AssetId==request.ReplacementAssetId&&a.BranchId==failed.BranchId&&a.IsActive&&a.RetiredAt==null,ct);
         var room=snapshot!.RoomId??failed.RoomId;var location=snapshot.LocationId??failed.LocationId;
@@ -50,6 +51,13 @@ public sealed partial class WorkService
         Output.Require((original.RoomId==null&&original.LocationId==null)||(room!=null?original.RoomId==room:original.LocationId==location),"ASSET_LOCATION_CHANGED");
         Output.Require(!await db.WorkItems.AnyAsync(w=>w.AssetId==replacement.AssetId&&!WorkRules.Terminal.Contains(w.Status)
             &&(!inplace||w.WorkId!=failed.ParentWorkId&&w.ParentWorkId!=failed.ParentWorkId)),"ASSET_HAS_OPEN_WORK");
+        // Other items of the same report that the manager replaces in place with this confirmation.
+        var otherIds=snapshot.AssetIds?.Where(a=>a!=original.AssetId).ToArray()??[];
+        var others=otherIds.Length==0?[]:await db.Assets.Where(a=>otherIds.Contains(a.AssetId)&&a.BranchId==failed.BranchId).ToArrayAsync(ct);
+        Output.Require(others.Length==otherIds.Length&&others.All(a=>a.IsActive&&a.RetiredAt==null),"REPLACEMENT_ASSET_NOT_INSTALLED");
+        Output.Require(others.All(a=>room!=null?a.RoomId==room:a.LocationId==location),"ASSET_LOCATION_CHANGED");
+        Output.Require(otherIds.Length==0||!await db.WorkItems.AnyAsync(w=>w.AssetId!=null&&otherIds.Contains(w.AssetId.Value)&&!WorkRules.Terminal.Contains(w.Status)
+            &&w.WorkId!=failed.ParentWorkId&&w.ParentWorkId!=failed.ParentWorkId,ct),"ASSET_HAS_OPEN_WORK");
         var note=request.Reason==null?DefaultInstallationNote:Output.Reason(request.Reason);
         var existing=await (from link in db.WorkLinks join w in db.WorkItems on link.SourceWorkId equals w.WorkId
             where link.TargetWorkId==failed.WorkId&&link.Relation=="SOURCE"&&w.Kind=="MAINTENANCE"&&w.Status!="CANCELLED"
@@ -64,9 +72,10 @@ public sealed partial class WorkService
         else {
             original.SerialNumber=snapshot.SerialNumber;
             original.WarrantyUntil=snapshot.WarrantyUntil;
-            db.AssetEvents.Add(new AssetEvent{BranchId=failed.BranchId,AssetId=original.AssetId,EventType="REPLACEMENT_IN",SourceWorkId=followupId,
-            FromRoomId=original.RoomId,ToRoomId=room,FromLocationId=original.LocationId,ToLocationId=room==null?location:null,
-            OldCondition=original.ConditionCode,NewCondition="GOOD",ActorUserId=actor.Id,OperationKey=request.OperationKey,OccurredAt=Now,Note=note});
+            // The condition changes only when the replacement is accepted.
+            db.AssetEvents.AddRange(others.Prepend(original).Select(a=>new AssetEvent{BranchId=failed.BranchId,AssetId=a.AssetId,EventType="REPLACEMENT_IN",SourceWorkId=followupId,
+                FromRoomId=a.RoomId,ToRoomId=room,FromLocationId=a.LocationId,ToLocationId=room==null?location:null,
+                ActorUserId=actor.Id,OperationKey=request.OperationKey,OccurredAt=Now,Note=note}));
         }
         replacement.RoomId=room;replacement.LocationId=room==null?location:null;
         snapshot=snapshot with{ReplacementAssetId=request.ReplacementAssetId};

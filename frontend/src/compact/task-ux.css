@@ -275,22 +275,6 @@ body:has(dialog[open]) {
 .hotel-card-label .badge {
   font-weight: 400;
 }
-.hotel-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-bottom: 12px;
-  color: var(--accent);
-  text-decoration: none;
-}
-.hotel-detail-nav {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 12px;
-  margin-bottom: 24px;
-}
 .structure-summary {
   display: flex;
   align-items: center;
@@ -306,44 +290,6 @@ body:has(dialog[open]) {
 }
 .structure-summary button:first-of-type {
   margin-left: auto;
-}
-.floor-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-}
-.floor-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  overflow: hidden;
-}
-.floor-open {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  width: 100%;
-  padding: 20px;
-  text-align: left;
-  border: 0;
-}
-.floor-open > span {
-  font-weight: 400;
-  font-size: 13px;
-  color: var(--muted);
-}
-.floor-open .floor-cta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--accent);
-}
-.floor-edit {
-  border: 0;
-  border-top: 1px solid var(--line);
-  width: 100%;
-  border-radius: 0;
 }
 .checkbox-label {
   flex-direction: row;
@@ -852,12 +798,6 @@ dialog.room-drawer {
   background: #e8f0fc;
   color: #245585;
   border-color: #bdd1ef;
-}
-.account-success {
-  background: #e5f3ed;
-  border-radius: 8px;
-  padding: 12px;
-  color: #21665e;
 }
 .account-management-form {
   background: #f4f7f6;
@@ -1378,11 +1318,6 @@ dialog :is(.confirmation-actions, .personal-material-actions, .asset-registratio
   .status-actions > :is(button, a, .badge) {
     padding-inline: 5px;
   }
-}
-.work-detail-actions .work-evidence-action {
-  background: #eef7fd;
-  color: #174a70;
-  border-color: #8ab6d4;
 }
 .work-detail-actions .work-action-warning {
   background: #fff8e8;

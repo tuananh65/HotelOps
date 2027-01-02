@@ -161,12 +161,14 @@ try {
   await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(4);
   await expect(quick(101, "Check in")).toBeEnabled();
   await expect(card(101).getByRole("checkbox")).toHaveCount(0);
-  await expect(card(101).getByRole("link", { name: "Báo sự cố" })).toHaveAttribute("href", "#room-issues?room=1&create=1");
+  await expect(card(101).getByRole("button", { name: "Báo sự cố" })).toBeVisible();
   await expect(quick(102, "Check out")).toBeEnabled();
   await expect(quick(103, "Check out")).toBeDisabled();
   await expect(quick(104, "Check in")).toBeDisabled();
   await quick(102, "Check out").click();
-  await expect(page.getByRole("dialog", { name: "Check out · Phòng 102" })).toBeVisible();
+  const checkout = page.getByRole("dialog", { name: "Check out · Phòng 102" });
+  await expect(checkout).toBeVisible();
+  await expect(checkout.locator("p")).toHaveText(["Xác nhận check out cho phòng 102?"]);
   await page.keyboard.press("Escape");
   await expect(quick(102, "Check out")).toBeFocused();
   assert.equal(writes.length, 0);
@@ -206,6 +208,8 @@ try {
   await expect(occupied).toBeFocused();
   await occupied.click();
   await drawer.getByRole("button", { name: "Trả phòng", exact: true }).click();
+  await expect(confirmation.getByText("Xác nhận trả phòng")).toBeVisible();
+  await expect(confirmation.locator(".hint")).toHaveCount(0);
   await expect(drawer.locator("textarea")).toHaveCount(0);
   await drawer.getByRole("button", { name: "Xác nhận", exact: true }).click();
   await expect(drawer.locator(".badge")).toHaveText("Cần dọn dẹp");
@@ -299,6 +303,7 @@ try {
     exact: true,
   });
   await expect(tiles).toHaveCount(15);
+  await expect(tiles.filter({ hasText: /Lượt\s*\d+/ })).toHaveCount(0);
   await expect(previous).toBeDisabled();
   await expect(pagination).toContainText("Trang 1 / 4");
   await expect(
@@ -438,6 +443,7 @@ try {
   conflictRoom = 17;
   await page.getByText("Chọn tất cả phòng check out (2)").click();
   await bulkOut.click();
+  await expect(batch.locator("p")).toHaveText(["Xác nhận check out cho 2 phòng đã chọn?"]);
   await expect(batch.getByRole("listitem")).toHaveText(["Phòng 101", "Phòng 117"]);
   await confirm.click();
   await expect(batch).toContainText("Thành công 1/2 phòng");

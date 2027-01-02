@@ -125,6 +125,9 @@ public sealed class SupplyConfigurationService(HotelOpsCompactDbContext db,Acces
 public static class SupplyMath
 {
     public static bool ValidQuantity(decimal quantity)=>quantity>=0&&quantity<=99999999999999.9999m&&decimal.Round(quantity,4)==quantity;
+    /// <summary>Counts are whole; only a leftover fraction from earlier records may be cleared, and only in full.</summary>
+    public static void RequireWhole(decimal quantity,decimal remainder)=>
+        Output.Require(decimal.Truncate(quantity)==quantity||quantity==remainder,"INTEGER_QUANTITY_REQUIRED",400);
     public static decimal Remaining(StaffSupplyBalance b)=>b.InitialIssued+b.AdditionalIssued-b.Used-b.Returned-b.ReclassifiedQuantity;
     public static decimal Available(StaffSupplyBalance b)=>Math.Max(0,Remaining(b)-b.Reserved);
     public static decimal Required(int capacity,decimal perGuest){Output.Require(capacity>0&&perGuest>0,"ROOM_SUPPLY_CAPACITY_INVALID");var value=capacity*perGuest;Output.Require(ValidQuantity(value),"INVALID_SUPPLY_QUANTITY",400);return value;}

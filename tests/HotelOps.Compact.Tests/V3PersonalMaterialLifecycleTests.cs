@@ -75,7 +75,9 @@ public sealed partial class V3IntegrationTests
         Assert.Equal(0,await f.Db.StaffBatchBalances.Where(h=>h.BalanceId==balance.BalanceId).SumAsync(h=>h.Quantity));
         await f.Login("STOREKEEPER");
         var rows=JsonSerializer.SerializeToElement(await f.Supplies.Returns(f.Branch,Ct));
-        Assert.False(rows.EnumerateArray().Single(r=>r.GetProperty("returnId").GetInt64()==returnId).GetProperty("canConfirm").GetBoolean());
+        var returned=rows.EnumerateArray().Single(r=>r.GetProperty("returnId").GetInt64()==returnId);
+        Assert.False(returned.GetProperty("canConfirm").GetBoolean());
+        Assert.NotEqual(default,returned.GetProperty("createdAt").GetDateTime());
         Assert.Equal("RETURN_EXCEEDS_AVAILABLE",(await Assert.ThrowsAsync<ApiException>(()=>f.Supplies.ConfirmReturn(returnId,new(Guid.NewGuid(),1,"GOOD"),Ct))).Code);
     }
 

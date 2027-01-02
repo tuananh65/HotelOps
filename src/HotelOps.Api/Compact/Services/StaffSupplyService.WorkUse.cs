@@ -86,15 +86,36 @@ public sealed partial class StaffSupplyService
             .Where(d => d.BranchId == work.BranchId && d.SourceWorkId == workId && d.Kind == "MATERIAL_REQUEST" && d.CreatedBy == actor.Id)
             .OrderByDescending(d => d.DocumentId).Take(100)
             .Select(d => new {
-                d.DocumentId, d.DocumentNo, d.Status, d.Reason,
+                d.DocumentId, d.DocumentNo, d.Status, d.Reason, d.CreatedAt, d.RowVersion,
+                // Line saves are not a step the technician follows.
+                last = (from entry in db.DocumentEvents
+                        join user in db.Users on entry.ActorUserId equals user.UserId
+                        where entry.DocumentId == d.DocumentId && entry.EventType != "LINE_SAVED"
+                        orderby entry.DocumentEventId descending
+                        select new { entry.OccurredAt, entry.Reason, actor = user.FullName }).FirstOrDefault(),
+                history = (from entry in db.DocumentEvents
+                           join user in db.Users on entry.ActorUserId equals user.UserId
+                           where entry.DocumentId == d.DocumentId && entry.EventType != "LINE_SAVED"
+                           orderby entry.DocumentEventId descending
+                           select new { id = entry.DocumentEventId, type = entry.EventType, at = entry.OccurredAt, entry.Reason, actor = user.FullName }).Take(50).ToArray(),
                 lines = (from line in db.InventoryDocumentLines
                          join item in db.InventoryItems on line.ItemId equals item.ItemId
                          join unit in db.ReferenceValues on line.UnitId equals unit.ReferenceId
                          where line.DocumentId == d.DocumentId
                          orderby line.LineNo
-                         select new { line.LineId, item.Name, unit = unit.Name, quantity = line.RequestedQty ?? line.ActualQty }).ToArray()
+                         select new { line.LineId, line.ItemId, item.Name, unit = unit.Name, quantity = line.RequestedQty ?? line.ActualQty, approved = line.ApprovedQty }).ToArray()
             }).ToArrayAsync(ct);
-        return new{work.BranchId,warehouses,items,departments,requests,holdings,requirements=await OperationalRequirements(work,ct),
+        var handovers = work.Kind == "MAINTENANCE" ? await OpenHandovers(work.BranchId, workId, ct) : [];
+        // The request that changed last is the one the technician has to follow.
+        var ordered = requests.OrderByDescending(d => d.last?.OccurredAt ?? d.CreatedAt).ThenByDescending(d => d.DocumentId)
+            .Select(d => new {
+                d.DocumentId, d.DocumentNo, d.Status, d.Reason, d.lines, d.RowVersion, d.history,
+                changedAt = d.last?.OccurredAt ?? d.CreatedAt,
+                changedBy = d.last?.actor,
+                note = d.Status is "REJECTED" or "NEEDS_INFORMATION" or "CANCELLED" or "REMAINDER_CLOSED" ? d.last?.Reason : null,
+                handovers = handovers.Where(h => h.SourceDocumentId == d.DocumentId).ToArray()
+            }).ToArray();
+        return new{work.BranchId,warehouses,items,departments,requests=ordered,holdings,requirements=await OperationalRequirements(work,ct),
             confirmed=await db.AuditLogs.AnyAsync(a=>a.EntityType=="WorkItem"&&a.EntityKey==workId.ToString()&&a.Action=="WORK_MATERIALS_CONFIRMED",ct)};
     }
 
@@ -104,6 +125,7 @@ public sealed partial class StaffSupplyService
         var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="WorkMaterialRequest"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
         if(prior!=null){Output.Require(prior.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{documentId=long.Parse(prior.EntityKey),alreadyApplied=true};}
         Output.Require(!WorkRules.Terminal.Contains(work.Status),"WORK_EXECUTION_REQUIRED");
+        Output.Require(!input.Draft||work.Kind=="MAINTENANCE","MATERIAL_WORK_REQUIRED",400);
         var warehouseId = input.WarehouseId;
         var departmentId = input.DepartmentId;
         var reason = input.Reason;
@@ -146,9 +168,45 @@ public sealed partial class StaffSupplyService
         foreach (var line in lines)
             await documents.Line(id, null, new(Convert.ToBase64String(request.RowVersion), line.ItemId,
                 units[line.ItemId], line.Quantity, null, null), ct);
-        await documents.Act(id,"submit",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),recipients,ct);
-        audit.Add("WorkMaterialRequest",id,"REQUESTED",work.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),key:input.OperationKey);
+        if(!input.Draft)await documents.Act(id,"submit",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),recipients,ct);
+        audit.Add("WorkMaterialRequest",id,input.Draft?"DRAFTED":"REQUESTED",work.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),key:input.OperationKey);
         await db.SaveChangesAsync(ct);return new{documentId=id,alreadyApplied=false};
+    },ct);
+
+    /// <summary>Edits and optionally sends a request the storekeeper is not handling at the moment.</summary>
+    public Task<object> UpdateWorkMaterials(long workId,long documentId,UpdateWorkMaterialRequest input,CancellationToken ct)=>atomic.Run<object>(async()=>{
+        Output.Key(input.OperationKey);await Lock(db,ct);var work=await MaterialWork(workId,ct);
+        var payload=JsonSerializer.Serialize(new{workId,documentId,input});
+        var prior=await db.AuditLogs.AsNoTracking().SingleOrDefaultAsync(a=>a.EntityType=="WorkMaterialRequest"&&a.ActorUserId==actor.Id&&a.OperationKey==input.OperationKey,ct);
+        if(prior!=null){Output.Require(prior.BeforeJson==payload,"IDEMPOTENCY_KEY_REUSED");return new{documentId,alreadyApplied=true};}
+        Output.Require(work.Kind=="MAINTENANCE","MATERIAL_WORK_REQUIRED",400);
+        Output.Require(!WorkRules.Terminal.Contains(work.Status),"WORK_EXECUTION_REQUIRED");
+        Output.Require(input.Lines!=null||input.Submit,"INVALID_QUANTITY",400);
+        var request=await db.InventoryDocuments.SingleOrDefaultAsync(d=>d.DocumentId==documentId&&d.SourceWorkId==workId
+            &&d.BranchId==work.BranchId&&d.Kind=="MATERIAL_REQUEST"&&d.ReceivingRoomId==null,ct)??throw new ApiException(404,"DOCUMENT_NOT_FOUND");
+        Output.Require(request.CreatedBy==actor.Id,"DOCUMENT_OWNER_REQUIRED",403);
+        Output.Version(request.RowVersion,input.RowVersion);
+        Output.Require(request.Status is "DRAFT" or "NEEDS_INFORMATION","DOCUMENT_NOT_EDITABLE");
+        if(input.Lines is {} lines){
+            Output.Require(lines.Count is >0 and <=100&&lines.All(l=>l!=null&&l.ItemId>0&&l.Quantity>0&&SupplyMath.ValidQuantity(l.Quantity))
+                &&lines.Select(l=>l.ItemId).Distinct().Count()==lines.Count,"INVALID_QUANTITY",400);
+            Output.Require(lines.All(l=>decimal.Truncate(l.Quantity)==l.Quantity),"INTEGER_QUANTITY_REQUIRED",400);
+            var ids=lines.Select(l=>l.ItemId).ToArray();
+            var units=await MaintenanceMaterials(work.BranchId,ids).ToDictionaryAsync(i=>i.ItemId,i=>i.BaseUnitId,ct);
+            Output.Require(units.Count==lines.Count,"MATERIAL_ITEM_NOT_ELIGIBLE",400);
+            var saved=await db.InventoryDocumentLines.Where(l=>l.DocumentId==documentId).ToArrayAsync(ct);
+            db.InventoryDocumentLines.RemoveRange(saved.Where(l=>!ids.Contains(l.ItemId)));
+            await db.SaveChangesAsync(ct);
+            foreach(var line in lines)
+                await documents.Line(documentId,saved.FirstOrDefault(l=>l.ItemId==line.ItemId)?.LineId,
+                    new(Convert.ToBase64String(request.RowVersion),line.ItemId,units[line.ItemId],line.Quantity,null,null),ct);
+        }
+        if(input.Submit){
+            var recipients=await documents.RequireMaterialStorekeeperQueue(work.BranchId,ct);
+            await documents.Act(documentId,"submit",new(Convert.ToBase64String(request.RowVersion),Guid.NewGuid()),recipients,ct);
+        }
+        audit.Add("WorkMaterialRequest",documentId,input.Submit?"REQUESTED":"DRAFTED",work.BranchId,before:JsonSerializer.Deserialize<JsonElement>(payload),key:input.OperationKey);
+        await db.SaveChangesAsync(ct);return new{documentId,alreadyApplied=false};
     },ct);
 
     public Task<object> RecordUse(long workId,RecordMaterialUseRequest input,CancellationToken ct)=>atomic.Run<object>(async()=>{
@@ -177,7 +235,9 @@ public sealed partial class StaffSupplyService
             var balance=await (from b in db.StaffSupplyBalances join a in db.StaffSupplyAllocations on b.AllocationId equals a.AllocationId
                 where b.BalanceId==line.BalanceId&&a.UserId==actor.Id&&a.BranchId==work.BranchId&&a.Status!="CLOSED" select b).SingleOrDefaultAsync(ct)
                 ??throw new ApiException(403,"SUPPLY_OWNER_REQUIRED");
-            Output.Require(line.Quantity<=await StockBatchAccounting.StaffAvailable(db,balance,Now,ct),"STAFF_SUPPLIES_INSUFFICIENT");
+            var available=await StockBatchAccounting.StaffAvailable(db,balance,Now,ct);
+            Output.Require(line.Quantity<=available,"STAFF_SUPPLIES_INSUFFICIENT");
+            SupplyMath.RequireWhole(line.Quantity,available);
             selected.Add((balance,line.Quantity));
         }
         var requirements=await OperationalRequirements(work,ct);var usable=input.RoomUsableQuantities??[];

@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { auditTime } from "./date-display";
 import { timestamp, type Row } from "./api";
-import { Badge, Empty, Pager, State, useQuery, itemName, personName } from "./ui";
-import { documentNumber, initialIssueLabel } from "./inventory-document-model";
+import { Badge, Dialog, Empty, Pager, State, useQuery, personName } from "./ui";
+import { useAuth } from "./auth";
+import PageTitle from "./page-title";
+import { documentNumber, materialStatusLabel } from "./inventory-document-model";
+import "./material-request-history.css";
 
-const eventLabels: Record<string,string> = { CREATED:"Tạo yêu cầu", LINE_SAVED:"Cập nhật vật tư", SUBMIT:"Gửi thủ kho duyệt", APPROVE:"Thủ kho duyệt", REJECT:"Từ chối", "REQUEST-INFORMATION":"Yêu cầu bổ sung thông tin", CANCEL:"Hủy yêu cầu", CLOSE:"Đóng phần còn lại", POST:"Ghi sổ kho", DERIVED:"Tạo phiếu liên quan", ROOM_ALLOCATION_TARGET:"Ghi mục tiêu cấp phòng" };
+const eventLabels: Record<string,string> = { CREATED:"Tạo yêu cầu", LINE_SAVED:"Cập nhật vật tư", SUBMIT:"Gửi thủ kho duyệt", APPROVE:"Thủ kho duyệt", REJECT:"Từ chối", "REQUEST-INFORMATION":"Yêu cầu bổ sung thông tin", CANCEL:"Hủy yêu cầu", CLOSE:"Đóng phần còn lại", POST:"Ghi sổ kho", ISSUE_CONFIRMED:"Thủ kho xác nhận cấp", RECEIVED:"Nhân viên đã nhận đủ", DERIVED:"Tạo phiếu liên quan", ROOM_ALLOCATION_TARGET:"Ghi mục tiêu cấp phòng" };
 
 export function MaterialRejection({ history }: { history?: Row }) {
   const rejection = history?.rejection ?? history?.events?.find((event: Row) => event.eventType === "REJECT");
@@ -13,41 +16,106 @@ export function MaterialRejection({ history }: { history?: Row }) {
   return <p>{[title, timestamp(rejection.occurredAt), rejection.reason].filter(Boolean).join(" · ")}</p>;
 }
 
-export function MaterialHistoryEntry({ request: d }: { request: Row }) {
-  return <article className="panel">
-    <h3>{documentNumber(d)} · <Badge value={d.status} text={initialIssueLabel(d.status, d.initial)}/></h3>
-    <p>{[d.room ? `Cấp đồ dùng phòng ${d.room}` : "Vật tư cá nhân", d.requester, d.department, d.warehouse].filter(Boolean).join(" · ")}</p>
-    {(d.reason || d.createdAt) && <p>{[d.reason, timestamp(d.createdAt)].filter(Boolean).join(" · ")}</p>}
-    {d.approvedAt && <p>{d.approver && `Người duyệt: ${d.approver} · `}{timestamp(d.approvedAt)}</p>}
-    {d.status === "REJECTED" && <MaterialRejection history={d} />}
-    {(d.lines || []).map((i: Row) => <div key={i.lineId || i.itemId}>
-      <p>
-        {itemName(i.name, i.code, i.itemId)}{i.unit && ` (${i.unit})`}: Yêu cầu {i.requested ?? 0}
-        {(i.approved != null || !["REJECTED", "CANCELLED"].includes(d.status)) && (
-          <> · Được duyệt {i.approved ?? "Chờ duyệt"}</>
-        )}
-        {" · "}Đã xuất {i.issued ?? 0} · Còn được cấp {i.outstanding ?? 0}
-        {i.received != null && <> · Thực nhận {i.received}</>}
-        {i.received != null && i.awaitingReceipt != null && <> · Chờ nhận {i.awaitingReceipt}</>}
-      </p>
-      {[...(i.receipts || []), ...(i.reusableReceipts || [])].map((r: Row, index) => <small key={index}>{[`Nhận ${r.quantity} đơn vị cơ sở`, auditTime(r.occurredAt), personName(r.actor, r.actorUserId)].filter(Boolean).join(" · ")}</small>)}
-      {!!(i.balanceReturns?.length || i.custodyReturns?.length) && <details><summary>Hoàn trả từ số dư chung, có thể gồm nhiều yêu cầu</summary>
-        {[...(i.balanceReturns || []), ...(i.custodyReturns || [])].map((r: Row, index) => <p key={index}>{[`Đã xác nhận trả ${r.quantity} đơn vị cơ sở`, r.actor, auditTime(r.occurredAt), r.reason].filter(Boolean).join(" · ")}</p>)}
-      </details>}
-    </div>)}
-    {(d.issues || []).map((i: Row) => <p key={i.documentId}>{[`Phiếu xuất ${documentNumber(i)}`, i.issuer, timestamp(i.postedAt)].filter(Boolean).join(" · ")}</p>)}
-    {!!d.events?.length && <details><summary>Lịch sử xử lý</summary>{d.events.map((e: Row) => <p key={e.documentEventId}>{[eventLabels[e.eventType?.toUpperCase()] || "Cập nhật chứng từ", e.actor, auditTime(e.occurredAt), e.reason].filter(Boolean).join(" · ")}</p>)}</details>}
-  </article>;
+/** Steps of one request; the API only returns them to people allowed to see who did what. */
+export function MaterialEvents({ events }: { events?: Row[] }) {
+  if (!events?.length) return null;
+  return <section aria-label="Lịch sử xử lý"><h4>Lịch sử xử lý</h4>{events.map((e: Row) => <p key={e.documentEventId}>{[eventLabels[e.eventType?.toUpperCase()] || "Cập nhật chứng từ", e.actor, auditTime(e.occurredAt), e.reason].filter(Boolean).join(" · ")}</p>)}</section>;
 }
 
-export default function MaterialRequestHistory({ branch, revision }: { branch: number; revision: number }) {
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [retry, refresh] = useState(0);
-  const query = useQuery(open ? `documents/material-history?branchId=${branch}&page=${page}` : null, revision + retry, false);
-  return <details onToggle={e => setOpen(e.currentTarget.open)}><summary>Lịch sử yêu cầu và cấp phát</summary>
+function requestKind(d: Row) {
+  if (d.room) return `Cấp đồ dùng phòng ${d.room}`;
+  if (d.workRequest) return "Vật tư bảo trì";
+  if (d.initial) return "Vật tư đầu ca";
+  return d.initial === false ? "Bổ sung vật tư giữa ca" : "Vật tư cá nhân";
+}
+const requestState = (d: Row) => <Badge value={d.status} text={materialStatusLabel(d.status, d, true)}/>;
+
+/** Items received together are one delivery, so its time and receiver are written once. */
+function deliveries(lines: Row[]) {
+  const groups = new Map<string, { time: string; actor: string; items: string[] }>();
+  for (const line of lines)
+    for (const r of [...(line.receipts || []), ...(line.reusableReceipts || [])] as Row[]) {
+      const time = auditTime(r.occurredAt), actor = personName(r.actor, r.actorUserId);
+      const group = groups.get(`${time}|${actor}`) || { time, actor, items: [] };
+      group.items.push(`${line.name || line.code} ${r.quantity}`);
+      groups.set(`${time}|${actor}`, group);
+    }
+  return [...groups.values()];
+}
+
+function MaterialRequestDetail({ request: d, close }: { request: Row; close: () => void }) {
+  const lines: Row[] = d.lines || [];
+  const received = deliveries(lines);
+  const returns = lines.flatMap(line => [...(line.balanceReturns || []), ...(line.custodyReturns || [])].map((r: Row): Row => ({ ...r, item: line.name || line.code })));
+  const columns: [string, string, (line: Row) => ReactNode][] = [
+    ["Yêu cầu", "requested", i => i.requested ?? 0],
+    ["Duyệt", "approved", i => i.approved ?? "—"],
+    ["Xuất", "issued", i => i.issued ?? 0],
+    ...(lines.some(i => i.outstanding > 0) ? [["Còn cấp", "outstanding", (i: Row) => i.outstanding ?? 0] as [string, string, (line: Row) => ReactNode]] : []),
+    ...(lines.some(i => i.received != null) ? [["Nhận", "received", (i: Row) => i.received ?? "—"] as [string, string, (line: Row) => ReactNode]] : []),
+    ...(lines.some(i => i.awaitingReceipt > 0) ? [["Chờ nhận", "awaiting", (i: Row) => i.awaitingReceipt ?? 0] as [string, string, (line: Row) => ReactNode]] : []),
+  ];
+  const facts: [string, ReactNode][] = [
+    ["Trạng thái", requestState(d)],
+    ["Ngày tạo", d.createdAt && timestamp(d.createdAt)],
+    ["Kho cấp", d.warehouse],
+    // The start-of-shift reason is the same sentence on every request and repeats its type.
+    ["Lý do", !d.initial && d.reason],
+    ["Người duyệt", d.approvedAt && [d.approver, timestamp(d.approvedAt)].filter(Boolean).join(" · ")],
+    ...(d.issues || []).map((i: Row): [string, ReactNode] => ["Đã xuất", [i.issuer, timestamp(i.postedAt)].filter(Boolean).join(" · ")]),
+    ...received.map((r): [string, ReactNode] => ["Đã nhận", <>
+      {[r.actor, r.time].filter(Boolean).join(" · ")}
+      {received.length > 1 && <small>{r.items.join(", ")} (đơn vị cơ sở)</small>}
+    </>]),
+  ];
+  return <Dialog className="request-history-detail" title={`${documentNumber(d)} · ${requestKind(d)}`} close={close}>
+    <dl>{facts.filter(([, value]) => value).map(([name, value], index) => <div key={index}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    {d.status === "REJECTED" && <MaterialRejection history={d} />}
+    {!!lines.length && <table className="request-history-lines">
+      <thead><tr><th>Vật tư</th>{columns.map(([name, key]) => <th key={key}>{name}</th>)}</tr></thead>
+      <tbody>{lines.map(i => <tr key={i.lineId || i.itemId}>
+        <td>{i.name || i.code}{i.unit && <small> ({i.unit})</small>}</td>
+        {columns.map(([, key, value]) => <td key={key}>{value(i)}</td>)}
+      </tr>)}</tbody>
+    </table>}
+    {!!returns.length && <details><summary>Hoàn trả từ số dư chung, có thể gồm nhiều yêu cầu</summary>
+      {returns.map((r, index) => <p key={index}>{[`${r.item}: đã xác nhận trả ${r.quantity} đơn vị cơ sở`, r.actor, auditTime(r.occurredAt), r.reason].filter(Boolean).join(" · ")}</p>)}
+    </details>}
+    <MaterialEvents events={d.events} />
+  </Dialog>;
+}
+
+/** The employee's own material requests, newest first. */
+export default function MaterialRequestHistory() {
+  const { branch } = useAuth();
+  const [page, setPage] = useState(1), [revision, refresh] = useState(0), [selected, setSelected] = useState(0);
+  useEffect(() => {
+    const reload = () => refresh(n => n + 1);
+    window.addEventListener("compact:materials-changed", reload);
+    window.addEventListener("compact:notification-change", reload);
+    return () => {
+      window.removeEventListener("compact:materials-changed", reload);
+      window.removeEventListener("compact:notification-change", reload);
+    };
+  }, []);
+  const query = useQuery(`requests/materials?branchId=${branch}&page=${page}`, revision);
+  const rows: Row[] = query.data?.items || [];
+  const detail = rows.find(d => d.documentId === selected);
+  return <>
+    <PageTitle><h1>Lịch sử yêu cầu</h1></PageTitle>
     <State {...query} retry={() => refresh(n => n + 1)}>
-      {query.data?.items?.map((d: Row) => <MaterialHistoryEntry key={d.documentId} request={d}/>)}
-      {!query.data?.items?.length && <Empty>Chưa có yêu cầu trong phạm vi được xem.</Empty>}
+      {!!rows.length && <table className="request-history">
+        <thead><tr><th>Mã phiếu</th><th>Loại đơn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody>{rows.map(d => <tr key={d.documentId}>
+          <td>{documentNumber(d)}</td>
+          <td>{requestKind(d)}</td>
+          <td>{requestState(d)}</td>
+          <td><button type="button" aria-label={`Xem chi tiết ${documentNumber(d)}`} onClick={() => setSelected(d.documentId)}>Chi tiết</button></td>
+        </tr>)}</tbody>
+      </table>}
+      {!rows.length && <Empty>Chưa có yêu cầu vật tư cá nhân.</Empty>}
       <Pager page={page} total={query.data?.total || 0} pageSize={20} onPage={setPage}/>
     </State>
-  </details>;
+    {detail && <MaterialRequestDetail request={detail} close={() => setSelected(0)}/>}
+  </>;
 }
