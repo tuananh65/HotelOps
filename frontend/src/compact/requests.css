@@ -705,7 +705,7 @@
     min-width: 0;
     min-height: 30px;
     margin: 0;
-    padding: 2px 10px;
+    padding: 2px 6px;
   }
   .housekeeping-requests .table-scroll:has(> .request-stock) {
     overflow: visible;
