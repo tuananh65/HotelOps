@@ -852,6 +852,7 @@ for (const {label, title, approve, cleaning} of repairChoices) {
     const issue = { workId: 9, title: "Điều hòa phòng 101", kind: "INCIDENT", stage, queue: "inspection" };
     const actions = [];
     const page = await render(t, "app", {
+      timezoneId: "Asia/Ho_Chi_Minh",
       hash: approve ? "#notifications" : "#work",
       role: "MAINTENANCE_SUPERVISOR",
       grants: ["MAINTENANCE_VIEW", "MAINTENANCE_REVIEW", "INCIDENT_VIEW"],
